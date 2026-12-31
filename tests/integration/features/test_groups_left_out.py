@@ -74,16 +74,18 @@ def test_a_group_that_cannot_be_drawn_leaves_its_photos_in_the_film(
         )  # fmt: skip
 
     groups = _groups(made)
-    assert made.result.output.count("effect is left out") == len(groups)
+    # For each one, a line in the log while the film is made and one in what the run says at its end.
+    said = made.result.output.count("effect is left out")
+    assert said == 2 * len(groups), made.result.explain()
     _assert_photos_play(made, {key for unit in groups for key in unit.chosen})
 
 
-# WHY: this version has no heavy effect; calling one so shows what each tier does with it. The GPU
+# WHY: no group is heavy at this size; calling one so shows what each tier does with it. The GPU
 # tier's caption service isn't there in a test, so its pictures are prepared as on Basic.
 _HEAVY = """
 from immich_memories.analysis.dynamic import cost
 from immich_memories.config.tiers import TIERS
-cost.COSTS = {**cost.COSTS, "mosaic": cost.Cost.HEAVY}
+cost.LEVELS = {**cost.LEVELS, "mosaic": (cost.Level.HEAVY, cost.Level.HEAVY)}
 TIERS["gpu"] = TIERS["basic"]
 """
 

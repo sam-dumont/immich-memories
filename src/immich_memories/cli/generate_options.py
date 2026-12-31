@@ -418,15 +418,6 @@ def selection_options(command: FC) -> FC:
     """What the candidate pool may hold."""
     options = [
         click.option(
-            "--themes/--no-themes",
-            "themes",
-            default=None,
-            help=(
-                "Let this film stop now and then at a subject its pictures keep coming back to, "
-                "or run by date from end to end (default: effects.themes). Needs effects.enabled"
-            ),
-        ),
-        click.option(
             "--include-live-photos/--no-live-photos",
             "include_live_photos",
             default=None,

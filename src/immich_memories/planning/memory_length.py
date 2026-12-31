@@ -13,6 +13,8 @@ from calendar import monthrange
 from immich_memories.planning.auto_duration import trip_editorial_duration_seconds
 from immich_memories.timeperiod import DateRange
 
+# A year. No film the app sizes itself is longer, with effects or without.
+LONGEST_FILM_SECONDS = 600.0
 # The span the curve below was fitted on; it reaches the 600 s cap at its end.
 _CURVE_MONTHS = 12.0
 
@@ -29,7 +31,7 @@ def duration_from_date_range(date_range: DateRange) -> float:
     """
     months = min(max(1, (date_range.end - date_range.start).days + 1) / 30.0, _CURVE_MONTHS)
     duration = (-20 * months**2 + 800 * months - 120) / 11
-    return float(max(30, min(600, duration)))
+    return float(max(30, min(LONGEST_FILM_SECONDS, duration)))
 
 
 def _recap_duration_from_date_range(date_range: DateRange) -> float:
@@ -42,7 +44,7 @@ def _recap_duration_from_date_range(date_range: DateRange) -> float:
         if complete_calendar_months
         else ((date_range.end - date_range.start).days + 1) / 30.0
     )
-    return float(max(30, min(600, months * 60)))
+    return float(max(30, min(LONGEST_FILM_SECONDS, months * 60)))
 
 
 # WHY these by name: duration_from_date_range's curve was fitted on 1-12

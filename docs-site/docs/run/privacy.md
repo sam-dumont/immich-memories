@@ -31,7 +31,7 @@ your own hardware or outside your network.
 | Inference service | Previews and sampled frames for classification; generated WAV music for stem separation |
 | Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, the place names shown in the film, home coordinates and the map-tile switch. For a film with a [route map](../better/gpu-render.md#effects), the line of the days it shows, from the first position recorded to the last |
 | Geocoding/maps | Rounded coordinates or map tile requests |
-| Event search | The date, up to three places away from home, the sport, and event words and distances read on signs; then requests for the public pages found |
+| Event search | The date, up to three places away from home, the sport, the kind of event, and distances read on signs; then requests for the public pages found |
 | Generated music | Mood/genre/tempo text; stem separation can send audio |
 | Notifications | Run outcome/details, optionally a thumbnail |
 | Traces (`OTEL_EXPORTER_OTLP_ENDPOINT`) | Spans of each run to your collector: stage timings, and for dropped clips their asset id and file name; people's names, free text, prompts and replies only with content capture on ([details](./reference/privacy-egress.md)) |
@@ -105,7 +105,7 @@ reveal the area, including home base. With tiles off, ordinary title/location ca
 A film that rides the [route of a track file](../make/track-files.md#the-ground-under-it) also
 fetches the ground from these three hosts and from `esa-worldcover-s2.s3.eu-central-1.amazonaws.com`. Those requests
 name whole tiles, so they tell the area of the route, home included when it starts there. With
-tiles off nothing is asked and the film has no map of the route.
+tiles off nothing is asked, and the route is drawn on plain paper.
 [Maps and titles](../make/titles-maps-music.md) explains the result.
 
 `overpass_url` has no default host. Set it to ask a server of your choice for
@@ -135,9 +135,10 @@ A question holds:
 - up to three places: the towns the pictures were taken in, and the places a start or finish sign
   names when two pictures show them;
 - the sport (running, cycling or hiking), when the captions of several pictures clearly show one;
-- up to three event words or distances printed on the signs, such as "trail" or "20 km".
+- the kind of event the captions show, one word such as "race" or "festival";
+- up to three distances printed on the signs, such as "20 km".
 
-Never sent: names of people, the captions, the other words on a sign, pictures, file names,
+Never sent: names of people, anything else from the captions, the other words on a sign, pictures, file names,
 coordinates, the time of day, how far you went, or your home town and anything within about 3 km of
 home. Without a home base the app can't tell what is home, so it doesn't ask. It also needs a language model
 ([`llm`](./config-file.md)), which gets the search results and the same facts plus the hour the
@@ -146,11 +147,11 @@ outing started; a hosted model gets them too.
 The app then reads up to four of the public pages found. Their owners see your IP address and the
 app's name. A page counts only when it holds the name, the day and the town close together, and it
 names a film only when a sign agrees: it carries the name's own words, or, when no name can be read
-on the signs, at least the kind of event. Otherwise it becomes a question on the film's page.
+on the signs, at least one of them besides the town. Otherwise it becomes a question on the film's page.
 
 Each outing is searched once. The answer is kept in the store, "nothing found" included: that is
-asked again after four weeks for a recent outing, then after a year, three times in all. New event
-words on a sign, or **Look again** on the film's page, ask sooner. One film searches at most three
+asked again after four weeks for a recent outing, then after a year, three times in all. New
+distances on a sign, another kind of event, or **Look again** on the film's page, ask sooner. One film searches at most three
 outings, and a day at most twenty.
 
 A film waits about a minute at most for all of this, however slowly a site or the model answers. When

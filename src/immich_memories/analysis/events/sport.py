@@ -35,7 +35,7 @@ def sport_shown(captions: Iterable[str]) -> str:
     return sport if most >= _PICTURES and most >= _CLEARLY * next_most else ""
 
 
-def captions_of(store: Store, asset_ids: Iterable[str]) -> list[str]:
+def captions_of(store: Store, asset_ids: Iterable[str]) -> dict[str, str]:
     """The kept captions of these pictures, one text each. No picture is captioned for this."""
     wanted = sorted(set(asset_ids))
     columns = descriptions.c
@@ -49,4 +49,4 @@ def captions_of(store: Store, asset_ids: Iterable[str]) -> list[str]:
             )
             for row in rows:
                 texts[row.asset_id] = f"{texts.get(row.asset_id, '')} {row.text or ''}"
-    return list(texts.values())
+    return texts

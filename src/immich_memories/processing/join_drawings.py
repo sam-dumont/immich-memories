@@ -16,7 +16,9 @@ from typing import Any
 import cv2
 import numpy as np
 
+from immich_memories.processing.group_leans import swung
 from immich_memories.processing.join_canvas import Canvas, covering, store, wash_colours
+from immich_memories.processing.join_geometry import CARD_WIDTH
 from immich_memories.processing.join_motion import (
     Move,
     between,
@@ -26,7 +28,6 @@ from immich_memories.processing.join_motion import (
 )
 
 __all__ = [
-    "CARD_WIDTH",
     "SPANS",
     "ColourShape",
     "Inset",
@@ -35,9 +36,6 @@ __all__ = [
     "SmallPicture",
     "Whip",
 ]
-
-# The small picture's width as a share of the frame's.
-CARD_WIDTH = 430 / 1080
 
 _HALF_LUMA = 2
 
@@ -275,7 +273,7 @@ class Inset(SmallPicture):
     def __init__(self, canvas: Canvas, options: Mapping[str, Any]) -> None:
         super().__init__(canvas, options)
         self._at = tuple(options["at"])
-        self._lean = float(options.get("tilt", -3.0))
+        self._lean = float(options["tilt"])
         rng = random.Random(options["seed"])
         start = -45 + rng.uniform(0, 3)
         self._arrives = Move(start, start + rng.uniform(13, 17), seeded_curve(rng, 0.07))
@@ -292,7 +290,7 @@ class Inset(SmallPicture):
         width = between(CARD_WIDTH * wide * (0.62 + 0.38 * here), wide, grown)
         x = between(self._at[0], wide / 2, grown)
         y = between(self._at[1] + (1 - here) * self._from, high / 2, grown)
-        lean = between(self._lean * (1 + 1.2 * (1 - here)), 0, grown)
+        lean = between(swung(self._lean, here), 0, grown)
         seen = min(1.0, here * 2.2)
         dark = 1 - 0.2 * min(1.0, here)
         card = self.card((x, y), width, lean, 84 * width / wide) * seen

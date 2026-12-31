@@ -21,6 +21,8 @@ from immich_memories.photos.ken_burns_moves import whole_head
 __all__ = [
     "Crop",
     "FacesCut",
+    "NoPlace",
+    "TooSmall",
     "LEAST_SEEN_CUT",
     "MOST_ENLARGED",
     "Ground",
@@ -60,12 +62,26 @@ LEAST_SEEN_CUT = 0.04
 MOST_ENLARGED = 2.0
 
 
-class FacesCut(ValueError):
-    """These pictures, by their place in the group, have a face that no place shows whole."""
+class NoPlace(ValueError):
+    """These pictures, by their place in the group, can't be shown in it, and `why`."""
+
+    why = "has no place"
 
     def __init__(self, indices: Sequence[int]) -> None:
-        super().__init__("Pictures of the group have faces that fit in no place")
+        super().__init__(f"Some of the group's pictures can't be shown: each {self.why}")
         self.indices = tuple(indices)
+
+
+class FacesCut(NoPlace):
+    """These have a face that no place shows whole."""
+
+    why = "has faces that fit in no place"
+
+
+class TooSmall(NoPlace):
+    """These would be seen larger than their pixels allow."""
+
+    why = "is too small for its place"
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +95,8 @@ class ScenePicture:
     key: str = ""
     # How many pixels wide it is, in those the layout counts in.
     pixels: float = math.inf
+    # What it was taken of, with nobody on it.
+    thing: FaceBox | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -391,11 +409,14 @@ def main_faces(picture: ScenePicture) -> list[FaceBox]:
 
 def crop_to(picture: ScenePicture, aspect: float, *, roomy: bool = False) -> Crop | None:
     """The largest part of the picture of this shape with every main face in it, or None. With
-    `roomy`, only one that keeps the air around the faces too."""
+    `roomy`, only one that keeps the air around the faces too. With nobody on it, the part around
+    what it was taken of."""
     share = (min(1.0, aspect / picture.aspect), min(1.0, picture.aspect / aspect))
     faces = main_faces(picture)
     if not faces:
-        return Crop(0.5, 0.5, *share)
+        thing = picture.thing or FaceBox(0.0, 0.0, 1.0, 1.0, named=False)
+        middle = (thing.x1 + thing.x2) / 2, (thing.y1 + thing.y2) / 2
+        return Crop(_inside(middle[0], share[0]), _inside(middle[1], share[1]), *share)
     for air in _AIRS[:1] if roomy else _AIRS:
         aired = [_with_room(face, *air) for face in faces]
         x1, x2 = min(face.x1 for face in aired), max(face.x2 for face in aired)

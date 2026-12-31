@@ -23,5 +23,5 @@ SHORTEST_SECONDS = 2 * FLIGHT_SECONDS + TRAVEL_SECONDS + _ONE_THING_SECONDS
 ALL_OF_IT_SECONDS = 7.5
 WHOLE_AT_LEAST_SECONDS = 2 * FLIGHT_SECONDS + ALL_OF_IT_SECONDS + _ONE_THING_SECONDS
 MAP_SECONDS = WHOLE_AT_LEAST_SECONDS + 1.0
-# The metres a frame's width covers at the closest: nearer, the ground has nothing more to show.
+# The metres a frame's width covers where the marker sets off, at the closest.
 CLOSEST_M = 2_500.0

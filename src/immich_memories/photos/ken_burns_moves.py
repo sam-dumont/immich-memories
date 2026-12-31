@@ -145,9 +145,10 @@ def whole_head(face: FaceBox) -> FaceBox:
     """The head this face is on, up to its crown or to the photo's edge.
 
     Immich's box ends at the brow. The hair above is a third of it on half of the heads and half of
-    it on three in four, so this much is head too.
+    it on three in four, so this much is head too, and more where the photo shows it goes on.
     """
-    return replace(face, y1=max(0.0, face.y1 - FACE_AIR * (face.y2 - face.y1)))
+    crown = max(0.0, face.y1 - FACE_AIR * (face.y2 - face.y1))
+    return replace(face, y1=crown if face.crown is None else min(crown, face.crown))
 
 
 def with_air(faces: Sequence[FaceBox], air: float = FACE_AIR) -> list[FaceBox]:

@@ -434,6 +434,12 @@ def pick_style(
     if style in STYLE_PROFILES:
         return style
     allowed = styles_for_mood(mood_key, gate)
+    if not allowed:  # this owner refused them all: the nearest is any other mood's
+        allowed = {
+            k: v for mood in MOOD_STYLE_TESTS for k, v in styles_for_mood(mood, gate).items()
+        }
+    if not allowed:
+        raise ValueError("audio.refused_genres leaves no style to play")
     for genre in genres or ():
         chosen = _GENRE_TO_STYLE.get(genre)
         if chosen in allowed:
@@ -518,6 +524,8 @@ def build_ace_caption_structured(
     """
     mood_key = resolve_mood(scene_moods[0] if scene_moods else mood)
     specific = mood_detail.specific_style if mood_detail else None
+    if specific and gate and gate.refuses(specific):
+        specific = None
     style_key = ""
 
     if specific:

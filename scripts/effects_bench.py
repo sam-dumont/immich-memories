@@ -12,8 +12,8 @@ store.
     make effects-bench-container                         # the image, 4 processors and 4 GB
     make effects-bench BENCH_ARGS="--json bench.json"
 
-An effect joins by its name in `SAMPLES`. A cheap one (`cost.COSTS`) that takes more than a plain
-photo does is marked and the run fails, but only with `--cpu`: the promise is for processors alone.
+An effect joins by its name in `SAMPLES`. One that takes more than its level says (`cost.LEVELS`)
+is marked and the run fails, but only with `--cpu`: the promise is for processors alone.
 """
 
 from __future__ import annotations
@@ -456,16 +456,17 @@ def _memory(root: int) -> float:
 
 
 def too_much(row: Mapping[str, object], photo: Mapping[str, object]) -> bool:
-    """Whether an effect takes more than it declares: as much as the same second of a plain photo,
-    or twice that when it is heavy in 4K only, and no more memory than it may at full HD."""
-    from immich_memories.analysis.dynamic.cost import CHEAP_MEMORY_MB, is_heavy
+    """Whether an effect takes more than its level says: as much as the same second of a plain
+    photo when it is light, twice that when it is medium, and no more memory than a light one may
+    at full HD."""
+    from immich_memories.analysis.dynamic.cost import LIGHT_MEMORY_MB, Level, level_of
 
-    effect = str(row["effect"])
-    if is_heavy(effect, in_4k=row["size"] == "4k"):
+    in_4k = str(row["size"]).startswith("4k")
+    level = level_of(str(row["effect"]), in_4k=in_4k)
+    if level is Level.HEAVY:
         return False
-    times = 2 if is_heavy(effect, in_4k=True) else 1
-    heavier = row["cpu_per_second"] > times * photo["cpu_per_second"]  # type: ignore[operator]
-    return heavier or (row["size"] != "4k" and row["memory_mb"] > CHEAP_MEMORY_MB)  # type: ignore[operator]
+    heavier = row["cpu_per_second"] > level * photo["cpu_per_second"]  # type: ignore[operator]
+    return heavier or (not in_4k and row["memory_mb"] > LIGHT_MEMORY_MB)  # type: ignore[operator]
 
 
 def phone_pictures(count: int, folder: Path) -> list[Path]:
@@ -538,13 +539,13 @@ def _run_task(task: dict, photos: Path) -> dict:
 
 
 def _machine(cpu: bool) -> str:
-    from immich_memories.analysis.dynamic.cost import rendering_machine
+    from immich_memories.analysis.dynamic.cost import has_graphics_chip
     from immich_memories.config.loader import Config
     from immich_memories.processing.hardware import detect_hardware_acceleration
 
     config = Config(hardware={"enabled": not cpu})
     encoder = "none" if cpu else detect_hardware_acceleration(config.hardware.backend).backend
-    return f"{rendering_machine(config)}, video encoder {encoder}"
+    return f"{'gpu' if has_graphics_chip(config) else 'cpu'}, video encoder {encoder}"
 
 
 # A film draws a unit once for its length and again when that lands on the song's beat; a photo of
@@ -568,7 +569,7 @@ def table(rows: Sequence[Mapping[str, object]]) -> str:
             f"{row['clock_per_second']:.2f}",
             str(row["memory_mb"]),
             str(row["codec"]),
-            "TOO MUCH FOR A CHEAP EFFECT" if row["too_much"] else "",
+            "MORE THAN ITS LEVEL SAYS" if row["too_much"] else "",
         )
         for row in rows
     ]

@@ -82,13 +82,16 @@ class Ride:
         size: tuple[int, int],
         fps: float,
         height_at: HeightAt,
+        closest: float = CLOSEST_M,
     ) -> None:
+        """`closest` is the least a frame's width may cover, in metres: nearer, the ground blurs."""
         self.course = course
         self.moment = moment
         self.fps = fps
         # A length on a beat has half a frame more, which rounding would give away.
         self.frames = max(1, math.floor(moment.seconds * fps + 1e-6))
         self._style, self._size, self._height_at = style, size, height_at
+        self._closest = closest
         # When the next shot starts to open, and when everything has come to rest before that.
         self.arrives = moment.seconds - FLIGHT_SECONDS
         self.rests = min(FLIGHT_SECONDS + moment.travel, self.arrives)
@@ -97,6 +100,11 @@ class Ride:
         )
         self.along = course.paced(moment.starts, moment.ends, gone)
         self.poses = self._poses(gone)
+
+    @property
+    def narrowest(self) -> float:
+        """The least the frame's width covers in any of its frames, in metres."""
+        return min(pose.distance * pose.width / pose.focal for pose in self.poses)
 
     def standing(self) -> Self:
         """The ride at its end for all of its time: the marker has arrived and nothing moves."""
@@ -111,7 +119,11 @@ class Ride:
         # Once more from higher up when the ground stands in the way.
         for _ in range(2):
             close, whole = self._ends(lift)
-            if self.moment.whole:
+            if self.moment.whole and whole.distance * whole.width < CLOSEST_M * whole.focal:
+                # The camera follows no marker from this close: some of the way would be out of
+                # the frame, and all of it can be seen from the start.
+                poses = [whole] * self.frames
+            elif self.moment.whole:
                 poses = [
                     self._leaving(close, whole, float(share), float(along), lift)
                     for share, along in zip(gone, self.along, strict=True)
@@ -171,7 +183,7 @@ class Ride:
         low_x, low_y, high_x, high_y = self.course.box
         pose = Pose(
             (low_x + high_x) / 2, (low_y + high_y) / 2, float(high.mean()) + lift,
-            math.hypot(high_x - low_x, high_y - low_y) + CLOSEST_M,
+            math.hypot(high_x - low_x, high_y - low_y) + self._closest,
             _pitch(self._style.pitch, height * (1 - (top + bottom) / 2) / lens) if self.moment.tilted else 90.0, rng.choice((-1, 1)) * rng.uniform(*_BESIDE_NORTH),
             lens,
             (left + right) / 2 * width, (top + bottom) / 2 * height, width, height,
@@ -190,7 +202,7 @@ class Ride:
                 pose,
                 x=pose.x + aside[0] * math.cos(turn) - aside[1] * math.sin(turn),
                 y=pose.y + aside[0] * math.sin(turn) + aside[1] * math.cos(turn),
-                distance=max(pose.distance * fills, CLOSEST_M * pose.focal / width),
+                distance=max(pose.distance * fills, self._closest * pose.focal / width),
             )
         return pose
 

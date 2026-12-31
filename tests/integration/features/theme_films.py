@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from immich_memories.analysis.dynamic.passages import in_place
+from immich_memories.analysis.dynamic.units import GROUP, Passage, Unit
+from immich_memories.analysis.structure.group_material import THEMES
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import LIBRARY
 from tests.features.cli_harness import OutboundTrap
@@ -21,10 +23,12 @@ from tests.integration.features.film_slice import (
     colour_share,
     make_film,
     slice_library,
+    with_ready,
 )
 
-# Days apart, each with a still in the film: a subject needs shots to stop at.
-_LAKE_DAYS = ("2025-07-12", "2025-07-16", "2025-07-21", "2025-07-28")
+# Days whose shots follow each other in the film: it keeps its order, so a subject becomes a moment
+# only where its shots stand together already.
+_LAKE_DAYS = ("2025-07-16", "2025-07-17", "2025-07-18")
 _MONTH = (
     "--memory-type", "monthly_highlights", "--year", "2025", "--month", "7",
     "--duration", "90", "--include-photos", "--orientation", "portrait",
@@ -41,7 +45,7 @@ _CAPTIONS = {
 # WHY: the fixture tier describes nothing, and a caption model is no part of these films. The bank
 # answers as it does for a library a caption model has read, and two pictures the test names look
 # alike by 0.8, as an encoder says of two views of one scene.
-_DESCRIBED = """
+_SAID = """
 import json
 import os
 from dataclasses import replace
@@ -83,6 +87,8 @@ def _library_says(outbound_trap: OutboundTrap, captions, alike=()) -> dict[str, 
     return outbound_trap.env() | said
 
 
+_DESCRIBED = with_ready(THEMES) + _SAID
+
 Film = Callable[..., FilmSlice]
 
 
@@ -96,17 +102,18 @@ def films_of_a_month(
 
     def of(
         *args: str,
+        themes: bool = True,
         captions: bool = True,
         alike: tuple[str, ...] = (),
         music: Path | None = None,
     ) -> FilmSlice:
-        key = (*args, str(captions), *alike, str(music))
+        key = (*args, str(themes), str(captions), *alike, str(music))
         if key not in made:
             root = tmp_path_factory.mktemp("themes")
             server = libraries.enter_context(slice_library(root, fake))
             made[key] = make_film(
                 root, server, *_MONTH, *args,
-                effects=_DESCRIBED, music=music,
+                effects=_DESCRIBED if themes else _SAID, music=music,
                 env=_library_says(trap, _CAPTIONS if captions else {}, alike),
             )  # fmt: skip
         return made[key]
@@ -133,3 +140,16 @@ def _seconds_in_order(made: FilmSlice) -> dict[str, float]:
         assert at >= 0, f"{key} doesn't play in its place"
         seconds[key] = at / _FPS
     return seconds
+
+
+def _group_of(made: FilmSlice, passage: Passage) -> Unit:
+    """The group of a passage: beside one of its shots, or with one of its photos in it. No shot
+    of the passage may be missing from both the film and its group."""
+    [group] = [
+        unit
+        for unit in made.plan.units
+        if unit.kind == GROUP and {unit.anchor, *unit.chosen} & set(passage.shots)
+    ]
+    assert set(group.chosen) <= {picture.asset_id for picture in group.pictures}
+    assert set(passage.shots) <= set(_by_date(made))
+    return group

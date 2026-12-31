@@ -64,7 +64,7 @@ async def test_the_search_sends_the_text_to_immichs_ocr_filter() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_search_by_camera_sends_its_model() -> None:
+async def test_the_oldest_pictures_come_first_when_asked() -> None:
     sent: list[dict[str, Any]] = []
 
     async def request(method: str, path: str, **options: Any) -> dict[str, Any]:
@@ -72,9 +72,9 @@ async def test_a_search_by_camera_sends_its_model() -> None:
         return {"assets": {"items": [], "nextPage": None}}
 
     # WHY: replaces the HTTP call to Immich; the payload is what is under test.
-    await SearchService(request).search_metadata(camera_model="Phone 1")
+    await SearchService(request).search_metadata(oldest_first=True)
 
-    assert sent[0]["model"] == "Phone 1"
+    assert sent[0]["order"] == "asc"
 
 
 class _Screens:

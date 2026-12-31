@@ -28,6 +28,7 @@ from immich_memories.analysis.audience.verdicts import (
     AudienceGate,
     BankWithoutHolds,
 )
+from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material, Wall
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
@@ -37,10 +38,13 @@ from immich_memories.analysis.structure.face_series import FacePhoto
 from immich_memories.analysis.structure.film_gate import film_gate
 from immich_memories.analysis.structure.group_material import (
     STRANGERS,
+    THEMES,
+    Box,
     ExtraPicture,
     FacesInTime,
     FilmPhoto,
     GroupMaterial,
+    GroupScreen,
     PersonRun,
     Theme,
     movable_photos,
@@ -54,7 +58,11 @@ from immich_memories.analysis.structure.theme_words import MOSTLY, subject_words
 from immich_memories.analysis.structure.themes import Seen, ThemeSearch
 from immich_memories.api.models import Asset
 from immich_memories.planning.one_event import is_one_event
+from immich_memories.processing.face_run import FACE_RUN
+from immich_memories.processing.group_grids import ONE_PERSON
 from immich_memories.processing.group_person import shown_on
+from immich_memories.processing.group_scene import ScenePicture
+from immich_memories.processing.shot_layout import FilmScreen
 from immich_memories.store.asset_annotations import (
     AssetAnnotationFactRepository,
     StoredAssetAnnotationFacts,
@@ -83,11 +91,13 @@ def group_material(
     material: Material,
     wall: Wall,
     library: AudienceBank,
+    story_of: Mapping[str, str],
 ) -> GroupMaterial:
-    """What groups can be made of: this cut's photos, and every usable picture beside it."""
+    """What groups can be made of: this cut's photos, and every usable picture beside it.
+    `story_of` is the story selection put each picture in."""
     moment_of = wall.moment_of_asset
     try:
-        rules = ExtraPictureRules(source, ports, material)
+        rules = ExtraPictureRules(source, ports, material, cut)
         gate = film_gate(
             source,
             ports,
@@ -101,8 +111,11 @@ def group_material(
         search.run()
         shots = [source.assets[row["asset_id"]] for row in cut]
 
+        dark = search.dark([asset.id for asset in (*search.found, *search.of_themes)])
+
         def extra(asset: Asset) -> ExtraPicture:
-            return _extra(asset, shots, moment_of, rules.who(asset) or "", quality(asset.id))
+            found = _extra(asset, shots, moment_of, rules.who(asset) or "", quality(asset.id))
+            return replace(found, kind=rules.kind(asset), dark=dark.get(asset.id, 0.0))
 
         extras, of_themes = (
             [extra(asset) for asset in found] for found in (search.found, search.of_themes)
@@ -112,13 +125,10 @@ def group_material(
             for row in movable_photos(cut, source.assets, moment_of)
         )
         if search.one_event:
-            # The film's own photos first: an extra picture is named after the one it looks like.
-            photos = tuple(replace(row, view=search.scene_of(row.asset_id)) for row in photos)
             strangers = _strangers(shots, search.found)
             extras = [
                 replace(
                     row,
-                    view=search.scene_of(row.asset_id),
                     who=row.who or (STRANGERS if row.asset_id in strangers else ""),
                 )
                 for row in extras
@@ -142,7 +152,16 @@ def group_material(
             themes=search.themes,
             of_themes=tuple(of_themes),
             alike=search.look_alikes(),
-            ties=picture_ties(shots, search.found, wall, one_event=search.one_event),
+            kinds=rules.kinds(shots),
+            likeness=search.likeness,
+            ties=picture_ties(
+                shots,
+                (*search.found, *search.of_themes),
+                story_of,
+                one_event=search.one_event,
+            ),
+            heads={} if faces else search.heads(shots, photos, ports.eyes),
+            screen=_screen(source, ports),
             faces=FacesInTime(
                 tuple(extra(source.assets[face.asset_id]) for face in faces[:-1]),
                 faces[-1].asset_id,
@@ -155,6 +174,28 @@ def group_material(
         logger.warning("Extra pictures could not be chosen; the film is made without them")
         logger.debug("Choosing extra pictures failed", exc_info=True)
         return GroupMaterial()
+
+
+def _screen(source: StructurePlanningInput, ports: StructurePlannerPorts) -> GroupScreen | None:
+    """How a group's pictures look on the film's screen, by the faces the render frames them by."""
+    if source.film_screen is None or ports.with_faces is None:
+        return None
+    canvas, subjects, with_faces = (
+        source.film_screen.canvas,
+        source.film_screen.subjects,
+        ports.with_faces,
+    )
+
+    def picture(asset_id: str, box: tuple[int, int]) -> ScenePicture:
+        asset = source.assets[asset_id]
+        faces = picture_faces(with_faces(asset), subjects)
+        width, height = asset.width, asset.height
+        if min(width, height) <= 0:
+            return ScenePicture(1.0, faces.faces, faces.subject_ids, asset_id)
+        pixels = width * min(1.0, box[0] / width, box[1] / height)
+        return ScenePicture(width / height, faces.faces, faces.subject_ids, asset_id, pixels)
+
+    return GroupScreen(canvas, picture)
 
 
 def _extra(
@@ -214,9 +255,8 @@ class _Search:
         self.one_event = is_one_event(
             source.case.product, {asset.local_taken_at.date() for asset in source.assets.values()}
         )
-        self._wants_themes = source.config.effects.themes and not self.one_event
+        self._wants_themes = THEMES in source.looks_for and not self.one_event
         self._shown = PicturesShown(ports.thumbnail_hash, ports.scene_print)
-        self.scene_of = self._shown.scene_of
         self.found: list[Asset] = []
         self.of_themes: list[Asset] = []
         self.refused: dict[str, set[str]] = defaultdict(set)
@@ -316,6 +356,20 @@ class _Search:
         }
         return {asset_id: others for asset_id, others in found.items() if others}
 
+    def dark(self, asset_ids: Sequence[str]) -> dict[str, float]:
+        """The share of each picture that is black, as preparation measured it."""
+        if not asset_ids:
+            return {}
+        return {
+            key: fact.pixel.dark_fraction or 0.0
+            for key, fact in self._facts(asset_ids).items()
+            if fact.pixel is not None
+        }
+
+    def likeness(self, one: str, other: str) -> float | None:
+        seen, there = self._shown.print_of(one), self._shown.print_of(other)
+        return None if seen is None or there is None else float(seen @ there)
+
     def _subjects(self, left: Collection[str]) -> ThemeSearch:
         """What the captions and labels of the film's shots and of these pictures speak of."""
         shots = {row["asset_id"]: n for n, row in enumerate(self._cut)}
@@ -360,11 +414,18 @@ class _Search:
     def _taken(self, asset_id: str) -> datetime:
         return self._source.assets[asset_id].local_taken_at.replace(tzinfo=None)
 
+    def _screen_for(self, run: str) -> FilmScreen | None:
+        """The film's screen, when it may show this run through time; one event is no time
+        passing."""
+        screen = self._source.film_screen
+        if self.one_event or run not in self._source.looks_for:
+            return None
+        return screen if screen is not None and shown_on(screen.canvas) else None
+
     def person_runs(self, shots: Sequence[Asset], bodies: Bodies | None) -> list[list[Posed]]:
         """The runs of the film's person. Nothing here keeps a picture from another group."""
-        screen = self._source.film_screen
-        # One event is no time passing.
-        if bodies is None or self.one_event or screen is None or not shown_on(screen.canvas):
+        screen = self._screen_for(ONE_PERSON)
+        if bodies is None or screen is None:
             return []
 
         try:
@@ -391,8 +452,8 @@ class _Search:
         self, shots: Sequence[Asset], photos: Sequence[FilmPhoto], eyes: Eyes | None
     ) -> list[FacePhoto]:
         """The run of the person's faces, the last on a photo of the film; none for most films."""
-        screen = self._source.film_screen
-        if eyes is None or self.one_event or screen is None or not shown_on(screen.canvas):
+        screen = self._screen_for(FACE_RUN)
+        if eyes is None or screen is None:
             return []
         whose = whose_time(self._source.case, shots, self._waiting)
         if whose is None:
@@ -415,6 +476,31 @@ class _Search:
             logger.warning("A run of faces could not be looked for; the film goes without")
             logger.debug("Looking for a run of faces failed", exc_info=True)
             return []
+
+    def heads(
+        self, shots: Sequence[Asset], photos: Sequence[FilmPhoto], eyes: Eyes | None
+    ) -> dict[str, Box]:
+        """Where the face of whoever is on most shots is, on the pictures on offer and the film's
+        own photos."""
+        seen = Counter(person for shot in shots for person in {row.id for row in shot.people})
+        if eyes is None or self.one_event or self._source.film_screen is None or not seen:
+            return {}
+        movable = {photo.asset_id for photo in photos}
+        width, height = self._source.film_screen.canvas
+        search = FaceSearch(
+            [shot for shot in shots if shot.id in movable],
+            self.found,
+            (round(width), round(height)),
+            eyes,
+            self._may_show,
+        )
+        days = sorted(self._taken(shot.id) for shot in shots)
+        try:
+            return search.clear(min(seen, key=lambda one: (-seen[one], one)), days[0], days[-1])
+        except Exception:  # WHY: a wall is one group less, never the others
+            logger.warning("A wall of faces could not be looked for; the film goes without")
+            logger.debug("Looking for faces for a wall failed", exc_info=True)
+            return {}
 
     def _allowed(self, asset: Asset) -> bool:
         return allowed(self._gate.verdict_of(_unit(asset)), self._source.audience)

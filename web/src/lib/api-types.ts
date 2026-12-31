@@ -2079,8 +2079,6 @@ export interface components {
             sharing?: ("just-us" | "family" | "shareable") | null;
             /** Start */
             start?: string | null;
-            /** Themes */
-            themes?: boolean | null;
             /** Trip Index */
             trip_index?: number | null;
             /** Year */

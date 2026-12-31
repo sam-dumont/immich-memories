@@ -40,14 +40,18 @@ class FilmFaces:
         self._saved, self._told = PhotoEyes(store), False
         self._read_preview, self._with_boxes = read_preview, with_boxes
         self._finder: EyeFinder | None = None
+        self._unusable = False
 
     def ready(self) -> bool:
-        """Whether eyes can be read here at all; says why not."""
+        """Whether eyes can be read here at all; says why not, once a film."""
         from immich_memories.photos.face_eyes import EyeFinder
 
+        if self._finder is not None or self._unusable:
+            return self._finder is not None
         try:
-            self._finder = self._finder or EyeFinder()
+            self._finder = EyeFinder()
         except Exception as exc:  # noqa: BLE001 - a film never fails for an effect it can do without
+            self._unusable = True
             logger.warning(
                 "No run of faces: the face detector can't be used (%s)", type(exc).__name__
             )

@@ -34,7 +34,7 @@ def test_a_worker_draws_the_years_of_a_face(
 ):
     with library_in(PQ, tmp_path / "library", fake_immich) as named, with_uuids(named) as server:
         made = make_film(
-            root, server, *_ASKED, "--duration", "60", effects=KNOWS_UUIDS,
+            root, server, *_ASKED, "--duration", "90", effects=KNOWS_UUIDS,
             env=outbound_trap.env() | HDR_OUTPUT,
         )  # fmt: skip
         there = by_a_worker(made)

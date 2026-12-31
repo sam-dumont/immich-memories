@@ -310,6 +310,9 @@ msgstr "Faltan {count} de {planned} tomas en esta película: Immich dejó de res
 msgid "warning.shots_lessened"
 msgstr "{count} de {planned} tomas se ven como foto fija o sin una parte: Immich dejó de responder mientras se descargaban y no volvió a tiempo"
 
+msgid "warning.effect_left_out"
+msgstr "El efecto {effect} de la película se ha omitido: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Falló la música opcional: {detail}"
 

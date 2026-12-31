@@ -26,10 +26,8 @@ from immich_memories.tracks import library as library_module
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import TrackTally
 from immich_memories.tracks.routes import ROUTES_FILE, Role
-from immich_memories.tracks.rules import SportFamily
 from immich_memories.tracks.saved_routes import load_film_routes
-from tests.render_workers import with_worker
-from tests.tracks.outings import DAY, OFFICIAL, days, keep, out, photos
+from tests.tracks.outings import DAY, OFFICIAL, days, keep, out, photos, taken_by
 
 READS_CAPTIONS = film_module._captions
 
@@ -72,22 +70,20 @@ def assets(fixes, count: int, **more) -> list[Asset]:
 
 
 class Library:
-    """Immich, as far as a search by camera goes: how many days each camera was used on."""
+    """Immich, as far as its pictures around a film go: how many days each camera was used on."""
 
     def __init__(self, days: dict[str, int]) -> None:
         self.days = days
-        self.pages: list[tuple[str, int]] = []
+        self.asked: list[dict] = []
 
-    def search_metadata(self, *, camera_model, page, size) -> MetadataSearchResult:
-        self.pages.append((camera_model, page))
-        first = datetime(2020, 1, 1, 12, tzinfo=UTC)
-        found = [
-            picture(f"{camera_model.replace(' ', '')}-{n}", first + timedelta(days=n))
-            for n in range(self.days[camera_model])
-        ][(page - 1) * 15 : page * 15]
-        more = page + 1 if page * 15 < self.days[camera_model] else None
+    def search_places(self, name: str) -> list:
+        return []
+
+    def search_metadata(self, **asked) -> MetadataSearchResult:
+        self.asked.append(asked)
+        found = taken_by(self.days) if "taken_before" in asked else []
         return MetadataSearchResult(
-            assets={"items": [a.model_dump(by_alias=True) for a in found], "nextPage": more}
+            assets={"items": [a.model_dump(by_alias=True) for a in found], "nextPage": None}
         )
 
 
@@ -196,14 +192,18 @@ def test_an_event_is_found_by_the_cameras_of_the_library_and_the_films_person(tr
     run = out(21.1, kmh=10)
     keep(tracks, "event", run, "running")
     official = assets(run, 12, camera=OFFICIAL, people=["Some  Body"])
-    client = Library({OFFICIAL: 3})
+    client = Library({"Phone 1": 90})
 
     say(official, tmp_path / "cut", subjects=["some body"], client=client, shown=[official[4].id])
 
     (day,) = load_film_routes(tmp_path / "cut", tracks).days
     assert day.event is not None
     assert [picture.asset_id for picture in day.pictures] == [official[4].id]
-    assert client.pages == [(OFFICIAL, 1)]
+    # What is around the film is enough for every camera on it, however many there are.
+    assert client.asked == [
+        {"taken_before": datetime(2024, 5, 31, 23, 59, 59, 999999), "size": 1000},
+        {"taken_after": datetime(2024, 6, 2), "size": 1000, "oldest_first": True},
+    ]
 
 
 def test_a_camera_of_many_days_is_the_households(tracks, tmp_path):
@@ -216,8 +216,6 @@ def test_a_camera_of_many_days_is_the_households(tracks, tmp_path):
 
     (day,) = load_film_routes(tmp_path / "cut", tracks).days
     assert day.event is None
-    # Twenty days are enough to know: the other pages are never asked for.
-    assert client.pages == [("Phone 1", 1), ("Phone 1", 2)]
 
 
 def test_a_film_that_names_nobody_is_about_the_librarys_owner(tracks, tmp_path, monkeypatch):
@@ -234,7 +232,7 @@ def test_a_film_that_names_nobody_is_about_the_librarys_owner(tracks, tmp_path, 
         assets(run, 12, camera=OFFICIAL, people=["Somebody"]),
         tmp_path / "cut",
         subjects=(),
-        client=Library({OFFICIAL: 1}),
+        client=Library({"Phone 1": 90}),
     )
 
     assert load_film_routes(tmp_path / "cut", tracks).days[0].event is not None
@@ -325,51 +323,3 @@ def test_the_line_says_what_else_a_reader_should_know():
     assert "1 may be an event: the photos are not prepared" in said
     assert "2 not read: too many files" in said
     assert "3 not read yet: `tracks scan` reads them all" in said
-
-
-def test_the_length_of_a_film_knows_its_longest_outing(tracks):
-    ridden = out(30, kmh=15)
-    keep(tracks, "ride", ridden, sport="cycling")
-    keep(tracks, "short", out(3, day=3))
-
-    outing = film_module.longest_outing(assets(ridden, 5))
-    assert outing.sport is SportFamily.RIDE
-    [line] = outing.lines
-    assert line.metres == pytest.approx(30_000, rel=0.02)
-    # Two kilometres to the shop are no outing, and nobody took a picture on another day.
-    assert film_module.longest_outing(assets(out(3, day=3), 5)) is None
-    assert film_module.longest_outing(assets(out(30, day=5), 5)) is None
-    assert film_module.longest_outing([]) is None
-
-
-@pytest.mark.parametrize(
-    ("effects", "worker", "privacy", "maps"),
-    [
-        (True, False, False, True),
-        (False, False, False, False),
-        (True, True, False, False),
-        (True, False, True, False),
-    ],
-)
-def test_a_film_that_draws_no_maps_leaves_no_time_for_them(tracks, effects, worker, privacy, maps):
-    ridden = out(30, kmh=15)
-    keep(tracks, "ride", ridden, sport="cycling")
-    config = Config()
-    config.effects.enabled = effects
-    if worker:
-        with_worker(config)
-
-    outing = film_module.outing_for_maps(assets(ridden, 5), config, privacy_mode=privacy)
-
-    assert (outing is not None) is maps
-
-
-def test_the_length_of_a_film_never_fails_over_a_track(tracks, monkeypatch):
-    keep(tracks, "ride", out(30, kmh=15), sport="cycling")
-
-    def broken(*_args, **_more):
-        raise OSError("/a/private/path")
-
-    monkeypatch.setattr(TrackLibrary, "refresh", broken)
-
-    assert film_module.longest_outing(assets(out(30, kmh=15), 5)) is None

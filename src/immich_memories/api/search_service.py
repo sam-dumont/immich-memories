@@ -91,9 +91,10 @@ class SearchService:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
-        camera_model: str | None = None,
+        oldest_first: bool = False,
     ) -> MetadataSearchResult:
-        """Search assets by metadata; `ocr` keeps those whose recognised text holds it."""
+        """Search assets by metadata; `ocr` keeps those whose recognised text holds it.
+        The newest come first."""
         payload: dict = {
             "page": page,
             "size": size,
@@ -117,7 +118,8 @@ class SearchService:
             payload["takenBefore"] = _api_datetime(padded or taken_before, inclusive_end=True)
         if updated_after:
             payload["updatedAfter"] = _api_datetime(updated_after)
-        payload |= {name: said for name, said in (("ocr", ocr), ("model", camera_model)) if said}
+        order = "asc" if oldest_first else None
+        payload |= {name: said for name, said in (("ocr", ocr), ("order", order)) if said}
 
         data = await self._request("POST", "/search/metadata", json=payload)
         # Before the window below, which reads the local time.

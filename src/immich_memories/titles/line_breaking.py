@@ -218,6 +218,11 @@ def _without_a_dates_comma(lines: list[str]) -> list[str]:
     ]
 
 
+def keeps_parts_apart(lines: list[str]) -> bool:
+    """Whether every part of the title starts a line of its own."""
+    return not any(mark in line.split() for line in lines for mark in _DROPPED_AT_A_BREAK)
+
+
 def fits(lines: list[str], font, max_width: float) -> bool:
     """Whether every line is inside `max_width`."""
     return all(font.getbbox(line)[2] - font.getbbox(line)[0] <= max_width for line in lines)

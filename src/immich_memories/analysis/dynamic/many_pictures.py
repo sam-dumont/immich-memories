@@ -2,13 +2,12 @@
 
 A group is built around one photo of the film, which has the screen to itself for a while: a wall
 opens on it and draws back, a mosaic ends with it coming forward. The pictures around it are
-extra ones the film left out that share its subject: its outing, a person on it or its town, all of
-them the same one. They were taken between the shots around it, are never more than there are and
+extra ones the film left out of the story it was chosen for. They were taken between the shots around it, are never more than there are and
 always as many as it has places. So a group needs little time of its own: what its photo had, and a
 few seconds more. In a film of one event the shots follow each other so closely that few
-pictures lie between them: a group there shows some of everything since the group before it, and
-takes in two or three photos of the film as well, never a starred one. Only a run of the film's
-person (`person_passage`) stands on its own.
+pictures lie between them: a group there shows some of everything since the group before it. Every
+shot of the film stays in it, in its place. Only a run of the film's person (`person_passage`)
+stands on its own.
 
 Nothing here must happen. A film gets about one group every 35 to 45 seconds where it has the
 pictures, none where it hasn't, and never two of a kind in a row. When, how and as what they come
@@ -20,17 +19,18 @@ from __future__ import annotations
 
 import logging
 import random
-from collections import Counter
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
 
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.group_choice import FEWEST, Layout, layouts, shape_of_film
 from immich_memories.analysis.dynamic.group_looks import Looks
+from immich_memories.analysis.dynamic.group_picks import picked
+from immich_memories.analysis.dynamic.group_places import SPARE, with_places
 from immich_memories.analysis.dynamic.group_times import (
     BOTH,
     CLOSES,
@@ -43,21 +43,17 @@ from immich_memories.analysis.dynamic.person_passage import person_passage, time
 from immich_memories.analysis.dynamic.rules import (
     LOOKS_BACK,
     check_dates,
-    check_one_side_of_cards,
     wall_clock,
 )
 from immich_memories.analysis.dynamic.units import GROUP, Need, Picture, Unit
 from immich_memories.analysis.structure.group_material import (
-    NOBODY,
-    SCENERY,
-    STRANGERS,
     ExtraPicture,
-    FilmPhoto,
 )
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
     INSET,
+    KINDS,
     LARGE,
     MOSAIC,
     STILLS,
@@ -69,7 +65,6 @@ from immich_memories.processing.memory_budget import holds_a_group, memory_budge
 __all__ = [
     "APART",
     "AROUND",
-    "SPARE",
     "SPARES",
     "starts",
     "ManyPictures",
@@ -81,9 +76,7 @@ logger = logging.getLogger(__name__)
 
 # Where that is for the kinds that don't open with it.
 _SHOWN = {MOSAIC: CLOSES, CAROUSEL: CLOSES, CLOUD: BOTH}
-# An extra picture that is only shown when another one can't be: its faces fit in no place, or its
-# file can't be read. Nobody knows before the group is drawn.
-SPARE = "spare"
+# How many spare pictures a group has.
 SPARES = 4
 
 # Seconds of the cut from one group to the next, and before the first. The groups themselves make
@@ -102,9 +95,7 @@ _TWO_FROM, _TWO_AT = 60.0, ((0.15, 0.26), (0.58, 0.70))
 # A film about one event has maps of its route or a card besides its shots, and more to show.
 _TWO_FROM_IN_ONE_EVENT = 50.0
 # The shots of a film of one event follow each other closely, with few pictures between two of them.
-# A group there looks back to the group before it, and takes in up to so many of the film's own
-# photos.
-_TAKES_IN = 4
+# A group there looks back to the group before it.
 # Such a film has as many groups as it has this many extra pictures, two at least: several small ones
 # would leave none for a wall or a mosaic. They stand this far into their share of the film, with
 # most of its pictures behind them.
@@ -115,9 +106,6 @@ _WAYS_TRIED = 12
 # they may look back. The others go on from their photo: an older picture after it would be a step
 # back in time.
 _LOOK_BACK = frozenset({WALL, MOSAIC, CLOUD, CAROUSEL})
-# What a place is worth less for each photo that loses its own time on screen, and more where the
-# film has no time for its groups otherwise.
-_ONE_MORE_TAKEN, _TIME_NEEDED = 0.08, 0.5
 # The kinds take turns between two halves, so no two of a kind are ever side by side, whatever
 # pictures there are. Those that look alike are in the same half, and each half has one that is
 # happy with few pictures.
@@ -135,38 +123,21 @@ _FAMILY = {
     LARGE: "large",
     STILLS: "turns",
 }
-# What a picture is worth more where it has the shape of its place, and a grid as a whole when all
-# of its pictures do.
-_FOR_ITS_SHAPE, _FOR_ITS_CELLS = 1.0, 1.0
-# Two pictures of a group are taken at least this far apart: closer ones look the same.
-_SECONDS_APART = 20.0
-# In a film of one event people stop and take three pictures in ten seconds, each of something else:
-# a group shows two of them at most, and so many of one kind of scene, or a concert would fill it
-# with the same stage. Pictures this many seconds apart are from two places.
-_AT_ONCE, _OF_ONE_SCENE = 2, 3
-_ANOTHER_PLACE = 300.0
-
-# What a picture loses beside one already picked that was taken this many seconds from it: the
-# same walk or table looks the same ten minutes later.
-_ALIKE = ((600.0, 1.2), (3600.0, 0.6), (4 * 3600.0, 0.2))
-# And for every day between it and the film's own photo of the group.
-_A_DAY_AWAY = 0.6
+# What a grid is worth more when all of its pictures have the shape of its places.
+_FOR_ITS_CELLS = 1.0
 
 
 @dataclass(frozen=True, slots=True)
 class _Place:
-    """Where a group can stand: the film's photo it is made around, the others it takes in, and the
-    extra pictures it may show."""
+    """Where a group can stand: the film's photo it is made around, and the extra pictures it may
+    show."""
 
     start: float
     shot: int
     starred: bool
     extras: tuple[ExtraPicture, ...]
-    # Every shot it takes, in the film's order, `shot` among them.
-    shots: tuple[int, ...]
-    # The shape of its own photo, and of the others it takes in.
+    # The shape of its own photo.
     shape: str
-    others: tuple[str, ...] = ()
     # Nobody is on its own photo.
     empty: bool = False
 
@@ -178,7 +149,6 @@ class _Place:
 class ManyPictures:
     """Makes the film's groups."""
 
-    switch: str | None = None
     # It has no picture of its own in mind: what the film finds is what it shows.
     extra_pictures: tuple[str, ...] | None = ()
 
@@ -204,7 +174,7 @@ class ManyPictures:
 
     def _made(self, cut: SettledCut) -> list[Unit]:
         places = _places(cut) if self._frame else []
-        times = dict(enumerate(_times(cut)))
+        times = dict(enumerate(_where_there_is_most(cut, _times(cut), places)))
         if self._has_person_run:
             # As far from the end as from the start: the last shots leave a group little choice.
             within = (_FIRST[0], cut.seconds - _FIRST[0])
@@ -223,7 +193,7 @@ class ManyPictures:
             if len(kept) == len(groups):
                 return made
             if not thrifty and cut.material.one_event:
-                # The photos a group takes in give it their time, and small ones take less of it.
+                # Small groups take less of the film's time.
                 thrifty = True
                 continue
             times = kept
@@ -259,7 +229,7 @@ class ManyPictures:
             kinds = [kind for kind in turn if family(kind) not in beside]
             tried = (
                 (
-                    _around(cut, place, layout, number, used, rng, looks, thrifty=thrifty),
+                    _around(cut, place, layout, number, used, looks, thrifty=thrifty),
                     place,
                     kind,
                 )
@@ -273,7 +243,6 @@ class ManyPictures:
                     layouts(kind, self._frame or UPRIGHT),
                     used,
                     rng,
-                    thrifty=thrifty,
                 )
                 if place.starred is starred
             )
@@ -281,7 +250,7 @@ class ManyPictures:
                 if unit:
                     groups[number] = unit
                     used.update(row.asset_id for row in unit.pictures)
-                    taken, last, stood = place.shots[-1], kind, place.start
+                    taken, last, stood = place.shot, kind, place.start
                     break
         return groups
 
@@ -303,7 +272,7 @@ def _offered(cut: SettledCut, places: Sequence[_Place], kind: str, since: int) -
         return places
     offered = []
     for place in places:
-        first = since + 1 if kind in _LOOK_BACK else place.shots[0]
+        first = since + 1 if kind in _LOOK_BACK else place.shot
         extras = tuple(extra for extra in place.extras if extra.after >= first)
         offered.append(replace(place, extras=extras))
     return offered
@@ -333,36 +302,46 @@ def _around(
     layout: Layout,
     number: int,
     used: set[str],
-    rng: random.Random,
     looks: Looks,
     *,
     thrifty: bool,
 ) -> Unit | None:
-    """The group of this kind at this place, None when its pictures are too much alike for it."""
-    shot, shots = cut.shots[place.shot], [cut.shots[n] for n in place.shots]
-    left = place.left_for(layout, used)
-    most = layout.counts[0] - len(shots) + SPARES
-    if cut.material.one_event:
-        beside = {row.asset_id: row for row in cut.material.photos}
-        extras = _picked_from_one_event(
-            left, [beside[row.asset_id] for row in shots], most, shape=layout.wants
-        )
-    else:
-        extras = _picked(left, [row.taken_at for row in shots], most, rng, shape=layout.wants)
-    counts = [n for n in layout.counts if n <= len(extras) + len(shots)]
+    """The group of this kind at this place, None when its pictures are too much alike for it, or
+    too few of them have a place there."""
+    look = looks.look(layout.kind, number, leans=layout.leans)
+
+    def made(left: Sequence[ExtraPicture]) -> Unit | None:
+        return _of_these(cut, place, layout, left, look, thrifty=thrifty)
+
+    return with_places(made, place.left_for(layout, used), cut)
+
+
+def _of_these(
+    cut: SettledCut,
+    place: _Place,
+    layout: Layout,
+    left: Sequence[ExtraPicture],
+    look: dict[str, float],
+    *,
+    thrifty: bool,
+) -> Unit | None:
+    """The best of these extra pictures around the place's photo, as many as there is time for."""
+    shot = cut.shots[place.shot]
+    most = layout.counts[0] - 1 + SPARES
+    photos = [row for row in cut.material.photos if row.asset_id == shot.asset_id]
+    extras = picked(left, photos, most, cut.material, shape=layout.wants)
+    counts = [n for n in layout.counts if n <= len(extras) + 1]
     if not counts:
         return None
-    look = looks.look(layout.kind, number, layout.lean)
 
     def made(count: int) -> Unit:
-        added = count - len(shots)
+        added = count - 1
         return group_unit(
             layout.kind,
             Picture(shot.asset_id, starred=shot.favourite),
             extras[:added],
             look | _stretch(cut),
             extras[added : added + SPARES],
-            [Picture(row.asset_id, taken_at=_date_of(row)) for row in shots if row is not shot],
             layout=layout,
         )
 
@@ -377,17 +356,9 @@ def _has_time(cut: SettledCut, unit: Unit) -> bool:
     return bool(fit_units(cut, (), cut.beat_seconds, proposed=(unit,)).effects)
 
 
-def _date_of(shot: CutShot) -> str | None:
-    return None if shot.taken_at is None else shot.taken_at.isoformat()
-
-
 def _still_free(places: Sequence[_Place], after: int, earliest: float, before: int) -> list[_Place]:
-    """The places whose shots all stand between these two, from this second of the cut on."""
-    return [
-        place
-        for place in places
-        if after < place.shots[0] and place.shots[-1] < before and place.start >= earliest
-    ]
+    """The places whose shot stands between these two, from this second of the cut on."""
+    return [place for place in places if after < place.shot < before and place.start >= earliest]
 
 
 def _reaches(cut: SettledCut, times: dict[int, float], number: int) -> tuple[float, float]:
@@ -422,10 +393,11 @@ def _beside(
 
 def _by_date(cut: SettledCut, start: float) -> bool:
     """Whether a group may stand here: a passage about one subject has a group of its own, so
-    there is no other near it."""
+    there is no other near it, nor near a wall that is planned already."""
     at = dict(zip((shot.asset_id for shot in cut.shots), starts(cut), strict=False))
-    passages = (at[passage.shots[-1]] for passage in cut.passages)
-    return all(abs(start - other) >= APART - AROUND for other in passages)
+    walls = (key for key, n in cut.planned.shots.items() if n in cut.planned.where(WALL))
+    others = (at[key] for key in (*(passage.shots[-1] for passage in cut.passages), *walls))
+    return all(abs(start - other) >= APART - AROUND for other in others)
 
 
 def _times(cut: SettledCut) -> list[float]:
@@ -433,11 +405,26 @@ def _times(cut: SettledCut) -> list[float]:
     return [time for time in _due(cut) if _by_date(cut, time)]
 
 
+def _where_there_is_most(
+    cut: SettledCut, times: list[float], places: Sequence[_Place]
+) -> list[float]:
+    """The same groups, all of them moved by as much as brings one to the photo with the most
+    starred pictures of its story, then the most of any, as far as they stay in the film. A film of one event has one story."""
+    if not times or not places or cut.material.one_event:
+        return times
+    fullest = max(
+        places, key=lambda place: (sum(e.starred for e in place.extras), len(place.extras))
+    )
+    move = min((fullest.start - time for time in times), key=abs)
+    earliest, latest = _FIRST[0] - times[0], cut.seconds - _BEFORE_THE_END - times[-1]
+    move = min(max(move, min(earliest, 0.0)), max(latest, 0.0))
+    return [time + move for time in times]
+
+
 def _due(cut: SettledCut) -> list[float]:
     rng = random.Random(f"{cut.seed}|times")
     first = rng.uniform(*_FIRST)
-    # How long the film is, not how much of it selection filled with shots.
-    whole = cut.seconds + cut.group_seconds
+    whole = cut.seconds
     times: list[float] = []
     while first + APART * len(times) < whole - _BEFORE_THE_END:
         times.append(first + APART * len(times) + rng.uniform(-_GIVE, _GIVE))
@@ -452,8 +439,11 @@ def _due(cut: SettledCut) -> list[float]:
 
 
 def many_pictures(film: FilmContext) -> ManyPictures | None:
-    """The maker for this film; None when this machine hasn't the memory to draw a group at the
-    film's size. A group lost at the render would leave a song made for a longer film."""
+    """The maker for this film; None when it may have no kind of group, or this machine hasn't the
+    memory to draw one at the film's size. A group lost at the render would leave a song made for a
+    longer film."""
+    if not any(film.may_have(kind) for kind in KINDS):
+        return None
     budget = memory_budget()
     if film.canvas and budget and not holds_a_group(film.canvas, budget.size):
         logger.info("Not enough memory to draw groups of pictures at this size; none is planned")
@@ -462,49 +452,24 @@ def many_pictures(film: FilmContext) -> ManyPictures | None:
 
 
 def _places(cut: SettledCut) -> list[_Place]:
-    """Every place a group could stand: around each photo with enough pictures for one that have
-    the same thing in common with it, and in a film of one event around a few photos in a row.
-    None is near a passage."""
+    """Every place a group could stand: around each photo with enough pictures of its story. None
+    is near a passage."""
     photo = {row.position: row for row in cut.material.photos}
-    most = _TAKES_IN if cut.material.one_event else 1
     found, at = [], 0.0
     for number, shot in enumerate(cut.shots):
-        for shots in _in_a_row(number, photo, most):
-            around = _fitting(cut, shots)
-            for extras in cut.material.tied_to([photo[n].asset_id for n in shots], around):
-                if len(extras) + len(shots) < FEWEST:
-                    continue
-                # It opens on the first of them or ends on the last.
-                for main in {shots[0], shots[-1]}:
-                    others = tuple(photo[n].shape for n in shots if n != main)
-                    row = photo[main]
-                    found.append(
-                        _Place(at, main, row.starred, extras, shots, row.shape, others, row.empty)
-                    )
+        if row := photo.get(number):
+            for extras in cut.material.tied_to([shot.asset_id], _fitting(cut, number)):
+                if len(extras) + 1 >= FEWEST:
+                    found.append(_Place(at, number, row.starred, extras, row.shape, row.empty))
         at += shot.seconds - shot.overlap_after
     return [place for place in found if _by_date(cut, place.start)]
 
 
-def _in_a_row(first: int, photo: Mapping[int, FilmPhoto], most: int) -> Iterator[tuple[int, ...]]:
-    """The runs of the film's photos from this one on that may share a group. A starred one is
-    never taken in with others: it keeps the screen to itself."""
-    if first in photo:
-        yield (first,)
-    for last in range(first + 1, first + most):
-        if any(n not in photo or photo[n].starred for n in range(first, last + 1)):
-            return
-        yield tuple(range(first, last + 1))
-
-
-def _fitting(cut: SettledCut, shots: Sequence[int]) -> tuple[ExtraPicture, ...]:
-    """The extra pictures a group of these shots may show, by the plan's own rule."""
-    first, end = shots[0], shots[-1] + 1
-    chosen = tuple(Picture(cut.shots[n].asset_id) for n in shots)
+def _fitting(cut: SettledCut, first: int) -> tuple[ExtraPicture, ...]:
+    """The extra pictures a group around this shot may show, by the plan's own rule."""
+    end = first + 1
+    chosen = (Picture(cut.shots[first].asset_id),)
     since = 0 if cut.material.one_event else first - 1
-    try:
-        check_one_side_of_cards(cut, first, end)
-    except ValueError:
-        return ()
 
     def fits(extra: ExtraPicture) -> bool:
         # The rule reads dates; the count of shots before it is a quick way past most others.
@@ -531,15 +496,13 @@ def _best_places(
     ways: Sequence[Layout],
     used: set[str],
     rng: random.Random,
-    *,
-    thrifty: bool = False,
 ) -> list[tuple[_Place, Layout]]:
     """The places for a group of this kind due at a time, and which way to show it there: the best
     first, none later than the second of `due`."""
     at, latest = due
 
     def there(place: _Place, layout: Layout) -> int:
-        return len(place.shots) + len(place.left_for(layout, used))
+        return 1 + len(place.left_for(layout, used))
 
     def in_shape(place: _Place, layout: Layout) -> float:
         """The share of its pictures that have the shape of the places."""
@@ -550,7 +513,6 @@ def _best_places(
         place, layout = choice
         return (
             min(1.0, there(place, layout) / layout.counts[0])
-            + (_TIME_NEEDED if thrifty else -_ONE_MORE_TAKEN) * (len(place.shots) - 1)
             - _LATE * abs(place.start - at)
             + _FOR_ITS_CELLS * (len(ways) > 1 and in_shape(place, layout))
             + rng.uniform(0.0, 0.3)
@@ -562,127 +524,9 @@ def _best_places(
         for layout in ways
         if at - AROUND <= place.start <= latest
         and there(place, layout) >= min(layout.counts)
-        and layout.takes(place.shape, place.others, empty=place.empty)
-        and len(place.shots) < min(layout.counts)
-        and place.shot == place.shots[-1 if _SHOWN.get(layout.kind) == CLOSES else 0]
+        and layout.takes(place.shape, (), empty=place.empty)
     ]
     return sorted(near, key=worth, reverse=True)
-
-
-def _picked(
-    extras: Sequence[ExtraPicture],
-    around: Sequence[datetime | None],
-    most: int,
-    rng: random.Random,
-    *,
-    shape: str | None = None,
-) -> list[ExtraPicture]:
-    """The pictures to show, the best first: starred ones, then those of the photos' own moment, those
-    without anybody after all others. They are spread over the time there is, no two of nearly the
-    same second and one of empty scenery at most. Those of this `shape` come first where others
-    would show too little."""
-    photos = [taken.replace(tzinfo=None) for taken in around if taken is not None]
-    # They come with the best first; the draw only decides between about equal ones.
-    left = {
-        extra: 1.5 * extra.starred
-        + 1.0 * (extra.purpose == "moment")
-        + _FOR_ITS_SHAPE * (shape is not None and extra.shape == shape)
-        - 1.0 * place / max(1, len(extras))
-        - _A_DAY_AWAY * min((abs((extra.taken.date() - t.date()).days) for t in photos), default=0)
-        + rng.uniform(0.0, 0.3)
-        for place, extra in enumerate(extras)
-    }
-    picked: list[ExtraPicture] = []
-    _take_from(left, photos)
-    while left and len(picked) < most:
-        best = max(left, key=lambda extra: (_somebody_or_starred(extra), left[extra]))
-        picked.append(best)
-        del left[best]
-        _take_from(left, [_clock(best)])
-        if best.who == SCENERY:
-            left = {extra: worth for extra, worth in left.items() if extra.who != SCENERY}
-    return picked
-
-
-def _somebody_or_starred(extra: ExtraPicture) -> bool:
-    return extra.starred or extra.who not in (NOBODY, SCENERY)
-
-
-def _picked_from_one_event(
-    extras: Sequence[ExtraPicture],
-    beside: Sequence[FilmPhoto],
-    most: int,
-    *,
-    shape: str | None = None,
-) -> list[ExtraPicture]:
-    """The pictures to show beside these photos of a film of one event, the best first: spread over
-    its places and moments before anything else, then starred ones, those of this `shape` where
-    others would show too little, and the better ones. Pictures of only strangers come after all others."""
-    place = _places_of([*beside, *extras])
-    shown: list[FilmPhoto | ExtraPicture] = list(beside)
-    left, picked = list(extras), list[ExtraPicture]()
-    while len(picked) < most:
-        left = [extra for extra in left if _shows_something_else(extra, shown)]
-        if not left:
-            break
-        seen = Counter(place[row.asset_id] for row in shown)
-        order = [
-            (
-                not _somebody_or_starred(extra),
-                extra.who == STRANGERS and not extra.starred,
-                seen[place[extra.asset_id]],
-                not extra.starred,
-                shape is not None and extra.shape != shape,
-                -extra.quality,
-                extra.taken,
-                extra.asset_id,
-            )
-            for extra in left
-        ]
-        best = left[order.index(min(order))]
-        picked.append(best)
-        shown.append(best)
-        left.remove(best)
-    return picked
-
-
-def _places_of(pictures: Sequence[FilmPhoto | ExtraPicture]) -> dict[str, tuple[int, str]]:
-    """Where each picture was taken, as far as its time tells: minutes later is somewhere else."""
-    found: dict[str, tuple[int, str]] = {}
-    stop, last = 0, datetime.min
-    for row in sorted(pictures, key=_clock):
-        stop += (_clock(row) - last).total_seconds() > _ANOTHER_PLACE
-        found[row.asset_id], last = (stop, row.moment), _clock(row)
-    return found
-
-
-def _shows_something_else(extra: ExtraPicture, shown: Sequence[FilmPhoto | ExtraPicture]) -> bool:
-    """Whether a group with these pictures of one event has room for this one too."""
-    scenery = any(isinstance(row, ExtraPicture) and row.who == SCENERY for row in shown)
-    if extra.who == SCENERY and scenery:
-        return False
-    if extra.view and sum(row.view == extra.view for row in shown) >= _OF_ONE_SCENE:
-        return False
-    times = sorted(map(_clock, (*shown, extra)))
-    return all(
-        (later - first).total_seconds() >= _SECONDS_APART
-        for first, later in zip(times, times[_AT_ONCE:], strict=False)
-    )
-
-
-def _clock(picture: FilmPhoto | ExtraPicture) -> datetime:
-    return picture.taken.replace(tzinfo=None)
-
-
-def _take_from(left: dict[ExtraPicture, float], shown: Sequence[datetime]) -> None:
-    """Pictures taken close to a shown one are worth less, and those of about its second go."""
-    for extra in list(left):
-        for other in shown:
-            seconds = abs((_clock(extra) - other).total_seconds())
-            if seconds < _SECONDS_APART:
-                del left[extra]
-                break
-            left[extra] -= next((less for within, less in _ALIKE if seconds < within), 0.0)
 
 
 def group_unit(
@@ -691,26 +535,21 @@ def group_unit(
     extras: Sequence[ExtraPicture],
     look: dict[str, float],
     spares: Sequence[ExtraPicture] = (),
-    others: Sequence[Picture] = (),
     *,
     layout: Layout | None = None,
 ) -> Unit:
     """The unit around this photo, with when each of its pictures comes in, by the date they
-    have. The nearest in time stand nearest to it on a wall. `others` are photos of the film that
-    move in with it, on the side of it they have in the film."""
-    ordered = sorted(
-        (*map(_shown, extras), *others), key=lambda row: wall_clock(row.taken_at) or datetime.min
-    )
+    have. The nearest in time stand nearest to it on a wall."""
+    ordered = sorted(map(_shown, extras), key=lambda row: wall_clock(row.taken_at) or datetime.min)
     count = len(ordered) + 1
     times = group_times(kind, count)
     layout = layout or Layout(kind)
     shown = _SHOWN.get(kind, OPENS)
     main = replace(photo, enters=times.photo, options={SHOWN: shown})
     entered = [replace(row, enters=at) for row, at in zip(ordered, times.comes, strict=True)]
-    # The film's own photos stay in the film's order.
-    around = [*entered, main] if others and shown == CLOSES else [main, *entered]
     pictures = [
-        *around,
+        main,
+        *entered,
         *(replace(_shown(extra, times.comes[-1]), options={SPARE: True}) for extra in spares),
     ]
     return Unit(

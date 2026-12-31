@@ -68,7 +68,7 @@ def test_real_default_title_budget_credits_configured_overlap(transition, overla
 
 def test_smart_credits_the_long_fade_between_pictures_of_different_days():
     policy = build_editorial_timing_policy(
-        config=Config(effects={"enabled": False}),
+        config=Config(effects={"level": "off"}),
         target_seconds=60,
         memory_type="special_day",
         transition="smart",
@@ -80,6 +80,27 @@ def test_smart_credits_the_long_fade_between_pictures_of_different_days():
     # A day apart each, one month (no divider between): two long fades of twice 0.5 s.
     assert plan.transition_budget == pytest.approx(2.0)
     assert plan.content_budget == pytest.approx(60 - plan.title_budget + 2.0)
+
+
+@pytest.mark.parametrize(
+    ("seconds", "each"),
+    # A long fade takes a second of each of its two shots, a plain one half a second.
+    [((4.0, 4.0, 4.0), 1.0), ((1.5, 1.5, 1.5), 0.5), ((4.0, 1.5, 4.0), 0.5), ((0.8,) * 3, 0.0)],
+)
+def test_smart_credits_only_the_fades_its_shots_are_long_enough_for(seconds, each):
+    """Counted in full, short photos got twice the time the film then had for them."""
+    policy = build_editorial_timing_policy(
+        config=Config(effects={"level": "off"}),
+        target_seconds=60,
+        memory_type="special_day",
+        transition="smart",
+    )
+    carriers, assets = rows()
+    for day, asset in enumerate(assets.values(), start=1):
+        asset.file_created_at = datetime(2010, 1, day)
+    carriers = [row | {"seconds": lasts} for row, lasts in zip(carriers, seconds, strict=True)]
+
+    assert policy.resolve(carriers, assets).transition_budget == 2 * each
 
 
 def test_a_binding_with_month_dividers_round_trips_through_json():
@@ -169,7 +190,7 @@ def test_slot_overlap_estimate_uses_the_available_video_lengths():
     ],
 )
 def test_effective_product_policy_matches_actual_generation_builder(product, effects):
-    config = Config(effects={"enabled": effects})
+    config = Config(effects={"level": "auto" if effects else "off"})
     params = GenerationParams(
         clips=[],
         output_path=Path("/unused"),
@@ -388,3 +409,19 @@ def test_a_carrier_the_timing_trim_cuts_says_why_on_the_selection_sheet(tmp_path
     assert cut, "the timing trim cut nothing, so no cut carrier was written down"
     assert all(row.get("reason") for row in cut), [row.get("review_stage") for row in cut]
     assert all(row["reason"] in result.selection_sheet for row in cut)
+
+
+def test_a_trip_has_the_same_cards_whether_its_cut_is_of_assets_or_of_clips():
+    """A film a render worker draws from its clips alone lost its location cards."""
+    policy = build_editorial_timing_policy(config=Config(), target_seconds=120, memory_type="trip")
+    carriers, assets = rows()
+    for index, asset in enumerate(assets.values()):
+        asset.exif_info = SimpleNamespace(
+            latitude=0.0, longitude=index * 2.0, city=f"Place {index}"
+        )
+    clips = {key: SimpleNamespace(asset=asset) for key, asset in assets.items()}
+
+    of_clips = policy.resolve(carriers, clips)
+
+    assert of_clips.max_dividers == 2
+    assert of_clips == policy.resolve(carriers, assets)

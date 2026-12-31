@@ -133,7 +133,7 @@ def home_with_months(
     """A home beside a fake Immich that also holds the months before the library's own."""
     server = FakeImmichServer.start(root / "immich", media_of=fake_immich, held=EARLIER)
     chosen = {
-        "IMMICH_MEMORIES_EFFECTS__ENABLED": "true",
+        "IMMICH_MEMORIES_EFFECTS__LEVEL": "auto",
         # WHY: with nothing chosen, a film with effects cuts between its shots and fills the
         # screen with its photos. Written down, both films join and frame their shots alike.
         "IMMICH_MEMORIES_DEFAULTS__TRANSITION": "smart",

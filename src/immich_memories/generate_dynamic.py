@@ -18,12 +18,13 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from itertools import groupby, pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
-from immich_memories.analysis.dynamic.cost import draws_slowly, is_4k
+from immich_memories.analysis.dynamic.cost import allowed, draws_slowly, is_4k
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -31,25 +32,30 @@ from immich_memories.analysis.dynamic.cut import (
     longest_photo,
 )
 from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, Refused, fit_units
-from immich_memories.analysis.dynamic.passages import in_place
+from immich_memories.analysis.dynamic.passages import group_again, in_place
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
-from immich_memories.analysis.dynamic.step import allowed
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, PASSAGE, RUN, DynamicPlan, Unit
 from immich_memories.generate_canvas import resolve_generation_canvas
-from immich_memories.generate_extra_pictures import PictureFile, picture_files
+from immich_memories.generate_extra_pictures import (
+    PictureFile,
+    picture_files,
+    vetted_pictures,
+)
 from immich_memories.generate_face_run import draw_face_run
 from immich_memories.generate_film_effects import DrawnEffects, plan_of, standing_photos
 from immich_memories.generate_groups import draw_group
 from immich_memories.generate_moved_windows import can_meet, with_moved_windows
 from immich_memories.generate_route_map import draw_route_map, with_ground_for_all
 from immich_memories.generate_speed_ramp import draw_speed_ramp
+from immich_memories.operational_warnings import EFFECT_LEFT_OUT, render_warning
+from immich_memories.operational_warnings import coded as coded_warning
 from immich_memories.processing.beat_layout import drawn_at_length
 from immich_memories.processing.drawn_file import CannotDraw, check_plays
 from immich_memories.processing.drawn_joins import CARRY_ON, DRAWN_JOINS, OPENING, DrawnJoin
 from immich_memories.processing.editorial_timing import read_editorial_timeline
 from immich_memories.processing.face_run import FACE_RUN
-from immich_memories.processing.group_grids import KINDS
+from immich_memories.processing.group_grids import KINDS, frame_of
 from immich_memories.processing.join_policy import CUT, clip_facts
 from immich_memories.processing.render_worker_abilities import draws_effects, worker_abilities
 from immich_memories.processing.speed_ramp import SPEED_RAMP
@@ -152,7 +158,7 @@ def usable_plan(params: GenerationParams) -> DynamicPlan | None:
     if plan is None:
         return None
     in_4k = is_4k(_canvas(params))
-    wanted = [unit for unit in plan.units if allowed(effects, unit, in_4k=in_4k)]
+    wanted = [unit for unit in plan.units if allowed(effects, unit.effect, in_4k=in_4k)]
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
     if render.enabled:
         units = [unit for unit in units if worker_abilities(render).draws(unit.effect)]
@@ -293,8 +299,7 @@ def _fitted(
         still_floor(photo),
         overlap_of_one_more=fade if policy["transition"] == "crossfade" else 0.0,
         allowed_seconds=timeline.shots_on_screen,
-        map_seconds=timeline.map_seconds,
-        group_seconds=plan.group_seconds,
+        may_grow=plan.may_grow,
     )
     gone = {*params.departed_sources, *departed}
 
@@ -653,14 +658,16 @@ def with_dynamic_units(
             why = f"the cut's effects could not be used: {_why(error)}"
             settings.drawn_effects = DrawnEffects(nothing, _shots(clips), left_out=(why,))
         return clips, 0.0
-    left_out = [f"the film's {unit.effect} effect is left out: {why}" for unit, why in refused]
+    left_out = [
+        coded_warning(EFFECT_LEFT_OUT, effect=unit.effect, detail=why) for unit, why in refused
+    ]
     if gone:
         left_out.append(f"{len(gone)} of the effects' extra pictures can't be shown")
     settings.drawn_effects = replace(
         drawn, gone=(*gone, *drawn.gone), left_out=(*left_out, *drawn.left_out)
     )
-    for unit, why in refused:
-        logger.warning("The film's %s effect is left out: %s", unit.effect, why)
+    for said in left_out[: len(refused)]:
+        logger.warning("%s", render_warning(said))
     lengths.in_film = frozenset(clip.asset_id for clip in film if clip.moments is not None)
     settings.unit_lengths = lengths
     _certify(settings, clips, film)
@@ -709,33 +716,33 @@ def _drawn(
     app is told of it. `gone` are the extra pictures that couldn't be fetched."""
     cut_clips, asked = clips, len(plan.passages)
     titles = lengths.studio.settings.title_screens
-    refused, missing, losses = list[Refused](), set[str](), list[Refused]()
+    # What was lost on the way, and why each.
+    refused, missing = list[Refused](), dict[str, str]()
     done: dict[_Drawing, AssemblyClip] = {}
     lasts = None
     while True:
         clips, plan = _with_passages(cut_clips, plan)
-        film = _fitted(params, plan, _with_their_slots(clips), titles, missing, lasts)
+        fit = partial(_fitted, params, shots=_with_their_slots(clips), titles=titles, lasts=lasts)
+        film = fit(plan, departed=missing)
+        if (other := _grouped_again(params, plan, film, missing, fit)) is not None:
+            plan = other
+            continue
         if (fewer := _without_empty_passages(plan, film)) is not None:
-            refused += film.refused
+            refused += _for_what_they_lost(film.refused, missing)
             plan = fewer
             continue
         if lasts is None:
             # With every picture there: the film its song was made for (`planned_units`).
             lasts = film.extra
             if gone:
-                missing |= gone
+                missing |= dict.fromkeys(gone, _why(SourceMissing()))
                 continue
         failed, lost = _draw_units(film, clips, lengths, done)
-        # A group too small for a layout after a loss is left out for what it lost.
-        refused += [
-            (unit, next((loss for other, loss in losses if other == unit), why))
-            for unit, why in film.refused
-        ]
+        refused += _for_what_they_lost(film.refused, missing)
         refused += failed
         if not failed and not lost:
             break
-        missing |= {key for _, error in lost for key in error.asset_ids}
-        losses += [(unit, _why(error)) for unit, error in lost]
+        missing |= {key: _why(error) for _, error in lost for key in error.asset_ids}
         # The others stay as they were drawn; the photos around them settle again.
         undrawn = [unit for unit, _ in failed]
         stand = tuple(row.unit for row in film.effects if row.unit not in undrawn)
@@ -747,6 +754,43 @@ def _drawn(
     kept = _kept_lengths(film, result)
     drawn = DrawnEffects(plan, _shots(cut_clips), tuple(missing), kept, left_out=said, lasts=lasts)
     return result, film.extra + unchanged, refused, drawn
+
+
+def _for_what_they_lost(refused: Iterable[Refused], missing: Mapping[str, str]) -> list[Refused]:
+    """Why each unit is left out: one too small for a layout after a loss is, for what it lost."""
+    return [
+        (unit, next((missing[key] for key in unit.extra if key in missing), why))
+        for unit, why in refused
+    ]
+
+
+def _grouped_again(
+    params: GenerationParams,
+    plan: DynamicPlan,
+    film: FittedFilm,
+    missing: Mapping[str, str],
+    fit: Callable[..., FittedFilm],
+) -> DynamicPlan | None:
+    """The plan with another group of the pictures that are left, for the first one that lost too
+    many for its own layout; None when there is none to make. The planner chooses it, as it chose
+    the group. A render worker makes none: it plays what it was sent, or less."""
+    unit = next(
+        (unit for unit, _ in film.refused if not missing.keys().isdisjoint(unit.extra)), None
+    )
+    if unit is None or params.film_effects is not None:
+        return None
+    frame, in_4k = frame_of(_canvas(params)), is_4k(_canvas(params))
+    for other in group_again(unit, missing, vetted_pictures(params), frame, plan.seed):
+        if other.effect not in _DRAWERS or not allowed(
+            params.config.effects, other.effect, in_4k=in_4k
+        ):
+            continue
+        units = tuple(other if one == unit else one for one in plan.units)
+        made = replace(plan, units=units, lengths={})
+        if any(row.unit.key == other.key for row in fit(made, departed=missing).effects):
+            logger.info("The film's %s group is made anew as a %s", unit.effect, other.effect)
+            return made
+    return None
 
 
 def _say_left_out(left_out: int, asked: int) -> tuple[str, ...]:

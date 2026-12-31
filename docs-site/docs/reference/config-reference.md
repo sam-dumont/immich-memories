@@ -409,8 +409,8 @@ or sit on where the app can tell, heads and shoulders otherwise. A photo nobody 
 A crop never cuts those faces. When they can't all fit (two people at the top and bottom of a
 portrait, in a landscape film), or the crop has too few pixels for the move's closest frame, that
 photo keeps the blur. At 4K that is most phone portraits under `crop` and `auto`: a 3024-pixel-wide
-picture can't fill 3840 pixels sharply. The look of a film with effects may enlarge a photo by a
-quarter, so there most phone photos fill a 4K screen too.
+picture can't fill 3840 pixels sharply. The look of a film with effects doesn't
+ask how many pixels a photo has, so there small ones fill the screen too.
 
 `fill` and `smart_crop` are old names that still load: `fill` means `fit`, `smart_crop` means
 `blur`.
@@ -455,6 +455,7 @@ audio:
   no_music: false                       # true: films render without music unless a run asks
   soundtrack: "auto"                    # auto, recordings or song: what a film plays when a run doesn't say
   local_music_dir: "~/Music/Memories"   # Your own music, one folder per mood; films pick from it
+  refused_genres: []                    # Genres no film may play, by name: metal, smooth jazz, reggae
 advanced:
   musicgen:
     enabled: false                 # Use a MusicGen API server
@@ -512,7 +513,7 @@ like the titles do; without a home base they read the northern one.
 Generated music is planned from the assembled film's length: one song per film. Flash writes it at the
 film's length, up to its own 10 minutes; ACE-Step (deprecated) makes 90 seconds at most. A film longer
 than its song loops that song on its bar lines. No setting chooses the
-style. ACE Music V1 Flash takes a genre from the film's [music brief](../better/music.md#what-flash-is-asked-for). The other generators: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film that is mostly motion; funk needs an energetic film full of people. MusicGen continues its own audio, so it gets the whole
+style; `audio.refused_genres` lists the [genres you never want](../better/music.md#genres-you-never-want). ACE Music V1 Flash takes a genre from the film's [music brief](../better/music.md#what-flash-is-asked-for). The other generators: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film with pictures in full swing; funk needs an energetic film full of people. MusicGen continues its own audio, so it gets the whole
 film in one request, one scene per chapter.
 
 ## Text model and optional vision captions
@@ -861,35 +862,39 @@ and uses three-view map journeys, which is what `preset: fast` selects. The
 
 ```yaml
 effects:
-  enabled: false                 # Let the app add effects to a film
-  themes: true                   # With effects on, stop now and then at one subject; false runs strictly by date
-  heavy: true                    # Effects that take much longer to draw
+  level: "off"                   # off, auto, light, medium or heavy
 ```
 
-Off by default. With `enabled: true`:
+| Level | A film may have |
+|---|---|
+| `off` | No effects. This is the default |
+| `light` | What needs nothing but the pictures and draws fast on any processor |
+| `medium` | Also what needs the app's own small models, or clearly more drawing. Fine on an ordinary processor |
+| `heavy` | Also what takes very long on a small processor |
+| `auto` | What the machine that renders does well: `heavy` with a graphics chip, `medium` without one. A [`tier`](#tier) you chose decides instead: `medium` on `basic`, `heavy` on `gpu` and `full` |
+
+A level is the most a film may have, and each one holds those before it. An effect above it takes its
+lighter form, or its shots play plainly. No level needs a language model. A level you choose counts on any
+machine: `heavy` without a graphics chip works, slowly, and `preflight` says so.
+[What each effect needs](../get-started/choose-your-setup.md#effects-by-machine) lists them all.
+
+With effects on:
 
 - shots cut straight and a few joins are drawn from the two pictures
   ([Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures));
 - the title, the cards and the ending lie over a blur of the film's own pictures
   (`title_screens.fade_color: blur`);
 - two shots that both show a face never fade into each other;
-- a film also shows some of the pictures it left out, many on one screen or one after another
-  ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run up to 8 % longer for
-  them;
-- a film can stop at a subject its pictures keep coming back to, and show a few weeks of it together
-  ([Themed moments](../make/photos-and-live-photos.md#themed-moments)). `themes: false` turns this off
-  and leaves the other effects on; `generate --themes` and `--no-themes` choose for one film.
-- with `network.map_tiles` on, a film about an outing you recorded shows
-  [its route on a map](../make/track-files.md#the-route-in-a-film), and a recorded trip shows
-  [the way on its maps](../make/track-files.md#the-maps-of-a-trip).
+- from `medium` on, a film also shows some of the pictures it left out, many on one screen or one after
+  another ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run a
+  little longer for them;
+- an outing you recorded that stood out has
+  [its route on a map](../make/track-files.md#the-route-in-a-film), and the film may then run up to 16 %
+  longer in all, a short one up to 3 seconds more. With `--duration` or `--short-form` no effect makes the film
+  longer than you asked. With `network.map_tiles` on, a
+  recorded trip also shows [the way on its maps](../make/track-files.md#the-maps-of-a-trip).
 
-`heavy: false` leaves out the effects that need a graphics chip to be quick: the map of a route is then
-seen from straight above, as it is on a machine without one. A 4K film then has no speed ramps and no
-groups of pictures either, except "one person through time" and "faces through time".
-
-The choice of shots is the same either way, and so is their order, except for the shots of a themed
-moment, which play together. A cut made without
-effects and a film drawn by a [render worker](#render-worker) from before 1.3.0 go without them.
+The choice of shots is the same at every level, and so is their order. A cut made without effects and a film drawn by a [render worker](#render-worker) from before 1.3.0 go without them.
 
 ## Trip detection
 
@@ -920,8 +925,8 @@ network:
 |---|---|---|
 | `geocoding` | each trip cluster's centroid, and the coordinates of the pictures in the film's window, rounded to about a kilometre, once per place (answers are kept in the store) | the city or village where Immich names a district or neighbouring town, on every name you read (story titles, captions, location cards, map stops, the report), trip names from the map instead of from EXIF, and place names in the film's language |
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
-| `map_tiles` | tile coordinates covering the trip area and your home base; for the route of a track file, those of its area | the trip fly-over, the static trip map, the map moves between places and the ground under a route. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over), and for a route from [one more](../make/track-files.md#the-ground-under-it) |
-| `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport the pictures show, and event words and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
+| `map_tiles` | tile coordinates covering the trip area and your home base; for the route of a track file, those of its area | the trip fly-over, the static trip map, the map moves between places and the ground under a route, which is plain paper without it. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over), and for a route from [one more](../make/track-files.md#the-ground-under-it) |
+| `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport and the kind of event the pictures show, and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
 | `overpass_url` | which squares of a tenth of a degree the route of a track file passes (about 11 km from south to north), to this address, for the surface of the roads and, on a map from close by, for the streets; each once per route; empty asks nobody. Only read with `map_tiles: true` | [the surface of the way](../make/track-files.md#the-surface-of-the-way) on the map of a route |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one

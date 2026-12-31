@@ -304,6 +304,9 @@ msgstr "この映像には{planned}ショット中{count}ショットが含ま�
 msgid "warning.shots_lessened"
 msgstr "{planned}ショット中{count}ショットが静止画または一部欠けた状態で再生されます。ダウンロード中にImmichが応答しなくなり、時間内に復帰しませんでした"
 
+msgid "warning.effect_left_out"
+msgstr "このムービーではエフェクト {effect} が省かれました: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "任意の音楽に失敗しました：{detail}"
 

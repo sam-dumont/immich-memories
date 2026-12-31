@@ -36,7 +36,7 @@ TOWN = (40.58, 22.95)
 ELSEWHERE = (40.64, 23.01)
 HOME = (51.90, 3.10)
 OWN_CAMERA, FRIENDS_CAMERA = "Household 1", "Somebody Else's"
-BANNER = "OAKFORD\nTRAIL"
+BANNER = "OAKFORD\nTRAIL 2024"
 PAGE = (
     "<html><title>Oakford Trail</title><body><p>Oakford Trail, 12 May 2024, starts at the hall"
     " in Oakford.</p></body></html>"
@@ -72,10 +72,10 @@ def immich_with(signs: dict[str, str] | None = None, *, version: tuple[int, int]
     )
     client.get_asset_ocr_text.side_effect = lambda asset_id: client.signs.get(asset_id)
 
-    def used(*, camera_model: str, **_page: int) -> SimpleNamespace:
-        days = 30 if camera_model == OWN_CAMERA else 1
-        taken = [picture(f"other-{day}", day * 1440) for day in range(days)]
-        return SimpleNamespace(all_assets=taken, next_page=None)
+    def used(**asked: object) -> SimpleNamespace:
+        # The household's camera, on the thirty days before the film.
+        taken = [picture(f"other-{day}", -day * 1440) for day in range(1, 31)]
+        return SimpleNamespace(all_assets=taken if "taken_before" in asked else [])
 
     client.search_metadata.side_effect = used
     known = {"oakford": TOWN, "farhampton": (42.5, 21.0), "nextdoor": (HOME[0], HOME[1] + 0.02)}
@@ -174,6 +174,12 @@ def race(count: int = 12) -> list[Asset]:
     return [picture(f"race-{i:02}", i * 10) for i in range(count)]
 
 
+def captioned(store, text: str, *ids: str) -> None:
+    with store.begin() as connection:
+        rows = [{"asset_id": asset_id, "model": "m", "text": text} for asset_id in ids]
+        connection.execute(sa.insert(descriptions), rows)
+
+
 def banners(*ids: str, said: str = BANNER):
     return immich_with(dict.fromkeys(ids, said))
 
@@ -190,6 +196,26 @@ def test_readable_banners_name_every_picture_of_the_race(store, config):
     held = events_by_picture(store, [p.id for p in pictures])
     assert {event.shown for event in held.values()} == {"Oakford Trail"}
     assert len(held) == len(pictures)
+
+
+def test_a_poster_passed_three_times_on_a_walk_names_nothing(store, config):
+    """Its pictures are described, and none of them shows an event."""
+    captioned(store, "A street with shops", *(p.id for p in race()))
+    immich = banners("race-00", "race-04", "race-08", said="OAKFORD FESTIVAL 2024")
+
+    assert title(store, config, immich, race()) is None
+    held = events_by_picture(store, ["race-00"])["race-00"]
+    assert (held.status, held.choices) == ("nothing", ())
+
+
+def test_a_town_the_sign_writes_in_another_language_is_the_town(store, config):
+    """Immich's own list of places knows it, and nothing else is asked."""
+    immich = banners("race-00", "race-04", "race-08", said="EICHFURT\nTRAIL 2024")
+    immich.search_places.side_effect = lambda name: (
+        [Place(name="Oakford", latitude=TOWN[0], longitude=TOWN[1])] if name == "eichfurt" else []
+    )
+
+    assert title(store, config, immich, race()) == "Eichfurt Trail · 2024"
 
 
 def test_one_banner_alone_names_nothing(store, config):
@@ -264,7 +290,7 @@ def test_a_friends_pictures_never_name_the_event_but_may_join_it(store, config):
 
 def test_a_festivals_other_day_is_the_festival(store, config):
     next_day = [picture(f"day2-{i}", 1440 + i * 10) for i in range(4)]
-    immich = banners("race-00", "race-04", "race-08", said="OAKFORD FESTIVAL")
+    immich = banners("race-00", "race-04", "race-08", said="OAKFORD FESTIVAL 2024")
 
     found = title(store, config, immich, [*race(), *next_day])
 
@@ -281,7 +307,7 @@ def test_the_walk_the_day_after_a_race_is_a_walk(store, config):
 
 def test_two_names_on_one_race_are_a_question(store, config):
     immich = banners("race-00", "race-04", "race-08")
-    immich.signs |= dict.fromkeys(["race-02", "race-06"], "OAKFORD MARATHON")
+    immich.signs |= dict.fromkeys(["race-02", "race-06"], "OAKFORD MARATHON 2024")
 
     assert title(store, config, immich, race()) is None
 
@@ -293,9 +319,7 @@ def test_two_names_on_one_race_are_a_question(store, config):
 # --- searched once ------------------------------------------------------------------------
 
 
-def test_a_search_with_an_event_word_on_a_sign_names_it_and_is_never_made_again(
-    store, searching, web
-):
+def test_a_search_whose_name_a_sign_carries_names_it_and_is_never_made_again(store, searching, web):
     immich = banners("race-04", said="TRAIL")
 
     assert title(store, searching, immich, race()) == "Oakford Trail · 2024"
@@ -328,8 +352,9 @@ def test_one_clear_sign_is_a_question_and_a_page_makes_it_the_name_of_all(store,
 def test_places_on_a_start_sign_ask_and_a_page_that_says_them_names(
     store, searching, web, monkeypatch
 ):
-    ridden = "FARHAMPTON OAKFORD\nSTART"
+    ridden = "FARHAMPTON OAKFORD"
     immich = banners("race-04", "race-05", said=ridden)
+    captioned(store, "A rider at the start line", "race-04", "race-05", "ride-2", "ride-3")
 
     # A page about something else that day: the sign's places stay a question.
     monkeypatch.setattr(events, "ask_the_reader", lambda *_: '{"events": ["Oakford Trail"]}')
@@ -352,7 +377,8 @@ def test_places_on_a_start_sign_ask_and_a_page_that_says_them_names(
 
 def test_two_places_on_one_picture_ask_the_owner_and_not_the_web(store, searching, web):
     """They may be a runner's first and last name."""
-    title(store, searching, banners("race-04", said="FARHAMPTON OAKFORD\nSTART"), race())
+    captioned(store, "A runner at the finish line", "race-04")
+    title(store, searching, banners("race-04", said="FARHAMPTON OAKFORD"), race())
 
     assert web.asked
     assert "arhampton" not in " ".join(web.asked)
@@ -365,8 +391,9 @@ def test_home_and_the_town_beside_it_on_a_start_sign_are_never_sent(
     store, searching, web, monkeypatch, beside_home
 ):
     monkeypatch.setattr(events, "home_town", lambda _config: "Farhampton")
-    sign = f"{beside_home} OAKFORD\nSTART"
+    sign = f"{beside_home} OAKFORD"
 
+    captioned(store, "A rider at the start line", "race-04", "race-05")
     title(store, searching, banners("race-04", "race-05", said=sign), race())
 
     assert web.asked
@@ -374,14 +401,7 @@ def test_home_and_the_town_beside_it_on_a_start_sign_are_never_sent(
 
 
 def test_the_sport_the_captions_show_is_sent_and_nothing_else_of_them(store, searching, web):
-    with store.begin() as connection:
-        connection.execute(
-            sa.insert(descriptions),
-            [
-                {"asset_id": f"race-{i:02}", "model": "m", "text": "Jane, a runner, by a church"}
-                for i in range(4)
-            ],
-        )
+    captioned(store, "Jane, a runner, by a church", *(f"race-{i:02}" for i in range(4)))
 
     title(store, searching, banners("race-04", said="TRAIL"), race())
 
@@ -390,8 +410,11 @@ def test_the_sport_the_captions_show_is_sent_and_nothing_else_of_them(store, sea
     assert "church" not in web.asked[0]
 
 
-def test_a_page_without_a_sign_is_only_a_question(store, searching, web):
-    assert title(store, searching, immich_with(), race()) is None
+@pytest.mark.parametrize("sign", [None, "BAKERY", "OAKFORD"])
+def test_a_page_no_sign_agrees_with_is_only_a_question(store, searching, web, sign):
+    captioned(store, "Runners in a race", "race-04")
+    immich = banners("race-04", said=sign) if sign else immich_with()
+    assert title(store, searching, immich, race()) is None
 
     held = events_by_picture(store, ["race-00"])["race-00"]
     assert (held.status, held.name, held.choices) == ("question", None, ("Oakford Trail",))
@@ -420,7 +443,7 @@ def test_nothing_found_is_kept_and_asked_again_only_after_weeks(store, searching
     assert not asked_at(timedelta(weeks=500))
 
 
-def test_new_sign_words_are_a_reason_to_ask_again(store, searching, web):
+def test_a_picture_that_shows_the_event_is_a_reason_to_ask_again(store, searching, web):
     web.pages.clear()
     title(store, searching, immich_with(), race())
     before = len(web.asked)
@@ -429,7 +452,8 @@ def test_new_sign_words_are_a_reason_to_ask_again(store, searching, web):
     assert len(web.asked) == before
 
     late = picture("late-banner", 45)
-    title(store, searching, banners(late.id, said="TRAIL"), race(), [*race(), late])
+    captioned(store, "Runners in a race", late.id)
+    title(store, searching, immich_with(), race(), [*race(), late])
     assert len(web.asked) > before
 
 
@@ -595,7 +619,7 @@ def test_another_year_of_the_race_is_an_event_of_its_own(store, config):
     pictures = [picture(f"next-{i}", i * 10, start=year_later) for i in range(6)]
 
     # Two banners would not be enough on their own.
-    found = title(store, config, banners("next-1", "next-4"), pictures)
+    found = title(store, config, banners("next-1", "next-4", said="OAKFORD\nTRAIL 2025"), pictures)
 
     assert found == "Oakford Trail · 2025"
     assert len(named_events(store)) == 2
@@ -605,6 +629,14 @@ def test_a_film_with_a_day_of_no_event_keeps_todays_title(store, config):
     trip = [picture(f"trip-{i}", 1440 + i * 10, at=ELSEWHERE) for i in range(8)]
 
     assert title(store, config, banners("race-00", "race-04", "race-08"), [*race(), *trip]) is None
+
+
+def test_the_shown_name_of_a_town_comes_before_the_librarys_own():
+    """Both are in as many pictures, and a set would put either first."""
+    for number in range(12):
+        exif = ExifInfo(city=f"Own {number}", place_name=f"Shown {number}")
+        row = make_asset("one", file_created_at=START).model_copy(update={"exif_info": exif})
+        assert events._towns([row]) == (f"Shown {number}", f"Own {number}")
 
 
 def test_two_places_at_one_time_are_two_events(store, config):

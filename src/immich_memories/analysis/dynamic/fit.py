@@ -6,8 +6,8 @@ order, on its own side of every card, and about as long as the cut (`timing`).
 
 A group lasts as long as its pictures need. Every group is first let in at the least it can be
 looked at with, then all of them grow a beat at a time towards their comfortable length. The
-time comes from the shots that moved in, then from the photos around (`balance`), then from the
-few percent the film may grow.
+time comes from the shots that moved in, then from what the film may grow (`balance`), then from the
+photos around.
 
 The units of a plan that stands are let in together, so the order they are stored in doesn't
 matter. New ones come after them, the best first.
@@ -151,12 +151,16 @@ class _Fit:
                 group.start,
                 group.end,
                 passage=group.unit.kind == PASSAGE,
+                least=planned_seconds(group.need.least, self.beat) - group.freed,
+                whole_map=planned_seconds(group.need.least, self.beat)
+                if group.unit.options.get("whole")
+                else 0.0,
             )
             for key, group in self.groups.items()
         }
         for key, row in self.shots.items():
             place, left = self.position[key], row.seconds - self.shot(key).seconds
-            asked[key] = Ask(left, left, place, place + 1)
+            asked[key] = Ask(left, left, place, place + 1, least=left)
         return Room(self.cut, asked, self.inside.keys() | self.shots.keys())
 
     @property

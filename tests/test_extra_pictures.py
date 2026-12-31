@@ -27,12 +27,14 @@ from immich_memories.analysis.structure.extra_pictures import (
     GROUP_MATERIAL,
     group_material,
 )
-from immich_memories.analysis.structure.group_material import GroupMaterial
+from immich_memories.analysis.structure.group_material import THEMES, GroupMaterial
 from immich_memories.analysis.structure.planner import plan_structure
 from immich_memories.api.models import Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.loader import Config
 from immich_memories.db.tables import head_facts
+from immich_memories.processing.face_run import FACE_RUN
+from immich_memories.processing.group_grids import ONE_PERSON
 from immich_memories.processing.shot_layout import FilmScreen
 from tests.annotation_rows import add_rows, annotation_store, read_rows
 from tests.editorial_film_fixtures import Day, film_source
@@ -67,6 +69,7 @@ def library(tmp_path, *, days=12, pictures=3, seconds=40, product="monthly_highl
         source,
         store=store,
         extra_pictures=(),
+        looks_for=frozenset({FACE_RUN, ONE_PERSON}),
         # As every real run has one: selection then names each shot's screen on its row.
         film_screen=FilmScreen((1920, 1080), "blur"),
         pixel_facts=dict.fromkeys(source.assets, (100.0, 118.0)),
@@ -99,19 +102,25 @@ def film(source, **ports):
     )
     result = plan_structure(replace(source, extra_pictures=None), made)
     if source.extra_pictures is not None:
-        found = result.look_beside(source.extra_pictures, lambda _source: made)
+        found = result.look_beside(source.extra_pictures, source.looks_for, lambda _source: made)
         result.plan[GROUP_MATERIAL] = found.as_record()
     return result
 
 
 def beside(source, cut, bank=None, **ports):
     """The search alone, beside a cut that stays as it is whatever the test changes."""
+    return searched(source, cut, bank, **ports).as_record()
+
+
+def searched(source, cut, bank=None, **ports):
     settled = StructurePlannerPorts(judge=NoModelJudge(), thumbnail_hash=_apart)
     wall = read_wall(source)
     material = build_material(source, settled, wall)
     used = replace(settled, **ports)
     bank = bank or AudienceBank(None, answerer="rules")
-    return group_material(cut, source, used, material, wall, bank).as_record()
+    # Selection makes a story of every day of this library.
+    story_of = {key: str(asset.local_taken_at.date()) for key, asset in source.assets.items()}
+    return group_material(cut, source, used, material, wall, bank, story_of)
 
 
 def shots(result):
@@ -305,7 +314,6 @@ CHANGES: dict[str, tuple[str, Callable]] = {
         "number plate",
         lambda s, a: caption(s, a, "A person near a car, its license plate in view."),
     ),
-    "a car alone": ("number plate", lambda s, a: caption(s, a, "A red car on a street.")),
     "an object": ("weak", lambda s, a: heads(s, a, frame_kind="body_part_closeup", people="none")),
     "a dark picture": (
         "weak",
@@ -344,6 +352,43 @@ def test_a_picture_with_anything_against_it_stays_out(tmp_path, change):
     assert picture not in [asset_id for asset_id, _ in shots(result)]
     assert why_not(result, picture) == reason
     assert usable(result)
+
+
+@pytest.mark.parametrize(
+    "seen",
+    [
+        "A red car on a street.",
+        "A motorcycle parked by the sea.",
+        "A yellow van in front of a mountain.",
+        "A small dog asleep on a scooter.",
+    ],
+)
+def test_a_vehicle_without_a_plate_to_read_is_a_picture_like_any_other(tmp_path, seen):
+    source = library(tmp_path)
+    picture = usable(film(source))[3]
+    caption(source, picture, seen)
+
+    assert picture in usable(film(source))
+
+
+def test_a_film_says_what_kinds_of_picture_it_shows(tmp_path):
+    """A library of pets has no people to put first: its pets are what the film shows."""
+    source = library(tmp_path)
+    for asset_id in source.assets:
+        heads(source, asset_id, frame_kind="lone_everyday_object", people="one")
+        caption(source, asset_id, "A small dog lies on the grass.")
+        source.assets[asset_id].people, source.assets[asset_id].faces = [], []
+    result = film(source)
+    visitor = usable(result)[3]
+    heads(source, visitor, frame_kind="people_moment")
+    source.assets[visitor].people = [Person(id="visitor")]
+
+    found = extras(film(source))
+
+    assert found["kinds"] == {"lone_everyday_object": len(shots(result))}
+    kinds = {row["asset_id"]: row["kind"] for row in found["extras"]}
+    assert kinds.pop(visitor) == "people_moment with a face"
+    assert set(kinds.values()) == {"lone_everyday_object"}
 
 
 def test_every_refusal_has_words_for_the_reader(tmp_path):
@@ -603,7 +648,7 @@ def test_a_picture_another_part_has_in_mind_goes_through_the_same_checks(tmp_pat
     source, context = about_robin(tmp_path)
     source = replace(source, case=replace(source.case, resolved_person_condition=None))
     fine, plate, *_ = context
-    caption(source, plate, "A parked car on a street")
+    caption(source, plate, "A parked car with its number plate")
 
     result = film(replace(source, extra_pictures=(fine, plate, "never-seen")))
 
@@ -654,42 +699,25 @@ def test_thousands_of_pictures_are_searched_without_reading_them_all(tmp_path):
     assert len(read) == 1000 + len(cut)
 
 
-def test_pictures_of_one_day_out_have_it_in_common_and_those_of_two_do_not(tmp_path):
+def test_pictures_have_the_story_in_common_that_the_film_tells_with_them(tmp_path):
     source = library(tmp_path)
 
-    found = GroupMaterial.from_record(extras(film(source)))
+    result = film(source)
+    found = GroupMaterial.from_record(extras(result))
 
     day = {key: asset.local_taken_at.date() for key, asset in source.assets.items()}
-    outings = {key: ties[0] for key, ties in found.ties.items()}
-    assert set(outings) >= {extra.asset_id for extra in found.extras}
-    for one, two in combinations(outings, 2):
-        assert (outings[one] == outings[two]) == (day[one] == day[two])
-
-
-def test_a_person_ties_pictures_together_unless_the_whole_film_shows_them(tmp_path):
-    source = library(tmp_path)
-    everywhere, twice, nameless = (
-        Person(id=key, name=name) for key, name in (("all", "Kit"), ("two", "Robin"), ("no", ""))
-    )
-    days = sorted({asset.local_taken_at.date() for asset in source.assets.values()})
-    for asset in source.assets.values():
-        some = [twice] if asset.local_taken_at.date() in days[3:5] else []
-        asset.people = [everywhere, nameless, *some]
-
-    ties = GroupMaterial.from_record(extras(film(source))).ties
-
-    people = {tie for shared in ties.values() for tie in shared if tie.startswith("person")}
-    assert people == {"person two"}
-    tied = {source.assets[key].local_taken_at.date() for key in ties if "person two" in ties[key]}
-    assert tied == set(days[3:5])
-    # They are all from one town, which says nothing of any of them.
-    assert not any(tie.startswith("place") for shared in ties.values() for tie in shared)
+    story = found.ties
+    told = {story[key] for key, _seconds in shots(result) if key in story}
+    assert len(told) > 1
+    assert {story[extra.asset_id] for extra in found.extras if extra.asset_id in story} <= told
+    for one, two in combinations(story, 2):
+        assert day[one] != day[two] or story[one] == story[two]
 
 
 @pytest.fixture
 def at_the_lake(tmp_path):
-    """A month with four days at a lake, whose pictures say so, and its film."""
-    source = library(tmp_path, days=24, pictures=6, seconds=60)
+    """A month with four days at a lake, whose pictures say so, and its film, asked for themes."""
+    source = _with_themes(library(tmp_path, days=24, pictures=6, seconds=60))
     versions = Config(tier="gpu").editorial.active_head_versions
     lake = [
         key for key, asset in source.assets.items() if asset.local_taken_at.day in (4, 9, 14, 19)
@@ -730,9 +758,8 @@ def _in_common(source, scene_of):
     return scene
 
 
-def _without_themes(source):
-    effects = source.config.effects.model_copy(update={"themes": False})
-    return replace(source, config=source.config.model_copy(update={"effects": effects}))
+def _with_themes(source):
+    return replace(source, looks_for=source.looks_for | {THEMES})
 
 
 def test_a_theme_shows_the_next_best_in_the_place_of_what_may_not_be_shown(at_the_lake):
@@ -760,7 +787,7 @@ def test_themes_change_nothing_of_what_other_groups_are_offered(at_the_lake, ali
     same = {"the lake": lake, "everything": source.assets, "nothing": ()}[alike]
     scene = _in_common(source, lambda key: "one" if key in same else None)
 
-    plain = beside(_without_themes(source), cut, scene_print=scene)
+    plain = beside(replace(source, looks_for=source.looks_for - {THEMES}), cut, scene_print=scene)
     themed = beside(source, cut, scene_print=scene)
 
     assert {name: themed[name] for name in ("photos", "extras", "ties")} == {
@@ -816,3 +843,19 @@ def test_another_group_never_shows_what_looks_like_a_picture_of_a_theme(at_the_l
     assert other not in {extra.asset_id for extra in offer.without(kept[:1]).extras}
     assert not offer.without([other]).of_themes
     assert offer.without([lake[0]]).of_themes
+
+
+def test_how_alike_two_extra_pictures_are_is_known_where_they_were_compared(tmp_path):
+    source = library(tmp_path)
+    cut = film(source).plan["carriers"]
+    order = {asset_id: n for n, asset_id in enumerate(sorted(source.assets), start=1)}
+
+    def scene(asset_id):
+        print_ = np.zeros(len(order) + 1)
+        print_[[0, order[asset_id]]] = 0.5**0.5
+        return print_
+
+    found = searched(source, cut, scene_print=scene)
+    one, other = (extra.asset_id for extra in found.extras[:2])
+    assert found.likeness(one, other) == pytest.approx(0.5)
+    assert searched(source, cut).likeness(one, other) is None

@@ -24,6 +24,7 @@ from immich_memories.analysis.structure.group_material import (
     GroupMaterial,
 )
 from immich_memories.config.loader import Config
+from immich_memories.planning.auto_duration import DURATION_FROM_MATERIAL
 from immich_memories.processing import memory_budget
 from immich_memories.processing.editorial_timing import build_editorial_timing_policy
 from immich_memories.processing.render_inputs import RENDER_INPUTS_FILE
@@ -205,8 +206,12 @@ def made(directory, monkeypatch, tier, *makers, **context):
 
 @pytest.mark.parametrize("tier", ["basic", "gpu"])
 def test_makers_are_asked_once_the_cut_is_settled_and_the_cut_stays(tmp_path, monkeypatch, tier):
-    plain, _, no_count = made(tmp_path / "plain", monkeypatch, tier, lambda _: Grouping(asks=None))
-    asked, [maker], counted = made(tmp_path / "asked", monkeypatch, tier, Asking)
+    # Only a film whose length the app chose grows for a group.
+    grows = {"duration_source": DURATION_FROM_MATERIAL}
+    plain, _, no_count = made(
+        tmp_path / "plain", monkeypatch, tier, lambda _: Grouping(asks=None), **grows
+    )
+    asked, [maker], counted = made(tmp_path / "asked", monkeypatch, tier, Asking, **grows)
 
     nothing, *today = everything(plain)
     found, *same = everything(asked)

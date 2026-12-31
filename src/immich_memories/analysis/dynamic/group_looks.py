@@ -10,10 +10,22 @@ from __future__ import annotations
 
 import random
 
-__all__ = ["Looks"]
+from immich_memories.processing.group_leans import LEAN
 
-# The angles tried for each lean: the one least like those already used is taken.
+__all__ = ["Looks", "another_share"]
+
+# The shares tried for each lean: the one least like those already used is taken.
 _TRIES = 8
+
+
+def another_share(rng: random.Random, used: list[float]) -> float:
+    """How much of its lean the next one has, 0 to 1, unlike those `used`, which it joins."""
+    share = max(
+        (round(rng.random(), 4) for _ in range(_TRIES)),
+        key=lambda one: min((abs(one - other) for other in used), default=0.0),
+    )
+    used.append(share)
+    return share
 
 
 class Looks:
@@ -26,25 +38,20 @@ class Looks:
         self._leans: dict[str, int] = {}
         # Whether the effect right before the next one leans.
         self._leaning = False
-        self._angles: list[float] = []
+        self._shares: list[float] = []
 
-    def look(self, kind: str, place: int, lean: tuple[float, float] | None = None) -> dict:
+    def look(self, kind: str, place: int, *, leans: bool = False) -> dict:
         """The effect of this kind at this place of the film: `seed` and `way` (1 or -1), and
-        `tilt` in degrees for one that leans, between these two."""
+        `lean` for one that leans: to which side, and how much of what it may there, -1 to 1."""
         rng = random.Random(f"{self._seed}|{place}|{kind}")
         look: dict[str, float] = {"seed": rng.randrange(2**31)}
         first = rng.choice((-1, 1))
         self._ways[kind] = -self._ways[kind] if kind in self._ways else first
         look["way"] = self._ways[kind]
-        if lean is not None:
+        if leans:
             before = self._last_lean if self._leaning else self._leans.get(kind, self._last_lean)
             side = -before
             self._leans[kind] = self._last_lean = side
-            angles = [rng.uniform(*lean) for _ in range(_TRIES)]
-            angle = max(
-                angles, key=lambda one: min((abs(one - used) for used in self._angles), default=0)
-            )
-            self._angles.append(angle)
-            look["tilt"] = round(side * angle, 2)
-        self._leaning = lean is not None
+            look[LEAN] = side * another_share(rng, self._shares)
+        self._leaning = leans
         return look

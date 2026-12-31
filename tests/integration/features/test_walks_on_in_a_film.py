@@ -5,8 +5,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from immich_memories.processing.drawn_joins import CARRY_ON
 from tests.features.cli_harness import OutboundTrap
-from tests.integration.features.film_slice import make_film
+from tests.integration.features.film_slice import make_film, with_ready
 from tests.integration.features.walk_films import (
     _ASKED,
     _CAPTIONS,
@@ -75,7 +76,11 @@ def test_without_the_models_the_film_is_as_it_was_and_one_line_says_so(
 ):
     film, plain = (
         make_film(
-            tmp_path / name, walks, *_ASKED, effects=_CAPTIONS + more, env=outbound_trap.env()
+            tmp_path / name,
+            walks,
+            *_ASKED,
+            effects=with_ready(CARRY_ON) + _CAPTIONS + more,
+            env=outbound_trap.env(),
         )
         for name, more in (("without", ""), ("plain", _NOBODY_LOOKS))
     )

@@ -65,8 +65,23 @@ work in.
 
 ### Effects are there, and off
 
-1.3.0 can add effects to a film. They are off by default: set `effects.enabled: true` to try them.
+1.3.0 can add effects to a film. They are off by default: set `effects.level: auto` to try them.
 The effects sections below say what they change; until you turn them on, your films stay as they are.
+
+### No genre is refused for you any more
+
+Up to 1.2, metal, goa, trance, hardstyle and smooth jazz never played, whoever asked, and genres one
+listener liked came up more. Now every genre that fits a film has the same chance and the list of
+what you never want is yours. To keep the old refusals:
+
+```yaml
+audio:
+  refused_genres: [metal, metalcore, thrash, grindcore, deathcore, djent, goa, trance, psytrance,
+    hardstyle, gabber, hardcore, speedcore, smooth jazz]
+```
+
+Without a text model, how lively the film's pictures look now sets the music's mood, so a match gets
+faster music than a quiet afternoon. Before, nearly every film got the same mood.
 
 ### HDR photos and videos look different in standard films
 
@@ -133,7 +148,7 @@ three still satellite views, and the two new hosts aren't asked.
 ### With effects, shots cut straight and a few joins are drawn
 
 With effects on, a film whose transition nobody chose now cuts straight from
-shot to shot instead of fading between moments and days. About every 18 seconds a join is drawn from the
+shot to shot instead of fading between moments and days. At one cut in seven a join is drawn from the
 two pictures ([Joins made of the two pictures](../../make/titles-maps-music.md#joins-made-of-the-two-pictures)).
 To keep the fades, set `defaults.transition: smart`. A cut made without effects renders as it did.
 
@@ -146,27 +161,32 @@ having typed it. Delete it to get the straight cuts and the new joins.
 ### With effects, films can show groups of pictures
 
 Films can have groups: many pictures on one screen or one after another, around a photo of the cut
-([Groups of pictures](../../make/photos-and-live-photos.md#groups-of-pictures)). With them, a film can run
-up to 8 % longer. A cut made before the upgrade renders as it did.
-
-### With effects, a film can stop at a subject
-
-Now and then a film with groups plays its shots of one subject together, with more pictures of it
-([Themed moments](../../make/photos-and-live-photos.md#themed-moments)), so a few shots leave their
-place by date. To keep films strictly by date, set `effects.themes: false`, or use
-`generate --no-themes` for one film. A cut made before the upgrade renders as it did.
+([Groups of pictures](../../make/photos-and-live-photos.md#groups-of-pictures)). With them, a film get
+[a little longer](../../make/photos-and-live-photos.md#groups-of-pictures), unless you asked for a length. A cut made before the upgrade renders as it did.
 
 ### With effects, the routes you recorded are on the maps
 
-If you added [track files](../../make/track-files.md) and have both effects and `network.map_tiles` on, a
-film about one recorded outing shows its [route on a map](../../make/track-files.md#the-route-in-a-film),
-about 11 seconds on top of its length, and a recorded trip shows
-[the way on its maps](../../make/track-files.md#the-maps-of-a-trip). The map of a route asks one more
-host, `esa-worldcover-s2.s3.eu-central-1.amazonaws.com`. A cut made before the upgrade renders as it did.
+If you added [track files](../../make/track-files.md) and have effects on, a recorded outing that stood
+out has its [route on a map](../../make/track-files.md#the-route-in-a-film), in a film of that day as in one
+of a month, a year or a trip, when the film has [the time for it](../../make/track-files.md#the-route-in-a-film). A film with such a map can
+run up to 16 % longer, everything together, and a short one up to 3 seconds more, unless you asked for a length. With `network.map_tiles`
+on, a recorded trip also shows [the way on its maps](../../make/track-files.md#the-maps-of-a-trip), and the map
+of a route asks one more host, `esa-worldcover-s2.s3.eu-central-1.amazonaws.com`. With it off, the
+route is drawn on plain paper and nobody is asked. A cut made before the upgrade renders as it did.
+
+### Other outings can get a map, and some events another title
+
+Which recorded outing stands out is now a comparison with your own others, without a distance for each
+sport. A film can have up to three such maps besides its events, where a month had one. Any kind of
+outing counts, a drive included.
+
+A film takes [an event's name from its signs](../../make/titles-maps-music.md#races-festivals-and-other-events)
+only when they carry the year too, and, once your pictures have captions, when those show an event. Any
+kind of event can be named. A name that is already in the store stays.
 
 ### With effects, a lively film shows its photos for less time
 
-With `effects.enabled: true`, a film of lively shots gives each photo less time, down to 3.35 seconds
+With effects on, a film of lively shots gives each photo less time, down to 3.35 seconds
 where it was 4, and shows more shots in the same length. `photos.duration` stays the most a photo
 gets. Calm and ordinary films don't change:
 [how long a photo stays](../../make/photos-and-live-photos.md#how-long-a-photo-stays).

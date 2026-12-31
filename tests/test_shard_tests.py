@@ -217,7 +217,8 @@ def test_the_unit_job_runs_the_shard_its_matrix_leg_names():
 
     assert job["strategy"]["matrix"] == "${{ fromJSON(needs.changes.outputs.unit_matrix) }}"
     assert re.search(
-        r"^\s*make test-cov-xml TEST_SHARD=\$\{\{ matrix\.shard \}\}/\$\{\{ matrix\.shards \}\}\s*$",
+        r"^\s*make \$\{\{ matrix\.coverage && 'test-cov-xml' \|\| 'test-junit' \}\} "
+        r"TEST_SHARD=\$\{\{ matrix\.shard \}\}/\$\{\{ matrix\.shards \}\}\s*$",
         commands,
         re.M,
     )

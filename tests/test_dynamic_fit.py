@@ -10,7 +10,11 @@ import pytest
 
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, read_only
 from immich_memories.analysis.dynamic.fit import fit_units
-from immich_memories.analysis.dynamic.timing import LEAST_SHARE, MOST_EXTRA_SHARE
+from immich_memories.analysis.dynamic.timing import (
+    LEAST_SHARE,
+    MOST_EXTRA_SHARE,
+    MOST_EXTRA_WITH_MAP,
+)
 from immich_memories.analysis.dynamic.units import Need, Picture, Unit, stored_unit
 
 BEAT = 0.6
@@ -77,6 +81,9 @@ def total(cut, film) -> float:
     """The film's seconds, added up from what is on screen rather than asked of the code."""
     overlap = {shot.asset_id: shot.overlap_after for shot in cut.shots}
     screens = [row for row in film.sequence if row.unit.kind != "join"]
+    # The shots of a shared screen are on screen together: its first one stands for them.
+    later = {key for shot in cut.shots for key in shot.slot[1:]}
+    screens = [row for row in screens if row.unit.kind == "group" or not later & {*row.shots}]
     lengths = [film.lengths.get(row.unit.key, row.seconds) for row in screens]
     return sum(lengths) - sum(overlap[row.shots[-1]] for row in film.sequence if row.shots)
 
@@ -90,14 +97,59 @@ def test_a_group_with_many_pictures_gets_more_time_than_one_with_few():
     assert only(fit(cut_of(), many)).seconds == pytest.approx(15.6)
 
 
-def test_what_a_group_needs_comes_from_the_nearest_photos_before_the_film_grows():
+def asked_for(cut: SettledCut) -> SettledCut:
+    """The cut of a film somebody gave a length, which it fills."""
+    return replace(cut, may_grow=0.0, allowed_seconds=cut.seconds)
+
+
+def test_the_film_pays_for_a_group_and_no_photo_is_seen_for_less_time():
     cut = cut_of()
+    film = fit(cut, group("p9", "p10", extra=["x"], least=14, comfortable=16))
+
+    assert only(film).seconds == pytest.approx(9.6)
+    assert not film.lengths
+    assert film.extra == pytest.approx(1.6)
+
+
+def test_in_a_film_of_an_asked_length_the_nearest_photos_pay_for_a_group():
+    cut = asked_for(cut_of())
     film = fit(cut, group("p9", "p10", extra=["x"], least=14, comfortable=16))
 
     assert only(film).seconds == pytest.approx(9.6)
     # 1.6 s more than its shots leave: three photos at 3.5 s, and a fourth for the last tenth.
     assert film.lengths == {"p7": 3.5, "p8": 3.5, "p11": 3.5, "p12": 3.9}
     assert film.extra == pytest.approx(0.0)
+
+
+def test_a_film_of_an_asked_length_has_no_group_its_photos_cannot_pay_for():
+    cut = asked_for(cut_of(seconds=3.5))
+    unit = group("p9", "p10", extra=["x"], least=14, comfortable=16)
+
+    film = fit(cut, unit)
+    assert not film.effects
+    assert total(cut, film) == cut.seconds
+    # The seconds selection found no pictures for are inside the length that was asked.
+    roomy = replace(cut, allowed_seconds=cut.seconds + 1.5)
+    assert only(fit(roomy, unit)).seconds == pytest.approx(8.4)
+
+
+def test_a_short_film_has_room_for_one_group_and_no_second():
+    # 54 s, of which 8% is less than a carousel takes over its own photo.
+    cut = cut_of(18, 3.0)
+    cut = replace(cut, shortest_photo=3.0)
+    first = group("p4", extra=["x1", "x2", "x3", "x4"], least=13, comfortable=15)
+    second = group("p12", extra=["y1", "y2", "y3", "y4"], least=13, comfortable=15)
+
+    film = fit(cut, first, second)
+    assert only(film).shots == ("p4",)
+    assert film.extra == pytest.approx(4.8)
+    assert not film.lengths
+
+
+def test_no_group_makes_a_short_film_more_than_a_sixth_longer():
+    cut = replace(cut_of(8, 3.0), shortest_photo=3.0)
+
+    assert not fit(cut, group("p4", extra=["x1", "x2"], least=13, comfortable=15)).effects
 
 
 def test_rebalancing_leaves_videos_pairs_and_short_photos_alone():
@@ -127,7 +179,7 @@ def test_the_film_grows_by_eight_percent_at_most():
 
 def test_a_group_is_never_squeezed_below_what_its_pictures_need():
     cut = cut_of(seconds=3.5)
-    film = fit(cut, group("p9", "p10", extra=["x"], least=22, comfortable=30))
+    film = fit(cut, group("p9", "p10", extra=["x"], least=32, comfortable=40))
 
     assert not film.effects
     assert film.left_out == 1
@@ -187,7 +239,7 @@ def test_a_group_that_would_leave_the_film_too_short_is_refused(members, stands)
 def test_a_plan_that_stood_is_held_to_its_time_as_a_whole():
     cut = cut_of()
     short = group(*(f"p{n}" for n in range(1, 9)), least=8, comfortable=10)
-    long = group("p12", "p13", least=42, comfortable=44)
+    long = group("p12", "p13", least=52, comfortable=54)
 
     assert not fit(cut, short).effects
     assert not fit(cut, long).effects
@@ -303,10 +355,10 @@ def test_a_group_takes_a_live_photo_that_plays_only_when_it_may_stand_still():
 @pytest.mark.parametrize("seconds", [4.27, 3.568333, 2.96, 5.16])
 def test_a_live_photo_gives_its_half_second_whatever_its_length(seconds):
     """Lengths are kept in thousandths: the one lost in rounding costs no effect."""
-    cut = cut_of(9, p1={"moving": True, "can_stand": True, "seconds": seconds})
+    cut = asked_for(cut_of(9, p1={"moving": True, "can_stand": True, "seconds": seconds}))
 
-    # 29 beats are 5.4 s more than its three photos free: all the others give what they can.
-    film = fit(cut, group("p3", "p4", "p5", least=29, comfortable=29))
+    # 24 beats are 2.4 s more than its three photos free: all the others give what they can.
+    film = fit(cut, group("p3", "p4", "p5", least=24, comfortable=24))
 
     assert not film.refused
     assert film.lengths["p1"] == pytest.approx(seconds - 0.5, abs=0.0011)
@@ -444,7 +496,7 @@ def test_a_starred_photo_moves_only_when_the_unit_says_so():
 
 
 def test_the_shortest_a_photo_gets_follows_the_configured_length():
-    cut = replace(cut_of(seconds=6.0), longest_photo=7.0, shortest_photo=5.5)
+    cut = asked_for(replace(cut_of(seconds=6.0), longest_photo=7.0, shortest_photo=5.5))
     film = fit(cut, group("p9", "p10", extra=["x"], least=28, comfortable=30))
 
     assert film.lengths
@@ -465,7 +517,7 @@ def test_the_shortest_a_photo_gets_follows_the_configured_length():
     ],
 )
 def test_a_unit_of_extra_pictures_stands_where_it_says_and_is_paid_like_any_other(unit, place):
-    cut = cut_of()
+    cut = asked_for(cut_of())
     film = fit(cut, unit)
 
     [row] = film.effects
@@ -559,7 +611,7 @@ def test_a_plan_replays_the_same_from_any_order(seed):
     stored = [stored_unit(row.unit) for row in planned.effects]
 
     assert LEAST_SHARE * cut.seconds - 0.15 <= total(cut, planned)
-    assert total(cut, planned) <= cut.seconds * (1 + MOST_EXTRA_SHARE) + 1e-6
+    assert total(cut, planned) <= cut.seconds * (1 + MOST_EXTRA_WITH_MAP) + 1e-6
     assert shown(planned) == [f"p{n}" for n in range(count)]
     for _ in range(3):
         dice.shuffle(stored)

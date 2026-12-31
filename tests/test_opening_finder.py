@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cost import Machine
+from immich_memories.analysis.dynamic.cost import Level
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.finds import Box, FoundJoin
 from immich_memories.analysis.dynamic.opening_finder import OpenedPhoto, goes_through
@@ -56,8 +56,8 @@ def test_an_arch_onto_the_sea_goes_into_a_photo_with_a_horizon():
     assert join.marks["people"] == [pytest.approx(BESIDE_IT)]
 
 
-@pytest.mark.parametrize(("machine", "opened"), [(Machine.CPU, 0), (Machine.GPU, 2)])
-def test_photos_are_only_looked_at_for_a_machine_that_gets_the_join(machine, opened):
+@pytest.mark.parametrize(("most", "opened"), [(Level.MEDIUM, 0), (Level.HEAVY, 2)])
+def test_photos_are_only_looked_at_for_a_machine_that_gets_the_join(most, opened):
     """The join is heavy to draw. A film that can't have it doesn't pay for the search either."""
     shots = (
         CutShot("first", 4.0, overlap_after=0.0, taken_at=DAY),
@@ -69,7 +69,7 @@ def test_photos_are_only_looked_at_for_a_machine_that_gets_the_join(machine, ope
         looked_at.append(key)
         return OpenedPhoto(ARCH if key == "first" else view(), lambda: ())
 
-    film = replace(FILM, machine=lambda: machine)
+    film = replace(FILM, ceiling=lambda: most)
     found = list(goes_through(film)(SettledCut(shots, 7.5, look=lambda _key: None, photo=photo)))
 
     assert len(looked_at) == opened and len(found) == opened // 2

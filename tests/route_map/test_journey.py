@@ -26,10 +26,18 @@ def flat(x, _y):
 
 
 def ride(
-    starts=0.5, ends=0.9, *, on=COURSE, size=(1920, 1080), style=PLAINS, height_at=flat, **more
+    starts=0.5,
+    ends=0.9,
+    *,
+    on=COURSE,
+    size=(1920, 1080),
+    style=PLAINS,
+    height_at=flat,
+    closest=(),
+    **more,
 ):
     moment = Moment(starts * on.length, ends * on.length, **({"seconds": MAP_SECONDS} | more))
-    return Ride(on, moment, style, size, 30, height_at)
+    return Ride(on, moment, style, size, 30, height_at, *closest)
 
 
 def seen(one, number, along):
@@ -96,6 +104,28 @@ def test_all_of_the_way_is_on_the_frame_in_the_end(size, style, tilted, km):
     if km > 3:
         room = np.array([0.54, 0.78] if wide else [0.8, 0.6])
         assert ((high - low) / room).max() > 0.97
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_short_way_is_as_large_as_the_ground_stays_sharp_for(size):
+    """A circuit of less than a kilometre fills its part of the frame like any other way; one so small that
+    the ground would blur stands in the closest look there is."""
+    circuit, yard = course(0.8), course(0.2)
+    room = np.array([0.54, 0.78] if size[0] > size[1] else [0.8, 0.6])
+
+    def fills(one):
+        at = seen(one, -1, np.linspace(0, one.course.length, 500))
+        return (np.ptp(at, axis=0) / room).max()
+
+    assert fills(ride(on=circuit, size=size)) < 0.6
+    near = ride(on=circuit, size=size, closest=(300.0,))
+    assert fills(near) > 0.97
+    assert near.narrowest > 300
+    for frame in range(near.frames):
+        at = seen(near, frame, np.linspace(0, circuit.length, 200))
+        assert (at > 0).all()
+        assert (at < 1).all()
+    assert ride(on=yard, size=size, closest=(600.0,)).narrowest == pytest.approx(600)
 
 
 @pytest.mark.parametrize("size", SIZES)

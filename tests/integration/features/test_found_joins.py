@@ -50,18 +50,20 @@ def in_the_middle(cut):
 
 def across_a_video(cut):
     # A pole from right to left, a third of a second on each side of the cut: the video has to
-    # go on for so long after what the film shows of it.
+    # go on for so long after what the film shows of it, and be wide: beside an upright one the pole
+    # would leave the picture on the screen, and hide nothing.
     track = [(-10, (1.1, 1.1), (1.2, 1.2)), (10, (-0.2, -0.2), (-0.1, -0.1))]
     for before, after in pairwise(cut.shots):
-        if before.moving and before.facts["raw_seconds"] - before.facts["end_time"] > 0.5:
+        goes_on = before.moving and before.facts["raw_seconds"] - before.facts["end_time"] > 0.5
+        if goes_on and cut.look(before.asset_id).aspect > 1:
             yield found_joins.behind_what_crosses(before.asset_id, after.asset_id, track)
 
 
 found_joins._APART = 0.0
-found_joins._FINDERS = (lambda _film: WHICH,)
+found_joins._FINDERS = {{"found": lambda _film: WHICH}}
 step._MAKERS = (found_joins.found_joins,)
 # Whatever this machine is: the heavy ones are drawn here too.
-step.runs_on = lambda *_asked, **_more: True
+step.ceiling = lambda _config: step.Level.HEAVY
 """
 _NOWHERE = """
 from immich_memories.analysis.dynamic import step
@@ -115,7 +117,13 @@ def test_a_join_behind_what_crosses_a_video_is_in_the_film_and_takes_no_time(
 ):
     asked = (*_YEAR, "--duration", "75")
     plain, joined = (
-        make_film(tmp_path / name, library, *asked, effects=effects, env=outbound_trap.env())
+        make_film(
+            tmp_path / name,
+            library,
+            *asked,
+            effects=effects,
+            env=outbound_trap.env(),
+        )
         for name, effects in (
             ("plain", _NOWHERE),
             ("joined", _FINDER.replace("WHICH", "across_a_video")),
@@ -132,14 +140,11 @@ def test_a_join_behind_what_crosses_a_video_is_in_the_film_and_takes_no_time(
 
 
 @pytest.mark.feature("render.found-joins")
-def test_the_setting_for_combinations_turns_them_off(
-    tmp_path, library, outbound_trap: OutboundTrap
-):
-    env = outbound_trap.env() | {"IMMICH_MEMORIES_EFFECTS__COMBINATIONS": "false"}
+def test_no_film_has_one_that_is_not_ready(tmp_path, library, outbound_trap: OutboundTrap):
+    looks = _FINDER.replace("WHICH", "in_the_middle").replace('"found"', repr(OPENING))
 
     film = make_film(
-        tmp_path, library, *_YEAR, "--duration", "30",
-        effects=_FINDER.replace("WHICH", "in_the_middle"), env=env,
-    )  # fmt: skip
+        tmp_path, library, *_YEAR, "--duration", "30", effects=looks, env=outbound_trap.env()
+    )
 
     assert not film.plan.units

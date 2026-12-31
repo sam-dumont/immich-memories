@@ -64,7 +64,7 @@ def ride_from(before, after, least=8, comfortable=10):
 
 
 def test_a_passage_plays_between_its_shots_and_nobody_s_photo_pays(roomy, ride):
-    _planned(roomy, Maker(ride_from(4, 5), ride_from(9, 10)), allowed=ROOMY)
+    _planned(roomy, Maker(ride_from(4, 5, 4, 4), ride_from(9, 10, 4, 4)), allowed=ROOMY)
 
     clips, made, extra = _shown(roomy)
 
@@ -79,8 +79,8 @@ def test_a_passage_plays_between_its_shots_and_nobody_s_photo_pays(roomy, ride):
     ]
     assert [clip.outgoing_transition for clip in made if clip.extra] == ["cut", "cut"]
     assert (_shots(clip for clip in made if not clip.extra), shots_shown(made)) == (ALL, COUNT)
-    # Two passages of 6 s, and the two fades between days that they end.
-    faded = extra - 12
+    # Two passages of 2.4 s, and the two fades between days that they end.
+    faded = extra - 4.8
     assert faded == pytest.approx(2 * 2 * roomy.transition_duration)
 
 

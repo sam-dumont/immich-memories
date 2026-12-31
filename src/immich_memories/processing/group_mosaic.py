@@ -2,9 +2,9 @@
 
 The pictures are all of one size: upright in the three columns of an upright film. On a wide or
 square one there are more columns, and the pictures get the size and shape that cover the whole
-screen however the mosaic leans. The columns come in on the beats, from above or below, and each
-starts a little higher or lower than its neighbours. At the end the group's photo grows from
-its place until it fills the screen, on a beat.
+screen however the mosaic leans. The columns come in on the beats, from above or below, each in
+one piece, and each stands a little higher or lower than its neighbours. At the end the group's
+photo grows from its place until it fills the screen, on a beat.
 """
 
 from __future__ import annotations
@@ -62,11 +62,10 @@ _MELTS = 0.94
 
 @dataclass(frozen=True, slots=True)
 class _Glides:
-    """How a picture comes in: along its column from this far, with a turn of its own."""
+    """How a column comes in, all its pictures as one piece: along itself, from this far."""
 
     move: Move
     off: float
-    turn: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +78,7 @@ class _Mosaic:
     # Which picture each place has, row by row, and the part of it that shows.
     order: tuple[int, ...]
     crops: tuple[Crop, ...]
+    # One for each column.
     glides: tuple[_Glides, ...]
     main: int
     photo: MainPicture
@@ -124,9 +124,9 @@ class _Mosaic:
         return -pose.height < pose.y < self.canvas[1] + pose.height
 
     def _pose(self, place: int, t: float) -> Pose:
-        glides, (x, y), (width, height) = self.glides[place], self.spots[place], self.size
-        left = 1 - glides.move.at(t)
-        dx, dy = turned(x, y + glides.off * left, self.tilt)
+        glides = self.glides[place % len(self.glides)]
+        (x, y), (width, height) = self.spots[place], self.size
+        dx, dy = turned(x, y + glides.off * (1 - glides.move.at(t)), self.tilt)
         unit = min(self.canvas) / 1080
         return Pose(
             self.order[place],
@@ -134,7 +134,7 @@ class _Mosaic:
             self.canvas[1] / 2 + dy,
             width,
             height,
-            self.tilt + glides.turn * left,
+            self.tilt,
             1.0,
             self.crops[place],
             width * (_ROUND_MAIN if place == self.main else _ROUND),
@@ -217,7 +217,7 @@ def mosaic(
         (width, height),
         order,
         tuple(crops[index] for index in order),
-        _columns_glide(moments.beats, grid, height, look["way"], canvas, rng),
+        _columns_glide(moments.beats, grid.columns, height, look["way"], rng),
         main,
         photo.from_whole,
         Move(moments.alone_at - _FORWARD, moments.alone_at, curve(rng, 0)),
@@ -294,34 +294,21 @@ def _covering(canvas: tuple[int, int], grid: Grid, tilt: float) -> tuple[float, 
 
 
 def _columns_glide(
-    beats: Sequence[float],
-    grid: Grid,
-    height: float,
-    way: float,
-    canvas: tuple[int, int],
-    rng: random.Random,
+    beats: Sequence[float], columns: int, height: float, way: float, rng: random.Random
 ) -> tuple[_Glides, ...]:
-    """The columns share the beats, in an order of the seed's, neighbours from opposite sides; the
-    picture in the middle of a column lands on the beat, the others a few frames around it."""
-    unit, columns, rows, count = min(canvas) / 1080, grid.columns, grid.rows, grid.pictures
+    """The columns share the beats, in an order of the seed's, neighbours from opposite sides."""
     order = list(range(columns))
     rng.shuffle(order)
     glides: dict[int, _Glides] = {}
     # How far apart the columns start and how long they glide follows their beat.
     of_beat = [n * min(len(beats), columns) // columns for n in range(columns)]
     for turn, column in zip(of_beat, order, strict=True):
-        beat = beats[turn]
-        side = way if column % 2 else -way
-        for place in range(column, count, columns):
-            lands = beat + (0 if place // columns == rows // 2 else rng.uniform(-3, 11)) * FRAME
-            glides[place] = _Glides(
-                Move(
-                    (rng.uniform(-9, -3) + 4 * turn) * FRAME, lands + 4 * FRAME, curve(rng, 0.035)
-                ),
-                side * (height * (0.9 + 0.45 * turn) + rng.uniform(0, 90) * unit),
-                rng.uniform(-3.5, 3.5),
-            )
-    return tuple(glides[place] for place in range(count))
+        starts = (rng.uniform(-9, -3) + 4 * turn) * FRAME
+        glides[column] = _Glides(
+            Move(starts, beats[turn] + 4 * FRAME, curve(rng, 0.035)),
+            (way if column % 2 else -way) * height * (0.9 + 0.45 * turn),
+        )
+    return tuple(glides[column] for column in range(columns))
 
 
 def _corner(

@@ -582,6 +582,7 @@ def render_local(
             encode_seconds=encode_seconds,
             drawn_effects=settings.drawn_effects
             and replace(settings.drawn_effects, undrawn=tuple(settings.undrawn)),
+            effects_left_out=settings.drawn_effects.left_out if settings.drawn_effects else (),
         )
     finally:
         _release_cut_segments(params, assembly_clips, run_output_dir, run_scratch)

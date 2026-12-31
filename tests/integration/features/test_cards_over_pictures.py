@@ -64,7 +64,7 @@ def film(year: EditedFilm) -> Seen:
 @pytest.fixture(scope="module")
 def plain(home: UserHome, year: EditedFilm) -> Seen:
     """The same cut with effects off: today's film, white around its cards."""
-    return Seen.of(rendered_again(home, year.run_id, IMMICH_MEMORIES_EFFECTS__ENABLED="false"))
+    return Seen.of(rendered_again(home, year.run_id, IMMICH_MEMORIES_EFFECTS__LEVEL="off"))
 
 
 @pytest.mark.feature("titles.over-pictures")

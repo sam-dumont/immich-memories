@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.dynamic.group_times import BOTH, CLOSES, OPENS, SHOWN
-from immich_memories.analysis.dynamic.many_pictures import SPARE
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.operations.cut_revisions import CutEdits, save_revision
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
@@ -81,6 +81,10 @@ _OVER_THE_SCREEN = {"quick_stills", "inset_run"}
 # Their films are about somebody, need a recording or have a video with a runner:
 # person_run_in_hdr.py, face_run_in_hdr.py, route_maps_in_hdr.py and runner_films.py measure them.
 _IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run", ROUTE_TILTED, ROUTE_ABOVE, "speed-ramp"}
+
+
+# The library's one long journey, by the names of its pictures.
+_ON_THE_JOURNEY = ("north", "trip-")
 
 
 # The film's own dissolve into a group and out of it, which mixes two pictures into colours that
@@ -200,14 +204,16 @@ def _assert_shows_groups(film: Film, kind: str, orientation: str) -> None:
 
 
 def _have_one_thing_in_common(asset_ids: Iterable[str]) -> bool:
-    """Whether these are of one person or town, or of one outing: a day on which nobody put the
-    camera away for three hours between the first of them and the last. By the library's own
-    facts, not by what the app made of them."""
+    """Whether these are of one person or town, of one journey, or of one outing: a day on which
+    nobody put the camera away for three hours between the first of them and the last. By the
+    library's own facts, not by what the app made of them."""
     library = {picture.asset_id: picture for picture in LIBRARY}
     group = [library[asset_id] for asset_id in asset_ids]
     if set.intersection(*(set(picture.people) for picture in group)):
         return True
     if len({picture.place.city if picture.place else picture.asset_id for picture in group}) == 1:
+        return True
+    if all(picture.set_key.startswith(_ON_THE_JOURNEY) for picture in group):
         return True
     first, last = min(p.local_at for p in group), max(p.local_at for p in group)
     out = sorted(p.local_at for p in LIBRARY if first <= p.local_at <= last)

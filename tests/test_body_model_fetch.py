@@ -41,7 +41,7 @@ def fetch(config, monkeypatch):
 def test_it_is_fetched_beside_the_encoder_unless_effects_are_off(config, tmp_path):
     [item] = _outlines(config)
     assert item.optional and item.destination.parent == tmp_path / "models"
-    config.effects.enabled = False
+    config.effects.level = "off"
     assert _outlines(config) == []
 
 

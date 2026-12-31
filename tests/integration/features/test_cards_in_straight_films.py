@@ -85,7 +85,7 @@ def test_place_cards_of_a_trip_lie_over_its_pictures(home: UserHome):
         "--duration", "45", *RENDER,
     )  # fmt: skip
     seen = Seen.of(trip.film)
-    plain = Seen.of(rendered_again(home, trip.run_id, IMMICH_MEMORIES_EFFECTS__ENABLED="false"))
+    plain = Seen.of(rendered_again(home, trip.run_id, IMMICH_MEMORIES_EFFECTS__LEVEL="off"))
 
     cards = cards_of(plain)
     assert cards

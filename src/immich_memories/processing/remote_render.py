@@ -192,7 +192,10 @@ class RemoteRenderClient:
             warning, film = _validate_result(params, request, status, clips, probe, plan)
             logger.info("Render worker completed: %s, %.2fs", plan.encoder, probe.duration_seconds)
             for message in (*status.get("degradations", ()), *film.left_out):
-                logger.warning("Render worker: %s", self._safe_message(str(message), params))
+                logger.warning(
+                    "Render worker: %s",
+                    self._safe_message(operational_warnings.render_warning(str(message)), params),
+                )
             keep_staged = True
             return PreparedGeneration(
                 path=output_path,
@@ -211,6 +214,7 @@ class RemoteRenderClient:
                 ),
                 render_metrics=probe.render_metrics(plan),
                 render_backend=_reported_backend(status),
+                effects_left_out=tuple(self._safe_message(one, params) for one in film.left_out),
             )
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
             raise GenerationError(

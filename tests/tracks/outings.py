@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
+from immich_memories.api.models import Asset, ExifInfo
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracks.cameras import HouseholdCameras
 from immich_memories.tracks.clocks import PictureFix, Pictures
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import Film
+from tests.conftest import make_asset
 from tests.tracks.synthetic import START, Fix, gpx, north, ride
 
 PHONE = "Phone 1"
@@ -34,6 +36,28 @@ def loop(km: float, **where: float) -> list[Fix]:
     step = there[1].time - there[0].time
     back = [Fix(there[-1].time + (i + 1) * step, f.lat, f.lon) for i, f in enumerate(there[-2::-1])]
     return there + back
+
+
+_LIBRARY = ((2020, 1, 1), (2024, 6, 2))
+
+
+def taken_by(cameras: Mapping[str | None, int]) -> list[Asset]:
+    """A picture a day by each camera, on as many days of a year long before the film; the most used
+    one also took one on the day after the film."""
+    since, after = (datetime(year, month, day, 12, tzinfo=UTC) for year, month, day in _LIBRARY)
+    days = [
+        (camera, since + timedelta(days=n))
+        for camera, count in cameras.items()
+        for n in range(count)
+    ]
+    if cameras:
+        days.append((max(cameras, key=cameras.__getitem__), after))
+    return [
+        make_asset(f"{str(camera).replace(' ', '-')}-{n}", file_created_at=day).model_copy(
+            update={"exif_info": ExifInfo(model=camera)}
+        )
+        for n, (camera, day) in enumerate(days)
+    ]
 
 
 def keep(tracks: TrackLibrary, name: str, fixes: list[Fix], sport: str = "hiking") -> None:
@@ -76,8 +100,8 @@ def film(
     captions: Mapping[str, str] | None = None,
 ) -> Film:
     said = captions or {}
-    # The phone took pictures all year, any other camera on one morning.
-    cameras = HouseholdCameras(lambda camera, enough: enough if camera == PHONE else 1)
+    # The phone took pictures on many days, any other camera on one morning.
+    cameras = HouseholdCameras((), lambda: taken_by({PHONE: 90, OFFICIAL: 1}))
     return Film(
         (window,),
         Pictures(pictures),

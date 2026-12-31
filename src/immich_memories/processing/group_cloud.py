@@ -21,6 +21,7 @@ from immich_memories.processing.group_curves import (
     curve,
 )
 from immich_memories.processing.group_grids import SQUARE, UPRIGHT, WIDE, frame_of
+from immich_memories.processing.group_leans import own_lean, swung
 from immich_memories.processing.group_scene import (
     LEAST_SEEN_CUT,
     Crop,
@@ -81,12 +82,13 @@ _ROOMS = {
 
 @dataclass(frozen=True, slots=True)
 class _Spot:
-    """Where a print hangs, from the middle of the screen, how far away, and its lean."""
+    """Where a print hangs, from the middle of the screen, how far away, and its lean: a share of
+    the cloud's."""
 
     x: float
     y: float
     depth: float
-    angle: float
+    lean: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,7 +164,7 @@ class _Cloud:
             self.canvas[1] / 2 + row.spot.y * away + row.rises * (1 - here),
             width,
             width / row.aspect,
-            row.spot.angle * (1 + 1.2 * (1 - here)),
+            swung(row.spot.lean * self.tilt, here),
             min(1.0, here * 2.2) * (1 - gone),
             Crop(),
             _ROUND * drawn,
@@ -306,7 +308,7 @@ def _ring(room: _Room, count: int, start: float, rng: random.Random) -> list[_Sp
         depth = rng.uniform(1.1, 1.5)
         x = x * room.across[0] * room.across[1] * depth + rng.uniform(-70, 70)
         y = y * room.down[0] * room.down[1] * depth + rng.uniform(-70, 70)
-        spots.append(_Spot(x, y, depth, rng.choice((-1, 1)) * rng.uniform(1.5, 8)))
+        spots.append(_Spot(x, y, depth, own_lean(rng, rng.choice((-1, 1)))))
     return spots
 
 

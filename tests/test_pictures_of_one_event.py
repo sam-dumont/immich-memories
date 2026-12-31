@@ -7,11 +7,12 @@ import math
 import random
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 
 import numpy as np
 import pytest
 
-from immich_memories.analysis.dynamic.many_pictures import _picked_from_one_event
+from immich_memories.analysis.dynamic.group_picks import picked
 from immich_memories.analysis.structure.group_material import (
     SCENERY,
     STRANGERS,
@@ -30,12 +31,6 @@ _NOON = datetime(2030, 5, 4, 12)
 
 def _alike(similarity: float) -> np.ndarray:
     return np.array([similarity, math.sqrt(1 - similarity**2)])
-
-
-def test_pictures_that_look_alike_have_the_same_scene():
-    prints = {"a": _alike(1.0), "b": _alike(0.7), "c": _alike(0.1), "d": None}
-    shown = PicturesShown(lambda _: "ffffffff00000000", prints.get)
-    assert [shown.scene_of(key) for key in "abcd"] == ["a", "a", "c", ""]
 
 
 @pytest.mark.parametrize(
@@ -87,7 +82,7 @@ def one_day(tmp_path, monkeypatch):
     return library(tmp_path, pictures=6, product="special_day")
 
 
-def test_the_film_of_one_day_says_so_and_names_each_picture_s_scene(one_day):
+def test_the_film_of_one_day_says_so(one_day):
     order = {asset_id: n for n, asset_id in enumerate(sorted(one_day.assets))}
 
     cut = film(one_day, scene_print=lambda key: np.eye(len(order))[order[key]])
@@ -95,19 +90,16 @@ def test_the_film_of_one_day_says_so_and_names_each_picture_s_scene(one_day):
 
     assert found["one_event"]
     assert len(found["extras"]) >= 5
-    rows = (*found["photos"], *found["extras"])
-    assert all(row["view"] == row["asset_id"] for row in rows)
     assert GroupMaterial.from_record(json.loads(json.dumps(found))).as_record() == found
 
 
-def test_any_other_film_s_record_says_nothing_of_scenes_or_events(tmp_path):
+def test_any_other_film_s_record_says_nothing_of_events(tmp_path):
     source = library(tmp_path)
     order = {asset_id: n for n, asset_id in enumerate(sorted(source.assets))}
     found = film(source, scene_print=lambda key: np.eye(len(order))[order[key]])
     rows = found.plan[GROUP_MATERIAL]
     assert "one_event" not in rows
     assert rows["extras"]
-    assert not any("view" in row for row in (*rows["photos"], *rows["extras"]))
 
 
 def _extra(number: int, seconds: float, **changed) -> ExtraPicture:
@@ -123,44 +115,59 @@ def _photo(seconds: float = -9999.0, **changed) -> FilmPhoto:
     return replace(FilmPhoto("shot", taken, "", 0, 3.5, False, "landscape"), **changed)
 
 
-def test_a_group_shows_two_pictures_of_any_twenty_seconds_at_most():
+def _picked(extras, most, scenes=None) -> list[ExtraPicture]:
+    """What a group of a film of one event shows, with the scene of each picture where known."""
+
+    def likeness(one, other):
+        seen, there = (scenes or {}).get(one), (scenes or {}).get(other)
+        return None if seen is None or there is None else 0.6 if seen == there else 0.1
+
+    return picked(extras, [_photo()], most, GroupMaterial(one_event=True, likeness=likeness))
+
+
+def test_without_scene_prints_a_group_never_shows_two_pictures_of_the_same_seconds():
     extras = [_extra(n, 4.0 * n) for n in range(20)]
-    picked = _picked_from_one_event(extras, [_photo()], 20)
-    times = sorted(row.taken for row in picked)
-    assert len(picked) >= 6
-    assert all((b - a).total_seconds() >= 20 for a, b in zip(times, times[2:], strict=False))
-    # The film's own photo counts too.
-    near = _picked_from_one_event([_extra(0, 2), _extra(1, 5)], [_photo(0)], 5)
-    assert len(near) == 1
+    times = sorted(row.taken for row in _picked(extras, 20))
+    assert len(times) >= 4
+    assert all((b - a).total_seconds() >= 20 for a, b in pairwise(times))
 
 
-def test_other_places_come_first_then_stars_then_the_better_picture():
-    places = [_extra(n, 600.0 * n, quality=0.1) for n in range(4)]
-    again = [_extra(10 + n, 600.0 * n + 60, quality=0.9) for n in range(4)]
-    star = _extra(20, 660.0 + 60, starred=True, quality=0.0)
+def test_pictures_of_the_same_seconds_that_were_compared_may_stand_together():
+    extras = [_extra(n, 4.0 * n) for n in range(5)]
+    assert (
+        len(_picked(extras, 5, {"shot": -1} | {row.asset_id: row.asset_id for row in extras})) == 5
+    )
+
+
+def test_other_moments_come_first_then_stars_then_the_better_picture():
+    places = [_extra(n, 600.0 * n, moment=f"m{n}", quality=0.1) for n in range(4)]
+    again = [_extra(10 + n, 600.0 * n + 60, moment=f"m{n}", quality=0.9) for n in range(4)]
+    star = _extra(20, 720.0, moment="m1", starred=True, quality=0.5)
     offered = [*again, star, *places]
     random.Random(3).shuffle(offered)
 
-    picked = _picked_from_one_event(offered, [_photo()], 9)
+    found = _picked(offered, 9)
 
-    # One of each place before a second one of any, and the star before the sharper ones there.
-    first = {row.asset_id for row in picked[:4]}
-    assert first == {"extra-20", "extra-10", "extra-12", "extra-13"}
-    assert picked[0] is star
-    assert len(picked) == 9
+    # One of each moment before a second one of any, and the star before the sharper ones there.
+    assert {row.asset_id for row in found[:4]} == {"extra-20", "extra-10", "extra-12", "extra-13"}
+    assert found[0] is star
+    assert len(found) == 9
 
 
 def test_a_concert_never_fills_a_group_with_the_same_stage():
-    stage = [_extra(n, 900.0 * n, view="stage") for n in range(12)]
-    crowd = [_extra(20 + n, 900.0 * n + 300, view="crowd") for n in range(2)]
-    picked = _picked_from_one_event([*stage, *crowd], [_photo(view="stage")], 12)
-    assert [row.view for row in picked].count("stage") == 2
-    assert [row.view for row in picked].count("crowd") == 2
+    stage = [_extra(n, 900.0 * n) for n in range(12)]
+    crowd = [_extra(20 + n, 900.0 * n + 300) for n in range(2)]
+    scenes = {"shot": "stage"} | {row.asset_id: "stage" for row in stage}
+    scenes |= {row.asset_id: "crowd" for row in crowd}
+
+    found = [scenes[row.asset_id] for row in _picked([*stage, *crowd], 4, scenes)]
+
+    assert found.count("crowd") == 2
 
 
 def test_one_picture_of_empty_scenery_is_enough():
     views = [_extra(n, 900.0 * n, who=SCENERY) for n in range(4)]
-    assert len(_picked_from_one_event(views, [_photo()], 4)) == 1
+    assert len(_picked(views, 4)) == 1
 
 
 @pytest.mark.parametrize("known", [True, False])
@@ -186,6 +193,6 @@ def test_strangers_come_after_all_others_and_still_come():
     strangers = [_extra(n, 900.0 * n, who=STRANGERS, quality=0.9) for n in range(3)]
     others = [_extra(10 + n, 2700.0 + 60 * n, quality=0.1) for n in range(2)]
     star = _extra(20, 9000.0, who=STRANGERS, starred=True)
-    picked = _picked_from_one_event([*strangers, *others, star], [_photo()], 6)
-    assert {row.asset_id for row in picked[:3]} == {"extra-10", "extra-11", "extra-20"}
-    assert len(picked) == 6
+    found = _picked([*strangers, *others, star], 6)
+    assert {row.asset_id for row in found[:3]} == {"extra-10", "extra-11", "extra-20"}
+    assert len(found) == 6

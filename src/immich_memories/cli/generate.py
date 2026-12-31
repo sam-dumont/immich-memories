@@ -212,7 +212,6 @@ def register_generate_commands(main: click.Group) -> None:
         title_override: str | None,
         subtitle_override: str | None,
         llm_title: bool | None,
-        themes: bool | None,
         include_live_photos: bool | None,
         include_photos: bool | None,
         accept_any_provenance: bool,
@@ -268,8 +267,6 @@ def register_generate_commands(main: click.Group) -> None:
 
         # The same rule for music: a flag decides for this film, else audio.no_music.
         no_music = music_turned_off(config, music=music, no_music=no_music)
-        joins = film_mode(transition, config)
-        scale_mode = film_scale_mode(scale_mode, config)
         output_selection = resolve_output_selection(
             config_codec=config.output.codec,
             config_container=config.output.format,
@@ -480,8 +477,8 @@ def register_generate_commands(main: click.Group) -> None:
             person_expression=people_condition,
             duration=duration,
             orientation=orientation,
-            scale_mode=scale_mode,
-            transition=joins,
+            scale_mode=film_scale_mode(scale_mode, config),
+            transition=film_mode(transition, config),
             resolution=resolution,
             output_format=output_format,
             output_path=output_path,
@@ -542,7 +539,7 @@ def register_generate_commands(main: click.Group) -> None:
                             output_path=output_path,
                             use_live_photos=use_live_photos,
                             use_photos=use_photos,
-                            transition=joins,
+                            transition=transition,
                             music=music,
                             music_volume=music_volume,
                             no_music=no_music,
@@ -557,7 +554,6 @@ def register_generate_commands(main: click.Group) -> None:
                             title_override=title_override,
                             subtitle_override=subtitle_override,
                             llm_title=llm_title,
-                            themes=themes,
                             upload_to_immich=upload_to_immich,
                             album=album,
                             duration=duration,
@@ -594,7 +590,7 @@ def register_generate_commands(main: click.Group) -> None:
                             output_path=output_path,
                             use_live_photos=use_live_photos,
                             use_photos=use_photos,
-                            transition=joins,
+                            transition=transition,
                             music=music,
                             music_volume=music_volume,
                             no_music=no_music,
@@ -610,7 +606,6 @@ def register_generate_commands(main: click.Group) -> None:
                             title_override=title_override,
                             subtitle_override=subtitle_override,
                             llm_title=llm_title,
-                            themes=themes,
                             upload_to_immich=upload_to_immich,
                             album=album,
                             duration=duration,
@@ -728,7 +723,7 @@ def register_generate_commands(main: click.Group) -> None:
                         duration=duration,
                         duration_source=duration_source,
                         preset_duration=preset_duration,
-                        transition=joins,
+                        transition=transition,
                         music=resolved_music,
                         music_volume=music_volume,
                         no_music=no_music,
@@ -745,7 +740,6 @@ def register_generate_commands(main: click.Group) -> None:
                         title_override=title_override,
                         subtitle_override=subtitle_override,
                         llm_title=llm_title,
-                        themes=themes,
                         memory_type=memory_type,
                         person_names=person_names,
                         memory_preset_params=memory_preset_record(

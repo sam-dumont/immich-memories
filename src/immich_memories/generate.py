@@ -235,6 +235,8 @@ class PreparedGeneration:
     render_backend: str | None = None
     # What became of the cut's effects, for the app that asked a worker; None without a plan.
     drawn_effects: DrawnEffects | None = field(default=None, repr=False)
+    # What of the cut's effects isn't in the film, as the run's record says it.
+    effects_left_out: tuple[str, ...] = ()
 
     @property
     def current_path(self) -> Path:
@@ -442,10 +444,7 @@ def build_memory_key(params: GenerationParams) -> str | None:
     # An album is one memory whatever its pictures turn out to be: a trip read from one keeps
     # the album's key, the one its earlier films were filed under.
     kind = "album" if params.memory_preset_params.get("album_id") else params.memory_type
-    # The same memory with the other choice of themes is another film: both can be kept.
-    themes = params.memory_preset_params.get("themes")
-    asked = None if themes is None else "themes" if themes else "by-date"
-    return make_memory_key(kind, params.date_start, params.date_end, person_names, asked)
+    return make_memory_key(kind, params.date_start, params.date_end, person_names)
 
 
 def _complete_music_phase(
@@ -808,9 +807,11 @@ def _generate_memory_inner(
         prepared = _with_decode_kept(prepared, worker_video)
 
         final_probe = prepared.publish(decode_check)
-        artifact_warnings = prepared.lost_shots.warnings() + _artifact_warnings(
-            params, duration_warning, music_result.warning, disk_warnings
-        )
+        artifact_warnings = [
+            *prepared.lost_shots.warnings(),
+            *prepared.effects_left_out,
+            *_artifact_warnings(params, duration_warning, music_result.warning, disk_warnings),
+        ]
         run_tracker.complete_artifact(
             result_path,
             final_probe,

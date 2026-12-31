@@ -40,6 +40,8 @@ class PictureFaces:
     # What the crop is for when nobody is in the photo: the opening the film goes through into
     # its next photo. None for every other photo.
     opening: FaceBox | None = None
+    # The thing it was taken of when nobody is in it (`photos.main_outline`).
+    thing: FaceBox | None = None
 
     def weight(self, face: FaceBox) -> float:
         """How much losing this face matters, from 0 to 1.
@@ -131,7 +133,14 @@ def picture_faces(
     here = {box.person_id for box in faces if box.person_id}
     present = frozenset((who, share) for who, share in (presence or {}).items() if who in here)
     around = getattr(asset, "surroundings", None) or Surroundings()
-    return PictureFaces(tuple(faces), frozenset(subject_ids), present, around)
+    thing = getattr(asset, "main_thing", None)
+    shown = None
+    if thing is not None:
+        left, top, right, bottom = thing
+        shown = FaceBox(left, top, right, bottom, named=False, outline=thing)
+    return PictureFaces(
+        tuple(faces), frozenset(subject_ids), present, around, thing=None if faces else shown
+    )
 
 
 def _faces_with_people(asset: Any) -> Iterable[tuple[Any, Any]]:

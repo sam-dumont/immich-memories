@@ -5,9 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from immich_memories.processing.drawn_joins import OPENING
 from tests.drawn_openings import HORIZON
 from tests.features.cli_harness import OutboundTrap
-from tests.integration.features.film_slice import make_film, stretches_apart
+from tests.integration.features.film_slice import make_film, stretches_apart, with_ready
 from tests.integration.features.opening_films import (
     ALLOWS_IT,
     ARCH,
@@ -48,7 +49,11 @@ def test_the_film_goes_through_the_arch_and_the_same_way_again(
     env = outbound_trap.env() | machine
     film, plain, twice = (
         make_film(
-            tmp_path / name, month_with_arch, *ASKED, effects=ALLOWS_IT + MODEL + more, env=env
+            tmp_path / name,
+            month_with_arch,
+            *ASKED,
+            effects=ALLOWS_IT + MODEL + NO_OTHERS + more,
+            env=env,
         )
         for name, more in (("film", ""), ("plain", NOBODY_LOOKS), ("twice", ""))
     )
@@ -104,7 +109,7 @@ def test_with_somebody_in_the_arch_the_film_cuts(
         tmp_path,
         month_with_arch,
         *ASKED,
-        effects=ALLOWS_IT + MODEL,
+        effects=ALLOWS_IT + MODEL + NO_OTHERS,
         env=outbound_trap.env() | HEAVY_ONES,
     )
 
@@ -116,7 +121,11 @@ def test_without_the_model_the_film_cuts_and_one_line_says_so(
     tmp_path, month_with_arch, outbound_trap: OutboundTrap
 ):
     film = make_film(
-        tmp_path, month_with_arch, *ASKED, effects=ALLOWS_IT, env=outbound_trap.env() | HEAVY_ONES
+        tmp_path,
+        month_with_arch,
+        *ASKED,
+        effects=ALLOWS_IT + with_ready(OPENING) + NO_OTHERS,
+        env=outbound_trap.env() | HEAVY_ONES,
     )
 
     assert follow(film) and not openings_of(film) and not through_it(film)
@@ -128,7 +137,13 @@ def test_on_basic_the_film_cuts_and_looks_for_no_opening(
     tmp_path, month_with_arch, outbound_trap: OutboundTrap
 ):
     """The join is too heavy for a small machine, so that film doesn't pay for the search."""
-    film = make_film(tmp_path, month_with_arch, *ASKED, effects=MODEL, env=outbound_trap.env())
+    film = make_film(
+        tmp_path,
+        month_with_arch,
+        *ASKED,
+        effects=MODEL + NO_OTHERS,
+        env=outbound_trap.env(),
+    )
 
     assert follow(film) and not openings_of(film) and not through_it(film)
     assert "Looked for an opening" not in film.result.output

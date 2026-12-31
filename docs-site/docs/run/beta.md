@@ -41,7 +41,7 @@ You need room for a second copy of the app's data, and Docker Compose 2.24.4 or 
        environment:
          IMMICH_MEMORIES_UPLOAD__ENABLED: "false"
          IMMICH_MEMORIES_AUTOMATION__ENABLED: "false"
-         # IMMICH_MEMORIES_EFFECTS__ENABLED: "true"
+         # IMMICH_MEMORIES_EFFECTS__LEVEL: "auto"
    ```
 
    If your normal install has changes in its own Compose file, such as a GPU or an Immich network, make them here too.

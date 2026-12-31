@@ -53,6 +53,7 @@ __all__ = [
     "NoGround",
     "coarse_heights",
     "heights_and_land",
+    "picture_metres",
     "surface_of",
 ]
 
@@ -274,6 +275,14 @@ def surface_of(store: GroundStore, plane: Plane, grid: Grid, spots: Sequence[Spo
     )
 
 
+_PICTURE_ZOOM = 17
+
+
+def picture_metres(plane: Plane) -> float:
+    """The metres a pixel of the finer picture covers where the map is, at its finest."""
+    return plane.world / _TILE / 2**_PICTURE_ZOOM
+
+
 # The finer picture is fetched for grids whose cells are smaller than the composite's.
 _FINE_CELL_M, _FINE_MOST_TILES = 8.0, 400
 
@@ -287,7 +296,7 @@ def _fine(
         return None
     at = _Degrees.of(plane, grid.x(), grid.y())
     metres = plane.world / _TILE
-    zoom = min(17, math.ceil(math.log2(metres / grid.cell) - 0.35))
+    zoom = min(_PICTURE_ZOOM, math.ceil(math.log2(metres / grid.cell) - 0.35))
     count = 2**zoom
     wanted: set[tuple[int, int]] = set()
     for view in seen:

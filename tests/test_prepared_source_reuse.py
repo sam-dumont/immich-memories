@@ -288,7 +288,7 @@ def test_stills_banked_sideways_before_the_mpo_fix_are_prepared_again(tmp_path):
 def test_a_video_kept_without_effects_has_too_little_footage_for_a_film_with_them(tmp_path):
     def reach(clip, enabled):
         request = _request(clip, tmp_path)
-        request.params.config.effects.enabled = enabled
+        request.params.config.effects.level = "auto" if enabled else "off"
         return generate_prepared_sources.preparation_identity(request).get("reach")
 
     assert reach(_video(), True) != reach(_video(), False)

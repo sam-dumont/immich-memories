@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from immich_memories.audio.film_mood import FilmFacts
+from immich_memories.audio.film_mood import FilmFacts, facts_for_render, read_plan
 from immich_memories.audio.generators.base import GenerationRequest
 from immich_memories.audio.generators.flash_backend import take_fields, worker_request
 from immich_memories.audio.generators.flash_service import parse_take
@@ -63,7 +63,9 @@ def _clips() -> list[AssemblyClip]:
 
 
 def _choices(tmp_path: Path):
-    return film_brief(_clips(), _attempt(tmp_path), memory_type="trip", mood="happy")
+    attempt = _attempt(tmp_path)
+    facts = facts_for_render(_clips(), read_plan(attempt), memory_type="trip")
+    return film_brief(facts, attempt, mood="happy")
 
 
 def _film(tmp_path: Path):
@@ -127,9 +129,10 @@ def test_the_run_report_and_the_attempt_say_what_music_was_asked_for(tmp_path):
 
 
 def test_a_brief_needs_no_saved_plan():
-    brief = film_brief(_clips(), None, memory_type="trip", mood="happy")
+    facts = facts_for_render(_clips(), None, memory_type="trip")
 
-    assert brief == brief_for(FilmFacts("trip", shots=24, month=7), "happy")
+    assert facts == FilmFacts("trip", shots=24, month=7)
+    assert film_brief(facts, None, mood="happy") == brief_for(facts, "happy")
 
 
 def test_a_long_style_from_the_reader_still_fits_what_the_service_accepts(tmp_path):

@@ -16,7 +16,6 @@ import numpy as np
 
 from immich_memories.tracks.line import Floats, Line, metres_between
 
-ON_FOOT = ("walk", "hik", "trek", "mountaineering", "snowshoe")
 # The calmer line: each position the middle one of this many, then one every so many seconds.
 _MIDDLE_OF = 5
 _EVERY_S = 5.0
@@ -43,10 +42,6 @@ class Way:
 
     metres: float
     source: Source
-
-
-def on_foot(sport: str) -> bool:
-    return sport.startswith(ON_FOOT)
 
 
 def holes_in(line: Line) -> np.ndarray:

@@ -13,13 +13,17 @@ from functools import lru_cache
 
 from babel.dates import get_month_names
 
-from immich_memories.analysis.events.words import SMALL_WORDS, plain, town_words, words_of
+from immich_memories.analysis.events.words import (
+    LANGUAGES,
+    SMALL_WORDS,
+    plain,
+    town_words,
+    words_of,
+)
 
 # Letters between the name and the date or the place, and between the name's own words.
 _NEAR = 400
 _BETWEEN = 20
-# The languages event pages are read in, whatever the film's is.
-_LANGUAGES = ("en", "fr", "nl", "de", "es", "it", "pt")
 
 
 @lru_cache(maxsize=12)
@@ -27,7 +31,7 @@ def _month(number: int) -> str:
     """The month under every name those languages have for it, short ones too."""
     names = {
         plain(get_month_names(width, locale=language)[number]).rstrip(".")
-        for language in _LANGUAGES
+        for language in LANGUAGES
         for width in ("wide", "abbreviated")
     }
     return f"(?:{'|'.join(sorted(names, key=len, reverse=True))})"
@@ -71,7 +75,7 @@ def proves(page: str, *, name: str, day: date, places: Iterable[str]) -> bool:
     when = dates_on(text, day)
     where = [
         match.start()
-        for town in town_words(set(places))
+        for town in town_words(places)
         for match in re.finditer(rf"\b{re.escape(town)}", text)
     ]
     return _side_by_side(said, when) and _side_by_side(said, where)

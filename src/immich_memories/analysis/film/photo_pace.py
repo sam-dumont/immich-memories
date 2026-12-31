@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from immich_memories.triage.heads import HeadFact
 
 __all__ = [
-    "GROUP_SECONDS",
     "PHOTO_SECONDS",
     "film_energy",
     "paced_photo_seconds",
@@ -28,8 +27,6 @@ logger = logging.getLogger(__name__)
 
 # The plan's record of the time its photos were given, when it isn't the setting's.
 PHOTO_SECONDS = "photo_seconds"
-# And of what it left free for its groups.
-GROUP_SECONDS = "group_seconds"
 # A shot nobody could read is neither quiet nor lively.
 _UNKNOWN = 0.5
 # Beats a minute of a film of medium energy, how many more the liveliest has, and the fastest

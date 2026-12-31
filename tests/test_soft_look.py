@@ -171,7 +171,7 @@ def film(tmp_path):
     params = GenerationParams(
         clips=[make_clip(name) for name in ("face", "hill", "unread")],
         output_path=tmp_path / "film.mp4",
-        config=Config(effects={"enabled": True}),
+        config=Config(effects={"level": "auto"}),
         client=_Client(),
         editorial_attempt_dir=tmp_path,
     )
@@ -209,7 +209,7 @@ def test_a_colour_that_was_asked_for_stays(film, colour) -> None:
 
 
 def _effects_off(params) -> None:
-    params.config.effects.enabled = False
+    params.config.effects.level = "off"
 
 
 def _on_an_older_worker(params) -> None:

@@ -15,6 +15,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from immich_memories.route_map.plane import finer_than_usual
+
 __all__ = [
     "LIGHT",
     "LUMA",
@@ -171,7 +173,8 @@ def _add_the_fine(light: Floats32, tone: Floats32, fine: NDArray[np.uint8], cell
     same, of_one, of_two = (_Soft(each, wide) for each in (one * two, one * one, two * two))
     del one, two
     spread = _Soft(near * near, 400 / cell)
-    ends = _Soft((fine > 0).astype(np.uint8), 400 / cell)
+    # Over as much of the frame from close by as from further off.
+    ends = _Soft((fine > 0).astype(np.uint8), 400 / cell / finer_than_usual(cell))
     soft = _Soft(light, max(1.0, 14 / cell))
     for rows in _some(len(light)):
         alike = same.rows(rows) / np.sqrt(np.maximum(of_one.rows(rows) * of_two.rows(rows), 1e-9))

@@ -24,7 +24,7 @@ from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
 from tests.e2e.fake_library import HOME, LIBRARY, Picture
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.cuts import story_of
-from tests.integration.features.film_slice import FilmSlice, make_film
+from tests.integration.features.film_slice import FilmSlice, make_film, with_ready
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
     HLG,
@@ -57,7 +57,9 @@ _EVENING_HORIZON = 0.42
 DAY = SKY[::-1]
 # WHY: the outline model is a download no test machine has. This one finds a figure by its colour,
 # on the photo the app hands it.
-MODEL = """
+MODEL = (
+    with_ready(OPENING)
+    + """
 from immich_memories.photos import body_model as _body_model
 from tests.walking_figures import FindsTheFigure as _FindsTheFigure
 
@@ -69,6 +71,7 @@ class _Sees:
 
 _body_model.BodyModel.open = classmethod(lambda _cls, _path: _Sees())
 """
+)
 # WHY: the join is heavy, so a film has it with the gpu tier. That tier's own models are downloads
 # no test machine has; the film prepares as on `basic`.
 ALLOWS_IT = """
@@ -79,7 +82,7 @@ TIERS["gpu"] = TIERS["basic"]
 NOBODY_LOOKS = """
 from immich_memories.analysis.dynamic import found_joins as _found_joins
 
-_found_joins._FINDERS = ()
+_found_joins._FINDERS = {}
 """
 # Only the join through the opening, so that a film without it has no other join in its place.
 NO_OTHERS = """
@@ -278,7 +281,10 @@ def assert_the_view_changes_over_as_in_an_ordinary_film(
 ) -> None:
     """The start and the end of the join are right however its two pictures mix: the tones between
     them, in its middle, are what an HDR film gets wrong."""
-    effects, env = ALLOWS_IT + MODEL + NO_OTHERS, outbound_trap.env() | HEAVY_ONES
+    effects, env = (
+        ALLOWS_IT + MODEL + NO_OTHERS,
+        outbound_trap.env() | HEAVY_ONES,
+    )
     hdr, ordinary = (
         make_film(tmp_path / name, library, *ASKED, effects=effects, env=env | output)
         for name, output in (("hdr", HDR_OUTPUT), ("ordinary", NO_HDR))

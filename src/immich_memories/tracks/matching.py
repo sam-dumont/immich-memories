@@ -2,8 +2,8 @@
 
 A recording is found by time and confirmed by place: at least one picture was taken where the
 recording was at that moment. What a film may then show depends on the trip and on the person,
-never on a quota (`rules.py` has the numbers): every day of a journey, the few outings of a
-holiday that stood out, one exceptional day of a month, or nothing.
+never on how they moved: every day of a journey, the outing a film of one day is about, the few that
+stood out in a longer one (`standing_out`), or nothing.
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta, timezone
 from enum import StrEnum
+from functools import cached_property
 from itertools import groupby
-from math import log1p
 
 from immich_memories.analysis.places.home_radius import HOME_RADIUS_KM
 from immich_memories.timeperiod import DateRange
@@ -27,14 +27,13 @@ from immich_memories.tracks.clocks import (
     clock_difference,
     pictures_along,
 )
-from immich_memories.tracks.events import Around, Event, event_of, is_long_enough
+from immich_memories.tracks.events import Around, Event, event_of
 from immich_memories.tracks.files import Listing, Span
 from immich_memories.tracks.journey import DayTravel, journey_days
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import together
 from immich_memories.tracks.outings import (
-    History,
     Recorded,
     Special,
     added,
@@ -52,6 +51,7 @@ from immich_memories.tracks.pictures import (
 from immich_memories.tracks.reading import TrackUnreadable
 from immich_memories.tracks.routes import FilmRoutes, Role, RouteDay, RoutePiece, UsedTrack, lay_out
 from immich_memories.tracks.rules import SportFamily
+from immich_memories.tracks.standing_out import History, Standing, rank_among
 
 # An outing nobody photographed is part of a trip when it comes this near to its pictures.
 _TRIP_REACH_M = 50_000.0
@@ -67,8 +67,6 @@ class NotUsed(StrEnum):
     NO_PICTURES = "no_pictures_during_it"
     NO_LOCATION = "pictures_without_location"
     ELSEWHERE = "pictures_taken_elsewhere"
-    MOTORISED = "motorised"
-    TOO_SHORT = "short"
     ROUTINE = "routine_outing"
     ORDINARY = "ordinary_outing"
     FEW_PICTURES = "few_pictures_on_it"
@@ -92,7 +90,7 @@ class TrackTally:
     used: int = 0
     role: Role = Role.NONE
     clock_corrected: int = 0
-    # Long enough to be an event, with pictures nobody has prepared: unknown, which is not "no".
+    # With enough pictures to tell an event, which nobody has prepared: unknown, which is not "no".
     event_unknown: int = 0
     not_used: dict[str, int] = field(default_factory=dict)
 
@@ -104,6 +102,8 @@ class Film:
     windows: tuple[DateRange, ...]
     pictures: Pictures = field(repr=False)
     is_trip: bool = False
+    # A film of one day or one event: what it is about was settled when it was asked for.
+    is_one_event: bool = False
     home: tuple[float, float] | None = field(default=None, repr=False)
     # WHY a call: only the pictures around a recording are looked up, a few hundred of a year's.
     captions_of: CaptionsOf = field(default=lambda _: {}, repr=False)
@@ -113,11 +113,11 @@ class Film:
     shown: frozenset[str] | None = None
 
     def is_foreign(self, fix: PictureFix) -> bool:
-        """Whether somebody outside the household took it."""
-        return self.cameras.is_foreign(fix.camera)
+        """Whether somebody outside the household is known to have taken it."""
+        return self.cameras.is_foreign(fix.camera, fix.day)
 
     def is_own(self, fix: PictureFix) -> bool:
-        return not self.is_foreign(fix)
+        return self.cameras.is_own(fix.camera, fix.day)
 
     def covers(self, start: float, end: float) -> bool:
         """Whether any of a recording falls in the film's period, on the pictures' own clock."""
@@ -138,17 +138,22 @@ class Film:
         zone = timezone(timedelta(seconds=self.pictures.utc_offset_at(middle)))
         return [datetime.fromtimestamp(moment, tz=zone) for moment in moments]
 
-    @property
-    def days(self) -> int:
-        """From the day of its first picture to the day of its last."""
-        return _days_from_to([_day_of(fix) for fix in self.pictures.fixes])
+    @cached_property
+    def taken_on(self) -> Counter[date]:
+        """How many pictures each day has."""
+        return Counter(_day_of(fix) for fix in self.pictures.fixes)
+
+    def part_of(self, day: date) -> int:
+        """Which part of the film a day is in (`rules.PARTS`)."""
+        first, last = min(self.taken_on), max(self.taken_on)
+        return (day - first).days * rules.PARTS // ((last - first).days + 1)
 
     def trip_days(self, recorded: Iterable[date]) -> int:
         """How long the trip was, by the days that hold it: some pictures, or a recording.
 
         One picture with a wrong date, or of the day before, doesn't make it longer.
         """
-        taken = Counter(_day_of(fix) for fix in self.pictures.fixes)
+        taken = self.taken_on
         held = {day for day, count in taken.items() if count >= rules.TRIP_DAY_PICTURES}
         return _days_from_to(sorted(held | set(recorded)) or sorted(taken))
 
@@ -264,13 +269,8 @@ def _may_be_shifted_in(span: Span, film: Film) -> bool:
 
 def _refused_unread(span: Span, film: Film) -> NotUsed | None:
     """Why the recording can't be in the film, when what is remembered of it already says so."""
-    family = family_of(span)
-    if family is SportFamily.MOTOR:
-        return NotUsed.MOTORISED
     if film.is_trip:
         return None
-    if span.metres < min(rules.ROUTE_M[family], rules.EVENT_M.get(family, float("inf"))):
-        return NotUsed.TOO_SHORT
     around = film.pictures.during(span.start, span.end, margin=MAX_CLOCK_DIFFERENCE_S)
     return None if around else NotUsed.NO_PICTURES
 
@@ -339,16 +339,14 @@ def _with_pictures(outing: _Outing, film: Film) -> _Outing:
     captions: Mapping[str, str] = {}
     event, checked = None, True
     near = film.pictures.during(line.start, line.end, margin=rules.EVENT_AROUND_S)
-    if len(near) >= rules.EVENT_PICTURES and is_long_enough(outing.span):
+    if len(near) >= rules.EVENT_PICTURES:
         late = film.pictures.during(line.start, line.end, margin=rules.OFFICIAL_AROUND_S)
         captions = film.captions_of(tuple(fix.asset_id for fix in late))
         batched = in_a_batch([fix for fix in near if film.is_foreign(fix)])
         around = Around(near, captions, film.is_foreign, batched)
-        event = event_of(outing.span, line, around)
+        event = event_of(line, around)
         checked = event is not None or around.were_prepared
-    pictures = pictures_on(
-        line, film.pictures, captions, event=event is not None, foreign=film.is_foreign
-    )
+    pictures = pictures_on(line, film.pictures, captions, event=event is not None, own=film.is_own)
     return replace(outing, pictures=pictures, event=event, event_checked=checked)
 
 
@@ -359,14 +357,7 @@ def _choose(
     outings: Sequence[_Outing], film: Film, history: History, left_out: Counter[NotUsed]
 ) -> tuple[Role, list[_Outing]]:
     if not film.is_trip:
-        return Role.SINGLE_OUTING, _stood_out(
-            outings,
-            lambda o: _why_not_single(o, history),
-            history,
-            allowance=_one_per(rules.DAYS_PER_SINGLE, film.days, most=rules.MOST_SINGLES),
-            days_apart=rules.SINGLES_APART_DAYS,
-            left_out=left_out,
-        )
+        return Role.SINGLE_OUTING, _stood_out(outings, film, history, left_out)
     length = film.trip_days(day for outing in outings for day in outing.days)
     if journey := journey_days(_travel(outings), length):
         in_it = [outing for outing in outings if outing.day in journey]
@@ -376,18 +367,7 @@ def _choose(
         events = [outing for outing in outings if outing.event is not None]
         left_out[NotUsed.OTHERS_STOOD_OUT] += len(outings) - len(events)
         return Role.CENTRE, events
-    return Role.HIGHLIGHTS, _stood_out(
-        outings,
-        lambda o: _why_not_highlight(o, history, of=len(film.pictures.fixes)),
-        history,
-        allowance=_one_per(rules.DAYS_PER_HIGHLIGHT, length, most=rules.MOST_HIGHLIGHTS),
-        always_events=True,
-        left_out=left_out,
-    )
-
-
-def _one_per(days: int, length: int, *, most: int) -> int:
-    return min(most, max(1, round(length / days)))
+    return Role.HIGHLIGHTS, _stood_out(outings, film, history, left_out)
 
 
 def _travel(outings: Sequence[_Outing]) -> Iterable[DayTravel]:
@@ -397,79 +377,67 @@ def _travel(outings: Sequence[_Outing]) -> Iterable[DayTravel]:
         yield DayTravel(day, metres, spans[0].origin, spans[-1].finish)
 
 
-def _why_not_highlight(outing: _Outing, history: History, *, of: int) -> NotUsed | None:
-    """Why a trip of `of` pictures doesn't need this outing on a map."""
-    if outing.event is not None:
-        return None
-    if outing.span.detail == "commuting":
-        return NotUsed.ROUTINE
-    if outing.span.metres < rules.ROUTE_M[outing.family]:
-        return NotUsed.TOO_SHORT
-    pictures = count_on_the_way(outing.pictures)
-    if history.is_very_long(outing.span):
-        return NotUsed.FEW_PICTURES if pictures < rules.VERY_LONG_PICTURES else None
-    rank = history.length_rank(outing.span)
-    if rank is not None and rank < rules.HIGHLIGHT_LENGTH_SHARE:
-        return NotUsed.ORDINARY
-    least = max(rules.HIGHLIGHT_PICTURES, rules.HIGHLIGHT_SHARE_OF_PICTURES * of)
-    return NotUsed.FEW_PICTURES if pictures < least else None
-
-
-def _why_not_single(outing: _Outing, history: History) -> NotUsed | None:
-    if outing.event is not None:
-        return None
-    if outing.span.metres < rules.ROUTE_M[outing.family]:
-        return NotUsed.TOO_SHORT
-    if history.is_routine(outing.span):
-        return NotUsed.ROUTINE
-    if not history.is_long(outing.span):
-        return NotUsed.ORDINARY
-    few = count_on_the_way(outing.pictures) < rules.SINGLE_PICTURES
-    return NotUsed.FEW_PICTURES if few else None
-
-
 def _stood_out(
-    outings: Sequence[_Outing],
-    why_not: Callable[[_Outing], NotUsed | None],
-    history: History,
-    *,
-    allowance: int,
-    always_events: bool = False,
-    days_apart: int = 1,
-    left_out: Counter[NotUsed],
+    outings: Sequence[_Outing], film: Film, history: History, left_out: Counter[NotUsed]
 ) -> list[_Outing]:
-    """At most `allowance` outings, `days_apart` from each other; none is as good an answer as any.
-
-    With `always_events`, an event is never left out for want of room.
-    """
-    good: list[_Outing] = []
-    for outing in outings:
-        if (refused := why_not(outing)) is not None:
-            left_out[refused] += 1
-        else:
-            good.append(outing)
+    """The one a film of one event is about; of a longer film every event, and the best outing of
+    each part of it that clears the bar. None is as good an answer as any."""
+    stands = {id(outing): _standing(outing, film, history) for outing in outings}
     chosen: list[_Outing] = []
-    for outing in sorted(good, key=lambda o: _most_special_first(o, history)):
-        room = len(chosen) < allowance or (always_events and outing.event is not None)
-        if room and all(_days_between(outing, other) >= days_apart for other in chosen):
-            chosen.append(outing)
-        else:
+    for outing in sorted(outings, key=lambda o: _best_first(o, stands[id(o)])):
+        is_event = outing.event is not None
+        if not (is_event or film.is_one_event) and stands[id(outing)].score < rules.BAR:
+            left_out[_weakest(stands[id(outing)])] += 1
+        elif any(_shares_a_map(outing, other, film) for other in chosen):
             left_out[NotUsed.OTHERS_STOOD_OUT] += 1
+        else:
+            chosen.append(outing)
     return sorted(chosen, key=lambda o: o.line.start)
 
 
-def _days_between(one: _Outing, other: _Outing) -> int:
-    return min(abs((a - b).days) for a in one.days for b in other.days)
+def _shares_a_map(outing: _Outing, better: _Outing, film: Film) -> bool:
+    """Whether a better outing leaves no room for this one: on the same day, or in the same part of
+    the film unless this one is an event."""
+    if film.is_one_event or set(outing.days) & set(better.days):
+        return True
+    return outing.event is None and film.part_of(outing.day) == film.part_of(better.day)
 
 
-def _most_special_first(outing: _Outing, history: History) -> tuple[bool, float, float, str]:
-    """Any event first, then by how much it was photographed and how long it was for them."""
-    middle = rules.HIGHLIGHT_LENGTH_SHARE
-    above = max(0.0, (history.length_rank(outing.span) or middle) - middle)
-    weight = log1p(count_on_the_way(outing.pictures)) + rules.LENGTH_WEIGHT * above
-    if history.is_very_long(outing.span):
-        weight += rules.VERY_LONG_WEIGHT
-    return (outing.event is None, -weight, -outing.span.metres, outing.used[0].track_id)
+def _best_first(outing: _Outing, standing: Standing) -> tuple[bool, float, float, str]:
+    track = outing.used[0].track_id
+    return (outing.event is None, -standing.score, -outing.span.metres, track)
+
+
+def _standing(outing: _Outing, film: Film, history: History) -> Standing:
+    taken = film.taken_on
+    mine = count_on_the_way(outing.pictures)
+    others = [count for day, count in taken.items() if day not in outing.days]
+    return Standing(
+        long=history.length_rank(outing.span),
+        photographed=rank_among(mine, others),
+        of_its_day=min(
+            1.0, mine / max(1, sum(taken[day] for day in outing.days)), _hours(outing, film)
+        ),
+        new=1 / (1 + history.times_done(outing.span)),
+    )
+
+
+def _hours(outing: _Outing, film: Film) -> float:
+    """The share of its days' waking hours it took, by the pictures of those days."""
+    line = outing.line
+    moments = [fix.taken for fix in film.pictures.fixes if _day_of(fix) in outing.days]
+    day = max(line.end, *moments) - min(line.start, *moments)
+    return line.seconds / max(day, 1.0)
+
+
+def _weakest(standing: Standing) -> NotUsed:
+    """What to say of an outing that didn't clear the bar: its weakest share."""
+    reasons = {
+        NotUsed.ORDINARY: standing.long,
+        NotUsed.ROUTINE: standing.new,
+        NotUsed.FEW_PICTURES: min(standing.photographed, standing.of_its_day),
+    }
+    return min(reasons, key=reasons.__getitem__)
 
 
 # --- The result ---
@@ -507,7 +475,7 @@ def _route_day(
         climb=added(*(outing.span.climb for outing in outings)),
         length_by=together(outing.span.length_by for outing in outings),
         timer=added(*(outing.span.timer for outing in outings)),
-        special=tuple(_own_special(outings, longest, event, film, history)),
+        special=tuple(_own_special(outings, longest, event, history)),
         event=event,
         event_checked=all(outing.event_checked for outing in outings),
         pictures_taken=count_on_the_way(pictures),
@@ -517,10 +485,9 @@ def _route_day(
 
 
 def _own_special(
-    outings: Sequence[_Outing], longest: _Outing, event: Event | None, film: Film, history: History
+    outings: Sequence[_Outing], longest: _Outing, event: Event | None, history: History
 ) -> Iterable[Special]:
     """What makes the day special by itself, against everything else this person recorded."""
-    first = film.pictures.fixes[0].taken
     spans = [outing.span for outing in outings]
     if event is not None:
         yield Special.EVENT
@@ -528,8 +495,6 @@ def _own_special(
         yield Special.LONG_FOR_THEM
     if any(history.is_high(span) for span in spans):
         yield Special.HIGH_FOR_THEM
-    if history.is_new_place(longest.span, before=first):
-        yield Special.NEW_PLACE
     (travel,) = _travel(outings)
     if travel.moves_on:
         yield Special.MOVED_ON
@@ -562,7 +527,7 @@ def _compared(days: list[RouteDay]) -> tuple[RouteDay, ...]:
         Special.HIGHEST: max(days, key=lambda d: d.climb or 0),
         Special.MOST_PICTURES: max(days, key=lambda d: d.pictures_taken),
     }
-    if (best[Special.HIGHEST].climb or 0) < rules.HIGH_CLIMB_M:
+    if not best[Special.HIGHEST].climb:
         del best[Special.HIGHEST]
     if not best[Special.MOST_PICTURES].pictures_taken:
         del best[Special.MOST_PICTURES]

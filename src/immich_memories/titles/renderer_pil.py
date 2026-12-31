@@ -18,7 +18,14 @@ from typing import Any
 
 import numpy as np
 
-from immich_memories.titles.safe_zones import safe_margin_ratio
+from immich_memories.titles.line_breaking import (
+    MAX_TITLE_LINES,
+    fits,
+    keeps_parts_apart,
+    wrap_lines,
+)
+from immich_memories.titles.safe_zones import safe_margin_ratio, safe_text_height
+from immich_memories.titles.text_layout import LINE_HEIGHT_FACTOR, READABLE_RATIO, block_height
 
 from .animations import (
     AnimationPreset,
@@ -35,6 +42,9 @@ from .letter_case import display_upper
 from .styles import TitleStyle
 
 logger = logging.getLogger(__name__)
+
+# The most lines a very long title breaks into: at a readable size they fill half of a wide frame.
+_MOST_LINES = 6
 
 try:
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -136,11 +146,16 @@ class TitleRenderer:
     ) -> TextMetrics:
         """Get metrics for text rendering."""
         img = Image.new("RGB", (1, 1))
-        bbox = ImageDraw.Draw(img).textbbox((0, 0), text, font=font)
+        bbox = ImageDraw.Draw(img).textbbox((0, 0), text, font=font, **self._lines_of(font))
         width = bbox[2] - bbox[0]
         height = bbox[3] - bbox[1]
 
         return TextMetrics(width=width, height=height)
+
+    @staticmethod
+    def _lines_of(font: Any) -> dict[str, Any]:
+        """How Pillow sets text of more than one line; text of one line is drawn as ever."""
+        return {"align": "center", "spacing": LINE_HEIGHT_FACTOR * font.size - font.getbbox("A")[3]}
 
     def _apply_text_transform(self, text: str) -> str:
         """Apply text transformation based on style."""
@@ -193,6 +208,7 @@ class TitleRenderer:
         subtitle_size = int(title_size * self.style.subtitle_size_ratio)
 
         title_font = self._get_font(title_size)
+        title, title_font = self._in_lines(title, title_font, above_another=bool(subtitle))
         subtitle_font = self._get_font(subtitle_size) if subtitle else None
 
         preset = animation_preset or get_animation_preset(self.style.animation_preset)
@@ -223,7 +239,8 @@ class TitleRenderer:
             title_font,
             title_anim,
             is_title=True,
-            has_subtitle=subtitle is not None,
+            # An empty one leaves room below a title of one line, and none below several lines.
+            has_subtitle=bool(subtitle) or (subtitle is not None and "\n" not in title),
         )
 
         if subtitle:
@@ -250,14 +267,55 @@ class TitleRenderer:
         styled = int(self.settings.height * self.style.title_size_ratio)
         return int(self._fitted(self._apply_text_transform(title), self._get_font(styled))[0].size)
 
-    def _fitted(self, text: str, font) -> tuple[Any, TextMetrics]:
-        """The font, made smaller until the text stands inside the frame's margins."""
+    def _in_lines(self, title: str, font: Any, *, above_another: bool = False) -> tuple[str, Any]:
+        """The title as it is drawn and its font: in lines, as large as those can be, where one
+        line would only fit with letters too small to read on a phone. A title too long for
+        three lines of readable letters gets more of them. Above a subtitle it has half the
+        height."""
+        smallest = self._fitted(title, font)[0].size
+        readable = READABLE_RATIO * min(self.settings.width, self.settings.height)
+        if smallest == font.size or smallest >= readable:
+            return title, font
+        drawn = title, self._get_font(int(smallest))
+        tallest = safe_text_height(self.settings.height) / (2 if above_another else 1)
+        for most in range(MAX_TITLE_LINES, _MOST_LINES + 1):
+            tried = self._broken(title, font.size, drawn[1].size, most, readable, tallest)
+            drawn = tried or drawn
+            if drawn[1].size >= readable:
+                break
+        return drawn
+
+    def _broken(
+        self, title: str, size: float, above: float, most: int, readable: float, tallest: float
+    ) -> tuple[str, Any] | None:
+        """The title in at most so many lines, as large as fits, or None if not above a size."""
+        largest = None
+        while size > above and (largest is None or size >= readable):
+            font = self._get_font(int(size))
+            lines = wrap_lines(
+                title, font, self._widest, max_lines=most, split_names=size < readable
+            )
+            room = block_height(len(lines), int(size)) <= tallest
+            if room and len(lines) <= most and fits(lines, font, self._widest):
+                # A little smaller is better than a name on one line with half of a date.
+                if keeps_parts_apart(lines):
+                    return "\n".join(lines), font
+                largest = largest or ("\n".join(lines), font)
+            size *= 0.95
+        return largest
+
+    @property
+    def _widest(self) -> int:
+        """The width between the frame's margins."""
         share = self.style.side_margin
         if share is None:
             share = safe_margin_ratio(self.settings.width, self.settings.height)
-        margin = int(self.settings.width * share)
+        return self.settings.width - 2 * int(self.settings.width * share)
+
+    def _fitted(self, text: str, font) -> tuple[Any, TextMetrics]:
+        """The font, made smaller until the text stands inside the frame's margins."""
         metrics = self._get_text_metrics(text, font)
-        while metrics.width > self.settings.width - 2 * margin and font.size > 20:
+        while metrics.width > self._widest and font.size > 20:
             font = self._get_font(int(font.size * 0.95))
             metrics = self._get_text_metrics(text, font)
         return font, metrics
@@ -307,9 +365,10 @@ class TitleRenderer:
                 text,
                 font=font,
                 fill=shadow_color,
+                **self._lines_of(font),
             )
 
-        draw.text((x, y), text, font=font, fill=text_color)
+        draw.text((x, y), text, font=font, fill=text_color, **self._lines_of(font))
 
         if blur > 0:
             text_layer = text_layer.filter(ImageFilter.GaussianBlur(radius=blur))

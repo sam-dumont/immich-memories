@@ -74,7 +74,7 @@ def _two_days(apart: int) -> list[Asset]:
     ]
 
 
-def _length(photos, memory_type="album", *, clips=(), requested=None, source=None, maps=()):
+def _length(photos, memory_type="album", *, clips=(), requested=None, source=None):
     return decide_duration(
         requested,
         requested_source=source,
@@ -83,7 +83,6 @@ def _length(photos, memory_type="album", *, clips=(), requested=None, source=Non
         clips=list(clips),
         photos=photos,
         config=Config(),
-        maps=maps,
     )
 
 
@@ -208,108 +207,6 @@ def test_a_length_somebody_set_is_left_as_asked(memory_type, source):
     decision = _length(photos, memory_type, requested=25.0, source=source)
 
     assert (decision.seconds, decision.source) == (25.0, source)
-
-
-# The maps of an outing whose route a recording gives
-
-WHOLE = (11.0,)
-
-
-@pytest.mark.parametrize("memory_type", ["album", "special_day"])
-def test_the_maps_time_comes_on_top_of_the_photos(memory_type):
-    photos = _busy_spells(6, every=timedelta(hours=1))
-
-    alone = _length(photos, memory_type)
-    routed = _length(photos, memory_type, maps=WHOLE)
-
-    assert (alone.seconds, alone.map_seconds) == (90, 0)
-    assert (routed.seconds, routed.map_seconds) == (90, 11)
-    assert "11s of maps" in routed.sentence()
-    assert routed.as_record()["map_seconds"] == 11
-    assert "map_seconds" not in alone.as_record()
-
-
-def test_as_many_maps_get_time_as_fit_in_a_quarter_of_the_film():
-    everything = (*WHOLE, 8.5, 8.5)
-
-    def of_maps(spells):
-        photos = _busy_spells(spells, every=timedelta(hours=1))
-        return _length(photos, maps=everything).map_seconds
-
-    # Films of 45, 60, 75 and 90 seconds of photos.
-    assert [of_maps(spells) for spells in (3, 4, 5, 6)] == [11, 19.5, 19.5, 28]
-
-
-def _full_day(starred: int) -> list[VideoClipInfo]:
-    """45 clips of 5 s: more than three minutes, the first `starred` of them starred."""
-    clips = _clips(_busy_spells(15, every=timedelta(hours=1))[:45])
-    for clip in clips[:starred]:
-        clip.asset.is_favorite = True
-    return clips
-
-
-@pytest.mark.parametrize(
-    ("starred", "seconds", "of_map"),
-    # 166 s of stars and titles leave no room for one.
-    [(0, 165, 11), (6, 165, 11), (32, 180, 0), (45, 180, 0)],
-)
-def test_a_full_film_gives_the_map_the_place_of_plain_pictures(starred, seconds, of_map):
-    decision = _length([], clips=_full_day(starred), maps=WHOLE)
-
-    assert (decision.seconds, decision.map_seconds) == (seconds, of_map)
-    assert decision.seconds + decision.map_seconds <= 180
-
-
-def test_a_full_film_keeps_its_stars_before_a_second_map():
-    # 150 s of stars and titles leave room for the whole route alone.
-    decision = _length([], clips=_full_day(33 - 4), maps=(*WHOLE, 8.5, 8.5, 8.5))
-
-    assert decision.map_seconds < 36.5
-    assert decision.seconds + decision.map_seconds <= 180
-
-
-def test_starred_photos_keep_their_place_as_starred_clips_do():
-    shots = _busy_spells(15, every=timedelta(hours=1))[:45]
-    for photo in shots:
-        photo.is_favorite = True
-
-    decision = _length(shots[22:], clips=_clips(shots[:22]), maps=WHOLE)
-
-    assert (decision.seconds, decision.map_seconds) == (180, 0)
-
-
-def test_a_full_film_without_a_route_is_all_pictures():
-    decision = _length([], clips=_full_day(6))
-
-    assert (decision.seconds, decision.map_seconds) == (180, 0)
-
-
-def test_a_film_too_short_for_a_map_has_none():
-    photos = _busy_spells(2, every=timedelta(hours=1))  # 30 s: the map would be over a quarter
-
-    decision = _length(photos, maps=WHOLE)
-
-    assert (decision.seconds, decision.map_seconds) == (30, 0)
-
-
-@pytest.mark.parametrize("memory_type", ["trip", "monthly_highlights", "year_in_review", None])
-def test_only_a_film_about_one_outing_gets_map_time(memory_type):
-    photos = _busy_spells(6, every=timedelta(hours=1))
-
-    assert _length(photos, memory_type, maps=WHOLE) == _length(photos, memory_type)
-
-
-@pytest.mark.parametrize("asked", [45.0, 180.0])
-def test_a_length_somebody_set_gets_no_map_time_on_top(asked):
-    clips = _full_day(6)
-
-    decision = _length([], clips=clips, requested=asked, source="--duration", maps=WHOLE)
-
-    assert (decision.seconds, decision.map_seconds) == (asked, 0.0)
-
-
-def test_an_empty_outing_gets_no_map_time():
-    assert _length([], "special_day", maps=WHOLE).map_seconds == 0.0
 
 
 # The saved timing

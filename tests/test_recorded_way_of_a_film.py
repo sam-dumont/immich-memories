@@ -16,7 +16,7 @@ _WAY = _trip(_recorded(_NINE, 2, 4.0, 4.2))
 
 def _params(folder: Path, *, effects: bool = True, **changes) -> GenerationParams:
     config = Config()
-    config.effects.enabled = effects
+    config.effects.level = "auto" if effects else "off"
     return GenerationParams(
         clips=[],
         output_path=folder / "film.mp4",

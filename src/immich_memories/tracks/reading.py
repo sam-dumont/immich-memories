@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import gzip
 import math
+import re
 import threading
 import zlib
 from collections.abc import Iterable, Iterator, Mapping, Sequence
@@ -54,6 +55,8 @@ _SHORTEST_DAY_S = 3600
 # Held while a file is read, and around loading it too where many can come in together.
 ONE_AT_A_TIME = threading.RLock()
 _DEGREES_PER_SEMICIRCLE = 180.0 / 2**31
+# Between the words of "Trail run", "trail-run" and "TrailRun".
+_NEW_WORD = re.compile(r"[\s-]+|(?<=[a-z])(?=[A-Z])")
 
 
 class TrackKind(StrEnum):
@@ -406,5 +409,5 @@ def _point(moment: datetime, latitude: float, longitude: float, altitude: float 
 
 def _word(raw: str) -> str:
     """A short plain word, whatever the file wrote there."""
-    word = raw.strip().lower().replace(" ", "_")
+    word = _NEW_WORD.sub("_", raw.strip()).lower()
     return word if word.isascii() and word.replace("_", "").isalnum() and len(word) <= 32 else ""

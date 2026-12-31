@@ -10,9 +10,11 @@ Bare skin alone is no reason: the audience check rules on that at the film's own
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
 from itertools import chain
+from typing import Any
 
 from immich_memories.analysis.audience.questions import exposure_flagged, private_finding
 from immich_memories.analysis.audience.review_list import GREY_LOW
@@ -24,7 +26,7 @@ from immich_memories.analysis.audience.shareability import (
 from immich_memories.analysis.corpus.forwarded_fallback import is_forwarded_copy
 from immich_memories.analysis.corpus.name_filter import not_on_the_timeline
 from immich_memories.analysis.facts.carrier_eligibility import PLACE_KIND
-from immich_memories.analysis.facts.standing_facts import names_a_person, names_someone_alive
+from immich_memories.analysis.facts.standing_facts import names_someone_alive
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
@@ -32,8 +34,9 @@ from immich_memories.analysis.preparation.subject_sharpness import sharp_enough_
 from immich_memories.analysis.stories.replies import PERSON_FILMS, film_close_family
 from immich_memories.analysis.stories.rule_quality import SOFT, pixels_disqualify
 from immich_memories.analysis.stories.rule_reader import PRIVATE_VENUES, RuleStructureReader
-from immich_memories.analysis.structure.group_material import NOBODY, SCENERY
+from immich_memories.analysis.structure.group_material import SCENERY
 from immich_memories.api.models import Asset
+from immich_memories.tracks.cameras import HouseholdCameras
 
 # Why a picture stayed out, by the name the record keeps, in the words `runs why` prints.
 REFUSALS = {
@@ -43,10 +46,11 @@ REFUSALS = {
     "excluded person": "it shows a person this film leaves out",
     "document": "it is a document, a screen, a collage or a close-up",
     "copy": "it is a forwarded copy",
+    "someone else's": "no camera of this household is known to have taken it",
     "private room": "it was taken in a private room",
     "exposure": "it may show too much skin",
     "private": "its description names something private",
-    "number plate": "it may show a number plate",
+    "number plate": "its description names a number plate",
     "person": "the film's person isn't on it, nor anyone close to them, and it is no scenery",
     "weak": "it doesn't stand on its own",
     "blurred": "its subject is blurred",
@@ -64,20 +68,27 @@ _READ_ONCE_PREPARED = frozenset({MARQO_HEAD, "doc_docling"})
 _PLATE = re.compile(
     r"\b(?:licen[cs]e|number|registration) ?plates?\b|\bnumberplates?\b", re.IGNORECASE
 )
-_VEHICLE = re.compile(
-    r"\b(?:cars?|vans?|trucks?|lorr(?:y|ies)|motorcycles?|motorbikes?|scooters?|vehicles?|"
-    r"campervans?|motorhomes?|taxis?|parking)\b",
-    re.IGNORECASE,
-)
+
+
+def _camera(asset: Asset) -> str | None:
+    return (asset.exif_info.model if asset.exif_info else None) or None
 
 
 class ExtraPictureRules:
     """The rules of one film, over the facts it reads; they see a picture's facts refreshed."""
 
     def __init__(
-        self, source: StructurePlanningInput, ports: StructurePlannerPorts, material: Material
+        self,
+        source: StructurePlanningInput,
+        ports: StructurePlannerPorts,
+        material: Material,
+        cut: Sequence[Mapping[str, Any]] = (),
     ) -> None:
         self._source, self._ports = source, ports
+        self._cameras = HouseholdCameras(source.assets.values(), tuple)
+        unnamed = sum(_camera(source.assets[shot["asset_id"]]) is None for shot in cut)
+        # A library of scans, or one that lost its camera names, says nothing by leaving them out.
+        self._names_cameras = 2 * unnamed <= len(cut)
         self._documents = material.document_sources
         self._never = never_auto_ids(source.shareability_flags)
         self._standing = RuleStructureReader(source).standing
@@ -156,11 +167,9 @@ class ExtraPictureRules:
 
     def who(self, asset: Asset) -> str | None:
         """What gives a picture its place in a film about a person: the person, someone close
-        to them, or scenery; None when there is no reason. In any other film it only says which
-        pictures show nobody: a parked car or a magazine is as sharp as the family, and comes
-        after it."""
+        to them, or scenery; None when there is no reason. Any other film asks for none."""
         if not self.about_a_person:
-            return NOBODY if self._shows_nobody(asset) else ""
+            return ""
         if asset.id in self._selectable:
             return "the film's person"
         if self._close(self._source.annotations.get(asset.id, "")):
@@ -196,13 +205,15 @@ class ExtraPictureRules:
             and not names_someone_alive(self._caption(asset.id))
         )
 
-    def _shows_nobody(self, asset: Asset) -> bool:
-        return not (
-            asset.people
-            or asset.faces
-            or self._heads(asset.id).get("frame_kind") == "people_moment"
-            or names_a_person(self._caption(asset.id))
-        )
+    def kind(self, asset: Asset) -> str:
+        """What kind of picture it is, as it was read, and whether a face is on it; "" when nobody
+        looked. The film's own shots have one too, and say what belongs beside them."""
+        read = self._heads(asset.id).get("frame_kind", "")
+        return f"{read} with a face" if read and (asset.people or asset.faces) else read
+
+    def kinds(self, shots: Iterable[Asset]) -> Counter[str]:
+        """How many of the film's shots are of each kind."""
+        return Counter(kind for shot in shots if (kind := self.kind(shot)))
 
     def _heads(self, asset_id: str) -> dict[str, str]:
         record = self._source.audience_annotations.get(asset_id)
@@ -223,7 +234,14 @@ class ExtraPictureRules:
             return "document"
         if is_forwarded_copy(asset, self._source.config):
             return "copy"
-        return None
+        return None if asset.is_favorite or self._took_it(asset) else "someone else's"
+
+    def _took_it(self, asset: Asset) -> bool:
+        """Whether a camera of this household took it, as far as the film's period tells."""
+        camera, day = _camera(asset), asset.local_taken_at.date()
+        if camera is None:
+            return not self._names_cameras
+        return self._cameras.is_own(camera, day)
 
     def _private(self, asset: Asset, heads: Mapping[str, str]) -> str | None:
         if heads.get("venue") in PRIVATE_VENUES:
@@ -237,7 +255,6 @@ class ExtraPictureRules:
         )
         if private_finding(evidence):
             return "private"
-        caption = self._caption(asset.id)
-        if _PLATE.search(caption) or (_VEHICLE.search(caption) and not names_a_person(caption)):
+        if _PLATE.search(self._caption(asset.id)):
             return "number plate"
         return None

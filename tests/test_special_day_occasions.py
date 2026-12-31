@@ -23,6 +23,7 @@ import yaml
 from immich_memories.analysis.special_days.occasion import (
     Born,
     Occasion,
+    birthdays_on,
     close_family_births,
     occasion_of,
     with_its_occasion,
@@ -148,6 +149,13 @@ class TestWhatADayWasTheOccasionOf:
         occasion = _occasion(_KIT_BORN, _at_home(_KIT_BORN, people=[_LOU]), births=twins)
 
         assert occasion == Occasion("birth", people=("Lou Example",))
+
+    def test_two_people_of_one_name_keep_one_order(self) -> None:
+        for number in range(12):
+            first, second = Born("Kit", (f"a{number}",)), Born("Kit", (f"b{number}",))
+            births = {_KIT_BORN: (second,), _KIT_BORN.replace(year=1950): (first,)}
+
+            assert birthdays_on(_KIT_BORN.replace(year=2040), births) == (first, second)
 
     def test_a_stretch_at_one_place_that_holds_the_day_is_an_event_with_its_window(self) -> None:
         day = date(2021, 5, 8)

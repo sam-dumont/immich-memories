@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from immich_memories.analysis.dynamic.cost import is_4k, level_of
+from immich_memories.planning.memory_length import LONGEST_FILM_SECONDS
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from immich_memories.analysis.dynamic.cost import Machine
+    from immich_memories.analysis.dynamic.cost import Level
     from immich_memories.route_map.stretches import Surfaces
     from immich_memories.timeperiod import DateRange
     from immich_memories.tracks.line import Line
@@ -23,12 +26,13 @@ class FilmContext:
     """One film, read-only.
 
     `artifact_dir` holds the private results of the steps before this one; a maker reads there and
-    writes nothing. `orientation` is None for a cut that didn't record one. `machine()` is
-    what the film's effects are chosen for (`cost.runs_on`): looking for a graphics chip starts
-    programs, so only a maker with something heavy to propose asks. `canvas` is the size selection
+    writes nothing. `orientation` is None for a cut that didn't record one. `ceiling()` is
+    the most the film's effects may take: looking for a graphics chip starts programs, so only a
+    maker with an effect that isn't light asks (`may_have`). `canvas` is the size selection
     planned the film for, None when it knew none. `surfaces()` says what a recorded way was on, as
-    far as the settings let anybody be asked, and `maps` whether they allow a map of it. A new
-    field takes a default, so the makers there are keep working.
+    far as the settings let anybody be asked. `automatic_length` is whether the app chose how long
+    the film is, not somebody, and `target_seconds` that length. A new field takes a default, so the
+    makers there are keep working.
     """
 
     artifact_dir: Path
@@ -36,7 +40,21 @@ class FilmContext:
     date_ranges: tuple[DateRange, ...]
     people: tuple[str, ...] = ()
     orientation: str | None = None
-    machine: Callable[[], Machine] | None = None
+    ceiling: Callable[[], Level] | None = None
     canvas: tuple[int, int] | None = None
     surfaces: Callable[[Sequence[Line], SportFamily], Surfaces] | None = None
-    maps: bool = True
+    automatic_length: bool = False
+    target_seconds: float = 0.0
+
+    @property
+    def may_grow(self) -> float:
+        """How much longer its effects may make it: a length somebody asked for is kept, and the
+        app never chooses a longer film than `LONGEST_FILM_SECONDS`."""
+        return (
+            max(0.0, LONGEST_FILM_SECONDS - self.target_seconds) if self.automatic_length else 0.0
+        )
+
+    def may_have(self, effect: str) -> bool:
+        """Whether an effect takes no more than the film's effects may, at its size."""
+        in_4k = self.canvas is not None and is_4k(self.canvas)
+        return self.ceiling is None or level_of(effect, in_4k=in_4k) <= self.ceiling()

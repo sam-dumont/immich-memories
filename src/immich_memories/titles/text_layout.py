@@ -35,6 +35,9 @@ A title screen draws its subtitle at 0.75 of the title size
 (``TitleStyle.subtitle_size_ratio``), so that is ``0.25 * title``.
 """
 
+READABLE_RATIO = 0.07
+"""Text smaller than this share of the frame's short side is hard to read on a phone."""
+
 MIN_TEXT_SIZE_RATIO = 0.02
 """Smallest a shrinking font may get, in frame heights."""
 

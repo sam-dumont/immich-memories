@@ -3,8 +3,9 @@
 The face detector is a tenth of the distance between them off, which shows when faces follow each
 other in one place. So the face is read a few times, from nearer, from further and mirrored, and
 then the pupil is looked for around the middle of those: the round dark thing that everything gets
-lighter away from. On 21 people that is 4% off at the median. Where the readings don't agree, the
-place isn't `settled`: the head is turned away, or an eye is closed, hidden or in deep shadow.
+lighter away from. On 21 people that is 4% off at the median. Where the pupils aren't where the
+readings have the eyes, the place isn't `settled`: the head is turned away, or an eye is closed,
+hidden or in deep shadow. One reading that is far off says nothing, their middle stays where it is.
 """
 
 from __future__ import annotations
@@ -23,16 +24,15 @@ from immich_memories.photos.face_detector import FaceDetector
 __all__ = ["READ_WITH", "EyeFinder", "SeenEyes", "read_eyes", "written_eyes"]
 
 # What saved readings were made with: another number for another detector or another way to look.
-READ_WITH = "yunet-2023mar/3"
+READ_WITH = "yunet-2023mar/4"
 
 # The square the detector reads, and how many times as wide as the face the part of the photo in it is.
 _SIDE = 320
 _FIRST, _AGAIN = 2.0, (1.5, 1.8, 2.2, 2.7)
 _SURE = 0.5
-# How far apart the readings may be, and how far a pupil may be from the middle of them, in distances
-# between the eyes. Two eyes look the same way, so their pupils may not be further apart than that
-# either.
-_READINGS, _PUPIL = 0.2, 0.14
+# How far a pupil may be from the middle of the readings, in distances between the eyes. Two eyes
+# look the same way, so their pupils may not be further apart than that either.
+_PUPIL = 0.14
 # The square around one eye, in distances between the eyes, and in pixels.
 _AROUND, _EYE = 0.56, 64
 # A light spot smaller than this on that square is a window or a flash in the pupil.
@@ -45,9 +45,9 @@ _FACE = ((-0.95, -0.55), (0.95, 1.45))
 class SeenEyes:
     """The pupils in shares of the photo, the one on its left first.
 
-    `settled` says whether the readings agree. `apart` is how many pixels are between the pupils on
-    the picture that was read, `turned` how far the nose is from the middle in that distance, and
-    `leans` the angle in degrees. `dark` is how much darker the pupils are than what is around them:
+    `settled` says whether the pupils are where the readings have the eyes. `apart` is how many
+    pixels are between the pupils on the picture that was read, `turned` how far the nose is from
+    the middle in that distance, and `leans` the angle in degrees. `dark` is how much darker the pupils are than what is around them:
     it is lower for dark glasses and some closed eyes. `open` is how high the dark spot at the pupil
     is for its width: a pupil is round, and the lashes of a closed eye are a flat line. Both also
     differ from one person to the next.
@@ -119,7 +119,7 @@ class EyeFinder:
         return SeenEyes(
             left=(left_x, left_y),
             right=(right_x, right_y),
-            settled=_agree(np.array(again), eyes, pupils, apart),
+            settled=bool(again) and _agree(eyes, pupils, apart),
             apart=float(np.linalg.norm(pupils[1] - pupils[0])),
             dark=min(dark for _, (dark, _), _ in two),
             open=min(high for _, (_, high), _ in two),
@@ -155,14 +155,10 @@ class EyeFinder:
         return points[[1, 0, 2]] if points[0][0] > points[1][0] else points
 
 
-def _agree(again: np.ndarray, eyes: np.ndarray, pupils: np.ndarray, apart: float) -> bool:
-    if not len(again):
-        return False
-    readings = np.linalg.norm(again[:, :2] - eyes, axis=2).max() / apart
+def _agree(eyes: np.ndarray, pupils: np.ndarray, apart: float) -> bool:
     moved = (pupils - eyes) / apart
     return bool(
-        readings < _READINGS
-        and np.linalg.norm(moved, axis=1).max() < _PUPIL
+        np.linalg.norm(moved, axis=1).max() < _PUPIL
         and np.linalg.norm(moved[1] - moved[0]) < _PUPIL
     )
 
@@ -210,17 +206,18 @@ def _pupil(
         return eye, (0.0, 0.0), (0.0, 0.0)
     y, x = np.nonzero(edge)
     steep, slope_x, slope_y = steep[edge], slope_x[edge], slope_y[edge]
+    beside = float(np.percentile(grey, 75))
     across, down, likely = _places()
     to_x, to_y = x - across[..., None], y - down[..., None]
     far = np.hypot(to_x, to_y) + 1e-3
     # From the middle of a pupil, every edge around it gets lighter straight outwards.
     outwards = np.maximum(0, (to_x * slope_x + to_y * slope_y) / (far * steep)) ** 2
     counts = np.minimum(steep, np.percentile(steep, 80)) * ((far > 3) & (far < 15))
-    dark = 255 - grey[12 : _EYE - 12, 6 : _EYE - 6]
+    # Darker than what is around this eye: beside white, every spot on dark skin is about as dark.
+    dark = np.maximum(0.0, beside - grey[12 : _EYE - 12, 6 : _EYE - 6])
     score = (outwards * counts).sum(-1) * dark * likely
     row, column = np.unravel_index(int(score.argmax()), score.shape)
     at_x, at_y = int(across[row, column]), int(down[row, column])
-    beside = float(np.percentile(grey, 75))
 
     def look(eye_in_grey: np.ndarray) -> tuple[float, float]:
         own = float(eye_in_grey[at_y - 2 : at_y + 3, at_x - 2 : at_x + 3].mean())

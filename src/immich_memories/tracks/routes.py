@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime
 from enum import StrEnum
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,7 @@ from immich_memories.security import write_secret_file
 from immich_memories.tracks.events import Event
 from immich_memories.tracks.line import Line, epoch
 from immich_memories.tracks.measuring import Source
-from immich_memories.tracks.outings import Special
+from immich_memories.tracks.outings import Special, is_break
 from immich_memories.tracks.pictures import (
     RoutePicture,
     When,
@@ -111,7 +112,10 @@ class RouteDay:
     places: tuple[RoutePlace, ...] = ()
 
     def place_of(self, picture: RoutePicture) -> tuple[float, float] | None:
-        """Where on the route a picture belongs; None in a hole of the recording."""
+        """Where on the route a picture belongs; None in a hole of the recording.
+
+        A break is no hole: it goes on about where it stopped, so whoever took a picture then stood
+        there, as in a pause inside one recording."""
         for piece in self.pieces:
             line = piece.line
             # Before the start is the start, after the finish the finish.
@@ -125,6 +129,11 @@ class RouteDay:
                     float(np.interp(moment, line.times, line.latitudes)),
                     float(np.interp(moment, line.times, line.longitudes)),
                 )
+        for one, other in pairwise(piece.line for piece in self.pieces):
+            stopped = float(one.latitudes[-1]), float(one.longitudes[-1])
+            went_on = float(other.latitudes[0]), float(other.longitudes[0])
+            if one.end < picture.at < other.start:
+                return stopped if is_break(other.start - one.end, stopped, went_on) else None
         return None
 
 
@@ -145,9 +154,10 @@ class FilmRoutes:
         return tuple(piece for day in self.days for piece in day.pieces)
 
     @property
-    def special_days(self) -> dict[date, tuple[Special, ...]]:
-        """Why each day was special, for whoever looks for special days."""
-        return {date: day.special for day in self.days if day.special for date in day.days}
+    def most_special_first(self) -> tuple[RouteDay, ...]:
+        """The days in the order they get a map while there is time: an event, then the one that
+        stood out in the most ways, then the most photographed."""
+        return tuple(sorted(self.days, key=_how_special))
 
     def between(self, start: datetime, end: datetime) -> tuple[Line, ...]:
         """What was travelled from one moment to another, such as from one picture to the next."""
@@ -159,6 +169,12 @@ class FilmRoutes:
         the towns and villages on the way are written."""
         saved = {"version": 1, "role": self.role, "days": [day_record(day) for day in self.days]}
         write_secret_file(folder / ROUTES_FILE, json.dumps(saved))
+
+
+def _how_special(day: RouteDay) -> tuple[bool, int, int, date]:
+    # Somewhere new is where every day of a journey goes.
+    stood_out = set(day.special) - {Special.NEW_PLACE, Special.MOVED_ON}
+    return day.event is None, -len(stood_out), -day.pictures_taken, day.day
 
 
 def day_record(day: RouteDay) -> dict[str, Any]:

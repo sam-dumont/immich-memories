@@ -304,6 +304,9 @@ msgstr "本片缺少 {planned} 个镜头中的 {count} 个：下载时 Immich �
 msgid "warning.shots_lessened"
 msgstr "{planned} 个镜头中有 {count} 个以静态照片播放或缺少一部分：下载时 Immich 停止响应，且未能及时恢复"
 
+msgid "warning.effect_left_out"
+msgstr "影片的 {effect} 效果已省略：{detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "可选音乐失败：{detail}"
 

@@ -1,4 +1,4 @@
-"""Films about a race somebody recorded, and what their route map looks like on the finished frames."""
+"""Films with outings somebody recorded, and what their route maps look like on the finished frames."""
 
 from __future__ import annotations
 
@@ -37,7 +37,10 @@ from tests.integration.features.recordings import (
 
 __all__ = [
     "MOVES",
+    "MONTH",
+    "ONLY_A_MAP",
     "RACE",
+    "TRIP",
     "RaceFilm",
     "assert_a_whole_map",
     "draws_what_it_says",
@@ -52,8 +55,16 @@ __all__ = [
 
 RACE = race_pictures()
 _DAY = ("--memory-type", "special_day", "--day", RACE_DAY, "--include-photos")
+_IN_2025 = ("--year", "2025", "--include-photos")
+MONTH = ("--memory-type", "monthly_highlights", "--month", "7", *_IN_2025)
+TRIP = ("--memory-type", "trip", "--trip-index", "1", *_IN_2025)
 # How much two frames a second apart differ at least while the map moves, of 255.
 MOVES = 0.4
+# The map is its one effect. Another costs a busy machine minutes, and has films of its own.
+ONLY_A_MAP = """
+from immich_memories.analysis.dynamic import step
+step._MAKERS = ()
+"""
 RaceFilm = Callable[..., tuple[FilmSlice, list[float], FilmSlice | None]]
 
 
@@ -75,11 +86,12 @@ def race_films(
     """The race's film with these files in the owner's folder, twice, and its song's beats.
 
     `ground` False leaves the public hosts to the trap, which refuses them. `originals` are files
-    to serve for some of its pictures. `machine` is the one its effects are chosen for,
-    `effects` more of the script it runs in."""
+    to serve for some of its pictures. `level` is what its effects may cost,
+    `effects` more of the script it runs in. It is asked to be `seconds` long, and `about` says
+    what it is, when not the race's day."""
 
     def film(files, *asked, name="film", again=True, env=None, pictures=RACE, ground=True,
-             tiles=True, originals=None, machine=None, effects=""):  # fmt: skip
+             tiles=True, originals=None, level=None, effects="", seconds=120, about=_DAY):  # fmt: skip
         root = tmp_path / name
         root.mkdir()
         beats = click_track(root / "click.wav", 100, seconds=240.0)
@@ -89,10 +101,10 @@ def race_films(
             server.serving(originals or {}),
         ):
             made = make_film(
-                root, server, *_DAY, "--duration", "120", *asked, music=root / "click.wav",
+                root, server, *about, "--duration", str(seconds), *asked, music=root / "click.wav",
                 effects=CAPTIONED
                 + (GROUND_FROM_HERE if ground else "")
-                + (CHOSEN_FOR.format(machine=machine.name) if machine else "")
+                + (CHOSEN_FOR.format(level=level.name) if level else "")
                 + effects,
                 env=outbound_trap.env() | allowed | (env or {}), prepare=recorded_by_the_owner(files),
             )  # fmt: skip

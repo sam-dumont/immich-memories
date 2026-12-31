@@ -2,7 +2,7 @@
 # Uses uv for fast Python package management
 export PYTHONUNBUFFERED=1
 
-.PHONY: test-intel-gpu workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-audio-mixing-image-ffmpeg test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports python-versions-check diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
+.PHONY: test-intel-gpu workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-junit test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-audio-mixing-image-ffmpeg test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports python-versions-check diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
 
 # Default target
 help:
@@ -419,7 +419,7 @@ test-integration-titles:  ## Run ONLY title screen pixel tests (~30s, FFmpeg onl
 # Feature tests: each advertised feature checked on the CC0 fixture library through the real
 # CLI, rendered with real FFmpeg, against the hermetic fake Immich (tests/integration/features/).
 # Every child run gets its own sealed HOME. FEATURE_ARGS narrows a run, e.g. FEATURE_ARGS="-k report".
-# The tests run on FEATURE_WORKERS xdist workers (4, CI takes 3; 0 runs them in this
+# The tests run on FEATURE_WORKERS xdist workers (4, CI takes 2; 0 runs them in this
 # process). Each worker starts its own fake Immich and homes, so workers share no state.
 # --dist loadfile keeps a file's tests on one worker, so a module-scoped render runs once.
 # --no-loadscope-reorder starts the files in the order given, longest first; xdist would start
@@ -763,14 +763,17 @@ test-cov:
 # times slower. A slice covers only part of the code, so it leaves the coverage floor to
 # `make coverage-combine`, which checks it on every slice's data together.
 TEST_SHARD ?=
-test-cov-xml:  ## Run tests with XML coverage + JUnit results (for CI upload)
+# Measuring coverage makes the tests that compute layouts three times slower, so CI's cells whose
+# data nobody reads run `test-junit`.
+test-junit: COVERAGE_FLAGS :=
+test-cov-xml test-junit:  ## Run tests with XML coverage + JUnit results (for CI upload); test-junit without the coverage
 	shard=""; \
 	if [ -n "$(TEST_SHARD)" ]; then \
 		listing=$$(mktemp "$${TMPDIR:-/tmp}/test-shard.XXXXXX") || exit 1; \
 		python3 scripts/shard_tests.py pick unit "$(TEST_SHARD)" $$(find tests -type f -name 'test_*.py') > "$$listing" || exit 1; \
 		shard="--shard-files=$$listing --cov-fail-under=0"; \
 	fi; \
-	uv run pytest $$shard $(PYTEST_WORKERS) $(COVERAGE_FLAGS) --cov-report=xml --junitxml=junit.xml -o junit_family=legacy -v
+	uv run pytest $$shard $(PYTEST_WORKERS) $(if $(COVERAGE_FLAGS),$(COVERAGE_FLAGS) --cov-report=xml) --junitxml=junit.xml -o junit_family=legacy -v
 
 # The unit shards' coverage data (.coverage.* files in COVERAGE_DATA) as one: the floor
 # (fail_under) checked on the whole suite, and coverage.xml for diff-cover and Codecov.

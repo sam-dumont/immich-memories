@@ -1,8 +1,10 @@
-"""How far a photo's main person reaches, with whatever they ride, carry or lean on.
+"""How far what a photo shows reaches: its main person with whatever they ride, carry or lean on, the
+hair or hat on a head, or with nobody there the thing it was taken of.
 
 A face box says nothing about legs or a bicycle, so a crop placed by heads alone cuts them where
 there was room beside them. The patches already read to find the heads tell: what touches the main
-head and is unlike the photo's own background belongs to that person, whatever it is.
+head and is unlike the photo's own background belongs to that person, whatever it is. Without a
+person, the background is what the photo's rim shows: people keep what they photograph off it.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-__all__ = ["Outline", "main_outline"]
+__all__ = ["Outline", "main_outline", "main_thing", "whole_heads"]
 
 Box = tuple[float, float, float, float]
 
@@ -28,6 +30,53 @@ _NEAREST, _NEARLY_ALL = 3, 95
 # Loose patches at either end, and how many heads wide a person can be before it's the scenery.
 _LOOSE = 0.04
 _WIDEST = 12
+
+
+def main_thing(features: np.ndarray) -> Box | None:
+    """The box around the largest thing unlike the photo's rim, an animal as well as a boat or a
+    flower; a speck where nothing stands out, None where not even that does."""
+    import cv2
+
+    marked = _unlike(features, _rim(features, ()))
+    count, pieces = cv2.connectedComponents(marked.astype(np.uint8), connectivity=4)
+    if count < 2:
+        return None
+    thing = pieces == 1 + int(np.argmax(np.bincount(pieces.ravel())[1:]))
+    first, last = _ends(thing.sum(0))
+    upper, lower = _ends(thing.sum(1))
+    return first, upper, last, lower
+
+
+def whole_heads(features: np.ndarray, heads: Sequence[Box]) -> tuple[Box, ...]:
+    """Each of these heads with the hair, hat or helmet above it: up to where the photo looks like
+    its rim again, and no further than the head is high."""
+    rows, columns = features.shape[:2]
+    rim = _rim(features, heads)
+    if rim.sum() < _NEAREST:
+        return tuple(heads)
+    marked = _unlike(features, rim)
+    whole = []
+    for left, top, right, bottom in heads:
+        across = slice(int(left * columns), math.ceil(right * columns))
+        row = min(int(top * rows), rows - 1)
+        while row >= 0 and marked[row, across].mean() >= 0.5:
+            row -= 1
+        highest = max(0.0, top - (bottom - top))
+        whole.append((left, min(top, max(highest, (row + 1) / rows)), right, bottom))
+    return tuple(whole)
+
+
+def _rim(features: np.ndarray, heads: Sequence[Box]) -> np.ndarray:
+    """The outermost patches of a photo, without those a head is on."""
+    rows, columns = features.shape[:2]
+    rim = np.ones((rows, columns), bool)
+    rim[1:-1, 1:-1] = False
+    for left, top, right, bottom in heads:
+        rim[
+            int(top * rows) : math.ceil(bottom * rows),
+            int(left * columns) : math.ceil(right * columns),
+        ] = False
+    return rim
 
 
 class Outline(NamedTuple):

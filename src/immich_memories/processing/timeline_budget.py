@@ -52,6 +52,14 @@ class TimelinePlan:
         return max(0.0, self.content_budget - self.transition_budget) + self.map_seconds
 
 
+@dataclass(frozen=True, slots=True)
+class SettledShot:
+    """A picture of a cut, its asset or its clip, with the length it plays there."""
+
+    clip: Any
+    seconds: float
+
+
 def _asset_for(item: Any) -> Any:
     nested = getattr(item, "clip", None)
     if nested is not None:
@@ -158,10 +166,13 @@ def _item_shot(item: Any) -> ShotFacts:
         taken_at=parse_taken_at(taken),
         place=None if location is None else (location[0], location[1]),
         day=_item_date(item),
+        seconds=item.seconds if isinstance(item, SettledShot) else None,
     )
 
 
-def _smart_overlap_lengths(shots: list[ShotFacts], content_clips: int, dividers: int) -> float:
+def _smart_overlap_lengths(
+    shots: list[ShotFacts], content_clips: int, dividers: int, fade_seconds: float
+) -> float:
     """Transition lengths `smart` overlaps in a cut of `content_clips` of these shots.
 
     Selection spreads a cut across the whole period, so the joins are read off an
@@ -174,7 +185,7 @@ def _smart_overlap_lengths(shots: list[ShotFacts], content_clips: int, dividers:
     if 0 < content_clips < len(ordered):
         step = (len(ordered) - 1) / max(1, content_clips - 1)
         ordered = [ordered[round(i * step)] for i in range(content_clips)]
-    lengths = sorted(smart_join_lengths(ordered))
+    lengths = sorted(smart_join_lengths(ordered, fade_seconds))
     return sum(lengths[: max(0, len(lengths) - dividers)])
 
 
@@ -203,7 +214,7 @@ def _transition_overlap_budget(
         shots = [_item_shot(clip) for clip in clips]
 
         def overlap_for(content_clips: int) -> float:
-            return _smart_overlap_lengths(shots, content_clips, dividers) * duration
+            return _smart_overlap_lengths(shots, content_clips, dividers, duration) * duration
 
     elif mode == "crossfade":
 

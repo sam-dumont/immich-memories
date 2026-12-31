@@ -4,62 +4,26 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from difflib import SequenceMatcher
+from functools import lru_cache
 
-# Words that say an event is one. "Tour", "run" and "ride" are left out: a bus tour and a
-# sponsor's slogan use them too.
-EVENT_WORDS = frozenset(
-    [
-        "marathon",
-        "trail",
-        "ultratrail",
-        "triathlon",
-        "triatlon",
-        "duathlon",
-        "ironman",
-        "ekiden",
-        "criterium",
-        "crit",
-        "gravel",
-        "cyclosportive",
-        "cyclo",
-        "granfondo",
-        "corrida",
-        "cyclocross",
-        "festival",
-        "carnival",
-        "carnaval",
-        "karneval",
-        "festivalul",
-        "kirmes",
-        "kermesse",
-        "regatta",
-    ]
-)
-# Written over the road where an event starts and ends. They say one was held, never which.
-COURSE_WORDS = frozenset(
-    [
-        "start",
-        "finish",
-        "depart",
-        "arrivee",
-        "aankomst",
-        "ziel",
-        "llegada",
-        "meta",
-        "arrivo",
-        "partenza",
-        "traguardo",
-    ]
-)
+from babel import Locale
+from babel.core import get_global
+from babel.languages import get_official_languages
+
 HALF = frozenset({"half", "semi", "halve", "halb", "demi", "21"})
-# Words a name may hold beside its event word and its town.
-QUALIFIERS = frozenset(["night", "nuit", "nacht", "city", "international", "urban", "kids"]) | (
-    HALF - {"21"}
-)
-ARTICLES = frozenset({"la", "le", "les", "the", "de", "het", "der", "die", "das"})
-SMALL_WORDS = ARTICLES | frozenset(
-    [
+SMALL_WORDS = frozenset(
+    {
+        "la",
+        "le",
+        "les",
+        "the",
+        "de",
+        "het",
+        "der",
+        "die",
+        "das",
         "du",
         "des",
         "d",
@@ -82,31 +46,13 @@ SMALL_WORDS = ARTICLES | frozenset(
         "and",
         "y",
         "und",
-    ]
+    }
 )
+# The languages signs and event pages are read in, whatever the film's is.
+LANGUAGES = ("en", "fr", "nl", "de", "es", "it", "pt")
 YEAR = re.compile(r"20[0-4]\d")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _WORD = re.compile(r"\d+(?:[.,]\d+)?|[^\W\d_]+")
-# One town under the names its own signs use.
-_SAME_TOWN = (
-    frozenset({"bruxelles", "brussels", "brussel", "bxl"}),
-    frozenset({"gent", "ghent", "gand"}),
-    frozenset({"antwerp", "antwerpen", "anvers"}),
-    frozenset({"cologne", "koln"}),
-    frozenset({"munich", "munchen"}),
-    frozenset({"vienna", "wien", "vienne"}),
-    frozenset({"copenhagen", "kobenhavn", "copenhague", "kopenhagen"}),
-    frozenset({"florence", "firenze", "florenz"}),
-    frozenset({"geneva", "geneve", "genf"}),
-    frozenset({"lisbon", "lisboa", "lisbonne", "lissabon"}),
-    frozenset({"london", "londres"}),
-    frozenset({"milan", "milano", "mailand"}),
-    frozenset({"prague", "praha", "prag"}),
-    frozenset({"turin", "torino"}),
-    frozenset({"warsaw", "warszawa", "varsovie", "warschau"}),
-)
-
-
 # Sites write one name with either apostrophe.
 _QUOTES = str.maketrans(dict.fromkeys("\u2019\u2018`\u00b4", "'"))
 
@@ -129,10 +75,38 @@ def is_number(word: str) -> bool:
     return bool(_NUMBER.fullmatch(word))
 
 
-def town_words(names: set[str]) -> frozenset[str]:
+@lru_cache(maxsize=1)
+def _zones() -> dict[str, str]:
+    """The big cities of the world by every name `LANGUAGES` have for them, each with the time zone
+    that is called after it: that is where CLDR keeps the names of cities."""
+    found = {
+        plain(zone.rpartition("/")[2].replace("_", " ")): zone
+        for zone in get_global("zone_territories")
+    }
+    for language in LANGUAGES:
+        for zone, names in Locale(language).time_zones.items():
+            if "city" in names:
+                found.setdefault(plain(names["city"]), zone)
+    return found
+
+
+@lru_cache(maxsize=1000)
+def _other_names(town: str) -> frozenset[str]:
+    """What a big city is called in those languages and in its own; nothing for another town."""
+    zone = _zones().get(plain(town))
+    if zone is None:
+        return frozenset()
+    own = get_official_languages(get_global("zone_territories").get(zone, ""), de_facto=True)
+    names = (Locale(language).time_zones.get(zone, {}) for language in {*LANGUAGES, *own})
+    return frozenset(plain(name["city"]) for name in names if "city" in name)
+
+
+def town_words(names: Iterable[str]) -> frozenset[str]:
     """Every word a sign may use for these towns."""
-    found = {w for name in names for w in words_of(name) if len(w) > 3 and w not in SMALL_WORDS}
-    return frozenset(found.union(*(same for same in _SAME_TOWN if same & found)))
+    called = {each for name in names for each in (name, *_other_names(name))}
+    return frozenset(
+        w for name in called for w in words_of(name) if len(w) > 3 and w not in SMALL_WORDS
+    )
 
 
 def is_town(word: str, towns: frozenset[str]) -> bool:

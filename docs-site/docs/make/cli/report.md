@@ -58,7 +58,7 @@ missing don't need a place in the film.
 Immich Memories film feedback, 1.3.0rc1
 Film: trip, 2:31, 34 shots (21 photos, 13 videos), 9 starred
 Machine: linux x86_64, Docker, graphics vaapi
-Effects: on, themes on, heavy off; drawn: wall 1, whip 3; framing faces
+Effects: medium; drawn: wall 1, whip 3; framing faces
 
 1. Picture 7 of 34 at 0:31, photo: looks-like-another
    why: weight major, role central, worth 2 (film 2), starred no, picked from 6 of its moment

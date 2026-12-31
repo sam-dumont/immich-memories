@@ -100,7 +100,7 @@ def _refused(params: GenerationParams, wanted: Collection[str]) -> dict[str, str
         sent = params.film_effects.pictures
         return dict.fromkeys(set(wanted) - sent, "the app didn't let them through")
     # A run may show what a wall may not repeat: the plan held each unit to its own rule.
-    vetted = _vetted(params)
+    vetted = vetted_pictures(params)
     never = "the film's checks never let them through"
     refused = {key: never for key in wanted if vetted.picture(key) is None}
     store = opened_store(params.config)
@@ -110,7 +110,7 @@ def _refused(params: GenerationParams, wanted: Collection[str]) -> dict[str, str
     return dict.fromkeys(ruled_out, "you asked never to use them") | refused
 
 
-def _vetted(params: GenerationParams) -> GroupMaterial:
+def vetted_pictures(params: GenerationParams) -> GroupMaterial:
     """What the film's own search let through; nothing for a cut that kept none."""
     if params.editorial_attempt_dir is None:
         return GroupMaterial()

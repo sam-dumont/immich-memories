@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 _CODED = re.compile(r"^warn\.([a-z0-9_]+)(?:\?(.*))?$", re.DOTALL)
 # What a list of warnings is joined with when it becomes one delivery reason.
 JOINER = "; "
+# An effect of the cut that isn't in the film, and why.
+EFFECT_LEFT_OUT = "effect_left_out"
 
 
 def coded(code: str, **params: object) -> str:

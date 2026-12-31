@@ -87,7 +87,7 @@ def themed_films(
             )
             made[which] = make_film(
                 root, server, *_MONTH, "--orientation", orientation,
-                *(() if answer else ("--no-themes", *_WHOLE)),
+                *(() if answer else _WHOLE),
                 effects=_DESCRIBED + shots_that_look(answer) if answer else _NOTHING,
                 env=_library_says(trap, _CAPTIONS) | (HDR_OUTPUT if transfer else {}),
             )  # fmt: skip

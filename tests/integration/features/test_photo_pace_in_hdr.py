@@ -67,7 +67,7 @@ def test_the_shorter_photos_of_a_lively_film_keep_their_colours(
         for answer in ("calm", "lively"):
             home = home_on(tmp_path / answer, server, outbound_trap.env() | HDR_OUTPUT)
             config = yaml.safe_load(home.config_path.read_text())
-            home.write_config(config | {"effects": {"enabled": True}})
+            home.write_config(config | {"effects": {"level": "auto"}})
             films[answer] = generate(
                 home, *_FILM, "--include-photos", "--music", str(tmp_path / "clicks.wav"),
                 runner=partial(run_prepared, before=NO_GROUPS + shots_that_look(answer)),

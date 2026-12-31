@@ -97,11 +97,11 @@ class Scene:
         """Where the run keeps a source: under the picture's id and its own suffix."""
         return self.photos / f"{name}.jpg"
 
-    def draw(self, kind=WALL, seed=7, tilt=7.0, spares=0) -> AssemblyClip:
+    def draw(self, kind=WALL, seed=7, lean=0.5, spares=0) -> AssemblyClip:
         """The first picture is the film's own; the last `spares` only stand in for others."""
         first, *others = self.pictures()
         shown = len(others) - spares
-        look = {"seed": seed, "way": 1} | ({} if kind == WALL else {"tilt": tilt})
+        look = {"seed": seed, "way": 1} | ({} if kind == WALL else {"lean": lean})
         unit = group_unit(kind, Picture(first.asset_id), others[:shown], look, others[shown:])
         return self.drawn(unit, SECONDS)
 
@@ -269,7 +269,7 @@ def test_a_wide_and_a_square_film_get_groups_of_their_own_shape(tmp_path, canvas
     first, *others = scene.pictures()
     frame = shape_of_film("landscape" if canvas[0] > canvas[1] else "square")
     layout = layouts(kind, frame)[-1]
-    look = {"seed": 7, "way": 1, "tilt": 4.0}
+    look = {"seed": 7, "way": 1, "lean": 0.5}
     unit = group_unit(kind, Picture(first.asset_id), others, look, layout=layout)
     clip = scene.drawn(unit, unit.needs[0].comfortable * BEAT)
     frames = _frames(clip, canvas)
@@ -297,7 +297,7 @@ def _planned_and_drawn(
     """A group exactly as the planner times one, at 100 beats a minute."""
     scene = Scene(tmp_path, names=NAMES[:count], hdr=hdr)
     first, *others = scene.pictures()
-    look = {"seed": 7, "way": 1, "tilt": 4.0}
+    look = {"seed": 7, "way": 1, "lean": 0.5}
     unit = group_unit(kind, Picture(first.asset_id), others, look)
     return unit, scene.drawn(unit, unit.needs[0].comfortable * BEAT)
 

@@ -7,6 +7,7 @@ film the free part is at a side of the faces, and they slide up and down.
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -14,6 +15,7 @@ from itertools import pairwise
 
 from immich_memories.processing.group_curves import FRAME, Move, calm
 from immich_memories.processing.group_grids import WIDE, frame_of
+from immich_memories.processing.group_leans import own_lean, swung
 from immich_memories.processing.group_scene import (
     Crop,
     Ground,
@@ -36,7 +38,7 @@ _UPRIGHT, _WIDE = (640.0, 800.0), (900.0, 675.0)
 _MOST_ACROSS = 900.0
 _EDGE, _ROUND = 11.0, 40.0
 _SOFT, _DARK = 24 / 360, 0.5
-_MOST_ROOM, _LEANS_OVER = 815.0, 1.06
+_MOST_ROOM = 815.0
 # Room kept from the faces and the edge of the screen.
 _FROM_FACES, _FROM_EDGE = 20.0, 40.0
 # With less room than this a picture is too small to be worth it.
@@ -106,7 +108,7 @@ class _InsetRun:
             row.y + row.slides[1] * (1 - here) - row.slides[1] * 0.7 * gone,
             width,
             height,
-            row.angle * (1 + 1.5 * (1 - here)),
+            swung(row.angle, here),
             min(1.0, here * 2) * (1 - gone),
             row.crop,
             _ROUND * row.drawn * size,
@@ -195,10 +197,14 @@ def inset_run(
             until - rng.uniform(9, 12) * FRAME, until + rng.uniform(2, 5) * FRAME, calm(rng)
         )
         width, height = sizes[index]
-        drawn = min(1.0, room / ((width if wide else height) * _LEANS_OVER))
-        angle = look["tilt"] * (1 if number % 2 == 0 else -0.7) * rng.uniform(0.5, 0.8)
+        angle = own_lean(rng, look["tilt"]) * (1 if number % 2 == 0 else -1)
+        # The room it takes with its lean, across and down.
+        lean = math.radians(abs(angle))
+        across = width * math.cos(lean) + height * math.sin(lean)
+        down = height * math.cos(lean) + width * math.sin(lean)
+        drawn = min(1.0, room / (across if wide else down))
         half = canvas[1] / 2 if wide else canvas[0] / 2
-        aside = max(0.0, half - (height if wide else width) * drawn / 2 - 50)
+        aside = max(0.0, half - (down if wide else across) * drawn / 2 - _FROM_EDGE)
         spot = half + rng.uniform(-0.7, 0.7) * aside
         slides = rng.choice((-1, 1)) * rng.uniform(50, 140)
         size = (width * drawn, height * drawn)

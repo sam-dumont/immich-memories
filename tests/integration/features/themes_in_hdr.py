@@ -62,7 +62,7 @@ def themed_films(
             )
             made[which] = make_film(
                 root, server, *_MONTH, "--orientation", orientation,
-                *(() if effect else ("--no-themes", *_WHOLE)),
+                *(() if effect else _WHOLE),
                 *(_FADES if effect == _FADING else ()),
                 effects=_DESCRIBED if effect else _NOTHING,
                 env=_library_says(outbound_trap, _CAPTIONS) | HDR_OUTPUT,

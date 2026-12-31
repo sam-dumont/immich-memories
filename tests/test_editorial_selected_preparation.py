@@ -20,6 +20,7 @@ from immich_memories.analysis.runtime.smart_pipeline import SmartPipeline
 from immich_memories.analysis.sources.pool import EditorialSourcePool
 from immich_memories.cache.thumbnail_cache import ThumbnailCache
 from immich_memories.config.loader import Config
+from immich_memories.planning.auto_duration import DURATION_FROM_DURATION_FLAG
 from immich_memories.timeperiod import DateRange
 from tests.test_editorial_detector_frames import requires_ffmpeg
 from tests.test_editorial_preparation import successful_ports
@@ -66,6 +67,7 @@ def _film(
     film_screen=None,
     product="monthly_highlights",
     until=datetime(2024, 2, 29, 23, 59, tzinfo=UTC),
+    duration_source=DURATION_FROM_DURATION_FLAG,
 ):
     calls = []
     # A distinct store per `directory`, so two calls with different directories in the same
@@ -140,6 +142,7 @@ def _film(
             directory / "artifacts",
             render_timing=render_timing,
             film_screen=film_screen,
+            duration_source=duration_source,
         ),
         ports=EditorialRuntimePorts(
             load_people=lambda: {},

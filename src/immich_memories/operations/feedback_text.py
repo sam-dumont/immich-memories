@@ -63,6 +63,7 @@ _SYSTEMS = ("darwin", "linux", "windows")
 _CHIPS = ("arm64", "aarch64", "x86_64", "amd64")
 _INSTALLS = ("Kubernetes", "Docker", "source", "pip")
 _ACCELERATORS = frozenset(HWAccelBackend)
+_LEVELS = frozenset({"off", "auto", "light", "medium", "heavy"})
 _SCALE_MODES = get_args(ScaleMode)
 # A build between releases says how far on it is; what a packager wrote after `+` is left out.
 _VERSION = re.compile(r"(\d+(?:\.\d+){1,2}(?:(?:rc|a|b)\d+)?(?:\.dev\d+)?)(?:\+.*)?")
@@ -157,13 +158,8 @@ def _machine(film: FilmView) -> str:
 def _effects(film: FilmView) -> str:
     settings = film.record.get("film_settings")
     asked = settings.get("effects") if isinstance(settings, Mapping) else None
-    if not isinstance(asked, Mapping):
-        said = NOT_NOTED
-    elif asked.get("enabled") is not True:
-        said = "off"
-    else:
-        parts = {key: "on" if asked.get(key) is True else "off" for key in ("themes", "heavy")}
-        said = f"on, themes {parts['themes']}, heavy {parts['heavy']}"
+    level = asked.get("level") if isinstance(asked, Mapping) else None
+    said = _word(level, _LEVELS) if level else NOT_NOTED
     drawn = Counter(_word(unit.effect, _EFFECTS) for unit in film.units)
     names = ", ".join(f"{name} {count}" for name, count in sorted(drawn.items()))
     frame = _word(

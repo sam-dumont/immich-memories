@@ -32,7 +32,6 @@ _LEAST_FACES = 24
 class FacePassage:
     """Makes the film's one run of faces."""
 
-    switch: str | None = None
     # It has no picture of its own in mind: the film looks for the faces.
     extra_pictures: tuple[str, ...] | None = ()
 
@@ -52,8 +51,8 @@ class FacePassage:
                 yield face_unit(replace(run, pictures=faces), starred=here[run.last].favourite)
 
 
-def face_passage(_film: FilmContext) -> FacePassage:
-    return FacePassage()
+def face_passage(film: FilmContext) -> FacePassage | None:
+    return FacePassage() if film.may_have(FACE_RUN) else None
 
 
 def face_unit(run: FacesInTime, *, starred: bool = False) -> Unit:

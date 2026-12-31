@@ -121,7 +121,10 @@ def bundled_track_for_mood(
     if root is None or not root.is_dir():
         return None
 
-    candidates = _gated(_mood_candidates(mood, root), root, gate or StyleGate())
+    gate = gate or StyleGate()
+    candidates = _gated(_mood_candidates(mood, root), root, gate)
+    # Another mood's track is nearer than silence.
+    candidates = candidates or _gated(_all_tracks(root), root, gate)
     if not candidates:
         return None
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import random
 import statistics
+from collections import Counter
 from dataclasses import replace
 from datetime import datetime, timedelta
 from itertools import pairwise, product
@@ -15,14 +15,15 @@ from immich_memories.analysis.dynamic import many_pictures as planner
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.group_picks import picked
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.dynamic.group_times import BOTH, CLOSES, OPENS, SHOWN
 from immich_memories.analysis.dynamic.looks import ShotLook
-from immich_memories.analysis.dynamic.many_pictures import SPARE, ManyPictures, _picked
+from immich_memories.analysis.dynamic.many_pictures import ManyPictures
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, Passage, Unit
 from immich_memories.analysis.structure.group_material import (
-    NOBODY,
     ExtraPicture,
     FilmPhoto,
     GroupMaterial,
@@ -235,11 +236,10 @@ def test_a_short_film_goes_without():
 
 
 def test_a_short_film_gets_a_smaller_group_where_a_full_one_would_last_too_long(monkeypatch):
-    """Eight cards take eleven seconds, more than a film of one minute has for them."""
+    """Eight cards take eleven seconds, more than a film of forty has for them."""
     monkeypatch.setattr(planner, "_turns", lambda *_, **__: [[(CAROUSEL,)], [(CAROUSEL,)]])
     for seed in range(10):
-        # Its videos keep their length: only the few photos lend a group their time.
-        cut = _film(15, seed=seed, videos=tuple(n for n in range(15) if n % 3))
+        cut = _film(11, seed=seed, videos=tuple(n for n in range(11) if n % 3))
         units = _planned(cut)
         assert units
         for unit in units:
@@ -311,19 +311,16 @@ def test_a_group_is_never_of_the_kind_a_passage_next_to_it_shows(kind):
 
 
 def test_none_leans_like_the_group_before_it_or_comes_like_the_last_of_its_kind():
-    leans = {MOSAIC: (6, 11), CLOUD: (2.5, 5.5), INSET: (2.5, 5.5), LARGE: (2.5, 5.5)}
+    straight = {WALL, STILLS}
     for seed in range(12):
         units = _planned(_film(200, seed=seed))
-        for a, b in pairwise(unit.options.get("tilt", 0) for unit in units):
+        for a, b in pairwise(unit.options.get("lean", 0) for unit in units):
             assert a * b <= 0
         for kind in {unit.effect for unit in units}:
             looks = [unit.options for unit in units if unit.effect == kind]
             assert all(a["way"] == -b["way"] for a, b in pairwise(looks))
             assert len({look["seed"] for look in looks}) == len(looks)
-            assert all(("tilt" in look) == (kind in leans) for look in looks)
-            if kind in leans:
-                least, most = leans[kind]
-                assert all(least <= abs(look["tilt"]) <= most for look in looks)
+            assert all(("lean" in look) == (kind not in straight) for look in looks)
 
 
 def test_every_group_is_as_full_as_it_can_be_and_has_spare_pictures():
@@ -504,28 +501,38 @@ def test_the_same_film_has_the_same_groups_and_another_seed_others():
     assert len(looks) == 6
 
 
-def test_pictures_are_spread_over_the_day_and_not_taken_from_one_walk():
-    """Twenty pictures of one half hour and one an hour apart: most come from different hours."""
+_SUBJECTS = ("boat", "garden", "stage", "cake")
+
+
+def _of_subjects(subject_of: dict[str, str], photo: str) -> GroupMaterial:
+    """What a film knows whose pictures show these subjects; "" is one nobody could compare."""
+
+    def likeness(one: str, other: str) -> float | None:
+        seen = [photo if key == "shot-5" else subject_of[key] for key in (one, other)]
+        return None if "" in seen else 0.5 if seen[0] == seen[1] else 0.1
+
     cut = _film(40, 0)
-    day = _FIRST_DAY + timedelta(days=5)
-    walk = [day + timedelta(minutes=10 + 1.5 * n) for n in range(20)]
-    apart = [day + timedelta(hours=1 + n) for n in range(6)]
+    photos = cut.material.photos
     extras = tuple(
-        ExtraPicture(f"extra-{n}", at, "", 6, "shot-5", "period", "", False, 0.5, "portrait")
-        for n, at in enumerate([*walk, *apart])
-    )
-    cut = _with_extras(cut, extras)
-    units = [
-        next(iter(ManyPictures("portrait").units(replace(cut, seed=n))), None) for n in range(9)
-    ]
-    for unit in filter(None, units):
-        hours = [
-            row.asset_id
-            for row in [row for row in unit.pictures if row.role == "extra"]
-            if int(row.asset_id[6:]) >= 20
-        ]
-        assert len(hours) >= min(4, len([row for row in unit.pictures if row.role == "extra"]) - 2)
-    assert any(units)
+        ExtraPicture(
+            key, _FIRST_DAY + timedelta(days=5, hours=1 + n), "", 6, "shot-5", "period", "",
+            False, 0.5, "portrait",
+        )
+        for n, key in enumerate(subject_of)
+    )  # fmt: skip
+    ties = _outings(photos, extras)
+    return GroupMaterial(photos, extras, ties=ties, likeness=likeness)
+
+
+def test_the_darkest_picture_is_left_where_another_does():
+    material = _of_subjects({f"extra-{n}": "boat" for n in range(5)}, "boat")
+    extras = [replace(extra, dark=0.6 * (n == 2)) for n, extra in enumerate(material.extras)]
+    photo = next(row for row in material.photos if row.asset_id == "shot-5")
+
+    shown = [extra.asset_id for extra in picked(extras, [photo], 5, material)]
+
+    assert "extra-2" not in shown[:3]
+    assert len(shown) == 5
 
 
 def test_the_nearest_days_come_first():
@@ -536,16 +543,15 @@ def test_the_nearest_days_come_first():
         ExtraPicture(f"extra-{n}", at, "", 6, "shot-5", "period", "", False, 0.5, "portrait")
         for n, at in enumerate(at for pair in zip(far, near, strict=True) for at in pair)
     )
-    taken = [at.isoformat() for at in near]
-    shots = [cut.shots[5].taken_at]
-    picked = _picked(extras, shots, 6, random.Random(3))
-    assert all(extra.taken.isoformat() in taken for extra in picked[:2])
+    photo = next(row for row in cut.material.photos if row.asset_id == "shot-5")
+    shown = picked(extras, [photo], 6, cut.material)
+    assert {extra.taken for extra in shown} == set(near[:6])
 
 
 def test_a_join_never_stands_beside_a_groups_photo():
     """Groups are planned first. A join is drawn from the pictures of both its shots, and a photo
     in a group has no plain start or end to draw from."""
-    look = ShotLook(3 / 4, (), sharpness=200.0, brightness=120.0, lively=True)
+    look = ShotLook(3 / 4, (), lively=True)
     context = FilmContext(Path(), "year_in_review", (), orientation="portrait")
     for seed in range(20):
         cut = replace(_film(seed=seed), look=lambda _key: look)
@@ -557,30 +563,56 @@ def test_a_join_never_stands_beside_a_groups_photo():
         assert not grouped & joined
 
 
-def test_pictures_of_people_come_before_things_as_sharp_as_they_are():
-    """A parked car and a magazine took places on a wall that family pictures could have had."""
+def _of_kinds(cut: SettledCut, extras: tuple[ExtraPicture, ...], **shots: int) -> SettledCut:
+    """The film with these extra pictures, and so many shots of each kind."""
+    made = _with_extras(cut, extras)
+    return replace(made, material=replace(made.material, kinds=shots))
+
+
+def _kinds_shown(cut: SettledCut) -> Counter[str]:
+    """What the groups of six such films show beside the film's own photos."""
+    kind = {extra.asset_id: extra.kind for extra in cut.material.extras}
+    return Counter(
+        kind[row.asset_id]
+        for seed in range(6)
+        for unit in _planned(replace(cut, seed=seed))
+        for row in unit.pictures
+        if row.role == "extra" and not row.options.get(SPARE)
+    )
+
+
+@pytest.mark.parametrize(("mostly", "hardly"), [("family", "things"), ("things", "family")])
+def test_groups_show_what_the_film_shows(mostly, hardly):
+    """A family's film has people beside its shots, and one of dogs or yarn has more of those."""
     cut = _film(extras_a_day=24)
     extras = tuple(
-        replace(extra, who=NOBODY) if n % 2 else extra
+        replace(extra, kind=(mostly, hardly)[n % 2]) for n, extra in enumerate(cut.material.extras)
+    )
+
+    alike = _kinds_shown(_of_kinds(cut, extras))
+    shown = _kinds_shown(_of_kinds(cut, extras, **{mostly: 57, hardly: 3}))
+
+    assert alike[hardly] / alike.total() > 0.4
+    assert shown[hardly] / shown.total() < 0.15
+    # Nothing goes for want of it: the groups are as many, and as full.
+    assert shown.total() == alike.total()
+
+
+def test_a_film_of_two_kinds_has_both_in_its_groups():
+    cut = _film(extras_a_day=24)
+    extras = tuple(
+        replace(extra, kind=("family", "horses")[n % 2])
         for n, extra in enumerate(cut.material.extras)
     )
-    things = {extra.asset_id for extra in extras if extra.who == NOBODY}
-    before = [_planned(replace(cut, seed=seed)) for seed in range(6)]
-    after = [_planned(replace(_with_extras(cut, extras), seed=seed)) for seed in range(6)]
 
-    def share(plans):
-        shown = [
-            row.asset_id
-            for units in plans
-            for unit in units
-            for row in unit.pictures
-            if row.role == "extra" and not row.options.get(SPARE)
-        ]
-        return sum(key in things for key in shown) / len(shown)
+    shown = _kinds_shown(_of_kinds(cut, extras, family=40, horses=20))
 
-    # Every second picture is a thing: one only shows where the people are used up.
-    assert share(after) < share(before) / 3
-    # No group goes for want of people, and a film of only things keeps its groups.
-    assert [len(units) for units in after] == [len(units) for units in before]
-    only = tuple(replace(extra, who=NOBODY) for extra in cut.material.extras)
-    assert _planned(_with_extras(cut, only)) == _planned(cut)
+    assert 0.6 < shown["family"] / shown.total() < 0.75
+
+
+def test_a_film_of_one_kind_or_of_none_known_picks_as_if_nobody_looked():
+    cut = _film(extras_a_day=24)
+    only = tuple(replace(extra, kind="things") for extra in cut.material.extras)
+
+    assert _planned(_of_kinds(cut, only, things=60)) == _planned(cut)
+    assert _planned(_of_kinds(cut, only)) == _planned(cut)

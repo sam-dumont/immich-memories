@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from immich_memories.processing.group_cloud import framed
 from immich_memories.processing.group_curves import FRAME, Move, between, calm
 from immich_memories.processing.group_grids import SQUARE, UPRIGHT, WIDE, frame_of
+from immich_memories.processing.group_leans import own_lean
 from immich_memories.processing.group_scene import (
     Crop,
     Ground,
@@ -235,7 +236,6 @@ def large_and_small(
     back = Move(settles - 14 * FRAME, settles + 8 * FRAME, calm(rng))
     side, hand = rng.choice((0, 1)), rng.choice((0, 1))
     aside = (_ASIDE if side == 0 else -_ASIDE) if len(others) == 1 else 0.0
-    leans = 1 if look["tilt"] > 0 else -1
     across = {0: _LEFT, 0.5: 0.5, 1: _RIGHT}
     small = []
     corners = _corners(len(others), side, hand)
@@ -253,8 +253,7 @@ def large_and_small(
         else:
             x = spots[number][0] + rng.uniform(-14, 14)
             y = spots[number][1] + rng.uniform(-16, 16)
-        lean = abs(look["tilt"]) * 0.75 + rng.uniform(0, 2.2)
-        angle = lean * leans * (1 if number % 2 == 0 else -1)
+        angle = own_lean(rng, look["tilt"]) * (1 if number % 2 == 0 else -1)
         move = Move(beat - rng.uniform(12, 16) * FRAME, beat + rng.uniform(5, 9) * FRAME, calm(rng))
         comes = rng.uniform(0.5, 1.3), rng.uniform(0.05, 0.45), rng.uniform(-9, 9)
         small.append(_Lands(index, sizes[index], x, y, angle, move, *comes))

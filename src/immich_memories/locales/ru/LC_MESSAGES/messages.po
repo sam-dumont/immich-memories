@@ -316,6 +316,9 @@ msgstr "В этом фильме не хватает кадров: {count} из 
 msgid "warning.shots_lessened"
 msgstr "Кадры, показанные как фото или без части: {count} из {planned}. Immich перестал отвечать во время их загрузки и не вернулся вовремя"
 
+msgid "warning.effect_left_out"
+msgstr "Эффект {effect} не вошёл в фильм: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Не удалось создать необязательную музыку: {detail}"
 

@@ -20,7 +20,7 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize(("orientation", "seconds"), [("landscape", 30), ("portrait", 45)])
+@pytest.mark.parametrize(("orientation", "seconds"), [("landscape", 60), ("portrait", 75)])
 def test_a_lively_film_keeps_the_groups_of_a_calm_one(
     tmp_path: Path,
     fake_immich: FakeImmichServer,

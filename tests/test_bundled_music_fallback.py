@@ -181,17 +181,21 @@ def _film(tmp_path, *, photos: bool):
     ]
 
 
-@pytest.mark.parametrize(("photos", "folder"), [(False, "happy"), (True, "calm")])
-def test_the_films_own_mood_picks_the_bundled_folder(
-    library, tmp_path, monkeypatch, photos, folder
-):
-    """With no text model the film's facts choose the mood (#2471): a lively film of
-    videos is not served from the calm folder, a still, quiet one is.
+@pytest.mark.parametrize(("looks", "folder"), [(0.65, "happy"), (0.0, "calm"), (None, "happy")])
+def test_the_films_own_mood_picks_the_bundled_folder(library, tmp_path, monkeypatch, looks, folder):
+    """With no text model the film's pictures choose the mood (#2471): a lively film is not
+    served from the calm folder, a still one is, and one nobody could read gets the middle.
 
     Asserted over repeats because a mood-blind pick would land in the right
     folder by chance often enough to pass a single draw.
     """
-    clips = _film(tmp_path, photos=photos)
+    # WHY: the encoder that reads the pictures is a download.
+    monkeypatch.setattr(
+        "immich_memories.audio.text_mood.liveliness_of",
+        lambda *_: {} if looks is None else {"shot": None},
+    )
+    monkeypatch.setattr("immich_memories.audio.text_mood.film_energy", lambda *_: looks)
+    clips = _film(tmp_path, photos=True)
 
     folders = {
         _bundled_choice(clips, library, tmp_path, monkeypatch).parent.name for _ in range(30)

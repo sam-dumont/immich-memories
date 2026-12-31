@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 19:09+0100\n"
+"POT-Creation-Date: 2026-12-30 14:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_PT\n"
@@ -72,12 +72,12 @@ msgstr "ACE Music"
 msgid "API Key"
 msgstr "Chave de API"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "API URL"
 msgstr "URL da API"
 
-#: web/lib/settingLabels.ts:51 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:127
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:51 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:133
 msgid "API key"
 msgstr "Chave da API"
 
@@ -114,7 +114,7 @@ msgstr "Cerca de {percent}% no total"
 msgid "Accept all suggestions"
 msgstr "Aceitar todas as sugestões"
 
-#: web/routes/create/+page.svelte:613
+#: web/routes/create/+page.svelte:605
 msgid "Accept forwarded and downloaded media"
 msgstr "Aceitar multimédia reencaminhada e transferida"
 
@@ -122,7 +122,7 @@ msgstr "Aceitar multimédia reencaminhada e transferida"
 msgid "Account owner"
 msgstr "Dono da conta"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:199
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:197
 msgid "Accounts"
 msgstr "Contas"
 
@@ -190,11 +190,11 @@ msgstr "Tempo adicional não estimado: {phases}."
 msgid "Advanced: type the expression"
 msgstr "Avançado: escreve a expressão"
 
-#: web/routes/create/+page.svelte:445
+#: web/routes/create/+page.svelte:443
 msgid "After a period"
 msgstr "Após um período"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:467 web/routes/create/+page.svelte:468
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:465 web/routes/create/+page.svelte:466
 msgid "Album"
 msgstr "Álbum"
 
@@ -208,7 +208,7 @@ msgstr "Álbum «{album}» cresceu de {before} para {count} imagens"
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "Álbum «{album}», uma viagem de {days} dias, cresceu de {before} para {count} imagens"
 
-#: web/lib/RenderPanel.svelte:328 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:149
+#: web/lib/RenderPanel.svelte:328 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:150
 msgid "Album name"
 msgstr "Nome do álbum"
 
@@ -229,7 +229,7 @@ msgstr "Todas estas pessoas"
 msgid "All pictures"
 msgstr "Todas as imagens"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:226
 msgid "Allow model downloads"
 msgstr "Permitir transferências de modelos"
 
@@ -237,11 +237,11 @@ msgstr "Permitir transferências de modelos"
 msgid "Allow plain HTTP"
 msgstr "Permitir HTTP simples"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:182
 msgid "Allowed domains"
 msgstr "Domínios permitidos"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:181
 msgid "Allowed email addresses"
 msgstr "Endereços de e-mail permitidos"
 
@@ -266,11 +266,11 @@ msgstr "Raciocina sempre"
 msgid "Analysis"
 msgstr "Análise"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "Animated background"
 msgstr "Fundo animado"
 
-#: web/routes/create/+page.svelte:482
+#: web/routes/create/+page.svelte:480
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -278,11 +278,11 @@ msgstr ""
 "Primeiro os aniversários, depois o resto. Uma execução agendada só propõe um dia no seu "
 "aniversário; aqui podes escolher qualquer dia que o catálogo tenha."
 
-#: web/lib/settingLabels.ts:231
+#: web/lib/settingLabels.ts:229
 msgid "Annotation database"
 msgstr "Base de dados de anotações"
 
-#: web/routes/create/+page.svelte:454
+#: web/routes/create/+page.svelte:452
 msgid "Another day (MM-DD)"
 msgstr "Outro dia (MM-DD)"
 
@@ -309,7 +309,7 @@ msgstr "Qualquer pessoa. Apenas imagens sem restrições: nenhum alerta do detet
 #: web/lib/RenderPanel.svelte:211 web/lib/RenderPanel.svelte:217 web/lib/RenderPanel.svelte:226
 #: web/lib/RenderPanel.svelte:250 web/lib/RenderPanel.svelte:256 web/lib/RenderPanel.svelte:262
 #: web/lib/RenderPanel.svelte:268 web/lib/RenderPanel.svelte:328 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:599 web/routes/create/+page.svelte:606
+#: web/routes/create/+page.svelte:597
 msgid "As configured"
 msgstr "Conforme configurado"
 
@@ -325,7 +325,7 @@ msgstr ""
 "Consulta o GitHub para obter a lista pública de versões. Nada sai antes de clicar, e nada "
 "sobre esta instalação vai com o pedido."
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:210
 msgid "Attach a thumbnail"
 msgstr "Anexar uma miniatura"
 
@@ -385,7 +385,7 @@ msgstr "Backend"
 msgid "Badly cut"
 msgstr "Mal cortada"
 
-#: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:127
 msgid "Base URL"
 msgstr "URL de base"
 
@@ -401,7 +401,7 @@ msgstr "Mínimo de pedidos por lote"
 msgid "Batch mode"
 msgstr "Modo em lote"
 
-#: web/routes/create/+page.svelte:437
+#: web/routes/create/+page.svelte:435
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "Aniversário (MM-DD; data de nascimento guardada no Immich se vazio)"
 
@@ -415,7 +415,7 @@ msgstr "Aniversário ({age} anos)"
 msgid "Birthday ({age} years old), {count} assets"
 msgstr "Aniversário ({age} anos), {count} imagens"
 
-#: web/routes/create/+page.svelte:436
+#: web/routes/create/+page.svelte:434
 msgid "Birthday to birthday"
 msgstr "De aniversário a aniversário"
 
@@ -439,7 +439,7 @@ msgstr "Ver todos os conteúdos disponíveis"
 msgid "Building editorial cards"
 msgstr "A montar as fichas de edição"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:180
 msgid "Button text"
 msgstr "Texto do botão"
 
@@ -468,11 +468,11 @@ msgstr "Cancelada"
 msgid "Candidate key"
 msgstr "Chave do candidato"
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:218
 msgid "Caption API key"
 msgstr "Chave da API das legendas"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:216
 msgid "Caption base URL"
 msgstr "URL de base das legendas"
 
@@ -480,19 +480,19 @@ msgstr "URL de base das legendas"
 msgid "Caption clips with their place"
 msgstr "Mostrar o local nos clips"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:220
 msgid "Caption concurrency"
 msgstr "Simultaneidade das legendas"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:217
 msgid "Caption model"
 msgstr "Modelo de legendas"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:215
 msgid "Caption provider"
 msgstr "Fornecedor de legendas"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:219
 msgid "Caption timeout (seconds)"
 msgstr "Tempo limite das legendas (segundos)"
 
@@ -500,7 +500,7 @@ msgstr "Tempo limite das legendas (segundos)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "As descrições foram lidas; as regras escolheram esta montagem."
 
-#: web/routes/create/+page.svelte:478 web/routes/create/+page.svelte:483
+#: web/routes/create/+page.svelte:476 web/routes/create/+page.svelte:481
 msgid "Catalogued days"
 msgstr "Dias catalogados"
 
@@ -517,7 +517,7 @@ msgstr "Verificar elegibilidade"
 msgid "Check for updates"
 msgstr "Procurar atualizações"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:168
 msgid "Check for updates daily"
 msgstr "Verificar atualizações diariamente"
 
@@ -586,7 +586,7 @@ msgstr "Verificações"
 msgid "Choose"
 msgstr "Escolher"
 
-#: web/routes/create/+page.svelte:469
+#: web/routes/create/+page.svelte:467
 msgid "Choose an album"
 msgstr "Escolhe um álbum"
 
@@ -594,7 +594,7 @@ msgstr "Escolhe um álbum"
 msgid "Choose the owner"
 msgstr "Escolher o dono"
 
-#: web/routes/create/+page.svelte:393
+#: web/routes/create/+page.svelte:391
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
@@ -627,11 +627,11 @@ msgstr "Remover esta restrição?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{count} entradas removidas de {cache}."
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:176
 msgid "Client ID"
 msgstr "ID do cliente"
 
-#: web/lib/settingLabels.ts:179
+#: web/lib/settingLabels.ts:177
 msgid "Client secret"
 msgstr "Segredo do cliente"
 
@@ -655,7 +655,7 @@ msgstr "Codec"
 msgid "Codec policy"
 msgstr "Política de codec"
 
-#: web/routes/create/+page.svelte:618
+#: web/routes/create/+page.svelte:610
 msgid "Command"
 msgstr "Comando"
 
@@ -690,7 +690,7 @@ msgstr "Confirmar que {name} é {relationship} {other}"
 msgid "Confirm: {statement}"
 msgstr "Confirmar: {statement}"
 
-#: web/routes/create/+page.svelte:398
+#: web/routes/create/+page.svelte:396
 msgid "Connect your Immich server in Settings"
 msgstr "Ligue o seu servidor Immich nas Definições"
 
@@ -711,7 +711,7 @@ msgstr "Fator de taxa constante (CRF)"
 msgid "Contact sheet"
 msgstr "Folha de contactos"
 
-#: web/lib/settingLabels.ts:190 web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:188 web/lib/settingLabels.ts:211
 msgid "Cooldown (hours)"
 msgstr "Intervalo de espera (horas)"
 
@@ -773,7 +773,7 @@ msgstr "Pessoas a rever"
 msgid "Custom date range"
 msgstr "Período personalizado"
 
-#: web/routes/create/+page.svelte:623
+#: web/routes/create/+page.svelte:615
 msgid "Cut"
 msgstr "Montar"
 
@@ -781,7 +781,7 @@ msgstr "Montar"
 msgid "Cut contact sheet"
 msgstr "Folha de contacto da montagem"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:187
 msgid "Daily at"
 msgstr "Diariamente às"
 
@@ -801,11 +801,11 @@ msgstr "URL da base de dados"
 msgid "Database file"
 msgstr "Ficheiro da base de dados"
 
-#: web/routes/create/+page.svelte:434
+#: web/routes/create/+page.svelte:432
 msgid "Day"
 msgstr "Dia"
 
-#: web/routes/create/+page.svelte:457
+#: web/routes/create/+page.svelte:455
 msgid "Day (MM-DD)"
 msgstr "Dia (MM-DD)"
 
@@ -858,55 +858,55 @@ msgstr "A descrever as imagens"
 msgid "Descriptions not requested"
 msgstr "Descrições não pedidas"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:202
 msgid "Detect a person's month"
 msgstr "Detetar o mês de uma pessoa"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:201
 msgid "Detect albums"
 msgstr "Detetar álbuns"
 
-#: web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:195
 msgid "Detect bursts of activity"
 msgstr "Detetar picos de atividade"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:198
 msgid "Detect groups"
 msgstr "Detetar grupos"
 
-#: web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:200
 msgid "Detect holidays"
 msgstr "Detetar feriados"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:191
 msgid "Detect months"
 msgstr "Detetar meses"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:194
 msgid "Detect person spotlights"
 msgstr "Detetar destaques de pessoas"
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:199
 msgid "Detect seasons"
 msgstr "Detetar estações do ano"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:193
 msgid "Detect trips"
 msgstr "Detetar viagens"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:192
 msgid "Detect years"
 msgstr "Detetar anos"
 
-#: web/routes/create/+page.svelte:511
+#: web/routes/create/+page.svelte:509
 msgid "Detecting trips from GPS data..."
 msgstr "A detetar viagens a partir dos dados de GPS…"
 
-#: web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:222
 msgid "Detector Python"
 msgstr "Python do detetor"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:223
 msgid "Detector cache folder"
 msgstr "Pasta de cache do detetor"
 
@@ -1003,7 +1003,7 @@ msgstr ""
 "Desenhada a partir das relações que confirmou. Uma linha pontilhada é uma sugestão: o seu "
 "visto confirma-a. Clique em alguém para abrir o respetivo cartão."
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Duration per photo"
 msgstr "Duração por foto"
 
@@ -1093,22 +1093,22 @@ msgstr "Estas imagens estavam disponíveis quando este plano foi escolhido. Abre
 msgid "Eligible. No video was generated."
 msgstr "Elegível. Não foi gerado nenhum vídeo."
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:184
 msgid "Email header"
 msgstr "Cabeçalho do e-mail"
 
 #: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:95 web/lib/settingLabels.ts:99
-#: web/lib/settingLabels.ts:125 web/lib/settingLabels.ts:129 web/lib/settingLabels.ts:140
-#: web/lib/settingLabels.ts:148 web/lib/settingLabels.ts:152 web/lib/settingLabels.ts:159
-#: web/lib/settingLabels.ts:171 web/lib/settingLabels.ts:188 web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:130 web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:153 web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:186 web/lib/settingLabels.ts:206
 msgid "Enabled"
 msgstr "Ativado"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:212
 msgid "Encoder"
 msgstr "Codificador"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:213
 msgid "Encoder URL"
 msgstr "URL do codificador"
 
@@ -1139,7 +1139,7 @@ msgstr "A codificar o vídeo…"
 msgid "End here"
 msgstr "Terminar aqui"
 
-#: web/routes/create/+page.svelte:444
+#: web/routes/create/+page.svelte:442
 msgid "Ends"
 msgstr "Termina"
 
@@ -1160,7 +1160,7 @@ msgstr "Estimativa baseada nas medições disponíveis. Pode mudar durante o pro
 msgid "Event"
 msgstr "Evento"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:164
 msgid "Event lookup"
 msgstr "Pesquisa de eventos"
 
@@ -1186,7 +1186,7 @@ msgstr ""
 msgid "Every sport"
 msgstr "Todos os desportos"
 
-#: web/routes/create/+page.svelte:527
+#: web/routes/create/+page.svelte:525
 msgid "Every trip of the year"
 msgstr "Todas as viagens do ano"
 
@@ -1206,7 +1206,7 @@ msgstr "Experimental"
 msgid "Expression"
 msgstr "Expressão"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:204
 msgid "Extra holidays"
 msgstr "Feriados extra"
 
@@ -1229,15 +1229,15 @@ msgstr ""
 " as imagens e o outro quase nenhuma. Estes números, isoladamente, não são representativos. "
 "Junta os registos no Immich ou mantém-nos separados."
 
-#: web/lib/settingLabels.ts:234
+#: web/lib/settingLabels.ts:232
 msgid "Facts base URL"
 msgstr "URL de base dos factos"
 
-#: web/lib/settingLabels.ts:236
+#: web/lib/settingLabels.ts:234
 msgid "Facts concurrency"
 msgstr "Simultaneidade dos factos"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Fade color"
 msgstr "Cor do desvanecimento"
 
@@ -1245,11 +1245,11 @@ msgstr "Cor do desvanecimento"
 msgid "Failed"
 msgstr "Falhou"
 
-#: web/lib/settingLabels.ts:84 web/lib/settingLabels.ts:238
+#: web/lib/settingLabels.ts:84 web/lib/settingLabels.ts:236
 msgid "Fall back to this machine"
 msgstr "Usar esta máquina como alternativa"
 
-#: web/routes/create/+page.svelte:600 web/routes/runs/[run_id]/pool/+page.svelte:128
+#: web/routes/create/+page.svelte:598 web/routes/runs/[run_id]/pool/+page.svelte:128
 #: web/routes/runs/[run_id]/pool/+page.svelte:206
 msgid "Family"
 msgstr "Família"
@@ -1322,7 +1322,7 @@ msgstr "Ficheiros: {count}"
 msgid "Fill the screen around faces"
 msgstr "Preencher o ecrã à volta dos rostos"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Film date"
 msgstr "Data do filme"
 
@@ -1330,11 +1330,11 @@ msgstr "Data do filme"
 msgid "Film defaults"
 msgstr "Predefinições do filme"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Film language"
 msgstr "Idioma do filme"
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Film tags"
 msgstr "Etiquetas do filme"
 
@@ -1342,11 +1342,11 @@ msgstr "Etiquetas do filme"
 msgid "Films that may use it"
 msgstr "Filmes que podem usá-la"
 
-#: web/routes/create/+page.svelte:538 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:536 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "Procurar um nome"
 
-#: web/routes/create/+page.svelte:460
+#: web/routes/create/+page.svelte:458
 msgid "Find an album"
 msgstr "Encontrar um álbum"
 
@@ -1354,7 +1354,7 @@ msgstr "Encontrar um álbum"
 msgid "Finding faces"
 msgstr "A procurar rostos"
 
-#: web/lib/settingLabels.ts:146
+#: web/lib/settingLabels.ts:147
 msgid "First names only"
 msgstr "Apenas o primeiro nome"
 
@@ -1362,11 +1362,11 @@ msgstr "Apenas o primeiro nome"
 msgid "Fit with bars"
 msgstr "Ajustar com barras"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Flash service URL"
 msgstr "URL do serviço Flash"
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Flash service key"
 msgstr "Chave do serviço Flash"
 
@@ -1390,7 +1390,7 @@ msgstr "Cópias reencaminhadas quando curto"
 msgid "Free text"
 msgstr "Texto livre"
 
-#: web/routes/create/+page.svelte:442
+#: web/routes/create/+page.svelte:440
 msgid "From"
 msgstr "De"
 
@@ -1431,11 +1431,15 @@ msgstr "A gerar o ecrã de título…"
 msgid "Generating trip map..."
 msgstr "A gerar o mapa da viagem…"
 
+#: web/lib/settingLabels.ts:125
+msgid "Genres never played"
+msgstr "Géneros que nunca tocam"
+
 #: web/routes/create/+page.svelte:39
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "Avós, irmãos, conversa de grupo. Os momentos privados ficam de fora."
 
-#: web/routes/create/+page.svelte:566
+#: web/routes/create/+page.svelte:564
 msgid "Grouped condition"
 msgstr "Condição agrupada"
 
@@ -1455,20 +1459,16 @@ msgstr "Corte seco"
 msgid "Hardware"
 msgstr "Hardware"
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:221
 msgid "Head bundle"
 msgstr "Pacote do head"
-
-#: web/lib/settingLabels.ts:162
-msgid "Heavy effects"
-msgstr "Efeitos pesados"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
 msgid "Held: {reasons}."
 msgstr "Restrita: {reasons}."
 
-#: web/routes/create/+page.svelte:432
+#: web/routes/create/+page.svelte:430
 msgid "Hemisphere"
 msgstr "Hemisfério"
 
@@ -1485,15 +1485,15 @@ msgstr "Ocultar a árvore genealógica"
 msgid "High"
 msgstr "Alta"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:451
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:449
 msgid "Holiday"
 msgstr "Festividade"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Home latitude"
 msgstr "Latitude de casa"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Home longitude"
 msgstr "Longitude de casa"
 
@@ -1543,7 +1543,7 @@ msgstr ""
 msgid "Immich Server URL"
 msgstr "URL do servidor Immich"
 
-#: web/routes/create/+page.svelte:580
+#: web/routes/create/+page.svelte:578
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Contas Immich a ler (apenas a principal quando nenhuma for escolhida)"
 
@@ -1571,7 +1571,7 @@ msgstr ""
 msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
 msgstr "O Immich deixou de responder: a aguardar, {waited} de no máximo {limit} minutos"
 
-#: web/routes/create/+page.svelte:401
+#: web/routes/create/+page.svelte:399
 msgid "Immich unreachable"
 msgstr "Immich inacessível"
 
@@ -1605,7 +1605,7 @@ msgstr "No corte em {time}: {reason}"
 msgid "In the film"
 msgstr "No filme"
 
-#: web/lib/settingLabels.ts:68 web/routes/create/+page.svelte:611
+#: web/lib/settingLabels.ts:68 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Incluir Live Photos"
 
@@ -1617,11 +1617,11 @@ msgstr "Incluir descrições das fotografias assinaladas"
 msgid "Include my notes"
 msgstr "Incluir as minhas notas"
 
-#: web/routes/create/+page.svelte:610
+#: web/routes/create/+page.svelte:602
 msgid "Include photos"
 msgstr "Incluir fotografias"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:205
 msgid "Include shared albums"
 msgstr "Incluir álbuns partilhados"
 
@@ -1645,7 +1645,7 @@ msgstr "Interrompida"
 msgid "Invalid username or password"
 msgstr "Nome de utilizador ou palavra-passe inválidos"
 
-#: web/lib/settingLabels.ts:177
+#: web/lib/settingLabels.ts:175
 msgid "Issuer URL"
 msgstr "URL do emissor"
 
@@ -1653,7 +1653,7 @@ msgstr "URL do emissor"
 msgid "It did not finish."
 msgstr "Não terminou."
 
-#: web/routes/create/+page.svelte:599 web/routes/runs/[run_id]/pool/+page.svelte:128
+#: web/routes/create/+page.svelte:597 web/routes/runs/[run_id]/pool/+page.svelte:128
 #: web/routes/runs/[run_id]/pool/+page.svelte:206
 msgid "Just us"
 msgstr "Só nós"
@@ -1695,7 +1695,7 @@ msgstr "Horizontal"
 msgid "Language model"
 msgstr "Modelo de linguagem"
 
-#: web/lib/settingLabels.ts:136
+#: web/lib/settingLabels.ts:137
 msgid "Language model size"
 msgstr "Tamanho do modelo de linguagem"
 
@@ -1713,11 +1713,11 @@ msgstr "Último progresso medido: há {amount}."
 msgid "Later"
 msgstr "Mais tarde"
 
-#: web/lib/settingLabels.ts:232
+#: web/lib/settingLabels.ts:230
 msgid "Laya checkpoint"
 msgstr "Checkpoint do Laya"
 
-#: web/lib/settingLabels.ts:233
+#: web/lib/settingLabels.ts:231
 msgid "Laya checkpoint URL"
 msgstr "URL do checkpoint do Laya"
 
@@ -1743,13 +1743,17 @@ msgstr ""
 msgid "Left out {count} album(s): a film already shows the same days and pictures"
 msgstr "Álbuns excluídos: {count}. Um filme já mostra os mesmos dias e imagens"
 
-#: web/routes/create/+page.svelte:594
+#: web/routes/create/+page.svelte:592
 msgid "Length and pictures"
 msgstr "Duração e imagens"
 
-#: web/routes/create/+page.svelte:596
+#: web/routes/create/+page.svelte:594
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "Duração em minutos (ajustada às imagens quando vazio)"
+
+#: web/lib/settingLabels.ts:160
+msgid "Level"
+msgstr "Nível"
 
 #: web/lib/people/AccountLinks.svelte:64 web/lib/people/AccountLinks.svelte:75
 msgid "Link"
@@ -1879,7 +1883,7 @@ msgstr ""
 msgid "Map"
 msgstr "Mapa"
 
-#: web/lib/settingLabels.ts:165
+#: web/lib/settingLabels.ts:163
 msgid "Map tiles"
 msgstr "Mosaicos do mapa"
 
@@ -1887,11 +1891,11 @@ msgstr "Mosaicos do mapa"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Marcada como «Nunca usar». Seleciona-a para a incluir nesta revisão."
 
-#: web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:225
 msgid "Marqo ONNX URL"
 msgstr "URL do Marqo ONNX"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:224
 msgid "Marqo ONNX model"
 msgstr "Modelo Marqo ONNX"
 
@@ -1899,11 +1903,11 @@ msgstr "Modelo Marqo ONNX"
 msgid "Match the sources"
 msgstr "Igual às fontes"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:190
 msgid "Maximum delivery attempts"
 msgstr "Máximo de tentativas de entrega"
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:159
 msgid "Maximum gap (days)"
 msgstr "Intervalo máximo (dias)"
 
@@ -1940,15 +1944,15 @@ msgstr "Memórias desta data em {years} anos ({span})"
 msgid "Memory"
 msgstr "Memória"
 
-#: web/routes/create/+page.svelte:411
+#: web/routes/create/+page.svelte:409
 msgid "Memory type"
 msgstr "Tipo de memória"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:157
 msgid "Minimum distance (km)"
 msgstr "Distância mínima (km)"
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:158
 msgid "Minimum duration (days)"
 msgstr "Duração mínima (dias)"
 
@@ -1956,7 +1960,7 @@ msgstr "Duração mínima (dias)"
 msgid "Minimum free space (GB)"
 msgstr "Espaço livre mínimo (GB)"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:166
 msgid "Minutes between two looks at the folders"
 msgstr "Minutos entre duas verificações das pastas"
 
@@ -1972,7 +1976,7 @@ msgstr "A misturar o áudio…"
 msgid "Mixing music..."
 msgstr "A misturar a música…"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:131
 msgid "Mode"
 msgstr "Modo"
 
@@ -2000,7 +2004,7 @@ msgstr "Não foi possível verificar o estado dos modelos."
 msgid "Model suggestion"
 msgstr "Sugestão do modelo"
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Model variant"
 msgstr "Variante do modelo"
 
@@ -2008,7 +2012,7 @@ msgstr "Variante do modelo"
 msgid "Modern warm"
 msgstr "Moderno e acolhedor"
 
-#: web/routes/create/+page.svelte:424 web/routes/create/+page.svelte:425
+#: web/routes/create/+page.svelte:422 web/routes/create/+page.svelte:423
 msgid "Month"
 msgstr "Mês"
 
@@ -2021,15 +2025,15 @@ msgstr "Divisor de mês {index} de {count}"
 msgid "Monthly Highlights"
 msgstr "Destaques do mês"
 
-#: web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:203
 msgid "Months to backfill"
 msgstr "Meses a preencher"
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:165
 msgid "More folders"
 msgstr "Mais pastas"
 
-#: web/routes/create/+page.svelte:463
+#: web/routes/create/+page.svelte:461
 msgid "Most pictures"
 msgstr "Mais fotografias"
 
@@ -2078,7 +2082,7 @@ msgstr "A silenciar o áudio original…"
 msgid "Muxing final output..."
 msgstr "A juntar o ficheiro final…"
 
-#: web/routes/create/+page.svelte:464
+#: web/routes/create/+page.svelte:462
 msgid "Name"
 msgstr "Nome"
 
@@ -2116,7 +2120,7 @@ msgstr "Novo álbum «{album}», uma viagem de {days} dias, {count} imagens, nun
 msgid "New album '{album}', {count} pictures, never filmed"
 msgstr "Novo álbum «{album}», {count} imagens, nunca filmado"
 
-#: web/routes/create/+page.svelte:388 web/routes/create/+page.svelte:392
+#: web/routes/create/+page.svelte:386 web/routes/create/+page.svelte:390
 msgid "New memory"
 msgstr "Nova memória"
 
@@ -2139,7 +2143,7 @@ msgstr "Não há ficheiros GPX, TCX ou FIT aí"
 msgid "No album film: {reasons}"
 msgstr "Nenhum filme de álbum: {reasons}"
 
-#: web/routes/create/+page.svelte:469
+#: web/routes/create/+page.svelte:467
 msgid "No album matches"
 msgstr "Nenhum álbum encontrado"
 
@@ -2179,7 +2183,7 @@ msgstr ""
 msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
 msgstr "Sem metadados de câmara (cópias exportadas, transferidas ou reencaminhadas): {n}"
 
-#: web/routes/create/+page.svelte:496
+#: web/routes/create/+page.svelte:494
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -2251,11 +2255,11 @@ msgstr "Nenhum filme do mês: o último mês concluído não tem imagens"
 msgid "No music"
 msgstr "Sem música"
 
-#: web/routes/create/+page.svelte:548
+#: web/routes/create/+page.svelte:546
 msgid "No name matches."
 msgstr "Nenhum nome corresponde."
 
-#: web/routes/create/+page.svelte:548
+#: web/routes/create/+page.svelte:546
 msgid "No named people in Immich yet."
 msgstr "Ainda não há pessoas identificadas no Immich."
 
@@ -2405,7 +2409,7 @@ msgstr ""
 msgid "No trip film: the home base is not set"
 msgstr "Nenhum filme de viagem: o local de residência não está definido"
 
-#: web/routes/create/+page.svelte:529
+#: web/routes/create/+page.svelte:527
 msgid "No trips detected for this year."
 msgstr "Nenhuma viagem detetada este ano."
 
@@ -2455,7 +2459,7 @@ msgstr ""
 msgid "None"
 msgstr "Nenhum"
 
-#: web/routes/create/+page.svelte:432
+#: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "Norte"
 
@@ -2507,7 +2511,7 @@ msgstr "Notas"
 msgid "Nothing recorded yet."
 msgstr "Ainda não há nada registado."
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:207
 msgid "Notification URLs"
 msgstr "URLs de notificação"
 
@@ -2515,11 +2519,11 @@ msgstr "URLs de notificação"
 msgid "Notifications"
 msgstr "Notificações"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:209
 msgid "Notify on failure"
 msgstr "Notificar em caso de falha"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:208
 msgid "Notify on success"
 msgstr "Notificar em caso de sucesso"
 
@@ -2527,7 +2531,7 @@ msgstr "Notificar em caso de sucesso"
 msgid "OK"
 msgstr "OK"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:139
 msgid "Offload to the CPU"
 msgstr "Descarregar para a CPU"
 
@@ -2539,7 +2543,7 @@ msgstr "Neste dia"
 msgid "On This Day already had its film this week."
 msgstr "Neste dia: já houve um filme esta semana."
 
-#: web/routes/create/+page.svelte:445
+#: web/routes/create/+page.svelte:443
 msgid "On a date"
 msgstr "Numa data"
 
@@ -2559,11 +2563,11 @@ msgstr "Uma música"
 msgid "Only read: the app changes nothing in it."
 msgstr "Só leitura: a app não altera nada nela."
 
-#: web/routes/create/+page.svelte:440
+#: web/routes/create/+page.svelte:438
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "Só os aniversários, tantos anos para trás (vazio: o ano inteiro)"
 
-#: web/routes/create/+page.svelte:536
+#: web/routes/create/+page.svelte:534
 msgid "Only with (optional)"
 msgstr "Apenas com (opcional)"
 
@@ -2662,7 +2666,7 @@ msgstr "Parâmetros sem raciocínio"
 msgid "Passed {stages}"
 msgstr "Passou por {stages}"
 
-#: web/lib/settingLabels.ts:175 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:173 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "Palavra-passe"
 
@@ -2670,17 +2674,17 @@ msgstr "Palavra-passe"
 msgid "Pending"
 msgstr "Pendente"
 
-#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:536
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Pessoas"
 
-#: web/routes/create/+page.svelte:567
+#: web/routes/create/+page.svelte:565
 msgid "People condition"
 msgstr "Filtro de pessoas"
 
-#: web/routes/create/+page.svelte:449
+#: web/routes/create/+page.svelte:447
 msgid "Period (6m, 1y, 2w)"
 msgstr "Período (6m, 1y, 2w)"
 
@@ -2705,7 +2709,7 @@ msgstr "Mês de uma pessoa"
 msgid "Phases"
 msgstr "Fases"
 
-#: web/routes/create/+page.svelte:612
+#: web/routes/create/+page.svelte:604
 msgid "Photo duration (seconds)"
 msgstr "Duração das fotografias (segundos)"
 
@@ -2749,7 +2753,7 @@ msgstr "Imagens deste evento"
 msgid "Pictures shown together"
 msgstr "Imagens mostradas em conjunto"
 
-#: web/routes/create/+page.svelte:574
+#: web/routes/create/+page.svelte:572
 msgid "Pictures with"
 msgstr "Imagens com"
 
@@ -2760,11 +2764,11 @@ msgstr "Imagens com"
 msgid "Pictures: {count}"
 msgstr "Imagens: {count}"
 
-#: web/lib/settingLabels.ts:163
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup"
 msgstr "Pesquisa de locais"
 
-#: web/lib/settingLabels.ts:164
+#: web/lib/settingLabels.ts:162
 msgid "Place lookup URL"
 msgstr "URL da pesquisa de locais"
 
@@ -2805,7 +2809,7 @@ msgstr "Preparar imagens"
 msgid "Prepare selected clips"
 msgstr "Preparar os clips selecionados"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:189
 msgid "Prepare the library after the film (hours)"
 msgstr "Preparar a biblioteca depois do filme (horas)"
 
@@ -2870,7 +2874,7 @@ msgstr "Modo de privacidade: desfoca todas as imagens e oculta os nomes"
 msgid "Processed"
 msgstr "Processado"
 
-#: web/lib/settingLabels.ts:237
+#: web/lib/settingLabels.ts:235
 msgid "Producers"
 msgstr "Produtores"
 
@@ -2878,11 +2882,11 @@ msgstr "Produtores"
 msgid "Progress"
 msgstr "Progresso"
 
-#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:172 web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:170 web/lib/settingLabels.ts:214
 msgid "Provider"
 msgstr "Fornecedor"
 
-#: web/lib/settingLabels.ts:55 web/lib/settingLabels.ts:176 web/routes/settings/+page.svelte:104
+#: web/lib/settingLabels.ts:55 web/lib/settingLabels.ts:174 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "URL público"
 
@@ -2951,7 +2955,7 @@ msgstr "Alternativa registada"
 msgid "Recorded in the videos"
 msgstr "Gravada nos vídeos"
 
-#: web/routes/create/+page.svelte:507
+#: web/routes/create/+page.svelte:505
 msgid "Refresh"
 msgstr "Atualizar"
 
@@ -2959,7 +2963,7 @@ msgstr "Atualizar"
 msgid "Refresh suggestions"
 msgstr "Atualizar sugestões"
 
-#: web/routes/create/+page.svelte:507
+#: web/routes/create/+page.svelte:505
 msgid "Refreshing..."
 msgstr "A atualizar..."
 
@@ -3057,7 +3061,7 @@ msgstr "Revisão {number}"
 msgid "Revisions"
 msgstr "Revisões"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:167
 msgid "Road surface lookup URL"
 msgstr "URL de consulta do pavimento"
 
@@ -3181,7 +3185,7 @@ msgid "Saved group '{group}', {count} assets"
 msgstr "Grupo guardado «{group}», {count} imagens"
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:553
+#: web/routes/create/+page.svelte:551
 msgid "Saved groups"
 msgstr "Grupos guardados"
 
@@ -3223,7 +3227,7 @@ msgstr "Agendada"
 msgid "Schema"
 msgstr "Esquema"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:178
 msgid "Scope"
 msgstr "Âmbito"
 
@@ -3231,7 +3235,7 @@ msgstr "Âmbito"
 msgid "Screen time (seconds)"
 msgstr "Tempo no ecrã (segundos)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:429
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:427
 msgid "Season"
 msgstr "Estação"
 
@@ -3268,7 +3272,7 @@ msgstr "Servidor"
 msgid "Server URL"
 msgstr "URL do servidor"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:171
 msgid "Session length (hours)"
 msgstr "Duração da sessão (horas)"
 
@@ -3287,7 +3291,7 @@ msgstr "Definido em config.yaml como {key}"
 msgid "Settings"
 msgstr "Definições"
 
-#: web/routes/create/+page.svelte:600
+#: web/routes/create/+page.svelte:598
 msgid "Shareable"
 msgstr "Partilhável"
 
@@ -3311,7 +3315,7 @@ msgstr "Não devia estar no filme"
 msgid "Show"
 msgstr "Mostrar"
 
-#: web/lib/settingLabels.ts:145
+#: web/lib/settingLabels.ts:146
 msgid "Show month dividers"
 msgstr "Mostrar separadores de mês"
 
@@ -3334,7 +3338,7 @@ msgstr "Mostrada com outras {count} imagens"
 msgid "Sign in"
 msgstr "Iniciar sessão"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:179
 msgid "Sign in automatically"
 msgstr "Iniciar sessão automaticamente"
 
@@ -3390,7 +3394,7 @@ msgstr "Outra coisa"
 msgid "Something is missing"
 msgstr "Falta algo"
 
-#: web/routes/create/+page.svelte:461 web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:459 web/routes/create/+page.svelte:460
 msgid "Sort albums by"
 msgstr "Ordenar álbuns por"
 
@@ -3404,19 +3408,15 @@ msgstr ""
 msgid "Source preparation workers"
 msgstr "Processos de preparação de origem"
 
-#: web/routes/create/+page.svelte:432
+#: web/routes/create/+page.svelte:430
 msgid "South"
 msgstr "Sul"
-
-#: web/lib/settingLabels.ts:160
-msgid "Special combinations"
-msgstr "Combinações especiais"
 
 #: web/lib/labels.ts:14
 msgid "Special day"
 msgstr "Dia especial"
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:196
 msgid "Special days per year"
 msgstr "Dias especiais por ano"
 
@@ -3460,10 +3460,6 @@ msgstr "Imagem estática"
 msgid "Stills"
 msgstr "Fotografias"
 
-#: web/routes/create/+page.svelte:606
-msgid "Stop at a subject now and then"
-msgstr "Parar de vez em quando num assunto"
-
 #: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:362
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr ""
@@ -3482,19 +3478,15 @@ msgstr "Histórias"
 msgid "Streaming video assembly..."
 msgstr "A montar o vídeo em fluxo contínuo…"
 
-#: web/lib/settingLabels.ts:230
+#: web/lib/settingLabels.ts:228
 msgid "Strict sharing"
 msgstr "Partilha restrita"
-
-#: web/routes/create/+page.svelte:607
-msgid "Strictly by date"
-msgstr "Estritamente por data"
 
 #: web/lib/settingLabels.ts:114
 msgid "Structured output"
 msgstr "Saída estruturada"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "Style mode"
 msgstr "Modo de estilo"
 
@@ -3620,7 +3612,7 @@ msgstr "Não foi possível verificar a ligação."
 msgid "The cut as chosen"
 msgstr "A montagem como escolhida"
 
-#: web/routes/create/+page.svelte:358
+#: web/routes/create/+page.svelte:356
 msgid "The cut could not start."
 msgstr "Não foi possível iniciar a montagem."
 
@@ -3817,10 +3809,6 @@ msgstr "O envio falhou."
 msgid "The words changed since this preview: preview again before making the film."
 msgstr "O pedido mudou desde esta pré-visualização. Volta a pré-visualizar antes de criares o filme."
 
-#: web/lib/settingLabels.ts:161 web/routes/create/+page.svelte:604
-msgid "Themed moments"
-msgstr "Momentos temáticos"
-
 #: web/lib/labels.ts:68
 msgid "These people appear in the last two people memories."
 msgstr "Estas pessoas aparecem nas últimas duas memórias de pessoas."
@@ -3829,7 +3817,7 @@ msgstr "Estas pessoas aparecem nas últimas duas memórias de pessoas."
 msgid "Thin"
 msgstr "Pouco material disponível"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:227
 msgid "Thin model layer"
 msgstr "Camada fina do modelo"
 
@@ -3896,8 +3884,8 @@ msgstr "Nível"
 msgid "Time not known yet"
 msgstr "Tempo ainda desconhecido"
 
-#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:107 web/lib/settingLabels.ts:128
-#: web/lib/settingLabels.ts:139 web/lib/settingLabels.ts:235
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:107 web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:140 web/lib/settingLabels.ts:233
 msgid "Timeout (seconds)"
 msgstr "Tempo limite (segundos)"
 
@@ -3921,11 +3909,11 @@ msgstr "Ecrãs de título"
 msgid "Title style"
 msgstr "Estilo dos títulos"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:148
 msgid "Titles written by the model"
 msgstr "Títulos escritos pelo modelo"
 
-#: web/routes/create/+page.svelte:448
+#: web/routes/create/+page.svelte:446
 msgid "To"
 msgstr "Até"
 
@@ -3977,19 +3965,19 @@ msgstr "Triagem"
 msgid "Trigger token"
 msgstr "Token de acionamento"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:503
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:501
 msgid "Trip"
 msgstr "Viagem"
 
-#: web/routes/create/+page.svelte:228 web/routes/create/+page.svelte:232
+#: web/routes/create/+page.svelte:226 web/routes/create/+page.svelte:230
 msgid "Trip detection failed."
 msgstr "A deteção de viagens falhou."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:515
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:513
 msgid "Trips"
 msgstr "Viagens"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:185
 msgid "Trusted proxies"
 msgstr "Proxies fiáveis"
 
@@ -4082,11 +4070,11 @@ msgstr "A enviar para o Immich…"
 msgid "Uploads go here. Files copied into it are found too."
 msgstr "Os envios ficam aqui. Os ficheiros copiados para ela também são encontrados."
 
-#: web/routes/create/+page.svelte:570
+#: web/routes/create/+page.svelte:568
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "Usa os nomes exatos da biblioteca; cada imagem tem de corresponder. Substitui os nomes acima."
 
-#: web/lib/settingLabels.ts:137
+#: web/lib/settingLabels.ts:138
 msgid "Use the language model"
 msgstr "Usar o modelo de linguagem"
 
@@ -4102,11 +4090,11 @@ msgstr "Usar esta imagem em vez disso"
 msgid "Use this track"
 msgstr "Usar esta faixa"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:183
 msgid "User header"
 msgstr "Cabeçalho de utilizador"
 
-#: web/lib/settingLabels.ts:174 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:172 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "Nome de utilizador"
 
@@ -4254,7 +4242,7 @@ msgstr "Quem"
 msgid "Who is who, their roles and relationships."
 msgstr "Quem é quem, os seus papéis e relações."
 
-#: web/routes/create/+page.svelte:597
+#: web/routes/create/+page.svelte:595
 msgid "Who may see it"
 msgstr "Quem pode ver"
 
@@ -4307,11 +4295,11 @@ msgstr ""
 "Com Mosaicos do mapa ativado, um filme que mostra um percurso pede a {hosts} os mosaicos do "
 "mapa dessa área. Nunca recebem um ficheiro nem uma posição."
 
-#: web/lib/settingLabels.ts:239
+#: web/lib/settingLabels.ts:237
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:240
+#: web/lib/settingLabels.ts:238
 msgid "WordNet URL"
 msgstr "URL do WordNet"
 
@@ -4331,7 +4319,7 @@ msgstr "Mau"
 msgid "Wrong moment"
 msgstr "Momento errado"
 
-#: web/lib/TrackFiles.svelte:241 web/routes/create/+page.svelte:422
+#: web/lib/TrackFiles.svelte:241 web/routes/create/+page.svelte:420
 msgid "Year"
 msgstr "Ano"
 
@@ -4344,11 +4332,11 @@ msgstr "Divisor de ano {index} de {count}"
 msgid "Year in Review"
 msgstr "Resumo do ano"
 
-#: web/routes/create/+page.svelte:440
+#: web/routes/create/+page.svelte:438
 msgid "Years back (all when empty)"
 msgstr "Anos atrás (todos quando vazio)"
 
-#: web/routes/create/+page.svelte:440
+#: web/routes/create/+page.svelte:438
 msgid "Years to span"
 msgstr "Anos a abranger"
 
@@ -4434,7 +4422,7 @@ msgstr "há álbuns que já têm um filme feito à mão"
 msgid "albums span more than six months"
 msgstr "há álbuns que abrangem mais de seis meses"
 
-#: web/routes/create/+page.svelte:575
+#: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "todos juntos"
 
@@ -4442,7 +4430,7 @@ msgstr "todos juntos"
 msgid "an older reading saw someone uncovered"
 msgstr "uma leitura anterior viu alguém despido"
 
-#: web/routes/create/+page.svelte:575
+#: web/routes/create/+page.svelte:573
 msgid "any of them"
 msgstr "qualquer um deles"
 
@@ -4975,7 +4963,7 @@ msgstr "{count} imagens preparadas"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start} a {date_range_end}"
 
-#: web/routes/create/+page.svelte:522
+#: web/routes/create/+page.svelte:520
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} dias · {count} imagens"
@@ -5148,7 +5136,7 @@ msgstr "A versão {version} já saiu"
 msgid "{when} · {count} photos over {hours} hours"
 msgstr "{when} · {count} fotos em {hours} horas"
 
-#: web/routes/create/+page.svelte:490
+#: web/routes/create/+page.svelte:488
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "há {years} anos"

@@ -14,7 +14,6 @@ import pytest
 from immich_memories.analysis.dynamic.group_choice import layouts
 from immich_memories.analysis.dynamic.group_times import group_times
 from immich_memories.analysis.facts.subject_framing import FaceBox
-from immich_memories.generate_groups import _LAYOUTS as MAKES
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CELLS,
@@ -29,6 +28,7 @@ from immich_memories.processing.group_grids import (
     WIDE,
     most_shown,
 )
+from immich_memories.processing.group_layouts import lay_out
 from immich_memories.processing.group_scene import (
     FacesCut,
     GroupMoments,
@@ -61,7 +61,7 @@ def _picture(rng: random.Random, shape: str, name: str, *, faces: bool) -> Scene
         wide = high / aspect * 0.8
         x, y = rng.uniform(0.15, 0.85 - wide), rng.uniform(0.15, 0.55)
         boxes.append(FaceBox(x, y, x + wide, y + high, named=False))
-    return ScenePicture(aspect, tuple(boxes), key=name)
+    return ScenePicture(aspect, tuple(boxes), key=name, pixels=4000)
 
 
 def _scene(layout, count: int, seed: int, *, faces: bool = False) -> tuple[Scene, list]:
@@ -85,10 +85,9 @@ def _scene(layout, count: int, seed: int, *, faces: bool = False) -> tuple[Scene
     )
     canvas = CANVASES[layout.frame]
     side = (-1) ** seed
-    look = {"seed": seed, "way": side, "tilt": side * rng.uniform(*(layout.lean or (0, 0)))}
+    look = {"seed": seed, "way": side, "lean": side * rng.random()} | layout.options
     photo = full_screen(0, "p0", rows[0], canvas)
-    cells = {"cells": layout.cells} if layout.options else {}
-    return MAKES[layout.kind](canvas, rows, moments, look, photo, **cells), rows
+    return lay_out(layout.kind, canvas, rows, moments, look, photo), rows
 
 
 def _corners(pose: Pose) -> np.ndarray:

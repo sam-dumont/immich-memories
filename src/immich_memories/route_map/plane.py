@@ -11,7 +11,10 @@ from numpy.typing import NDArray
 
 from immich_memories.tracks.line import EARTH_RADIUS_M, Floats, Line
 
-__all__ = ["Box", "Floats32", "Grid", "Plane"]
+__all__ = ["FINE_CELL_M", "Box", "Floats32", "Grid", "Plane", "finer_than_usual"]
+
+# The finest cells of a map that shows a few kilometres across or more, in metres.
+FINE_CELL_M = 3.0
 
 Floats32 = NDArray[np.float32]
 Box = tuple[float, float, float, float]
@@ -50,6 +53,11 @@ def _shares(latitudes: Floats, longitudes: Floats) -> tuple[Floats, Floats]:
     lat = np.radians(np.clip(latitudes, -85.0, 85.0))
     down = (1 - np.log(np.tan(lat) + 1 / np.cos(lat)) / math.pi) / 2
     return (np.asarray(longitudes) + 180) / 360, down
+
+
+def finer_than_usual(cell: float) -> float:
+    """How many times finer these cells are than `FINE_CELL_M`: 1 for all that aren't."""
+    return max(1.0, FINE_CELL_M / cell)
 
 
 @dataclass(frozen=True)

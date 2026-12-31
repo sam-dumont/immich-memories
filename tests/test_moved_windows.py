@@ -137,6 +137,6 @@ def test_what_a_live_photo_plays_is_never_moved(tmp_path):
 
 def test_with_effects_off_every_video_plays_its_own_window(tmp_path):
     params = _params(tmp_path, _join([[3.0, 7.0], [5.5, 10.5]]))
-    params.config.effects.enabled = False
+    params.config.effects.level = "off"
 
     assert ready_for_its_joins(params) == params

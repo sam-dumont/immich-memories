@@ -10,6 +10,8 @@ __all__ = [
     "LEAST_MEMBER_SECONDS",
     "LEAST_SHARE",
     "MOST_EXTRA_SHARE",
+    "MOST_EXTRA_WITH_MAP",
+    "MOST_SECONDS_FOR_A_MAP",
     "PLANNED_BEAT_SECONDS",
     "ROUNDING",
     "planned_seconds",
@@ -22,6 +24,12 @@ PLANNED_BEAT_SECONDS = 0.6
 # How much longer than its cut a film may run for all its groups together, and the shortest it
 # may get when they need less time than their shots had.
 MOST_EXTRA_SHARE = 0.08
+# And with the map of a route in it, everything together. What goes past the share above is there
+# for the maps alone.
+MOST_EXTRA_WITH_MAP = 0.16
+# That share of a short film is less than a map takes. It may run so many seconds past it, for the
+# shortest map of a whole route and no longer one.
+MOST_SECONDS_FOR_A_MAP = 3.0
 LEAST_SHARE = 0.95
 
 # What a unit needs at the very least for each picture it shows: one the film chose keeps a beat

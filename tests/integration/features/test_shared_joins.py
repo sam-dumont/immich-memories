@@ -67,7 +67,7 @@ def test_effects_off_leaves_the_film_without_any(tmp_path, library, outbound_tra
     from tests.integration.features.real_editor import home_on, run
     from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION
 
-    off = {"IMMICH_MEMORIES_EFFECTS__ENABLED": "false"}
+    off = {"IMMICH_MEMORIES_EFFECTS__LEVEL": "off"}
     home = home_on(tmp_path / "home", library, outbound_trap.env() | off)
     result = run(
         home, "generate", *_YEAR, "--duration", "30", "--no-music", "--quiet", "--no-render",

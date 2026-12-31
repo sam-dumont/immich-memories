@@ -123,8 +123,6 @@ def _joins(
     made: FilmSlice, kind_of: Mapping[str, tuple[int, bool]]
 ) -> Iterator[tuple[str, float, tuple | None, tuple | None]]:
     """Each join: what it is, when it cuts, and the kinds of the two stills beside it."""
-    shots = story_of(made.home, str(made.cut["__run_id__"]))
-    order = [row["asset_id"] for row in made.cut["carriers"]]
     for unit in made.plan.units:
         before, after = unit.chosen
-        yield unit.effect, shots[order.index(after)].at, kind_of.get(before), kind_of.get(after)
+        yield unit.effect, made.begins(after), kind_of.get(before), kind_of.get(after)

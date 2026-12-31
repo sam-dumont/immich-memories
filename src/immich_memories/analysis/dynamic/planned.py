@@ -83,6 +83,10 @@ class PlannedEffects:
         """How often the film has this effect."""
         return sum(row.effect == effect for row in self.rows)
 
+    def where(self, effect: str) -> frozenset[float]:
+        """The places in the cut where the film has this effect."""
+        return frozenset(row.first for row in self.rows if row.effect == effect)
+
     def _row(self, unit: Unit) -> Planned | None:
         places = self._places(unit)
         name = unit.effect or unit.kind

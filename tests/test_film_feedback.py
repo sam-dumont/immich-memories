@@ -43,7 +43,7 @@ from immich_memories.tracking.span_store import SpanStore
 from immich_memories.tracking.timing import Collector
 
 START = datetime(2031, 5, 4, 9, 0, tzinfo=UTC)
-SETTINGS = {"effects": {"enabled": True, "themes": True, "heavy": False}, "scale_mode": "faces"}
+SETTINGS = {"effects": {"level": "medium"}, "scale_mode": "faces"}
 
 
 def _row(number: int, *, video: bool = False, hours: float = 0.0, **more) -> dict:
@@ -173,7 +173,7 @@ def test_the_shared_text_says_why_the_app_chose_it_and_what_it_drew(tmp_path):
 
     assert "Immich Memories film feedback, 1.3.0rc1" in text
     assert "Film: trip, 0:26, 4 shots (3 photos, 1 video), 1 starred" in text
-    assert "Effects: on, themes on, heavy off; drawn: " in text
+    assert "Effects: medium; drawn: " in text
     assert "1. Picture 3 of 4 at 0:11, photo: looks-like-another" in text
     assert "why: weight major, role central, worth 2 (film 2), starred no" in text
     assert "film: 6.0 s (photos here 5.0 s), same moment as 2" in text
@@ -343,7 +343,7 @@ def test_nothing_private_gets_into_the_text_whatever_field_holds_it(tmp_path):
         memory_type=PLANTED,
         version=PLANTED,
         install_method=PLANTED,
-        film_settings=_planted(SETTINGS) | {"effects": {"enabled": PLANTED, PLANTED: True}},
+        film_settings=_planted(SETTINGS) | {"effects": {"level": PLANTED, PLANTED: True}},
         music=_planted({"genre": "x", "mood": "y"}),
     )
     for what, at in (
@@ -485,11 +485,11 @@ def test_a_run_notes_which_effects_and_framing_it_was_asked_for():
     from immich_memories.tracking.report_context import record_config
 
     config = _config()
-    config.effects.enabled = True
+    config.effects.level = "auto"
     with timing.collecting() as collected:
         record_config(config, {"scale_mode": "crop"})
     noted = collected.diagnostics["film_settings"]
-    assert noted["effects"]["enabled"] is True and noted["scale_mode"] == "crop"
+    assert noted["effects"]["level"] == "auto" and noted["scale_mode"] == "crop"
 
 
 def test_a_build_between_releases_keeps_its_version_without_what_a_packager_added(tmp_path):
@@ -499,6 +499,6 @@ def test_a_build_between_releases_keeps_its_version_without_what_a_packager_adde
 
 
 def test_effects_that_were_off_say_only_that(tmp_path):
-    off = {"effects": {"enabled": False, "themes": True, "heavy": True}}
+    off = {"effects": {"level": "off"}}
     store, run_id = _film(tmp_path, units=(), film_settings=off)
     assert "Effects: off; drawn: none" in feedback_text(film_view(store, run_id), ())

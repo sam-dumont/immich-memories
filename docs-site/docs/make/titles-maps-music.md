@@ -116,36 +116,24 @@ A join needs room: a fade takes its length from both shots, so a shot shorter th
 
 ### Joins made of the two pictures
 
-Effects are off unless you set `effects.enabled: true`. With them on and no transition style chosen, a film cuts straight from shot to shot, and now and then a join is drawn from the two pictures themselves:
+Effects are off unless you set [`effects.level`](../reference/config-reference.md#effects). With them on and no transition style chosen, a film cuts straight from shot to shot, and now and then a join is drawn from the two pictures themselves:
 
 - **a swing**: the camera whips sideways from one shot into the next;
 - **a dive**: the picture zooms in fast and comes out on the next one;
 - **a shape**: the next photo opens out of a rounded shape, edged in its own colours;
-- **a small picture**: the next photo comes in small and slightly tilted in a corner free of faces, then grows to fill the screen.
+- **a small picture**: the next photo comes in small and tilted in a corner free of faces, then grows to fill the screen.
 
-They stay rare: about one every 18 to 25 seconds, up to the film's end, and never the same kind twice in a row. A swing or a dive needs two bright shots with something going on in them, which the small classifiers of every tier read off each picture: playing, a party, a stage, sport. They need no language model and no graphics chip. Without them (their models aren't installed) a film gets shapes and small pictures only. A shape opens on a sharp photo, beside the faces of the shot before it. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut. A month, year or place card always comes in and goes out through the blur of the shots beside it.
+They stay rare: one cut in seven, up to the film's end, so a film that cuts slowly has them further apart. The kinds take turns, and the same one never comes twice in a row while another fits. A swing or a dive needs two shots with something going on in them, which the small classifiers of every tier read off each picture: playing, a party, a stage, sport. They need no language model and no graphics chip. Without them (their models aren't installed) a film gets shapes and small pictures only. A shape opens on a photo, beside the faces of the shot before it. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut. A month, year or place card always comes in and goes out through the blur of the shots beside it.
 
 A join takes no time. The film's length, its sound and its beat stay the same: both shots play on under it for up to a second and a half. The sides, the angles, the spot a dive goes into and the shapes change from one join to the next, and the same film made again has the same joins. They draw on any processor.
 
 Without effects, a film has the fades described above. So does one made by a [render worker](../better/gpu-render.md#effects) from before 1.3.0. A style you chose keeps its meaning: **Smart**, **Crossfade** and **Dip to the fade colour** get no drawn joins, **Hard cut** does.
 
-### Joins through something in the picture
-
-Three more joins need two particular shots, from different days or different places. The app finds two of them itself.
-
-**An opening**: the camera walks calmly through an arch or another opening on one photo, and the next photo is seen inside it from early on. The app looks at photos that already follow each other in the film. The first needs an opening onto a lighter view, large in the picture, with a clear edge along the bottom, a horizon in the view and nobody in it. The next needs a horizon at about the same height, and the film puts the two on one line. When the first photo has to be cropped to fill the screen, the crop keeps the whole opening in view. A doorway into another room has no horizon, so it doesn't count. Expect this one rarely: most films don't have it. It uses the same outline model as the next join, to see whether somebody is in the opening. Without the model, the shots cut.
-
-**Somebody walks on**: a person walks out of one video and into the next, on another day or in another place, and the scene around them changes from the feet up. It needs two videos that follow each other in an upright film, both with a caption that says somebody walks, runs or rides. It has to be the same person: Immich recognises them on the video or on pictures taken within three hours of it, and they need a birth date there, because the caption only says whether it's a child or a grown-up. Both have to be really going somewhere, over the ground and the same way, with a moment in each where they are seen from the same side, about as large and in the same step. The app may then show another part of the two videos, as long as before and with the moment they were chosen for still in it, and never cuts into a sentence. That goes for starred videos too. Few films have such a pair, and then nothing changes. It uses the outline model that `immich-memories models fetch` downloads, on the processor, and saves what it reads. A film without captions (tier `basic`) doesn't have this join. One gap is left: when only one of two children has a name in Immich, the app can take the child without a name for the other one.
-
-**Behind what crosses the lens**: a pole or a car passes right in front of the camera in a video, and the next shot follows behind it. This version can draw it, but nothing looks for such a video yet, so your films don't have it.
-
-None of the three takes time. A film gets one of each at most, 18 seconds or more apart, and an opening needs two shots of about two seconds. When something is missing, the shots cut and the log says so. The opening is heavy to draw, so it is kept for a machine with a graphics chip or for `tier: gpu`.
-
 ### Speed ramps
 
-With `effects.enabled: true`, a video where somebody runs, jumps, swings or comes up to the camera can change speed: it runs up to the moment at more than twice its speed, then goes through it at about a third, and comes back to normal. The changes are eased, the fast part has the streaks of a photo of something moving, and the slow part gets new pictures in between, so it glides.
+From `effects.level: medium` on, a video where somebody runs, jumps, swings or comes up to the camera can change speed: it runs up to the moment at more than twice its speed, then goes through it at about a third, and comes back to normal. The changes are eased, the fast part has the streaks of a photo of something moving, and the slow part gets new pictures in between, so it glides.
 
-The film's seed picks among the clear moments of all its videos, never the first or last shot, never two ramps in a row, and always with a plain shot between a ramp and the next effect. The app follows the heads in the part of each video the film shows, against the background, so turning the camera doesn't count. It needs no language model and measures each clip once. A processor alone draws ramps at full HD; for 4K the app plans them only with a graphics chip, or when you set `tier: gpu`. A clip Immich can't play back, or a machine where OpenCV can't open the bundled face detector, gets no ramp, and the log says so.
+The film's seed picks among the clear moments of all its videos, never the first or last shot, never two ramps in a row, and always with a plain shot between a ramp and the next effect. The app follows the heads in the part of each video the film shows, against the background, so turning the camera doesn't count. It needs no language model and measures each clip once. A processor alone draws ramps at full HD; in 4K they are heavy, so `auto` plans them only with a graphics chip. A clip Immich can't play back, or a machine where OpenCV can't open the bundled face detector, gets no ramp, and the log says so.
 
 The video's own sound plays at normal speed only: it fades out for the fast and slow parts. The music takes over in between.
 
@@ -268,10 +256,13 @@ shares.
 ## Races, festivals and other events
 
 A film of one outing is titled after its event when the pictures say which one it was: "Ålesund
-Night Trail · 2025". The app reads the text Immich found on signs (Immich 2.2 or later). One clear
+Night Trail · 2025". The app reads the text Immich found on signs (Immich 2.2 or later). It has no list of
+events, so a chilli cook-off or a dog show is as good as a marathon. A name is the town and at least one more
+word, with the year of that day on the sign or right beside it. One clear
 sign is enough to ask you "Was this ...?", and so is a start or finish sign that names two places. The
 name goes in a film without asking when at least three of your own pictures carry it, over more than ten
-minutes, or when a [search](../run/privacy.md#event-search) proves it. A banner alone never names an
+minutes, and the [captions](./cli/prepare.md) show an event, such as start numbers, a parade or a concert. Without
+captions the signs decide alone. A sign without the year or the town names nothing, and a name is also taken when a [search](../run/privacy.md#event-search) proves it. A banner alone never names an
 event, and a friend's forwarded picture is no proof you were there. The name goes in
 the title. In a longer film it takes the town's place in the caption of the event's pictures.
 Trips, albums, people and calendar periods keep their own titles.
@@ -341,7 +332,7 @@ Put your own tracks in `audio.local_music_dir` (`~/Music/Memories` unless you ch
 
 Automatic then picks from your folder instead of the bundled tracks, by the film's mood, the same way: a beat that fits the photo cadence first, and one track per film, looped onto itself when the film is longer. Folder names are moods: calm, peaceful, tender, nostalgic, playful, happy, exciting, energetic, and the rarer ones (sad, romantic, dramatic, mysterious, inspiring, melancholic, uplifting). A playful film without a `playful` folder takes `happy`; peaceful takes `calm`, exciting `energetic` and romantic `tender`, as the bundled music does.
 
-A mood your folder lacks plays the bundled tracks for it. A mood neither has (a year in review starts as `inspiring`) picks from all of your folder. An empty or missing folder leaves the bundled music in charge, and the log says so without printing the path. A configured generator still comes first; your folder replaces the bundled fallback, not the generator. In Docker, mount the folder and point `audio.local_music_dir` at the mount.
+A mood your folder lacks plays the bundled tracks for it. A mood neither has picks from all of your folder. An empty or missing folder leaves the bundled music in charge, and the log says so without printing the path. A configured generator still comes first; your folder replaces the bundled fallback, not the generator. In Docker, mount the folder and point `audio.local_music_dir` at the mount.
 
 ### No music by default
 

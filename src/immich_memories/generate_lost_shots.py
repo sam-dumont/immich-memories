@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from immich_memories.api.outage import OutageWatch
 from immich_memories.api.sync_client import SyncImmichClient
-from immich_memories.operational_warnings import JOINER, coded, render_warning
+from immich_memories.operational_warnings import EFFECT_LEFT_OUT, JOINER, coded, render_warning
 from immich_memories.processing.render_control import check_render_stopped
 from immich_memories.progress_text import Stage
 from immich_memories.progress_text import coded as coded_stage
@@ -50,8 +50,16 @@ class LostShots:
 
 def lost_shot_warnings(warnings: Iterable[str]) -> list[str]:
     """Those of a run's warnings that say Immich cost it shots."""
-    prefixes = tuple(f"warn.{code}?" for code in (_MISSING, _LESSENED))
-    return [warning for warning in warnings if warning.startswith(prefixes)]
+    return _of(warnings, _MISSING, _LESSENED)
+
+
+def what_a_film_lacks(warnings: Iterable[str]) -> list[str]:
+    """Those of a run's warnings that say what was planned and isn't in the film."""
+    return _of(warnings, _MISSING, _LESSENED, EFFECT_LEFT_OUT)
+
+
+def _of(warnings: Iterable[str], *codes: str) -> list[str]:
+    return [one for one in warnings if one.startswith(tuple(f"warn.{code}?" for code in codes))]
 
 
 def shots_lost_to_outage(

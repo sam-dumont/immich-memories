@@ -43,9 +43,14 @@ _COLOURS += [(34, 26, 40), (226, 220, 200)]
 # What a still is: its colour, and whether it has a gain map. Seven and two have no common factor,
 # so all kinds occur.
 KIND = {picture.asset_id: (n % len(_COLOURS), n % 2 == 1) for n, picture in enumerate(_STILLS)}
-# The photo the groups of these films open on is the dark one: their soft background is made of it.
-LEAD = "cast-0707-pat-in-his-reading-glasses"
-KIND[LEAD] = (5, False)
+# The photo most groups of these films open on or end on. It is the bright one, and the soft
+# background of a group is made of it.
+LEAD = "north-0727-0718"
+# The still behind the first colour shape is the dark one, and the bands round it are made of it.
+KIND["cast-0707-pat-in-his-reading-glasses"] = (5, False)
+# The group of large and small ones stands in the last week. No film without effects shows a red
+# still, so one of the group's is blue instead, with a gain map in both kinds of film.
+KIND["north-0727-0677"] = (2, True)
 
 # A film takes the HDR most of its shots have, and a photo with a gain map counts for PQ. So for an
 # HLG film only the blue ones have one: fewer in the cut than it has videos.
@@ -53,6 +58,9 @@ HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KI
 # One picture an upright carousel shows, and one a wide one does; no shot of the cut has them.
 HLG_KIND["forest-0706-tervuren-02"] = (2, True)
 HLG_KIND["cast-0707-pat-with-a-grandchild-on-his"] = (2, True)
+# And one each of an upright cloud and of the quick stills.
+HLG_KIND["home-0709-atomium-01"] = (2, True)
+HLG_KIND["north-0728-0824"] = (2, True)
 # The two pictures of the park stand in for one that fits in no place. So one of them is green and
 # one grey, and nothing else in their group is: the one below was grey too.
 HLG_KIND["home-0707-park-4"] = (1, False)
@@ -105,9 +113,9 @@ def hdr_library(
         yield server
 
 
-def hlg_video(path: Path) -> None:
-    """Twenty seconds as a phone records them in HLG: 10 bits, BT.2020, and something moving."""
-    record_hdr(path, "testsrc2=size=640x360:rate=30:duration=20")
+def hlg_video(path: Path, transfer: str = HLG) -> None:
+    """Twenty seconds as a phone records them in HLG, or in PQ: 10 bits, BT.2020, and something moving."""
+    record_hdr(path, "testsrc2=size=640x360:rate=30:duration=20", transfer)
 
 
 def live_clip(path: Path, transfer: str) -> None:
@@ -271,8 +279,8 @@ def lightness(light: float) -> float:
 def behind_an_inset(film: Path, second: float, transfer: str) -> float:
     """How much of its light the picture behind an inset keeps while the small one stands on it.
 
-    `second` is the whole second its cut lies in, which is all `runs story` tells. The small one
-    comes in at most 1.5 seconds before the cut, so the first frame here is without it.
+    `second` is its cut. The small one comes in at most 1.5 seconds before it, so the first frame
+    here is without it.
     """
     frames = frames_of(film, second - 1.6, 2.6)
     # The shadow of the small picture reaches some corners, so the lightest of them counts.
@@ -298,11 +306,11 @@ def hue_of(colour: np.ndarray | Colour) -> float:
 
 
 def round_a_shape(film: Path, second: float, transfer: str) -> float | None:
-    """The lightness of the bands round a colour shape whose cut lies in this whole second, or
-    None where they look like a picture."""
-    beside = [frame_at(film, second - 0.6), frame_at(film, second + 2.1)]
+    """The lightness of the bands round a colour shape that cuts here, or None where they look like
+    a picture. It is over within the second after its cut; the next join may begin soon after."""
+    beside = [frame_at(film, second - 0.6), frame_at(film, second + 1.1)]
     bands = []
-    for frame in frames_of(film, second - 0.3, 2.3):
+    for frame in frames_of(film, second - 0.3, 1.4):
         neither = np.min([np.abs(frame - one).max(axis=-1) for one in beside], axis=0) > 16
         if neither.mean() >= 0.1:
             bands.append(light_of(np.median(frame[neither], axis=0), transfer))
@@ -343,14 +351,18 @@ def _wholeness(colour: np.ndarray) -> float:
     return filled / outlined if outlined else 1.0
 
 
-def ground_and_shadow(film: Path, second: float, transfer: str) -> tuple[float, float]:
+def ground_and_shadow(
+    film: Path, still_open: float, settled: float, transfer: str
+) -> tuple[float, float]:
     """The lightness of what a group stands on, and what the shadows on it leave of that light
     where they are deep: a few steps from a picture, out of reach of its soft edge.
 
-    It looks at the whole frame: in a small one a shadow is as narrow as the edge beside it.
+    The ground is read while the last pictures are still to come: between settled ones only narrow
+    gaps may be left, all in the shadow. It looks at the whole frame: in a small one a shadow is as
+    narrow as the edge beside it.
     """
-    frame = whole_frame_at(film, second)
-    ground = ground_of(frame)
+    ground = ground_of(whole_frame_at(film, still_open))
+    frame = whole_frame_at(film, settled)
     # A shadow has the colour of the ground, with less light; the edge of a picture hasn't.
     shaded = np.abs(frame - ground)[..., 1:].max(axis=-1) <= 24
     shaded &= frame[..., 0] <= ground[0] + 3

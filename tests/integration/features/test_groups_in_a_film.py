@@ -23,11 +23,9 @@ from tests.integration.features.group_films import (
     _assert_plays,
     _assert_plays_between_its_shots,
     _assert_shows_groups,
-    _edited,
     _frame,
     _groups,
     _length,
-    _replaceable,
 )
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
@@ -88,28 +86,10 @@ def test_a_saved_film_shows_its_groups_again(film: Film):
 
 
 @pytest.mark.feature("photos.groups")
-def test_a_group_whose_own_photo_was_replaced_gives_way_to_plain_shots(film: Film):
-    made = film("wall", "portrait")
-    rows = {row["asset_id"]: row for row in made.cut["carriers"]}
-    unit, (old, new) = next(
-        (unit, pair)
-        for unit in _groups(made)
-        for pair in _replaceable(made, [rows[key] for key in unit.chosen])
-    )
-
-    edited = _edited(made, {old: new})
-
-    assert not replace(edited, drawings=made.drawings).shows(unit)
-    for other in _groups(made):
-        if other != unit:
-            _assert_plays(edited, other)
-
-
-@pytest.mark.feature("photos.groups")
 def test_with_effects_off_every_shot_plays_on_its_own(film: Film):
     made = film("wall", "portrait")
     config = yaml.safe_load(made.home.config_path.read_text())
-    made.home.write_config({**config, "effects": {"enabled": False}})
+    made.home.write_config({**config, "effects": {"level": "off"}})
     try:
         plain = made.again()
     finally:

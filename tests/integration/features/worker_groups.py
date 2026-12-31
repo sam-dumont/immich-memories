@@ -30,11 +30,13 @@ def assert_groups_alike(
     library = slice_library if transfer == STANDARD else hdr_library
     more = {"with_video": True} if transfer == HLG else {}
     output = {} if transfer == STANDARD else HDR_OUTPUT
+    # In a square film of a minute the one group that fits the photos has no time.
+    longer = ("--duration", "75") if orientation == "square" else ()
     # With a song, whose beat moves the cuts and the pictures that come in.
     click_track(tmp_path / "click.wav", 100, seconds=120.0)
     with library(tmp_path / "library", fake_immich, **more) as named, with_uuids(named) as server:
         made = make_film(
-            tmp_path / "film", server, *_FILM, "--orientation", orientation,
+            tmp_path / "film", server, *_FILM, *longer, "--orientation", orientation,
             effects=KNOWS_UUIDS, env=outbound_trap.env() | output, music=tmp_path / "click.wav",
         )  # fmt: skip
         there = by_a_worker(made)

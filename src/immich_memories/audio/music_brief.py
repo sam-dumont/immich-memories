@@ -2,8 +2,8 @@
 
 The genre roster is `genre_roster.toml`. Energy and the content gate say which genres a film may
 have; then the families a text model named narrow them, or without one the kind of film does. The
-take's seed draws a family, the model's best match most often, and then a genre inside it,
-weighted by listening tests; both lean away from what the last films played. A style the model described in its own words wins over the draw. No model is needed.
+take's seed draws a family, the model's best match most often, and then a genre inside it;
+both lean away from what the last films played. A style the model described in its own words wins over the draw. No model is needed.
 
 Nothing here holds a person, place, album or asset: the theme and reasons come from kinds and
 the season, and a style the text model described in its own words is sent to the generator but
@@ -14,21 +14,17 @@ from __future__ import annotations
 
 import json
 import random
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from immich_memories.audio.film_mood import (
     FilmFacts,
-    facts_for_render,
-    read_plan,
+    level_of,
     style_gate_for,
 )
-from immich_memories.audio.generators.ace_step_captions import (
-    MOOD_PROFILES,
-    MOOD_STYLE_TESTS,
-)
+from immich_memories.audio.generators.ace_step_captions import MOOD_PROFILES
 from immich_memories.audio.generators.flash_tempo import tempo_band
 from immich_memories.audio.genre_roster import GENRES, allowed_phrase, earned
 from immich_memories.audio.mood_analyzer import MOOD_FOLDERS, VideoMood
@@ -41,11 +37,6 @@ BRIEF_FILE = "music-brief.private.json"
 _OWN_WORDS = "a style the text model described"
 # A film this full of its own sound is taken to be music being played: a concert, a dance.
 _LIVE_MUSIC_SHARE = 0.5
-# A film with no motion and no sound stays short of loud, whatever the model says.
-_STILL_MOTION = 0.1
-_STILL_MUSIC = 0.2
-# A genre the listening tests never rated weighs as one kept half the time.
-_UNRATED = 0.5
 _SEASONAL = {
     "summer": {"citypop", "surfrock", "sunshinepop", "cumbia", "soca", "reggae", "ska"},
     "winter": {"neosoul", "swing", "piano", "gospel"},
@@ -60,8 +51,6 @@ _LATELY = 8
 _NEXT_FAMILY = 3
 # A family one of the last films played comes back this much less often.
 _FAMILY_HEARD_LATELY = 0.4
-# Without a model, a film full of its own music leans this far towards a band.
-_LIVE_LEAN = {"rock": 5.0}
 
 _CURVES = {
     "low": ("soft opening", "gentle swell", "soft close"),
@@ -150,8 +139,7 @@ class BriefChoices:
             ranked, shares = list(inside), [1] * len(inside)
         leaning = dict(self.family_weights)
         shares = [
-            share * leaning.get(name, 1.0) * max(GENRES[key].often for key, _ in inside[name])
-            for name, share in zip(ranked, shares, strict=True)
+            share * leaning.get(name, 1.0) for name, share in zip(ranked, shares, strict=True)
         ]
         keys, weights = zip(*inside[rng.choices(ranked, weights=shares)[0]], strict=True)
         return rng.choices(keys, weights=weights)[0]
@@ -224,25 +212,14 @@ def _theme(kind: str, season: str | None) -> str:
 
 
 def _level(facts: FilmFacts, mood: str, detail: VideoMood | None) -> str:
-    energy = MOOD_PROFILES[mood].energy
-    level = "low" if energy < 0.34 else "high" if energy > 0.7 else "medium"
-    if detail is not None:
-        level = detail.energy_level
-    still = (
-        facts.shots
-        and facts.share(facts.moving) < _STILL_MOTION
-        and facts.share(facts.with_music) < _STILL_MUSIC
-    )
+    level = level_of(MOOD_PROFILES[mood].energy) if detail is None else detail.energy_level
+    # A film whose pictures look still stays short of loud, whatever the model says.
+    still = facts.liveliness is not None and level_of(facts.liveliness) == "low"
     return "medium" if still and level == "high" else level
 
 
-def _weight(key: str, folder: str, season: str | None, recent: Sequence[str]) -> float:
-    row = GENRES[key]
-    kept, rated = MOOD_STYLE_TESTS.get(folder, {}).get(key, (0, 0))
-    kept, rated = kept + row.heard[0], rated + row.heard[1]
-    weight = (kept + 1) / (rated + 2) if rated else _UNRATED
-    if key in _SEASONAL.get(season or "", ()):
-        weight *= _IN_SEASON
+def _weight(key: str, season: str | None, recent: Sequence[str]) -> float:
+    weight = _IN_SEASON if key in _SEASONAL.get(season or "", ()) else 1.0
     return weight * _HEARD_LATELY if key in recent else weight
 
 
@@ -256,18 +233,16 @@ def _live(facts: FilmFacts, level: str) -> bool:
 
 
 def _of_the_kind(facts: FilmFacts, level: str, playable: list[str]) -> list[str]:
-    """Those the kind of film calls for, or all of them when none does."""
+    """Those the kind of film calls for, or all when they are fewer than the last films it
+    remembers: those would play the same few again."""
     kind = "live" if _live(facts, level) else _kind(facts)[0]
-    return [key for key in playable if kind in GENRES[key].films] or playable
+    called_for = [key for key in playable if kind in GENRES[key].films]
+    return called_for if len(called_for) >= _LATELY else playable
 
 
-def _family_weights(
-    facts: FilmFacts, level: str, narrowed: bool, recent: Sequence[str]
-) -> tuple[tuple[str, float], ...]:
-    weights = _LIVE_LEAN.copy() if _live(facts, level) and not narrowed else {}
-    for family in {GENRES[key].family for key in recent if key in GENRES}:
-        weights[family] = weights.get(family, 1.0) * _FAMILY_HEARD_LATELY
-    return tuple(sorted(weights.items()))
+def _family_weights(recent: Sequence[str]) -> tuple[tuple[str, float], ...]:
+    played = {GENRES[key].family for key in recent if key in GENRES}
+    return tuple((family, _FAMILY_HEARD_LATELY) for family in sorted(played))
 
 
 def brief_for(
@@ -277,16 +252,20 @@ def brief_for(
     detail: VideoMood | None = None,
     gate: StyleGate | None = None,
     recent: Sequence[str] = (),
+    refused: Iterable[str] = (),
 ) -> BriefChoices:
     """What a film of these facts and this music mood may be asked to play.
 
     ``detail`` is the text model's judgment when one answered; ``gate`` defaults to what the
-    facts earn; ``recent`` are the genres the last films played.
+    facts earn; ``recent`` are the genres the last films played, ``refused`` those this owner
+    never wants.
     """
     level, folder = _level(facts, mood, detail), MOOD_FOLDERS.get(mood, mood)
-    # The moods of one folder earn the same genres here: "exciting" is as energetic as "energetic".
-    gate = style_gate_for(facts, folder) if gate is None else gate
-    playable = _playable(level, gate, folder)
+    gate = style_gate_for(facts, folder, refused) if gate is None else gate
+    # Refusing a lot leaves a film with a genre of another energy rather than with no song.
+    playable = _playable(level, gate, folder) or [k for k in GENRES if earned(k, gate, folder)]
+    if not playable:
+        raise ValueError("audio.refused_genres leaves no genre to play")
     families = tuple(detail.genre_families) if detail else ()
     named = [key for key in playable if GENRES[key].family in families]
     fitting = named or _of_the_kind(facts, level, playable)
@@ -304,10 +283,10 @@ def brief_for(
         level=level,
         theme=_theme(kind, facts.season),
         reasons=tuple(reasons),
-        weights=tuple((key, _weight(key, folder, facts.season, recent)) for key in fitting),
+        weights=tuple((key, _weight(key, facts.season, recent)) for key in fitting),
         model_families=families,
         narrowed=bool(named),
-        family_weights=_family_weights(facts, level, bool(named), recent),
+        family_weights=_family_weights(recent),
         described=phrase if phrase and allowed_phrase(phrase, gate, folder) else "",
     )
 
@@ -327,19 +306,15 @@ def _recent_genres(attempt: Path | None) -> tuple[str, ...]:
 
 
 def film_brief(
-    clips: Sequence[Any],
+    facts: FilmFacts,
     attempt: Path | None,
     *,
-    memory_type: str | None,
     mood: str,
     detail: VideoMood | None = None,
-    hemisphere: str = "north",
+    refused: Iterable[str] = (),
 ) -> BriefChoices:
     """The choices for the film about to be scored."""
-    facts = facts_for_render(
-        clips, read_plan(attempt), memory_type=memory_type, hemisphere=hemisphere
-    )
-    return brief_for(facts, mood, detail=detail, recent=_recent_genres(attempt))
+    return brief_for(facts, mood, detail=detail, recent=_recent_genres(attempt), refused=refused)
 
 
 def record_brief(brief: MusicBrief | None, attempt: Path | None) -> None:

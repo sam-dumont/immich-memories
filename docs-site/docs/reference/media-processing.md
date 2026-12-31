@@ -111,7 +111,7 @@ copy behind the sharp one, `fit` uses black bars. A photo that does not fill the
 same bands, unless `scale_mode` is `crop` or `auto`: then the photo fills the frame, cut around its
 faces (see [the table](config-reference.md#photos)), and videos keep the blur. Under `faces`,
 which a film with effects takes when no `scale_mode` is chosen, photos fill the frame around the people in
-them wherever that loses nobody. Face-aware video cropping is not offered: a moving subject needs per-frame tracking,
+them, or around the one thing on a photo without people, wherever that loses neither. Face-aware video cropping is not offered: a moving subject needs per-frame tracking,
 not one face position.
 
 ## Live Photos

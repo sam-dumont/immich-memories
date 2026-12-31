@@ -1056,4 +1056,4 @@ def _ace_step_host_runs_xl(monkeypatch):
 @pytest.fixture
 def effects_on(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every config this test makes has effects switched on, whatever the default is."""
-    monkeypatch.setenv("IMMICH_MEMORIES_EFFECTS__ENABLED", "true")
+    monkeypatch.setenv("IMMICH_MEMORIES_EFFECTS__LEVEL", "auto")

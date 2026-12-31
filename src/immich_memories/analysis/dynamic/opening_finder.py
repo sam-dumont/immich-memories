@@ -19,7 +19,6 @@ import cv2
 import numpy as np
 
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cost import runs_on
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.finds import (
     Box,
@@ -66,7 +65,7 @@ def _find(film: FilmContext, cut: SettledCut) -> Iterator[FoundJoin]:
         and may_join(cut, before, after)
         and two_scenes(before, after)
     ]
-    if not pairs or (film.machine is not None and not runs_on(OPENING, film.machine())):
+    if not pairs or not film.may_have(OPENING):
         return
     started = time.monotonic()
     found = [join for pair in pairs if (join := _through(cut, *pair)) is not None]

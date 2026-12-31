@@ -61,7 +61,7 @@ def test_what_a_photo_is_about_stays_in_the_film(
     until = videos[1] if transfer == HLG else _PHOTO_DAY
     shown = [p for p in CARRIERS if _PHOTO_DAY <= p.day <= until]
     files = {p.asset_id: video if p.is_video else photo for p in shown if p.is_video or p.hdr}
-    env = {"IMMICH_MEMORIES_EFFECTS__ENABLED": "true", "FEATURE_SQUARES": str(tmp_path / "read")}
+    env = {"IMMICH_MEMORIES_EFFECTS__LEVEL": "auto", "FEATURE_SQUARES": str(tmp_path / "read")}
     env |= {} if transfer == STANDARD else HDR_OUTPUT
 
     with own_immich(tmp_path / "immich", fake_immich) as server, server.serving(files):

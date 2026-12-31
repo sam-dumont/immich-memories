@@ -11,6 +11,7 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from statistics import median
 
 import numpy as np
@@ -42,6 +43,11 @@ class PictureFix:
     camera: str | None = None
     # Whether somebody the film is about was recognised in it.
     with_person: bool = False
+
+    @property
+    def day(self) -> date:
+        """The day it was taken, on its own clock."""
+        return datetime.fromtimestamp(self.taken + self.utc_offset, UTC).date()
 
 
 class Pictures:

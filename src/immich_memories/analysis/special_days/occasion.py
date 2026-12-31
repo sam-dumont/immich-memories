@@ -144,7 +144,7 @@ def birthdays_on(day: date, births: Mapping[date, tuple[Born, ...]]) -> tuple[Bo
                 if (born.month, born.day) == (day.month, day.day) and born.year < day.year
                 for person in people
             },
-            key=lambda person: person.name,
+            key=lambda person: (person.name, person.faces),
         )
     )
 

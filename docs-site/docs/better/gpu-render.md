@@ -124,8 +124,8 @@ out. In privacy mode the names and stops it gets are the invented ones.
 
 ## Effects
 
-With `effects.enabled: true` a worker draws the same [effects](../get-started/choose-your-setup.md#effects-by-machine)
-as the app: groups of pictures, drawn joins, themed moments, speed ramps and route maps, in standard
+With [`effects.level`](../reference/config-reference.md#effects) set, a worker draws the same [effects](../get-started/choose-your-setup.md#effects-by-machine)
+as the app: groups of pictures, drawn joins, speed ramps and route maps, in standard
 films and in HDR. The app asks the worker which ones it draws, and whether a graphics chip draws
 them, and plans the film for that. It then sends the finished plan with the cut, so the worker chooses
 nothing itself. What comes back has to be the planned film, shot by shot, or the job fails.

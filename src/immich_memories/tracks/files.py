@@ -7,8 +7,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from immich_memories.tracks.measuring import Source, on_foot, way_of
+from immich_memories.tracks.activity import kind_of_travel
+from immich_memories.tracks.measuring import Source, way_of
 from immich_memories.tracks.reading import Recording, TrackKind, TrackProblem
+from immich_memories.tracks.rules import SportFamily
 
 Place = tuple[float, float]
 # About a hundred metres: enough to tell places apart, too coarse for a front door.
@@ -133,7 +135,9 @@ def spans_of(recordings: Iterable[Recording]) -> tuple[Span, ...]:
 
 def _span(recording: Recording) -> Span:
     line = recording.line
-    way = way_of(line, walked=on_foot(recording.sport), total=recording.totals.metres)
+    kmh = line.metres / max(line.seconds, 1.0) * 3.6
+    kind = kind_of_travel((recording.sport, recording.detail), kmh)
+    way = way_of(line, walked=kind is SportFamily.FOOT, total=recording.totals.metres)
     farthest = int(line.metres_from(line.latitudes[0], line.longitudes[0]).argmax())
 
     def rounded(latitude: float, longitude: float) -> Place:

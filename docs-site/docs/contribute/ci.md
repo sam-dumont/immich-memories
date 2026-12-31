@@ -18,7 +18,8 @@ the build run side by side.
   only. A second job runs the security scans in parallel. Both run on every pull request.
 - **Tests**, beside the quality gates, off the cache setup. The unit suite (Ubuntu on
   3.11/3.12/3.13; macOS on 3.13 for a pull request, all three on `main` and in a release), in
-  three shards on Ubuntu and two on macOS (`make test-cov-xml TEST_SHARD=1/3`), plus `make test-extras`. A shard gets 20
+  three shards on Ubuntu and two on macOS (`make test-junit TEST_SHARD=1/3`, and
+  `make test-cov-xml` on the one cell whose coverage counts), plus `make test-extras`. A shard gets 20
   minutes on Ubuntu and 40 on macOS, whose runners are slower. Neither extras job pulls torch, so
   what runs there is the subset that survives without it; the rest is a local target. A pull
   request also runs, beside them, one job per FFmpeg integration suite its changed source reaches

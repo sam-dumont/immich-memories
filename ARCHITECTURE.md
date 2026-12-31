@@ -769,13 +769,12 @@ src/immich_memories/
 │   │   ├── source_route.py     # Metadata demand and exact render projection for the production editorial route.
 │   │   └── workprint.py        # Conserved chronological workprint for the production Structure pass.
 │   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run, passage) over the settled cut. Off by default (`effects.enabled`)
-│   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer
-│   │   ├── group_reserve.py    # The time a film's groups need, which selection leaves free before it shortens the photos
+│   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer, 16% with a route map
 │   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
 │   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
 │   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
 │   │   ├── fit.py              # Which units fit a cut and for how long, at planning and again at render
-│   │   ├── group_choice.py     # What each kind asks for by the shape of the film: how many pictures, which shape, how much it leans
+│   │   ├── group_choice.py     # What each kind asks for by the shape of the film: how many pictures, which shape, whether it leans
 │   │   ├── group_times.py      # How long each kind of group lasts, and the beats its pictures come in on
 │   │   ├── group_looks.py      # Each group's own seed, way and lean, from the film's seed and its place, never its pictures
 │   │   ├── looks.py            # What a join reads off a picture: its shape, faces, light and detail, and whether something goes on
@@ -914,6 +913,7 @@ src/immich_memories/
 │   │   ├── intent_validation.py # Deterministic checks of a plan against its EditorialIntent (tracker D09, D14).
 │   │   ├── lines.py            # What one picture's annotation line says, and the anchor row the memory-worthy gate reads.
 │   │   ├── photo_pace.py       # How long a photo stays, from how lively the film's shots look: never longer than the owner's setting
+│   │   ├── straight_cuts.py    # The chosen shots on straight cuts: each ends where its fade was half over, the film as long
 │   │   ├── material.py         # The captured production wall, read into the happenings and playable units of the period.
 │   │   └── product_brief.py    # Stable product stance shared by production editorial entry points.
 │   ├── audience/               # Who may see a picture: detector holds, exposure chains, the audience reader and Laya.
@@ -1087,7 +1087,7 @@ src/immich_memories/
 │   │   ├── records.py          # `findings` in the store: events, their pictures, when to search again, pauses
 │   │   ├── search.py           # DuckDuckGo without a key, and a public page as text
 │   │   ├── signs.py            # One clean name on several pictures' signs
-│   │   └── words.py            # Event words, towns in several languages, distances
+│   │   └── words.py            # A name's words, a town's names in several languages, distances
 │   ├── places/                 # Where pictures were taken: place names, home, and the trips away from it.
 │   │   ├── familiar.py         # Coordinate validation shared by place matching and home detection.
 │   │   ├── geocoder.py         # Opt-in Nominatim: city/village names per ~1 km cell, cached in the store
@@ -1155,6 +1155,7 @@ src/immich_memories/
 │   ├── group_curves.py         # how its pictures move, from rest to rest, each with a curve of its own
 │   ├── group_photo.py          # the slow move of a group's own photo while it has the screen to itself
 │   ├── group_wall.py           # the wall: opens on its photo and pulls back
+│   ├── group_leans.py          # how far a form may lean: as far as its faces and pictures still show
 │   ├── group_mosaic.py         # the mosaic: three leaning columns, then its photo comes forward
 │   ├── group_cloud.py          # the cloud: its photo draws back to a print, others come up around it
 │   ├── group_carousel.py       # the carousel: a row of cards that ends on its photo
@@ -1483,9 +1484,11 @@ src/immich_memories/
 │   ├── matching.py             # Which recordings belong to a film, and its role: centre, highlights, single outing, none
 │   ├── rules.py                # Every threshold of the matching, in one place
 │   ├── journey.py              # Which days of a trip are one journey from place to place
-│   ├── outings.py              # Recordings joined into outings, and one outing against the whole history
-│   ├── events.py               # Whether the pictures show an event (a race); the distance only names it
-│   ├── cameras.py              # The household's cameras, by the days the library has of each
+│   ├── activity.py             # How somebody moved: the file's own word, sorted by FIT's list of sports
+│   ├── outings.py              # Recordings joined into outings
+│   ├── standing_out.py         # How much an outing stands out against the person's own and the film's days
+│   ├── events.py               # Whether the pictures show an event, such as a race
+│   ├── cameras.py              # The household's cameras, by each one's share of the library's days around the film
 │   ├── clocks.py               # Pictures along a line, and the difference between two clocks
 │   ├── pictures.py             # Where on the route each picture was taken, how sure, and why
 │   ├── routes.py               # FilmRoutes, the result a map draws from: the lines of each day, saved beside the cut
