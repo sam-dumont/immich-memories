@@ -9,11 +9,13 @@ completed.
 import subprocess
 
 import pytest
+from scripts import release_analyze
 from scripts.release_analyze import (
     Decision,
     decide,
     format_outputs,
     line_of,
+    moving_tags,
     published_baseline,
     release_lines,
     sort_version_tags,
@@ -405,3 +407,49 @@ def test_a_checkout_knows_the_line_it_works_on(clone, tmp_path, monkeypatch):
     assert line_of(tmp_path) is None
     monkeypatch.setenv("GITHUB_REF_NAME", "release/7.2.x")
     assert line_of(tmp_path) == "7.2"
+
+
+@pytest.mark.parametrize(
+    ("version", "published", "latest", "beta"),
+    [
+        ("1.2.1", ["v1.2.0", "v1.3.0-rc.1"], True, False),
+        ("1.3.0-rc.1", ["v1.2.0"], False, True),
+        ("1.3.0-rc.2", ["v1.2.1", "v1.3.0-rc.1"], False, True),
+        ("1.3.0-rc.10", ["v1.3.0-rc.9"], False, True),
+        ("1.3.0", ["v1.2.1", "v1.3.0-rc.2"], True, True),
+        ("1.2.2", ["v1.2.1", "v1.3.0-rc.2", "v1.3.0"], False, False),
+        ("1.2.2-rc.1", ["v1.2.1", "v1.3.0-rc.2"], False, False),
+        ("1.3.1", ["v1.3.0", "v1.4.0-rc.1"], True, False),
+        # No candidate since the last final: whoever follows beta gets the final.
+        ("1.2.1", ["v1.2.0", "v1.2.0-rc.9"], True, True),
+        # A resumed release finds its own tag already there.
+        ("1.2.1", ["v1.2.0", "v1.2.1"], True, True),
+    ],
+)
+def test_the_rolling_tags_never_go_back(version, published, latest, beta):
+    tags = [*published, "nightly", "models-v2", "v0.9.0-rehearsal.1"]
+
+    assert moving_tags(version, tags) == {"moves_latest": latest, "moves_beta": beta}
+
+
+def test_a_patch_from_its_branch_sees_the_later_lines(monkeypatch, tmp_path):
+    """The branch's own tags stop at its line; what `latest` holds doesn't."""
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setattr("sys.argv", ["release_analyze.py", "--force-version", "patch"])
+    # WHY: the checkout's tags and GitHub's releases are the script's two boundaries.
+    monkeypatch.setattr(
+        release_analyze,
+        "_git",
+        lambda *args: "v1.2.1\nv1.3.0-rc.1\nv1.3.0\n" if args[0] == "tag" else "fix: a thing\n",
+    )
+    monkeypatch.setattr(release_analyze, "_release_exists", lambda *_: True)
+    monkeypatch.setattr(release_analyze, "line_of", lambda: "1.2")
+    monkeypatch.setattr(release_analyze, "release_lines", lambda: frozenset({"1.2"}))
+
+    assert release_analyze.main() == 0
+
+    lines = output.read_text().splitlines()
+    assert "next_version=1.2.2" in lines
+    assert "moves_latest=false" in lines
+    assert "moves_beta=false" in lines
