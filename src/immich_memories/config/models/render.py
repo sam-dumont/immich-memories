@@ -159,6 +159,7 @@ class OutputConfig(BaseModel):
     directory: str = Field(default="~/Videos/Memories")
     format: Literal["mp4", "mov"] = "mp4"
     resolution: Literal["720p", "1080p", "4k"] = "1080p"
+    orientation: Literal["auto", "landscape", "portrait", "square"] = "auto"
     codec: Literal["h264", "h265", "prores"] = "h264"
     codec_policy: Literal["prefer_hardware", "strict"] = "prefer_hardware"
     hdr_mode: HdrMode = HdrMode.AUTO

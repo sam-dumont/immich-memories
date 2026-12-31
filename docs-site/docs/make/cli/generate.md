@@ -112,6 +112,10 @@ immich-memories generate --ask "our cat through the years" --dry-run
 
 Each render writes a new folder under `output.directory`; reruns do not overwrite earlier films. `--output` changes the base name and location, but the actual file gains the recipe hash and run folder.
 
+`--orientation` sets the shape for this film. If you usually make landscape films for a TV,
+set `output.orientation: landscape` and use `--orientation auto` when you want the pictures
+to decide. `--short-form` gives you portrait unless you pass `--orientation` too.
+
 `--resolution` takes the config value; `auto` matches source clips. When `--resolution` is omitted, the command uses `output.resolution` (1080p by default). `--quality` takes `high`, `medium` or `low`: these map to config quality `high`, `balanced` and `fast`. The same names apply to `runs render`. Basic preparation can still limit source intermediates to 1080p.
 
 Add `--create-album` to put the cut's pictures in an Immich album named after the film, with or without `--no-render`; videos go in as themselves, and `--photos-only` swaps each one for a still of the shot, stacked under its video in Immich. [Details](./runs.md#make-an-album-of-a-cut).

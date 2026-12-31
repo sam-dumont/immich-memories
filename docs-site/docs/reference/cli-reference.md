@@ -355,7 +355,7 @@ immich-memories generate [OPTIONS]
 | `--hemisphere` | choice: `north` \| `south` | north | Hemisphere for season calculation |
 | `--duration`, `-d` | integer | - | Target duration in seconds (default: fitted to the material the period holds) |
 | `--short-form` | choice: `15` \| `30` \| `60` \| `90` | - | Short-form preset: sets the duration and makes the video vertical |
-| `--orientation` | choice: `landscape` \| `portrait` \| `square` \| `auto` | auto | Output orientation (auto: the one the cut's pictures fill more of) |
+| `--orientation` | choice: `landscape` \| `portrait` \| `square` \| `auto` | auto | Output orientation (default: output.orientation, auto follows the pictures) |
 | `--scale-mode`, `-s` | choice: `blur` \| `fit` \| `faces` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo that fills the screen around the people in it, a photo cropped around its faces, or crop when it has faces (default: from config; with nothing there, faces when effects are on, and blur when they are off) |
 | `--fade-color` | choice: `blur` \| `white` \| `black` | - | What titles and cards fade through (default: title_screens.fade_color) |
 | `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `dip` \| `none` | - | How shots join: smart cuts inside a moment, fades between moments and dips to the fade colour at chapters (default: config value; with nothing written there, straight cuts and a few drawn joins when effects are on, smart when they are off; none is deprecated, use cut) |

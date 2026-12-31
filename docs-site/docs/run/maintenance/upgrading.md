@@ -1341,7 +1341,7 @@ is dropped with a warning at startup that names it and says what to do, for exam
 ```text
 Ignoring config keys that no longer exist in config.yaml; delete them to silence this:
   audio.music_volume_db: nothing read it; remove it from your config
-  defaults.output_orientation: the CLI picks the orientation; remove it from your config
+  defaults.output_orientation: use output.orientation instead
 ```
 
 Delete the key once you've read why.

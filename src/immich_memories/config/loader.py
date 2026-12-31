@@ -123,7 +123,7 @@ _REMOVED_CONFIG_KEYS: dict[str, str] = {
     "photos.moment_hash_threshold": _WENT_WITH_THE_SCORER,
     "cache.preview_cache_max_size_mb": "the web client streams Immich's own previews; "
     "remove it from your config",
-    "defaults.output_orientation": "the CLI picks the orientation; remove it from your config",
+    "defaults.output_orientation": "use output.orientation instead",
     "audio.pixabay_api_key": "there is no Pixabay music source; remove it from your config",
     "audio.music_block_seconds": _ONE_SONG,
     "audio.max_music_blocks": _ONE_SONG,

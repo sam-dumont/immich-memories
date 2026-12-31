@@ -28,8 +28,8 @@ what the flags do not tell you.
 `--resolution` defaults to `output.resolution` (1080p); `auto` matches the source clips. `--quality`
 changes the effective CRF, mapped onto each hardware encoder's own scale.
 
-`--orientation` defaults to `auto`: the orientation in which the film's pictures fill more of the
-screen over its length. Each shot counts for its seconds and for the area it fills once it meets the
+`--orientation` overrides `output.orientation` for one film. With `auto` (the default), the film
+takes the shape its pictures fill more of over its length. Each shot counts for its seconds and for the area it fills once it meets the
 canvas under `--scale-mode`, so a few long landscape videos outweigh a larger number of short
 portrait photos. Photos that `crop` or `auto` crops fill either canvas; when both orientations fill the
 screen within 2 points of each other, the one that crops less away wins, and when that is as close

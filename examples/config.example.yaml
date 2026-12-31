@@ -17,6 +17,7 @@ output:
   format: mp4                      # mp4 | mov
   codec: h264                      # h264 | h265 | prores
   resolution: 1080p                # 4k | 1080p | 720p
+  orientation: auto                # auto | landscape | portrait | square
   quality: high                    # high | balanced | fast
 
 cache:
