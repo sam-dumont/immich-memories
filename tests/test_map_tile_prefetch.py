@@ -18,12 +18,12 @@ import httpx
 import pytest
 from PIL import Image, ImageDraw
 
-from immich_memories.titles import map_animation, map_tiles, map_view
+from immich_memories.titles import map_animation, map_frames, map_tiles, map_view
 from immich_memories.titles.map_colours import NO_TILES_GROUND
 
 _LATENCY = 0.03
 _ENCODE = 0.002
-_AHEAD = map_animation._LOOKAHEAD_VIEWS
+_AHEAD = map_frames.LOOKAHEAD_VIEWS
 
 
 class _SlowTileServer:
@@ -57,7 +57,7 @@ class _SlowTileServer:
                 with lock:
                     server.requests[self.path] = server.requests.get(self.path, 0) + 1
                     attempt = server.requests[self.path]
-                    server.ahead_seen.append(len(map_animation.tile_cache.ahead))
+                    server.ahead_seen.append(len(map_tiles.tile_cache.ahead))
                 if attempt <= silent_first:
                     server._closing.wait()
                     return
@@ -109,7 +109,7 @@ class _TimedEncoder:
 
     def write(self, data):
         type(self).frames.append(hashlib.sha256(data).hexdigest())
-        cache = map_animation.tile_cache
+        cache = map_tiles.tile_cache
         type(self).ahead_seen.append(len(cache.ahead))
         type(self).drawn.append(cache.in_view)
         type(self).unreachable.append(cache.unreachable)
@@ -134,28 +134,28 @@ class _TimedEncoder:
 @pytest.fixture
 def card(monkeypatch, tmp_path):
     # WHY: the FFmpeg encode is replaced by a fixed per-frame cost; its frames are hashed.
-    monkeypatch.setattr(map_animation.subprocess, "Popen", _TimedEncoder)
+    monkeypatch.setattr(map_frames.subprocess, "Popen", _TimedEncoder)
     # WHY: the stderr reader thread needs a real encoder pipe.
-    monkeypatch.setattr(map_animation, "StderrDrain", _TimedEncoder)
-    map_animation.tile_cache.clear()
+    monkeypatch.setattr(map_frames, "StderrDrain", _TimedEncoder)
+    map_tiles.tile_cache.clear()
 
     def render(server: _SlowTileServer, lookahead: int) -> list[str]:
         # WHY: point the card at the local slow tile server instead of the satellite host.
         monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
-        monkeypatch.setattr(map_animation, "_LOOKAHEAD_VIEWS", lookahead)
+        monkeypatch.setattr(map_frames, "LOOKAHEAD_VIEWS", lookahead)
         _TimedEncoder.frames = []
         _TimedEncoder.ahead_seen = []
         _TimedEncoder.drawn = []
         _TimedEncoder.requested = []
         _TimedEncoder.unreachable = []
-        map_animation.tile_cache.clear()
+        map_tiles.tile_cache.clear()
         map_animation.create_map_move_video(
             (10.0, 20.0), (10.9, 21.3), "", tmp_path / "card.mp4", 4.0, 320, 180, 15
         )
         return _TimedEncoder.frames
 
     yield render
-    map_animation.tile_cache.clear()
+    map_tiles.tile_cache.clear()
 
 
 def _frames_that_waited_on_unrequested_tiles() -> list[int]:
@@ -217,7 +217,7 @@ def test_tiles_fetched_ahead_stay_inside_the_tile_cache_budget(card, tmp_path, m
     with _SlowTileServer(_LATENCY) as server:
         frames = card(server, lookahead=_AHEAD)
 
-    assert map_animation.tile_cache.limit == 6 * 256 * 256 * 4
+    assert map_tiles.tile_cache.limit == 6 * 256 * 256 * 4
     assert frames == expected
     seen = server.ahead_seen + _TimedEncoder.ahead_seen
     assert max(seen) <= 6
@@ -232,8 +232,8 @@ def test_a_card_that_ends_leaves_no_fetch_running(card):
         time.sleep(4 * _LATENCY)
 
     assert server.requests == requested
-    assert not map_animation.tile_cache.ahead
-    assert {urlparse(url).path for url in map_animation.tile_cache.content} <= set(requested)
+    assert not map_tiles.tile_cache.ahead
+    assert {urlparse(url).path for url in map_tiles.tile_cache.content} <= set(requested)
 
 
 _FOREVER = 10**9

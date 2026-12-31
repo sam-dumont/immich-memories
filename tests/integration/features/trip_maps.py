@@ -14,9 +14,9 @@ from PIL import Image
 TILES_FROM_HERE = """
 import os
 
-from immich_memories.titles import map_animation, map_still, map_view, satellite_views
+from immich_memories.titles import map_frames, map_still, map_view, satellite_views
 
-for module in (map_animation, map_still, map_view, satellite_views):
+for module in (map_frames, map_still, map_view, satellite_views):
     module.SATELLITE_URL = os.environ["FEATURE_TILES"]
 """
 

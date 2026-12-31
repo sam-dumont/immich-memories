@@ -233,13 +233,13 @@ class TestTitleFontsComeFromTheWheel:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Loaded first: the module makes its tile client, which contacts nobody by itself.
-        from immich_memories.titles.map_animation import _map_font
+        from immich_memories.titles.map_title import map_font
 
         # WHY: same transport, same reason: the map's labels used to download it.
         monkeypatch.setattr("httpx.Client", _refuse)
         monkeypatch.setenv("HOME", str(tmp_path))
 
-        font = _map_font(24)
+        font = map_font(24)
 
         assert Path(getattr(font, "path", "")).parent.parent.name == "bundled_fonts"
 

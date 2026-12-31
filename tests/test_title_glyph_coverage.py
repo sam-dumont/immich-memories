@@ -146,9 +146,9 @@ def test_the_pil_title_frame_draws_greek_letters() -> None:
 
 
 def test_the_map_title_font_draws_greek_letters() -> None:
-    from immich_memories.titles.map_animation import _map_font
+    from immich_memories.titles.map_title import map_font
 
-    font = cast(ImageFont.FreeTypeFont, _map_font(48))
+    font = cast(ImageFont.FreeTypeFont, map_font(48))
 
     assert not np.array_equal(_mask(font, GREEK), _mask(font, NO_GLYPHS))
 
@@ -208,10 +208,10 @@ def test_only_scripts_that_join_reorder_or_cluster_need_shaping(text, needs):
 
 def test_a_trip_title_draws_its_route_arrow_without_installed_fonts() -> None:
     from immich_memories.titles.font_chain import face_covers
-    from immich_memories.titles.map_animation import _map_font
+    from immich_memories.titles.map_title import map_font
 
     label = "TWO WEEKS ACROSS DENMARK → SWEDEN"
-    font = cast(ImageFont.FreeTypeFont, _map_font(48))
+    font = cast(ImageFont.FreeTypeFont, map_font(48))
     runs = text_runs(label, font.path, bold=True)
 
     assert all(face_covers(run.face, run.text) for run in runs)

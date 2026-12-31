@@ -98,7 +98,7 @@ def _plain_card(folder: Path, plan: EncodingPlan) -> Path:
 
 
 def _still_map(folder: Path, plan: EncodingPlan) -> Path:
-    from immich_memories.titles.map_animation import encode_map_frames
+    from immich_memories.titles.map_frames import encode_map_frames
 
     def drawn():
         for number in range(FPS):
@@ -109,11 +109,12 @@ def _still_map(folder: Path, plan: EncodingPlan) -> Path:
 
 
 def _flown_map(folder: Path, plan: EncodingPlan) -> Path:
-    from immich_memories.titles.map_animation import _Beat, _FlyConfig, _pipe_frames
+    from immich_memories.titles.map_drawing import Beat, FlyConfig
+    from immich_memories.titles.map_frames import pipe_frames
 
-    here = _FlyConfig(interps=[lambda _: (128.0, 128.0, 1.0)], width=SIZE[0], height=SIZE[1])
-    beats = [_Beat(number / FPS, None, 0.0) for number in range(FPS)]
-    _pipe_frames(here, folder / "flight.mp4", beats, FPS, plan)
+    here = FlyConfig(interps=[lambda _: (128.0, 128.0, 1.0)], width=SIZE[0], height=SIZE[1])
+    beats = [Beat(number / FPS, None, 0.0) for number in range(FPS)]
+    pipe_frames(here, folder / "flight.mp4", beats, FPS, plan)
     return folder / "flight.mp4"
 
 
@@ -158,10 +159,10 @@ def test_a_clip_is_made_in_software_when_the_hardware_encoder_fails(
 ):
     # WHY: a flight's land comes from a tile server; its encode is what this is about.
     monkeypatch.setattr(
-        "immich_memories.titles.map_animation.seen_from_above",
+        "immich_memories.titles.map_frames.seen_from_above",
         lambda *_: Image.new("RGB", SIZE, (90, 120, 150)),
     )
-    monkeypatch.setattr("immich_memories.titles.map_animation._LOOKAHEAD_VIEWS", 0)
+    monkeypatch.setattr("immich_memories.titles.map_frames.LOOKAHEAD_VIEWS", 0)
 
     with caplog.at_level(logging.WARNING):
         path = made(tmp_path, _broken())

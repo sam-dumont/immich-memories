@@ -155,25 +155,26 @@ class TestFailuresCarryStderrTail:
     def test_map_animation_failure_reports_stderr(self, tmp_path: Path) -> None:
         from unittest.mock import patch
 
-        from immich_memories.titles.map_animation import _Beat, _FlyConfig, _pipe_frames
+        from immich_memories.titles.map_drawing import Beat, FlyConfig
+        from immich_memories.titles.map_frames import pipe_frames
 
         with (
             # WHY: replaces the FFmpeg subprocess
-            patch("immich_memories.titles.map_animation.subprocess.Popen") as popen,
+            patch("immich_memories.titles.map_frames.subprocess.Popen") as popen,
             # WHY: replaces map tile rendering, which would fetch tiles over the network
             patch(
-                "immich_memories.titles.map_animation.seen_from_above",
+                "immich_memories.titles.map_frames.seen_from_above",
                 return_value=Image.new("RGB", (32, 18)),
             ),
             # WHY: fetching the coming frames' tiles ahead would reach the tile host too
-            patch("immich_memories.titles.map_animation._LOOKAHEAD_VIEWS", 0),
+            patch("immich_memories.titles.map_frames.LOOKAHEAD_VIEWS", 0),
         ):
             popen.return_value = self._failing_process()
             with pytest.raises(RuntimeError, match="ffmpeg exploded"):
-                _pipe_frames(
-                    _FlyConfig(interps=[lambda _: (128.0, 128.0, 1.0)], width=32, height=18),
+                pipe_frames(
+                    FlyConfig(interps=[lambda _: (128.0, 128.0, 1.0)], width=32, height=18),
                     tmp_path / "map.mp4",
-                    [_Beat(0.0, None, 0.0), _Beat(1.0, None, 1.0)],
+                    [Beat(0.0, None, 0.0), Beat(1.0, None, 1.0)],
                     fps=10.0,
                     encoding_plan=None,
                 )

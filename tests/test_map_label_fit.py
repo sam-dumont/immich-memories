@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
-from immich_memories.titles.map_animation import _map_font as _FONT
 from immich_memories.titles.map_renderer import fit_title_lines
+from immich_memories.titles.map_title import map_font as _FONT
 
 _FR = "Saint-Jean-Cap-Ferrat"
 _GREEK = "Αγία Παρασκευή Λακωνίας"
