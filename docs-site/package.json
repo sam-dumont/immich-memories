@@ -24,6 +24,7 @@
     "@docusaurus/theme-mermaid": "3.10.2",
     "@immich/ui": "0.96.2",
     "@mdx-js/react": "^3.0.0",
+    "html-minifier-terser": "file:html-as-it-is",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -69,7 +70,8 @@
     "sockjs": {
       "websocket-driver": "^0.8.3"
     },
-    "domutils": "4.1.0"
+    "domutils": "4.1.0",
+    "html-minifier-terser": "$html-minifier-terser"
   },
   "engines": {
     "node": ">=20.0"
