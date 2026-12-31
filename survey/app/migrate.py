@@ -6,7 +6,8 @@
 Every file in migrations/ runs, in name order, and every file is idempotent. The whole run holds
 one session-level advisory lock, so two processes starting on an empty database take turns instead
 of racing on CREATE TABLE. With a runtime role named, that role is left with exactly what the
-service does and nothing else (see grant_runtime).
+service does and nothing else (see grant_runtime). SURVEY_RESULTS_ROLE does the same for the
+private results page's role (see grant_results).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
+from scripts.export_csv import COLUMNS
 
 MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
 MIGRATE_LOCK = 7_302_026  # advisory lock key: one migration run at a time
@@ -46,7 +48,24 @@ async def grant_runtime(conn: psycopg.AsyncConnection, role: str) -> None:
         await conn.execute(statement)
 
 
-async def apply(dsn: str, runtime_role: str = "") -> None:
+async def grant_results(conn: psycopg.AsyncConnection, role: str) -> None:
+    """Let `role` (the private results page, app/results.py) read the answers and nothing else.
+
+    SELECT on the exported columns, not on the table: a table grant would also open Postgres's
+    system columns, whose transaction numbers tell the order the answers arrived in.
+    """
+    who = sql.Identifier(role)
+    database = sql.Identifier(conn.info.dbname)
+    columns = sql.SQL(", ").join(map(sql.Identifier, COLUMNS))
+    for statement in (
+        sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(database, who),
+        sql.SQL("REVOKE ALL ON survey_responses, used_challenges FROM {}").format(who),
+        sql.SQL("GRANT SELECT ({}) ON survey_responses TO {}").format(columns, who),
+    ):
+        await conn.execute(statement)
+
+
+async def apply(dsn: str, runtime_role: str = "", results_role: str = "") -> None:
     async with await psycopg.AsyncConnection.connect(dsn, autocommit=True) as conn:
         await conn.execute("SELECT pg_advisory_lock(%s)", (MIGRATE_LOCK,))
         try:
@@ -54,6 +73,8 @@ async def apply(dsn: str, runtime_role: str = "") -> None:
                 await conn.execute(migration.read_text())
             if runtime_role:
                 await grant_runtime(conn, runtime_role)
+            if results_role:
+                await grant_results(conn, results_role)
         finally:
             await conn.execute("SELECT pg_advisory_unlock(%s)", (MIGRATE_LOCK,))
 
@@ -64,7 +85,8 @@ def main() -> int:
         sys.stderr.write("Set SURVEY_MIGRATE_DATABASE_URL (or SURVEY_DATABASE_URL)\n")
         return 2
     try:
-        asyncio.run(apply(dsn, os.environ.get("SURVEY_RUNTIME_ROLE", "")))
+        roles = (os.environ.get(f"SURVEY_{name}_ROLE", "") for name in ("RUNTIME", "RESULTS"))
+        asyncio.run(apply(dsn, *roles))
     except Exception as exc:  # the type only: a driver message can carry connection details
         sys.stderr.write(f"migration failed: {type(exc).__name__}\n")
         return 1

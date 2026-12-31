@@ -41,6 +41,7 @@ SCHEDULER = [
     ("didnt_know", "Didn't know it existed"),
 ]
 DEFAULT_DAILY_CAP = 2000  # the service's SURVEY_DAILY_CAP default
+MIN_FOR_PERCENT = 20  # below this, one person moves a share by more than 5 points
 UNKNOWN_VERSION = "unknown"
 NOT_ASKED = "not asked"  # rows from before the setup questions existed
 
@@ -121,7 +122,14 @@ def pct(count: int, base: int) -> float:
 
 
 def fmt_pct(count: int, base: int) -> str:
+    """The share, or "2 of 3" while the group is too small for a percentage to mean anything."""
+    if base < MIN_FOR_PERCENT:
+        return f"{count} of {base}"
     return f"{pct(count, base):.0f}% (n={base})"
+
+
+def plural(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
 
 def version_key(version: str) -> tuple:
@@ -137,6 +145,19 @@ def bar(value: float) -> str:
 
 
 # ---- sections ----
+
+SECTIONS = [
+    ("words", "In their words"),
+    ("interface", "Interface"),
+    ("scheduler", "Scheduler"),
+    ("films", "Kinds of films"),
+    ("setup", "Setup"),
+    ("versions", "Versions"),
+]
+
+
+def heading(anchor: str) -> str:
+    return f"<h2 id='{anchor}'>{dict(SECTIONS)[anchor]}</h2>"
 
 
 def section_capped(capped: dict[str, int], daily_cap: int, excluded: bool) -> str:
@@ -159,13 +180,21 @@ def section_header(rows: list[Row], source: str) -> str:
     by_source = Counter(r.source for r in rows)
     span = f"{esc(days[0])} to {esc(days[-1])}" if days else "n/a"
     scope = "" if source == "all" else f" Filtered to source: {esc(source)}."
+    few = (
+        f"<p class='callout'>{plural(len(rows), 'answer')} so far: too few to read a trend, so the "
+        "tables show counts, not percentages.</p>"
+        if len(rows) < MIN_FOR_PERCENT
+        else ""
+    )
+    links = " ".join(f"<a href='#{anchor}'>{title}</a>" for anchor, title in SECTIONS)
     return (
-        f"<p class='big'>{len(rows)} responses</p>"
+        f"<p class='big'>{plural(len(rows), 'response')}</p>"
         f"<p>Days: {span}. App: {by_source.get('app', 0)}, README: {by_source.get('readme', 0)}."
         f"{scope}</p>"
         "<p class='note'>Every answer is self-reported and unverified: source, version, interface "
         "and setup included, whoever sends them. Self-selected respondents, no de-duplication "
         "possible, small numbers are noise.</p>"
+        f"{few}<nav>{links}</nav>"
     )
 
 
@@ -179,10 +208,10 @@ def section_interface(rows: list[Row]) -> str:
         items.append(
             f"<tr><td>{label}</td><td>{len(group)}</td><td>{fmt_pct(len(group), n)}</td>"
             f"<td>{bar(pct(len(group), n))}</td>"
-            f"<td>{also} ({fmt_pct(also, len(group))})</td></tr>"
+            f"<td>{fmt_pct(also, len(group))}</td></tr>"
         )
     return (
-        "<h2>Interface</h2><table><tr><th>Main interface</th><th>Count</th><th>Share</th>"
+        f"{heading('interface')}<table><tr><th>Main interface</th><th>Count</th><th>Share</th>"
         "<th></th><th>Also use the other one</th></tr>" + "".join(items) + "</table>"
     )
 
@@ -201,11 +230,13 @@ def section_scheduler(rows: list[Row]) -> str:
         out.append(f"<tr><td>{esc(slug)}</td><td>{counts[slug]}</td><td></td><td></td></tr>")
     dk = counts.get("didnt_know", 0)
     call = (
-        f"<p class='callout'>{dk} of {n} didn't know the scheduler exists "
+        ""
+        if n < MIN_FOR_PERCENT
+        else f"<p class='callout'>{dk} of {n} didn't know the scheduler exists "
         f"({fmt_pct(dk, n)}). That is a discoverability signal.</p>"
     )
     return (
-        "<h2>Scheduler</h2><table><tr><th>Answer</th><th>Count</th><th>Share</th><th></th></tr>"
+        f"{heading('scheduler')}<table><tr><th>Answer</th><th>Count</th><th>Share</th><th></th></tr>"
         + "".join(out)
         + "</table>"
         + call
@@ -236,7 +267,7 @@ def section_features(rows: list[Row]) -> str:
             f"<td>{fmt_pct(k, len(cli))}</td></tr>"
         )
     return (
-        "<h2>Kinds of films</h2><p>Ticked by how many respondents, most first. "
+        f"{heading('films')}<p>Ticked by how many respondents, most first. "
         "Older rows used finer feature names; they are listed as they were stored.</p>"
         "<table><tr><th>Kind</th><th>Count</th><th>Share</th><th></th></tr>"
         + "".join(ranked)
@@ -251,7 +282,7 @@ def section_setup(rows: list[Row]) -> str:
     """Rough setup buckets: counts and share per field, in the order the form lists them."""
     n = len(rows)
     parts = [
-        "<h2>Setup</h2><p>Rough buckets, as detected by the app or picked from the README.</p>"
+        f"{heading('setup')}<p>Rough buckets, as detected by the app or picked from the README.</p>"
     ]
     for field, (question, options) in SETUP_FIELDS.items():
         counts = Counter(r.setup[field] for r in rows)
@@ -283,7 +314,7 @@ def section_versions(rows: list[Row]) -> str:
             f"<td>{bar(pct(counts[v], n))}</td></tr>"
         )
     return (
-        "<h2>Versions</h2><table><tr><th>Version</th><th>Count</th><th>Share</th><th></th></tr>"
+        f"{heading('versions')}<table><tr><th>Version</th><th>Count</th><th>Share</th><th></th></tr>"
         + "".join(out)
         + "</table>"
     )
@@ -291,10 +322,10 @@ def section_versions(rows: list[Row]) -> str:
 
 def section_text(rows: list[Row]) -> str:
     newest = sorted(rows, key=lambda r: r.day, reverse=True)
-    parts = ["<h2>In their words</h2>"]
+    parts = [f"{heading('words')}"]
     for key, title in TEXT_FIELDS:
         answers = [r for r in newest if r.texts[key]]
-        parts.append(f"<h3>{esc(title)} <span class='count'>({len(answers)} answers)</span></h3>")
+        parts.append(f"<h3>{esc(title)} <span class='count'>({len(answers)})</span></h3>")
         if not answers:
             parts.append("<p class='note'>Nothing yet.</p>")
             continue
@@ -330,7 +361,10 @@ overflow:hidden}
 break-inside:avoid}
 .quotes p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .quotes small{color:var(--mute)}
-@media print{body{max-width:none;padding:0}.bar,.fill{-webkit-print-color-adjust:exact;
+nav{display:flex;flex-wrap:wrap;gap:.4rem .9rem;margin:1rem 0}a{color:var(--accent)}
+@media (max-width:40rem){body{padding:1rem .8rem}th,td{padding:.35rem .3rem;font-size:.9rem}
+.bar{min-width:3.5rem}}
+@media print{nav{display:none}body{max-width:none;padding:0}.bar,.fill{-webkit-print-color-adjust:exact;
 print-color-adjust:exact}h2{break-after:avoid}tr{break-inside:avoid}}
 """
 
@@ -358,12 +392,12 @@ def render(
             [
                 section_capped(capped, daily_cap, exclude_capped_days),
                 section_header(rows, source),
+                section_text(rows),
                 section_interface(rows),
                 section_scheduler(rows),
                 section_features(rows),
                 section_setup(rows),
                 section_versions(rows),
-                section_text(rows),
             ]
         )
     return (
