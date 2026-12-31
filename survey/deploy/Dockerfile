@@ -14,6 +14,9 @@ FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9
 WORKDIR /srv
 COPY --from=build /srv/.venv /srv/.venv
 COPY app ./app
+# export_csv.py and report.py: the private results page (python -m app.results, its own container)
+# and the migration's column list use them.
+COPY scripts ./scripts
 COPY migrations ./migrations
 COPY static ./static
 RUN useradd --system --uid 10001 --no-create-home survey
@@ -27,5 +30,6 @@ EXPOSE 8000
 EXPOSE 9100
 # app.serve starts uvicorn with access logs off (the request line and client address must never
 # be written down) and with proxy headers off unless SURVEY_FORWARDED_ALLOW_IPS lists the proxy.
-# The migration job runs the same image: python -m app.migrate
+# The migration job runs the same image: python -m app.migrate. So does the private results page,
+# as a separate deployment behind a login: python -m app.results
 CMD ["python", "-m", "app.serve"]

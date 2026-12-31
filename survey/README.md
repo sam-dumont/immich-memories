@@ -24,6 +24,41 @@ Postgres-backed tests too; without it they are skipped.
 
 ## Reading the results
 
+Two ways, one report: a private page to open in a browser, or two commands. Both put the words
+first, newest first, then the charts. Under 20 answers (or in a group that small) the report shows
+"2 of 3", not a percentage.
+
+### The private page
+
+`python -m app.results` (same image, a deployment of its own) reads the answers at each visit and
+returns the report. It stores nothing, caches nothing (`no-store`) and writes no access log. It is a
+separate process on purpose: the public form never loads this code, and its database role can't
+read an answer.
+
+**It has no login of its own.** Put a login proxy in front that lets in the operator only:
+
+- The proxy sets `SURVEY_RESULTS_LOGIN_HEADER` (default `X-Forwarded-User`) to who logged in, and
+  removes any copy a client sends. Without that header the page answers 403 and reads nothing, so
+  a route that lost its login shows no answers.
+- A network policy lets only the proxy reach the page, and lets the page reach only the database
+  (and DNS).
+- Turn off the proxy's access log for the route if you want no trace of your own visits either.
+
+| Variable | Meaning |
+|---|---|
+| `SURVEY_RESULTS_DATABASE_URL` | DSN of the results role (required). The form's `SURVEY_DATABASE_URL` is ignored here |
+| `SURVEY_RESULTS_LOGIN_HEADER` | the header the login proxy sets. Empty turns the check off, accepted only when `SURVEY_HOST` is a loopback address |
+| `SURVEY_HOST`, `SURVEY_PORT`, `SURVEY_DAILY_CAP` | as for the form; the cap flags days that are likely bot-filled |
+
+To look at it on your own machine, with the local database of "Run locally":
+
+```bash
+cd survey && SURVEY_RESULTS_DATABASE_URL=$SURVEY_DATABASE_URL SURVEY_RESULTS_LOGIN_HEADER= \
+  SURVEY_PORT=8788 uv run python -m app.results
+```
+
+### The two commands
+
 Two commands: export the rows to CSV, then build one self-contained HTML page (no network, no
 JavaScript, light and dark, prints fine). If the database runs in Kubernetes, forward its port first
 and point the DSN at the local end (names below are placeholders):
@@ -50,6 +85,7 @@ cannot be de-duplicated; README replies are less trustworthy and small numbers a
 | `SURVEY_MIGRATE_DATABASE_URL` | optional DSN with schema rights, used for migrations (by `python -m app.migrate`, or at start when `SURVEY_MIGRATE_ON_START` is on). Defaults to `SURVEY_DATABASE_URL` |
 | `SURVEY_MIGRATE_ON_START` | `0` to skip migrations at start because a separate job runs them (default `1`) |
 | `SURVEY_RUNTIME_ROLE` | read by `python -m app.migrate` only: the role to leave with the runtime privileges |
+| `SURVEY_RESULTS_ROLE` | read by `python -m app.migrate` only: the role of the private results page, left with SELECT on the answers and nothing else |
 | `SURVEY_ALTCHA_HMAC_KEY` | secret that signs ALTCHA challenges (required). Generate it with `openssl rand -hex 32`; anything else may be refused: it must be hex or base64 text carrying at least 32 random bytes, with no repeating block, no long run like `abcdef` or `76543210` and no placeholder word. The service refuses to start on a weaker one |
 | `SURVEY_DAILY_CAP` | most rows stored per UTC day, all clients together (default 2000), 1 to 10,000,000; beyond it the API answers 429 and stores nothing |
 | `SURVEY_DAILY_PER_BLOCK` | most rows stored per UTC day from one IPv6 /48 or one IPv4 /24 (default 5), 1 to 100,000, counted in memory only |
@@ -174,6 +210,10 @@ below depends on the browser.
   the schema's owner. The migration does not do it for you.) The migration also revokes `TEMPORARY` on the
   database from `PUBLIC`; that needs the database owner, which is who runs it. Run the service itself with `SURVEY_MIGRATE_ON_START=0`. Migrations hold an advisory
   lock, so two processes starting on an empty database take turns.
+- **The results role** (`SURVEY_RESULTS_ROLE`, optional) is a third one, for the private results
+  page only: CONNECT, and SELECT on the exported columns of `survey_responses`. The grant is per
+  column, so it can't read Postgres's system columns either, whose transaction numbers tell the
+  order answers arrived in. The page's session is read-only on top of that.
 - **Spent challenges stay bounded**: one is stored only for a submission that passed the client's own
   and the attempt limiters (eight times the valid-challenge ones), so the table cannot grow faster
   than they allow, and expired rows are deleted every five minutes.

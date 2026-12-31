@@ -55,23 +55,52 @@ SAMPLE = [
 
 
 def test_counts_and_percentages():
-    page = build(SAMPLE)
-    assert "4 responses" in page
+    page = build(SAMPLE * 10)
+    assert "40 responses" in page
     assert "2026-01-01 to 2026-01-05" in page
-    assert "App: 3, README: 1" in page
-    # GUI 2 of 4, CLI 2 of 4
-    assert "50% (n=4)" in page
+    assert "App: 30, README: 10" in page
+    # GUI 20 of 40, CLI 20 of 40
+    assert "50% (n=40)" in page
     # one of two GUI users also uses CLI
-    assert "1 (50% (n=2))" in page
-    assert "2 of 4 didn't know" in page
+    assert "<td>50% (n=20)</td></tr>" in page
+    assert "20 of 40 didn't know" in page and "discoverability" in page
+
+
+def test_a_handful_of_answers_shows_counts_and_no_percentage():
+    page = build(SAMPLE[:3])
+    body = page.split("</style>")[1]
+    assert "3 responses" in body
+    assert not re.search(r"\d%\s*\(n=", body)
+    assert "2 of 3" in body
+    assert "counts, not percentages" in body
+    assert "discoverability" not in body
+
+
+def test_a_small_group_inside_a_big_report_gets_counts_too():
+    page = build([{"interface": "gui", "features": "period"}] * 25
+                 + [{"interface": "cli", "features": "period"}] * 2)  # fmt: skip
+    assert "<td>100% (n=25)</td><td>2 of 2</td>" in page
+    assert "counts, not percentages" not in page
+
+
+def test_one_answer_is_a_response_not_responses():
+    assert "1 response<" in build(SAMPLE[:1])
+
+
+def test_the_words_come_before_the_charts_and_the_top_links_to_each_part():
+    page = build(SAMPLE)
+    assert page.index("In their words") < page.index("Main interface")
+    for anchor in re.findall(r"href='#([a-z]+)'", page):
+        assert f"id='{anchor}'" in page
+    assert len(re.findall(r"href='#", page)) == 6
 
 
 def test_feature_ranking_and_split():
-    page = build(SAMPLE)
+    page = build(SAMPLE * 10)
     assert page.index("Period films") < page.index("People films")
     assert "Trip films" in page
     # period: 2 of 2 GUI users, 1 of 2 CLI users
-    assert "<td>100% (n=2)</td><td>50% (n=2)</td>" in page
+    assert "<td>100% (n=20)</td><td>50% (n=20)</td>" in page
 
 
 def test_unknown_feature_slug_listed_escaped():
@@ -96,7 +125,7 @@ def test_empty_csv_does_not_crash():
 
 def test_source_filter():
     page = build(SAMPLE, "readme")
-    assert "1 responses" in page
+    assert "1 response<" in page
     assert "Filtered to source: readme" in page
     assert "No responses yet" in build(SAMPLE[:1], "readme")
 
@@ -106,8 +135,8 @@ def test_free_text_newest_first_with_counts():
         {"liked_most": "older one", "day": "2026-01-01"},
         {"liked_most": "newer one", "day": "2026-02-01", "source": "readme"},
     ])  # fmt: skip
-    assert "(2 answers)" in page
-    assert "(0 answers)" in page
+    assert "(2)" in page
+    assert "(0)" in page
     assert page.index("newer one") < page.index("older one")
     assert "2026-02-01 · readme · gui · 1.0.0" in page
 
@@ -166,22 +195,22 @@ def test_setup_section_counts_each_field_with_n():
         {"install_tier": "gpu", "ram": "le8", "gpu": "apple", "runs_on": "macos"},
         {"install_tier": "full", "ram": "unknown", "gpu": "nvidia", "runs_on": "docker"},
         {},  # a row from before the setup questions
-    ])  # fmt: skip
-    assert "<h2>Setup</h2>" in page
-    assert "gpu (light models)</td><td>2</td><td>50% (n=4)</td>" in page
-    assert "In Docker or a container</td><td>2</td><td>50% (n=4)</td>" in page
-    assert "not asked</td><td>1</td><td>25% (n=4)</td>" in page
-    assert "NVIDIA (NVENC, CUDA)</td><td>2</td><td>50% (n=4)</td>" in page
-    assert "Apple Silicon (VideoToolbox, Metal)</td><td>1</td><td>25% (n=4)</td>" in page
+    ] * 10)  # fmt: skip
+    assert "<h2 id='setup'>Setup</h2>" in page
+    assert "gpu (light models)</td><td>20</td><td>50% (n=40)</td>" in page
+    assert "In Docker or a container</td><td>20</td><td>50% (n=40)</td>" in page
+    assert "not asked</td><td>10</td><td>25% (n=40)</td>" in page
+    assert "NVIDIA (NVENC, CUDA)</td><td>20</td><td>50% (n=40)</td>" in page
+    assert "Apple Silicon (VideoToolbox, Metal)</td><td>10</td><td>25% (n=40)</td>" in page
 
 
 def test_rows_from_the_old_yes_no_question_still_load_and_are_labelled():
     page = build([
         {"gpu": "yes"}, {"gpu": "yes"}, {"gpu": "no"}, {"gpu": "none"}, {"gpu": "amd"},
-    ])  # fmt: skip
-    assert "yes (type not asked)</td><td>2</td><td>40% (n=5)</td>" in page
-    assert "None, CPU only</td><td>2</td><td>40% (n=5)</td>" in page  # old "no" and new "none"
-    assert "AMD (AMF, VAAPI)</td><td>1</td><td>20% (n=5)</td>" in page
+    ] * 5)  # fmt: skip
+    assert "yes (type not asked)</td><td>10</td><td>40% (n=25)</td>" in page
+    assert "None, CPU only</td><td>10</td><td>40% (n=25)</td>" in page  # old "no" and new "none"
+    assert "AMD (AMF, VAAPI)</td><td>5</td><td>20% (n=25)</td>" in page
 
 
 def test_setup_values_are_escaped():
@@ -242,7 +271,7 @@ def test_exclude_capped_days_drops_those_rows():
     rows = [{"day": "2026-01-01"}] * 3 + [{"day": "2026-01-02"}]
     parsed = report.parse_rows(io.StringIO(make_csv(rows)))
     page = report.render(parsed, daily_cap=3, exclude_capped_days=True)
-    assert "1 responses" in page
+    assert "1 response<" in page
     assert "excluded" in page
 
 
