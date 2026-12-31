@@ -260,7 +260,10 @@ class TestHDRPassthrough:
         If range metadata is lost, the encoder interprets TV-range data as full-range,
         crushing values — Y would shift significantly from the source.
         """
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         source = _make_hlg_clip(tmp_path / "hlg_source.mp4")
 
@@ -271,7 +274,7 @@ class TestHDRPassthrough:
         output = tmp_path / "hlg_passthrough.mp4"
         clip = _FakeClip(path=source, duration=float(DURATION))
 
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=output,
@@ -282,6 +285,7 @@ class TestHDRPassthrough:
             encoding_plan=HLG_ENCODING_PLAN,
             scale_mode="black",
         )
+        assemble_streaming(settings)
 
         assert output.exists(), "Output file was not created"
 
@@ -311,13 +315,16 @@ class TestHDRPassthrough:
         Gray has no color → U and V should be at the neutral point (~512 for 10-bit).
         If color range is wrong, chroma shifts cause color cast.
         """
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         source = _make_hlg_clip(tmp_path / "hlg_chroma_src.mp4")
         output = tmp_path / "hlg_chroma_out.mp4"
         clip = _FakeClip(path=source, duration=float(DURATION))
 
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=output,
@@ -328,6 +335,7 @@ class TestHDRPassthrough:
             encoding_plan=HLG_ENCODING_PLAN,
             scale_mode="black",
         )
+        assemble_streaming(settings)
 
         output_yuv = _extract_first_frame_yuv10(output)
         u_center = int(output_yuv["u"][HEIGHT // 4, WIDTH // 4])
@@ -353,13 +361,16 @@ class TestSDRInHDROutput:
         The bug: SDR full-range data piped as yuv420p10le without sRGB→HLG conversion
         gets interpreted as TV-range HLG = red tint (V channel way above neutral).
         """
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         source = _make_sdr_clip(tmp_path / "sdr_source.mp4")
         output = tmp_path / "sdr_in_hlg.mp4"
         clip = _FakeClip(path=source, duration=float(DURATION))
 
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=output,
@@ -370,6 +381,7 @@ class TestSDRInHDROutput:
             encoding_plan=HLG_ENCODING_PLAN,
             scale_mode="black",
         )
+        assemble_streaming(settings)
 
         assert output.exists()
 
@@ -396,13 +408,16 @@ class TestSDRInHDROutput:
         If range conversion is wrong, all values compress into a narrow band
         (low contrast / washed out).
         """
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         source = _make_sdr_clip(tmp_path / "sdr_contrast_src.mp4")
         output = tmp_path / "sdr_contrast_hlg.mp4"
         clip = _FakeClip(path=source, duration=float(DURATION))
 
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=output,
@@ -413,6 +428,7 @@ class TestSDRInHDROutput:
             encoding_plan=HLG_ENCODING_PLAN,
             scale_mode="black",
         )
+        assemble_streaming(settings)
 
         # Extract YUV to check luma range across the frame
         output_yuv = _extract_first_frame_yuv10(output)
@@ -435,13 +451,16 @@ class TestHDROutputMetadata:
 
     def test_hdr_output_metadata_correct(self, tmp_path: Path) -> None:
         """Output should signal HLG via color_transfer, color_primaries, and colorspace."""
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         source = _make_hlg_clip(tmp_path / "hlg_meta_src.mp4")
         output = tmp_path / "hlg_metadata.mp4"
         clip = _FakeClip(path=source, duration=float(DURATION))
 
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=output,
@@ -452,6 +471,7 @@ class TestHDROutputMetadata:
             encoding_plan=HLG_ENCODING_PLAN,
             scale_mode="black",
         )
+        assemble_streaming(settings)
 
         stream = _ffprobe_video_stream(output)
 
@@ -479,13 +499,16 @@ class TestHDROutputMetadata:
 
     def test_hdr_output_color_range_tagged_tv(self, tmp_path: Path) -> None:
         """Output should be tagged as TV (limited) range, not full/PC range."""
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         source = _make_hlg_clip(tmp_path / "hlg_range_src.mp4")
         output = tmp_path / "hlg_range_out.mp4"
         clip = _FakeClip(path=source, duration=float(DURATION))
 
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=output,
@@ -496,6 +519,7 @@ class TestHDROutputMetadata:
             encoding_plan=HLG_ENCODING_PLAN,
             scale_mode="black",
         )
+        assemble_streaming(settings)
 
         stream = _ffprobe_video_stream(output)
 

@@ -1085,17 +1085,20 @@ npm-audit: npm-audit-reviewed-docs  ## Client and docs audits; a high advisory p
 npm-audit-strict:  ## Unfiltered high-severity client and documentation dependency audit
 	cd web && npm audit --audit-level=high
 	cd docs-site && npm audit --omit=dev --audit-level=high
+	cd docs-site/remotion && npm audit --include=dev --audit-level=high
 
 # Owner-approved, dated advisory review for the client and the docs; CI calls npm-audit as the
 # single policy entry point. The target name predates the client review and stays for callers.
 .PHONY: npm-audit-reviewed-docs
-npm-audit-reviewed-docs:  ## Client (with dev deps) and docs audits through the dated advisory review
+npm-audit-reviewed-docs:  ## Audit client and Remotion with dev dependencies, docs without
 	@set -eu; out=$$(mktemp "$${TMPDIR:-/tmp}/npm-audit.XXXXXX"); \
 	trap 'rm -f "$$out"' EXIT; \
 	set +e; (cd web && npm audit --audit-level=high --json) >"$$out"; audit_exit=$$?; set -e; \
 	python3 scripts/npm_docs_audit.py --reviewed --lock web/package-lock.json --audit-exit "$$audit_exit" <"$$out"; \
 	set +e; (cd docs-site && npm audit --omit=dev --audit-level=high --json) >"$$out"; audit_exit=$$?; set -e; \
-	python3 scripts/npm_docs_audit.py --reviewed --lock docs-site/package-lock.json --audit-exit "$$audit_exit" <"$$out"
+	python3 scripts/npm_docs_audit.py --reviewed --lock docs-site/package-lock.json --audit-exit "$$audit_exit" <"$$out"; \
+	set +e; (cd docs-site/remotion && npm audit --include=dev --audit-level=high --json) >"$$out"; audit_exit=$$?; set -e; \
+	python3 scripts/npm_docs_audit.py --lock docs-site/remotion/package-lock.json --audit-exit "$$audit_exit" <"$$out"
 
 diff-cover-local:  ## Check diff-cover locally before pushing (runs tests + merges integration coverage)
 	@echo "Running unit tests with coverage..."

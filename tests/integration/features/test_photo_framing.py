@@ -1,6 +1,6 @@
 """Photos that fill the screen, from the library to the finished film.
 
-An upright photo in a landscape film shows its marked middle three times as large once it is
+An upright photo in a landscape film shows its marked subject three times as large once it is
 cropped to the screen, whatever its move does. The library's stills are large enough to crop.
 """
 
@@ -43,7 +43,7 @@ def library(
     tmp_path_factory: pytest.TempPathFactory, fake_immich: FakeImmichServer
 ) -> Iterator[FakeImmichServer]:
     root = tmp_path_factory.mktemp("large")
-    with slice_library(root, fake_immich, marked=True, times=3) as server:
+    with slice_library(root, fake_immich, mark_subject=True, times=3) as server:
         yield server
 
 

@@ -24,7 +24,7 @@ from immich_memories.processing.encoding_plan import (
     HdrTransfer,
     OutputCodec,
 )
-from immich_memories.processing.streaming_assembler import assemble_streaming
+from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 
 pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs FFmpeg")
 
@@ -70,7 +70,7 @@ def test_a_stills_film_keeps_every_planned_frame(tmp_path):
         clips = list(pool.map(lambda index: _still(tmp_path, index), range(len(STILLS))))
     output = tmp_path / "film.mp4"
 
-    assemble_streaming(
+    settings = StreamingSettings(
         clips=clips,
         transitions=TRANSITIONS,
         output_path=output,
@@ -80,6 +80,7 @@ def test_a_stills_film_keeps_every_planned_frame(tmp_path):
         fade_duration=FADE,
         encoding_plan=PLAN,
     )
+    assemble_streaming(settings)
 
     fade_frames = int(FADE * FPS)
     planned = sum(int(slot * FPS) for slot, _held in STILLS) - fade_frames * TRANSITIONS.count(

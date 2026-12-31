@@ -96,13 +96,13 @@ def test_an_sdr_film_keeps_the_photos_levels(tmp_path, level):
 
 @pytest.mark.feature("photos.full-brightness")
 def test_photo_white_lands_at_diffuse_white_in_an_hdr_film(tmp_path):
-    from immich_memories.processing.streaming_assembler import assemble_streaming
+    from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 
     if not check_zscale_available():
         pytest.skip("an HDR film needs zscale")
     clip = _photo_clip(tmp_path, 255, codec="h265")
     film = tmp_path / "film.mp4"
-    assemble_streaming(
+    settings = StreamingSettings(
         clips=[clip],
         transitions=[],
         output_path=film,
@@ -121,6 +121,7 @@ def test_photo_white_lands_at_diffuse_white_in_an_hdr_film(tmp_path):
         ),
         scale_mode="black",
     )
+    assemble_streaming(settings)
 
     # WHY: SDR reference white belongs at 203 nits (ITU-R BT.2408) in a PQ film.
     assert abs(_centre_luma(film, "yuv420p10le") - _pq_code(203)) <= 4

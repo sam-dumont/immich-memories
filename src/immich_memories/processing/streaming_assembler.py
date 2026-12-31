@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import threading
 from collections.abc import Callable, Generator, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import KW_ONLY, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -256,168 +256,130 @@ def _sequence_frame_counts(
     return fade_frames, max(1, total - overlap)
 
 
-def assemble_with_software_decode_fallback(
-    clips: list,
-    transitions: list[str],
-    output_path: Path,
-    width: int,
-    height: int,
-    fps: int,
-    fade_duration: float = 0.5,
-    encoding_plan: EncodingPlan | None = None,
-    ctx: Any | None = None,
-    privacy_mode: bool = False,
-    date_overlay: bool = False,
-    place_overlay: bool = False,
-    caption_locale: str = "en",
-    scale_mode: str = "blur",
-    progress_callback: Callable[[int, int], None] | None = None,
-    frame_preview_callback: Callable[[bytes], None] | None = None,
-    audio_work_dir: Path | None = None,
-    effective_plan_callback: Callable[[EncodingPlan], None] | None = None,
-    _allow_runtime_fallback: bool = True,
-    probe_cache: ProbeCache | None = None,
-    *,
-    fade_frames: int | None = None,
-    dip_color: str = "white",
-    straight_fades: frozenset[int] = frozenset(),
-) -> list[Path]:
-    """``assemble_streaming``, run again in software when a clip's hardware decode fails."""
-    arguments = locals().copy()
+@dataclass(frozen=True, slots=True)
+class StreamingSettings:
+    """The film and its output settings, shared across assembly attempts."""
+
+    clips: list
+    transitions: list[str]
+    output_path: Path
+    width: int
+    height: int
+    fps: int
+    _: KW_ONLY
+    fade_duration: float = 0.5
+    encoding_plan: EncodingPlan | None = None
+    ctx: Any | None = None
+    privacy_mode: bool = False
+    date_overlay: bool = False
+    place_overlay: bool = False
+    caption_locale: str = "en"
+    scale_mode: str = "blur"
+    progress_callback: Callable[[int, int], None] | None = None
+    frame_preview_callback: Callable[[bytes], None] | None = None
+    audio_work_dir: Path | None = None
+    effective_plan_callback: Callable[[EncodingPlan], None] | None = None
+    allow_runtime_fallback: bool = True
+    probe_cache: ProbeCache | None = None
+    fade_frames: int | None = None
+    dip_color: str = "white"
+    straight_fades: frozenset[int] = frozenset()
+
+
+def assemble_with_software_decode_fallback(settings: StreamingSettings) -> list[Path]:
+    """Run the same assembly in software when a clip's hardware decode fails."""
     try:
-        return assemble_streaming(**arguments)
+        return assemble_streaming(settings)
     except HardwareDecodeFailed:
+        ctx = settings.ctx
         if ctx is None or getattr(ctx, "decode_capabilities", None) is None:
             raise
         logger.warning("Hardware decoding failed; retrying the streaming assembly in software")
-        _clear_clip_audio(audio_work_dir)
-        return assemble_streaming(**(arguments | {"ctx": replace(ctx, decode_capabilities=None)}))
+        _clear_clip_audio(settings.audio_work_dir)
+        return assemble_streaming(replace(settings, ctx=replace(ctx, decode_capabilities=None)))
 
 
-def assemble_streaming(
-    clips: list,
-    transitions: list[str],
-    output_path: Path,
-    width: int,
-    height: int,
-    fps: int,
-    fade_duration: float = 0.5,
-    encoding_plan: EncodingPlan | None = None,
-    ctx: Any | None = None,
-    privacy_mode: bool = False,
-    date_overlay: bool = False,
-    place_overlay: bool = False,
-    caption_locale: str = "en",
-    scale_mode: str = "blur",
-    progress_callback: Callable[[int, int], None] | None = None,
-    frame_preview_callback: Callable[[bytes], None] | None = None,
-    audio_work_dir: Path | None = None,
-    effective_plan_callback: Callable[[EncodingPlan], None] | None = None,
-    _allow_runtime_fallback: bool = True,
-    probe_cache: ProbeCache | None = None,
-    *,
-    fade_frames: int | None = None,
-    dip_color: str = "white",
-    straight_fades: frozenset[int] = frozenset(),
-) -> list[Path]:
+def _frame_blender(
+    settings: StreamingSettings,
+    encoder: StreamingEncoder,
+    total_frames: int,
+    plan: EncodingPlan,
+    hdr_type: str | None,
+) -> FrameBlender:
+    return FrameBlender(
+        sink=encoder,
+        width=settings.width,
+        height=settings.height,
+        is_hdr=hdr_type is not None,
+        planar_sdr=hdr_type is None,
+        semi_planar=hdr_type is not None and hdr_pipe_format(plan) == "p010le",
+        total_frames=total_frames,
+        # WHY: Throttle callbacks to every ~0.5s worth of frames to avoid UI overhead
+        report_interval=max(1, settings.fps // 2),
+        progress_callback=settings.progress_callback,
+        frame_preview_callback=settings.frame_preview_callback,
+        dip_color=settings.dip_color,
+        transfer=hdr_type,
+    )
+
+
+def assemble_streaming(settings: StreamingSettings) -> list[Path]:
     """Assemble clips via streaming frame blending (constant memory).
 
     Returns list of per-clip audio WAV paths extracted during decoding.
     A supplied fade_frames keeps the full assembler's shared audio/video overlap.
     """
     fade_frames, total_frames = _sequence_frame_counts(
-        clips, transitions, fps, fade_duration, fade_frames
+        settings.clips,
+        settings.transitions,
+        settings.fps,
+        settings.fade_duration,
+        settings.fade_frames,
     )
-    probe_cache = probe_cache or ProbeCache()
+    probe_cache = settings.probe_cache or ProbeCache()
 
-    captions, caption_font = timeline_captions(clips, date_overlay, place_overlay, caption_locale)
-    plan = encoding_plan or _default_streaming_plan()
+    captions, caption_font = timeline_captions(
+        settings.clips, settings.date_overlay, settings.place_overlay, settings.caption_locale
+    )
+    plan = settings.encoding_plan or _default_streaming_plan()
     hdr_type = plan.target_transfer.value if plan.hdr else None
-    encoder = StreamingEncoder(output_path, width, height, fps, encoding_plan=plan)
-    blender = FrameBlender(
-        sink=encoder,
-        width=width,
-        height=height,
-        is_hdr=hdr_type is not None,
-        planar_sdr=hdr_type is None,
-        semi_planar=hdr_type is not None and hdr_pipe_format(plan) == "p010le",
-        total_frames=total_frames,
-        # WHY: Throttle callbacks to every ~0.5s worth of frames to avoid UI overhead
-        report_interval=max(1, fps // 2),
-        progress_callback=progress_callback,
-        frame_preview_callback=frame_preview_callback,
-        dip_color=dip_color,
-        transfer=hdr_type,
+    encoder = StreamingEncoder(
+        settings.output_path, settings.width, settings.height, settings.fps, encoding_plan=plan
     )
-
-    def retry_in_software() -> list[Path] | None:
-        if not _allow_runtime_fallback or not uses_hardware_encoder(plan):
-            return None
-        fallback_plan = software_fallback_plan(plan)
-        logger.warning(
-            "Hardware encoder %s failed; retrying %s streaming assembly in software",
-            plan.encoder,
-            fallback_plan.codec.value,
-        )
-        _clear_clip_audio(audio_work_dir)
-        return assemble_streaming(
-            clips,
-            transitions,
-            output_path,
-            width,
-            height,
-            fps,
-            fade_duration,
-            fallback_plan,
-            ctx,
-            privacy_mode,
-            date_overlay,
-            place_overlay,
-            caption_locale,
-            scale_mode,
-            progress_callback,
-            frame_preview_callback,
-            audio_work_dir,
-            effective_plan_callback,
-            _allow_runtime_fallback=False,
-            probe_cache=probe_cache,
-            fade_frames=fade_frames,
-            dip_color=dip_color,
-            straight_fades=straight_fades,
-        )
+    blender = _frame_blender(settings, encoder, total_frames, plan, hdr_type)
 
     try:
         encoder.start()
     except (OSError, subprocess.TimeoutExpired):
-        fallback_result = retry_in_software()
+        fallback_result = _retry_with_software_encoder(settings, plan, probe_cache, fade_frames)
         if fallback_result is not None:
             return fallback_result
         raise
 
     try:
         _encode_clip_sequence(
-            clips,
-            transitions,
+            settings.clips,
+            settings.transitions,
             blender,
             fade_frames,
-            width,
-            height,
-            fps,
-            ctx,
-            privacy_mode,
+            settings.width,
+            settings.height,
+            settings.fps,
+            settings.ctx,
+            settings.privacy_mode,
             captions,
             caption_font,
-            scale_mode,
+            settings.scale_mode,
             hdr_type,
-            audio_work_dir=audio_work_dir,
+            audio_work_dir=settings.audio_work_dir,
             probe_cache=probe_cache,
             encoder_name=plan.encoder,
             pipe_format=hdr_pipe_format(plan),
-            straight_fades=straight_fades,
+            straight_fades=settings.straight_fades,
         )
     except StreamingEncoderWriteError as stopped:
         ended = _how_it_ended(encoder)
-        fallback_result = retry_in_software()
+        fallback_result = _retry_with_software_encoder(settings, plan, probe_cache, fade_frames)
         if fallback_result is not None:
             return fallback_result
         raise StreamingEncoderWriteError(f"{stopped}: {ended}") from stopped
@@ -429,25 +391,51 @@ def assemble_streaming(
     try:
         encoder.finish()
     except (OSError, subprocess.TimeoutExpired, RuntimeError):
-        fallback_result = retry_in_software()
+        fallback_result = _retry_with_software_encoder(settings, plan, probe_cache, fade_frames)
         if fallback_result is not None:
             return fallback_result
         raise
 
-    if progress_callback:
-        progress_callback(total_frames, total_frames)
-    _notify_effective_plan(effective_plan_callback, plan)
-    logger.info(f"Streaming assembly complete: {len(clips)} clips → {output_path.name}")
+    if settings.progress_callback:
+        settings.progress_callback(total_frames, total_frames)
+    _notify_effective_plan(settings.effective_plan_callback, plan)
+    logger.info(
+        f"Streaming assembly complete: {len(settings.clips)} clips → {settings.output_path.name}"
+    )
+    return _clip_audio_paths(settings.audio_work_dir, len(settings.clips))
 
-    # Collect audio WAV files extracted by FrameDecoder during the encode pass
+
+def _retry_with_software_encoder(
+    settings: StreamingSettings, plan: EncodingPlan, probe_cache: ProbeCache, fade_frames: int
+) -> list[Path] | None:
+    if not settings.allow_runtime_fallback or not uses_hardware_encoder(plan):
+        return None
+    fallback_plan = software_fallback_plan(plan)
+    logger.warning(
+        "Hardware encoder %s failed; retrying %s streaming assembly in software",
+        plan.encoder,
+        fallback_plan.codec.value,
+    )
+    _clear_clip_audio(settings.audio_work_dir)
+    return assemble_streaming(
+        replace(
+            settings,
+            encoding_plan=fallback_plan,
+            allow_runtime_fallback=False,
+            probe_cache=probe_cache,
+            fade_frames=fade_frames,
+        )
+    )
+
+
+def _clip_audio_paths(audio_work_dir: Path | None, clip_count: int) -> list[Path]:
+    """Keep the original clip indices even when a decoder wrote no WAV."""
+    if audio_work_dir is None:
+        return []
     audio_paths: list[Path] = []
-    if audio_work_dir:
-        for clip_idx in range(len(clips)):
-            wav = audio_work_dir / f"clip_{clip_idx}_audio.wav"
-            if wav.exists():
-                audio_paths.append(wav)
-            else:
-                audio_paths.append(Path())
+    for clip_idx in range(clip_count):
+        wav = audio_work_dir / f"clip_{clip_idx}_audio.wav"
+        audio_paths.append(wav if wav.exists() else Path())
     return audio_paths
 
 
@@ -705,7 +693,7 @@ def streaming_assemble_full(
         # WHY: Extract audio in the same FFmpeg pass as video decoding.
         # This eliminates the separate audio extraction pass and ensures
         # audio timing matches decoded video frames exactly.
-        clip_audio_paths = assemble_with_software_decode_fallback(
+        settings = StreamingSettings(
             clips=clips,
             transitions=transitions,
             output_path=video_only,
@@ -729,6 +717,7 @@ def streaming_assemble_full(
             effective_plan_callback=effective_plan_callback,
             probe_cache=probe_cache,
         )
+        clip_audio_paths = assemble_with_software_decode_fallback(settings)
 
         _notify_assembly_stage(progress_callback, 0.85, coded(Stage.RENDER_AUDIO_MIX))
 

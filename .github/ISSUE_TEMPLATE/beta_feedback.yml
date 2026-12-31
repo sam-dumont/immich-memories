@@ -1,0 +1,34 @@
+name: Beta feedback
+description: Tell us what you liked or disliked about a film you made with the beta
+labels: ["area/reports"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Beta version
+      placeholder: "1.3.0-rc.1"
+    validations:
+      required: true
+
+  - type: input
+    id: film
+    attributes:
+      label: What kind of film was it?
+      placeholder: A month, a trip, a person, an event...
+
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What did you like? What didn't you like?
+      placeholder: The music fit. Shot 4 cut off just before the jump.
+    validations:
+      required: true
+
+  - type: textarea
+    id: marks
+    attributes:
+      label: Shots you marked
+      description: |
+        Paste the text from **Copy text** or `immich-memories report RUN_ID --feedback`.
+        This issue is public. Read the text before you post it and leave out anything private.
+        Please don't attach family photos.

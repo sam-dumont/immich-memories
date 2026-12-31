@@ -117,12 +117,25 @@ _MARK = 260
 _MARK_COLOUR = (128, 128, 128)
 
 
+def _mark_corner(picture: Picture, size: tuple[int, int], subject: bool) -> tuple[int, int]:
+    # A portrait cropped around a face can lose its middle. Keep the whole mark on the
+    # source even when the face touches an edge.
+    x = y = 0.5
+    if subject and picture.faces:
+        face = max(picture.faces, key=lambda face: face.w * face.h)
+        x, y = face.x + face.w / 2, face.y + face.h / 2
+    left = min(size[0] - _MARK, max(0, round(size[0] * x - _MARK / 2)))
+    top = min(size[1] - _MARK, max(0, round(size[1] * y - _MARK / 2)))
+    return left, top
+
+
 @contextmanager
 def slice_library(
     root: Path,
     library: FakeImmichServer,
     *,
     marked: bool = False,
+    mark_subject: bool = False,
     times: int = 1,
     more: Sequence[Picture] = (),
     clip: Path | None = None,
@@ -132,7 +145,8 @@ def slice_library(
     `more` are stills only this library has. A copy of another still has the colour of that one.
 
     `marked` puts a square of another colour in the middle of each (`mark_share`): on one flat
-    colour, nobody sees a zoom. With `clip` every still is a Live Photo that has this one. `times` makes them larger, enough pixels to be cropped."""
+    colour, nobody sees a zoom. Use `mark_subject` to mark the largest face instead.
+    With `clip` every still is a Live Photo that has this one. `times` makes them larger, enough pixels to be cropped."""
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
@@ -142,8 +156,8 @@ def slice_library(
         originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
         still = Image.new("RGB", size, COLOURS[picture.asset_id])
-        if marked:
-            left, top = (size[0] - _MARK) // 2, (size[1] - _MARK) // 2
+        if marked or mark_subject:
+            left, top = _mark_corner(picture, size, mark_subject)
             still.paste(_MARK_COLOUR, (left, top, left + _MARK, top + _MARK))
         still = still.resize((size[0] * times, size[1] * times), Image.Resampling.NEAREST)
         still.save(originals[picture.asset_id])
@@ -421,12 +435,20 @@ def marks_shown(film: Path, asset_ids: Iterable[str]) -> list[list[float]]:
     owns, marks = np.stack([_colour_shares(f) for f in frames]), [mark_share(f) for f in frames]
     # The bars beside a photo that is shown whole are black.
     bars = [float((f.max(axis=-1) < _SAME_COLOUR).mean()) for f in frames]
+    # The opening title can use the first photo as its background. Measure the photo
+    # only while the cut shows it, even when the same colour appears elsewhere.
+    times = json.loads((film.parent / "run_metadata.json").read_text())["shot_times"]
     shown = []
     for asset_id in asset_ids:
-        own = owns[:, _PALETTE.index(COLOURS[asset_id])].tolist()
+        if asset_id not in times:
+            shown.append([])
+            continue
+        start, duration = times[asset_id]
+        shot = slice(round(start * _FPS), round((start + duration) * _FPS))
+        own = owns[shot, _PALETTE.index(COLOURS[asset_id])].tolist()
         alone = [
             mark
-            for o, mark, bar in zip(own, marks, bars, strict=True)
+            for o, mark, bar in zip(own, marks[shot], bars[shot], strict=True)
             if o > mark > 0 and o + mark + bar > 0.9
         ]
         shown.append(alone if len(alone) >= _FPS / 2 else [])
