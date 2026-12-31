@@ -45,16 +45,16 @@ def frames(
     # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
     with (
         patch(
-            "immich_memories.titles.map_animation.seen_from_above",
+            "immich_memories.titles.map_frames.seen_from_above",
             lambda *view: Image.new("RGB", view[3:], (40, 50, 60)),
         ),
         # WHY: fetching ahead would reach the tile host
-        patch("immich_memories.titles.map_animation._LOOKAHEAD_VIEWS", 0),
+        patch("immich_memories.titles.map_frames.LOOKAHEAD_VIEWS", 0),
         # WHY: replaces the FFmpeg encodes; the frames they would have written are checked
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         patch("immich_memories.processing.ffmpeg_runner.write_frames_to_ffmpeg", plates),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         create_map_fly_video(
             home, stops, "FOUR DAYS IN THE HILLS", Path("unwritten.mp4"), *size,

@@ -24,10 +24,10 @@ _W, _H, _FPS = 64, 36, 10.0
 
 @pytest.fixture(autouse=True)
 def _no_tiles_ahead(monkeypatch):
-    from immich_memories.titles import map_animation
+    from immich_memories.titles import map_frames
 
     # WHY: the tiles here are faked frame by frame; fetching ahead would reach the tile host.
-    monkeypatch.setattr(map_animation, "_LOOKAHEAD_VIEWS", 0)
+    monkeypatch.setattr(map_frames, "LOOKAHEAD_VIEWS", 0)
 
 
 def _camera_colour(lat: float, lon: float, zoom: float, w: int, h: int) -> Image.Image:
@@ -54,11 +54,11 @@ def _render_card(
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation.seen_from_above", camera),
+        patch("immich_memories.titles.map_frames.seen_from_above", camera),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         create_map_move_video(
             came_from, destination, "Newtown", tmp_path / "card.mp4", seconds, _W, _H, _FPS
@@ -67,11 +67,11 @@ def _render_card(
 
 
 def test_a_card_reports_its_frames_and_composes_its_hold_once(tmp_path) -> None:
-    from immich_memories.titles import map_animation
+    from immich_memories.titles import map_animation, map_drawing
 
     reports: list[tuple[int, int]] = []
     composes = []
-    compose = map_animation.overlay_composite
+    compose = map_drawing.overlay_composite
 
     def counted(*args):
         composes.append(1)
@@ -80,13 +80,13 @@ def test_a_card_reports_its_frames_and_composes_its_hold_once(tmp_path) -> None:
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        patch("immich_memories.titles.map_frames.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
         # WHY: counts the label compositing; the frames themselves are checked below
-        patch.object(map_animation, "overlay_composite", counted),
+        patch.object(map_drawing, "overlay_composite", counted),
     ):
         map_animation.create_map_move_video(
             (48.86, 2.35),
@@ -127,11 +127,11 @@ def test_the_trip_intro_lands_and_holds_on_its_named_stops(tmp_path) -> None:
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        patch("immich_memories.titles.map_frames.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         create_map_fly_video(
             (48.86, 2.35),
@@ -160,11 +160,11 @@ def _held_frame(tmp_path: Path, w: int, h: int) -> Image.Image:
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        patch("immich_memories.titles.map_frames.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         create_map_fly_video(
             (50.85, 4.35),
@@ -232,11 +232,11 @@ def _camera_path(tmp_path: Path, origin, destination, width: int, height: int, s
 
     with (
         # WHY: capture geographic framing at the external tile fetch boundary.
-        patch("immich_memories.titles.map_animation.seen_from_above", tiles),
+        patch("immich_memories.titles.map_frames.seen_from_above", tiles),
         # WHY: geometric tests inspect every frame request without encoding a large movie.
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=_DiscardPipe()),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=_DiscardPipe()),
         # WHY: the stderr reader requires a real encoder pipe.
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         if stops is None:
             create_map_move_video(
@@ -278,7 +278,7 @@ def test_a_city_flight_is_close_at_both_ends_and_keeps_its_geography_at_4k(tmp_p
 def test_the_intro_lands_close_to_its_first_stop_not_future_stops(tmp_path):
     import pytest
 
-    from immich_memories.titles.map_animation import _geo_to_screen
+    from immich_memories.titles.map_flight import geo_to_screen
 
     origin, paris, brest = (50.85, 4.35), (48.86, 2.35), (48.39, -4.49)
     cameras = _camera_path(tmp_path, origin, paris, 1920, 1080, [paris, brest])
@@ -286,7 +286,7 @@ def test_the_intro_lands_close_to_its_first_stop_not_future_stops(tmp_path):
     assert cameras[0][:2] == pytest.approx(origin)
     lat, lon, span = cameras[-1]
     assert span == pytest.approx(1920 / 2**14)
-    sx, sy = _geo_to_screen(*paris, lat, lon, 14, 1920, 1080)
+    sx, sy = geo_to_screen(*paris, lat, lon, 14, 1920, 1080)
     assert 0.3 * 1920 < sx < 0.7 * 1920
     assert 0.12 * 1080 < sy < 0.6 * 1080
 
@@ -401,11 +401,11 @@ def _way_frames(tmp_path: Path, way, seconds: float = 7.0) -> list[Image.Image]:
     pipe = _Pipe()
     # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
     with (
-        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        patch("immich_memories.titles.map_frames.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         create_map_move_video(
             (48.86, 2.35), (45.76, 4.84), "Newtown", tmp_path / "way.mp4", seconds, 320, 180, _FPS,
@@ -450,13 +450,13 @@ def _journey(tmp_path: Path) -> list[np.ndarray]:
     # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
     with (
         patch(
-            "immich_memories.titles.map_animation.seen_from_above",
+            "immich_memories.titles.map_frames.seen_from_above",
             lambda *view: Image.new("RGB", view[3:], (40, 50, 60)),
         ),
         # WHY: replaces the FFmpeg encode; the frames it would have written are checked
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
     ):
         create_map_fly_video(
             (48.86, 2.35), [(45.90, 6.13)], "FOUR DAYS", tmp_path / "way.mp4", 640, 360,
@@ -483,11 +483,11 @@ def test_a_way_far_from_home_grows_slowly_from_its_start(tmp_path) -> None:
     pipe = _Pipe()
     # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
     with (
-        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        patch("immich_memories.titles.map_frames.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode, which nothing here looks at
-        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        patch("immich_memories.titles.map_frames.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
-        patch("immich_memories.titles.map_animation.StderrDrain"),
+        patch("immich_memories.titles.map_frames.StderrDrain"),
         # WHY: notes how much of the way each frame asks for; test_map_way.py draws it
         patch.object(MapWay, "draw", lambda _self, _f, _to, share, **_: shares.append(share)),
     ):
@@ -505,9 +505,9 @@ def test_a_way_far_from_home_grows_slowly_from_its_start(tmp_path) -> None:
 
 
 def test_views_drawn_side_by_side_are_the_frames_of_one_after_another(tmp_path, monkeypatch):
-    from immich_memories.titles import map_animation
+    from immich_memories.titles import map_frames
 
-    on_paper = map_animation.on_paper
+    on_paper = map_frames.on_paper
     turn = itertools.count()
 
     def slower_every_second_time(*args):
@@ -516,20 +516,20 @@ def test_views_drawn_side_by_side_are_the_frames_of_one_after_another(tmp_path, 
         return on_paper(*args)
 
     def frames(at_once: int) -> list[bytes]:
-        monkeypatch.setattr(map_animation, "map_views_at_once", lambda *_a, **_k: at_once)
+        monkeypatch.setattr(map_frames, "map_views_at_once", lambda *_a, **_k: at_once)
         return _render_card(tmp_path, (48.86, 2.35), (45.76, 4.84), 5.0)
 
     alone = frames(1)
-    monkeypatch.setattr(map_animation, "on_paper", slower_every_second_time)
+    monkeypatch.setattr(map_frames, "on_paper", slower_every_second_time)
     assert len(set(alone)) > 10
     assert frames(3) == alone
 
 
 def test_the_tiles_of_a_flight_are_read_by_one_thread_and_few_views_are_open(tmp_path, monkeypatch):
-    from immich_memories.titles import map_animation
+    from immich_memories.titles import map_frames
 
     readers, opened, printed = set(), [], []
-    on_paper = map_animation.on_paper
+    on_paper = map_frames.on_paper
 
     def camera(*args):
         readers.add(threading.get_ident())
@@ -541,8 +541,8 @@ def test_the_tiles_of_a_flight_are_read_by_one_thread_and_few_views_are_open(tmp
         printed.append(1)
         return done
 
-    monkeypatch.setattr(map_animation, "map_views_at_once", lambda *_a, **_k: 2)
-    monkeypatch.setattr(map_animation, "on_paper", paper)
+    monkeypatch.setattr(map_frames, "map_views_at_once", lambda *_a, **_k: 2)
+    monkeypatch.setattr(map_frames, "on_paper", paper)
     _render_card(tmp_path, (48.86, 2.35), (45.76, 4.84), 5.0, camera)
 
     assert readers == {threading.get_ident()}

@@ -141,15 +141,15 @@ def test_an_arrow_means_to_and_stays_on_its_line():
 def test_a_trips_map_title_breaks_between_its_parts():
     from PIL import Image, ImageDraw
 
-    from immich_memories.titles.map_animation import _map_font
     from immich_memories.titles.map_renderer import fit_title_lines
+    from immich_memories.titles.map_title import map_font
 
     draw = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     lines, _font_used = fit_title_lines(
         "CRÈTE, GRÈCE · DEUX SEMAINES, ÉTÉ 2025",
         draw,
         base_size=97,
-        font_of=_map_font,
+        font_of=map_font,
         max_width=1689,
     )
 

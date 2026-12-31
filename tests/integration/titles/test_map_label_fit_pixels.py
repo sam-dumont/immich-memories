@@ -1,7 +1,7 @@
 """A long place name shrinks instead of overflowing a map card (#1954 cases 13, 14).
 
 Owner ruling: French and other-script place names were clipped at the left/right
-frame edges on portrait map cards (1080x1920, 2160x3840). `_render_title_overlay`
+frame edges on portrait map cards (1080x1920, 2160x3840). `render_title_overlay`
 now shrinks the font until every wrapped line fits inside a 6% margin, so these
 names stay fully inside the frame; a short name is unaffected.
 
@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from immich_memories.titles.map_animation import _map_font, _render_title_overlay
 from immich_memories.titles.map_renderer import fit_title_lines
+from immich_memories.titles.map_title import map_font, render_title_overlay
 
 pytestmark = [pytest.mark.integration]
 
@@ -42,7 +42,7 @@ class TestLongNameFitsInsidePortraitCard:
     @pytest.mark.parametrize(("width", "height"), _PORTRAIT_SIZES)
     @pytest.mark.parametrize("text", [_SAINT_JEAN, _GREEK])
     def test_no_text_reaches_the_outer_margin(self, width, height, text):
-        overlay = _render_title_overlay(text, width, height)
+        overlay = render_title_overlay(text, width, height)
 
         assert overlay is not None
         arr = np.array(overlay)
@@ -66,14 +66,14 @@ class TestShortNameIsUnchanged:
         # Direct check: the fit helper with the exact production parameters
         # must hand back the base font, unshrunk.
         _, chosen_font = fit_title_lines(
-            "Nice", probe, base_size=base_fs, max_width=int(width * 0.88), font_of=_map_font
+            "Nice", probe, base_size=base_fs, max_width=int(width * 0.88), font_of=map_font
         )
         assert chosen_font.size == base_fs
 
-        reference_font = _map_font(base_fs)
+        reference_font = map_font(base_fs)
         expected_w = probe.textbbox((0, 0), "Nice", font=reference_font)[2]
 
-        overlay = _render_title_overlay("Nice", width, height)
+        overlay = render_title_overlay("Nice", width, height)
 
         assert overlay is not None
         arr = np.array(overlay)

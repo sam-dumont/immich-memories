@@ -1320,7 +1320,11 @@ src/immich_memories/
 │   ├── hlg_kernel.py           # The device kernel that quantizes, fades and converts a frame to HLG in one pass
 │   ├── ffmpeg_pipe.py          # Feed raw frames to FFmpeg without deadlocking on an unread stderr
 │   ├── safe_zones.py           # Keep vertical titles clear of the Reels/Shorts/TikTok button rail
-│   ├── map_animation.py        # Home-to-first-stop and previous-to-next flights (van Wijk zoom, resolution-independent city framing)
+│   ├── map_animation.py        # The opening flight and the moves between stops
+│   ├── map_flight.py           # Web Mercator coordinates, city framing and van Wijk zoom
+│   ├── map_drawing.py          # Draw the route, pins, totals and credits on each view
+│   ├── map_title.py            # Lay out the title and leave room for the stops above it
+│   ├── map_frames.py           # Fetch the views in order and pipe the frames to FFmpeg
 │   ├── trip_stops.py           # group_trip_stops(): intro pins grouped within 25 km, every pin named
 │   ├── map_still.py            # The still map a trip opens on when nobody said where home is: title, then the stops
 │   ├── satellite_views.py      # Three still satellite views instead of a flight, for `animated_background: false`

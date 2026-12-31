@@ -134,7 +134,7 @@ class TripService:
         """A map that stands still, for a trip nobody said the home of: the title, then the stops
         one after the other."""
         from .generator import GeneratedScreen
-        from .map_animation import encode_map_frames
+        from .map_frames import encode_map_frames
         from .map_still import still_map
 
         size = self.config.output_resolution

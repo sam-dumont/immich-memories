@@ -204,7 +204,7 @@ def test_a_trip_without_a_home_opens_on_it(tmp_path, monkeypatch, graphics_card)
     written = []
     # WHY: the frames are what this is about, not FFmpeg.
     monkeypatch.setattr(
-        "immich_memories.titles.map_animation.encode_map_frames",
+        "immich_memories.titles.map_frames.encode_map_frames",
         lambda frames, *_rest: written.extend(frames()),
     )
     timing = StillMapTiming.of(3, [0.0, 1.0, 5.0])

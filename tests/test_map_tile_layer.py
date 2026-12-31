@@ -11,7 +11,7 @@ import pytest
 from PIL import Image, ImageDraw
 from staticmap import CircleMarker, StaticMap
 
-from immich_memories.titles import map_animation, map_view
+from immich_memories.titles import map_animation, map_flight, map_frames, map_tiles, map_view
 
 
 @pytest.fixture
@@ -56,14 +56,14 @@ def tile_server(monkeypatch, request, tile_requests):
     url = f"http://127.0.0.1:{server.server_port}/{{z}}/{{y}}/{{x}}"
     # WHY: use real HTTP and image decoding against a local deterministic tile server.
     monkeypatch.setattr(map_view, "SATELLITE_URL", url)
-    map_animation.tile_cache.clear()
+    map_tiles.tile_cache.clear()
     try:
         yield url
     finally:
         server.shutdown()
         server.server_close()
         thread.join()
-        map_animation.tile_cache.clear()
+        map_tiles.tile_cache.clear()
 
 
 def test_satellite_render_allocates_no_unused_feature_surface(tile_server, monkeypatch):
@@ -91,10 +91,10 @@ def test_a_view_shows_a_place_where_it_is(tile_server, zoom, size):
 
     A tile of the coarser pictures begins where one of the finer ones does, so it shows in both."""
     (wide, high), side = size, 256 / 2 ** math.floor(zoom)
-    lat, lon = map_animation._to_latlon(2074.1 * side, 1409.6 * side)
+    lat, lon = map_flight.to_latlon(2074.1 * side, 1409.6 * side)
     view = np.asarray(map_view.seen_from_above(lat, lon, zoom, wide, high)).astype(int)
     red = view[..., 0].mean(axis=0)
-    x, _ = map_animation._to_world(lat, lon)
+    x, _ = map_flight.to_world(lat, lon)
 
     checked = 0
     for tile in range(math.floor(x / side) - 1, math.floor(x / side) + 3):
@@ -127,7 +127,7 @@ def test_a_view_at_the_edge_of_the_world_is_still_a_picture(tile_server, place):
 
 
 def test_real_features_are_still_drawn_when_requested(tile_server):
-    renderer = map_animation.CachedStaticMap(320, 180, url_template=tile_server)
+    renderer = map_tiles.CachedStaticMap(320, 180, url_template=tile_server)
     renderer.add_marker(CircleMarker((2.35, 48.86), "red", 12))
 
     frame = renderer.render(zoom=12, center=[2.35, 48.86])
@@ -158,7 +158,7 @@ def test_warm_satellite_frame_reuses_decoded_tiles(tile_server, monkeypatch):
 @pytest.mark.parametrize("tile_server", ["JPEG", "transparent"], indirect=True)
 def test_cached_jpeg_and_alpha_tiles_match_upstream_pixels(tile_server):
     # A place on a whole pixel: the view is moved by no part of one.
-    lat, lon = map_animation._to_latlon(531_000 / 2**12, 360_900 / 2**12)
+    lat, lon = map_flight.to_latlon(531_000 / 2**12, 360_900 / 2**12)
     expected = StaticMap(320, 180, url_template=tile_server).render(zoom=12, center=[lon, lat])
     for _ in range(2):
         actual = map_view.seen_from_above(lat, lon, 12.0, 320, 180)
@@ -219,7 +219,7 @@ def test_frame_uses_resident_tiles_before_eviction(tile_server, tmp_path, monkey
     # WHY: the cgroup fixture leaves room for half of this view's tiles.
     (tmp_path / "memory.max").write_text(str(room * 256 * 256 * 3 * 32))
     monkeypatch.setattr(memory_budget, "_CGROUP", tmp_path)
-    map_animation.tile_cache.clear()
+    map_tiles.tile_cache.clear()
     decodes = []
     original = Image.open
 
@@ -248,14 +248,14 @@ def test_card_releases_decoded_pixels_even_when_encoding_fails(
     borrowed = []
 
     def encode(*_args):
-        map_animation.tile_cache.content["tile"] = content
-        borrowed.append(map_animation.tile_cache.decode("tile", content))
+        map_tiles.tile_cache.content["tile"] = content
+        borrowed.append(map_tiles.tile_cache.decode("tile", content))
         if failed:
             raise RuntimeError("encoder failed")
         return 1
 
     # WHY: replace the FFmpeg write boundary; this test covers card-owned cache lifetime.
-    monkeypatch.setattr(map_animation, "_pipe_frames", encode)
+    monkeypatch.setattr(map_frames, "pipe_frames", encode)
     kwargs = {"width": 320, "height": 180, "fps": 30}
     if failed:
         with pytest.raises(RuntimeError, match="encoder failed"):
@@ -264,8 +264,8 @@ def test_card_releases_decoded_pixels_even_when_encoding_fails(
             )
     else:
         map_animation.create_map_move_video((0, 0), (1, 1), "", tmp_path / "card.mp4", 1, **kwargs)
-    assert "tile" not in map_animation.tile_cache.content
-    assert map_animation.tile_cache.decode("tile", content) is not borrowed[0]
+    assert "tile" not in map_tiles.tile_cache.content
+    assert map_tiles.tile_cache.decode("tile", content) is not borrowed[0]
 
 
 @pytest.mark.parametrize(
@@ -319,9 +319,9 @@ def test_the_next_card_takes_off_without_fetching_the_view_the_last_one_landed_o
     from urllib.parse import urlparse
 
     # WHY: the tile requests are what this test counts; the FFmpeg encode is not.
-    monkeypatch.setattr(map_animation.subprocess, "Popen", _DiscardingEncoder)
+    monkeypatch.setattr(map_frames.subprocess, "Popen", _DiscardingEncoder)
     # WHY: the stderr reader thread needs a real encoder pipe.
-    monkeypatch.setattr(map_animation, "StderrDrain", _DiscardingEncoder)
+    monkeypatch.setattr(map_frames, "StderrDrain", _DiscardingEncoder)
 
     def card(came_from, destination):
         map_animation.create_map_move_video(
@@ -329,11 +329,11 @@ def test_the_next_card_takes_off_without_fetching_the_view_the_last_one_landed_o
         )
 
     card((10.0, 20.0), (10.3, 20.4))
-    landing = {urlparse(url).path for url in map_animation.tile_cache.in_view}
+    landing = {urlparse(url).path for url in map_tiles.tile_cache.in_view}
     card((10.3, 20.4), (10.6, 20.8))
 
     # Only the view the last card ended on stays downloaded, and it was fetched once.
-    assert landing and len(map_animation.tile_cache) == len(map_animation.tile_cache.in_view)
+    assert landing and len(map_tiles.tile_cache) == len(map_tiles.tile_cache.in_view)
     assert {tile_requests[path] for path in landing} == {1}
 
 
@@ -374,23 +374,23 @@ def keepalive_tile_server(monkeypatch):
     url = f"http://127.0.0.1:{server.server_port}/{{z}}/{{y}}/{{x}}"
     # WHY: real HTTP against a local host, so the connections a card opens can be counted.
     monkeypatch.setattr(map_view, "SATELLITE_URL", url)
-    map_animation.tile_cache.clear()
+    map_tiles.tile_cache.clear()
     try:
         yield url, stats
     finally:
         server.shutdown()
         server.server_close()
         thread.join()
-        map_animation.tile_cache.clear()
+        map_tiles.tile_cache.clear()
 
 
 def test_a_card_reuses_its_tile_connections(keepalive_tile_server, tmp_path, monkeypatch):
     """A new TLS handshake per tile made a moving card wait on the network: ~7 fps at 1080p."""
     url, stats = keepalive_tile_server
     # WHY: the connections are what this test counts; the FFmpeg encode is not.
-    monkeypatch.setattr(map_animation.subprocess, "Popen", _DiscardingEncoder)
+    monkeypatch.setattr(map_frames.subprocess, "Popen", _DiscardingEncoder)
     # WHY: the stderr reader thread needs a real encoder pipe.
-    monkeypatch.setattr(map_animation, "StderrDrain", _DiscardingEncoder)
+    monkeypatch.setattr(map_frames, "StderrDrain", _DiscardingEncoder)
 
     map_animation.create_map_move_video(
         (10.0, 20.0), (10.6, 20.8), "", tmp_path / "card.mp4", 6.0, 640, 360, 10
@@ -413,9 +413,9 @@ def test_card_frames_are_the_pixels_of_the_upstream_tile_client(
             return len(data)
 
     # WHY: the frames piped to the encoder are what this test compares.
-    monkeypatch.setattr(map_animation.subprocess, "Popen", _Capture)
+    monkeypatch.setattr(map_frames.subprocess, "Popen", _Capture)
     # WHY: the stderr reader thread needs a real encoder pipe.
-    monkeypatch.setattr(map_animation, "StderrDrain", _DiscardingEncoder)
+    monkeypatch.setattr(map_frames, "StderrDrain", _DiscardingEncoder)
     map_animation.create_map_move_video(
         (10.0, 20.0), (10.3, 20.4), "Somewhere", tmp_path / "card.mp4", 2.0, 320, 180, 5
     )
@@ -428,7 +428,7 @@ def test_card_frames_are_the_pixels_of_the_upstream_tile_client(
         return old.render(zoom=zoom, center=center)
 
     # WHY: the reference path draws each frame through staticmap's own HTTP client.
-    monkeypatch.setattr(map_animation.CachedStaticMap, "render", upstream_render)
+    monkeypatch.setattr(map_tiles.CachedStaticMap, "render", upstream_render)
     map_animation.create_map_move_video(
         (10.0, 20.0), (10.3, 20.4), "Somewhere", tmp_path / "card.mp4", 2.0, 320, 180, 5
     )
