@@ -391,15 +391,17 @@ def test_a_downgrade_offer_with_an_unreadable_version_is_inconclusive():
     assert evaluate(with_metadata(report), lock, reviewed=True, today=date(2026, 11, 17)) == 2
 
 
-def test_make_runs_the_client_and_docs_audits_through_the_review(tmp_path):
+def test_make_audits_the_client_docs_and_remotion(tmp_path):
     import os
     import subprocess
 
+    # WHY: use fixed npm reports so the Makefile test needs no registry access.
     npm = tmp_path / "npm"
     npm.write_text(
         "#!/bin/sh\n"
         'case "$PWD" in\n'
         '  */web) side=web fixture="$WEB_FIXTURE" code="$WEB_EXIT" ;;\n'
+        '  */docs-site/remotion) side=remotion fixture="$REMOTION_FIXTURE" code="$REMOTION_EXIT" ;;\n'
         '  *) side=docs fixture="$DOCS_FIXTURE" code="$DOCS_EXIT" ;;\n'
         "esac\n"
         'echo "$side $*" >> "$NPM_CALLS"\n'
@@ -410,10 +412,10 @@ def test_make_runs_the_client_and_docs_audits_through_the_review(tmp_path):
     root = SCRIPT.parent.parent
     calls = tmp_path / "calls"
 
-    def audit(web, docs, target="npm-audit"):
+    def audit(web, docs, target="npm-audit", *, remotion=None):
         env = os.environ | {"PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]}
         env["NPM_CALLS"] = str(calls)
-        for side, report in [("WEB", web), ("DOCS", docs)]:
+        for side, report in [("WEB", web), ("DOCS", docs), ("REMOTION", remotion or clean)]:
             fixture = tmp_path / f"{side}.json"
             fixture.write_text(json.dumps(with_metadata(report)))
             env[f"{side}_FIXTURE"] = str(fixture)
@@ -427,6 +429,7 @@ def test_make_runs_the_client_and_docs_audits_through_the_review(tmp_path):
     assert calls.read_text().splitlines() == [
         "web audit --audit-level=high --json",
         "docs audit --omit=dev --audit-level=high --json",
+        "remotion audit --include=dev --audit-level=high --json",
     ]
 
     web, _ = web_picomatch_report()
@@ -439,3 +442,10 @@ def test_make_runs_the_client_and_docs_audits_through_the_review(tmp_path):
     other["vulnerabilities"]["picomatch"]["via"] = [picomatch_leaf("https://x.test/GHSA-new")]
     assert audit(other, clean).returncode != 0
     assert audit(clean, other).returncode != 0
+
+    eslint = finding("eslint", advisory_leaves("eslint", ["GHSA-new"]), True)
+    remotion = {"auditReportVersion": 2, "vulnerabilities": {"eslint": eslint}}
+    failed = audit(clean, clean, remotion=remotion)
+    assert failed.returncode != 0
+    assert b"docs-site/remotion/package-lock.json: unreviewed" in failed.stdout
+    assert audit(clean, clean, "npm-audit-strict", remotion=remotion).returncode != 0
