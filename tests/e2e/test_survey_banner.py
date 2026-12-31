@@ -14,6 +14,7 @@ from playwright.sync_api import Page, Route, expect
 pytestmark = pytest.mark.e2e
 
 _LINK = "http://localhost:8787/?v=1.0.0&ui=gui&src=app"
+_CHOICE = "**/api/v1/survey/choice"
 
 
 def _serve_banner(page: Page, choices: list[str]) -> None:
@@ -25,7 +26,7 @@ def _serve_banner(page: Page, choices: list[str]) -> None:
         route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
 
     page.route("**/api/v1/survey", handler)
-    page.route("**/api/v1/survey/choice", handler)
+    page.route(_CHOICE, handler)
 
 
 def _open(page: Page, launch_app_url: str) -> None:
@@ -57,7 +58,9 @@ def test_later_and_never_close_the_banner_and_are_recorded(
     _open(page, launch_app_url)
 
     banner = page.get_by_test_id("survey-banner")
-    banner.get_by_role("button", name=button).click(timeout=30_000)
+    # The banner hides before the browser sends the choice.
+    with page.expect_response(_CHOICE):
+        banner.get_by_role("button", name=button).click(timeout=30_000)
 
     expect(banner).to_have_count(0)
     assert choices == [choice]
@@ -73,7 +76,7 @@ def test_taking_the_survey_opens_the_link_in_a_new_tab_and_is_recorded(
     _open(page, launch_app_url)
 
     banner = page.get_by_test_id("survey-banner")
-    with page.context.expect_page() as opened:
+    with page.context.expect_page() as opened, page.expect_response(_CHOICE):
         banner.get_by_role("button", name="Take the survey").click(timeout=30_000)
 
     assert opened.value.url == _LINK
