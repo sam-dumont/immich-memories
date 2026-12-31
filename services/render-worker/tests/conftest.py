@@ -1,6 +1,9 @@
 """One place that builds a job envelope the way an app holding a certified cut would."""
 
+import os
 from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import pytest
@@ -8,6 +11,50 @@ import pytest
 WORKER_TOKEN = uuid4().hex
 AUTH = {"Authorization": f"Bearer {WORKER_TOKEN}"}
 _PLACEHOLDER = {"policy": {}, "timeline": {}, "source_ids": ["x"], "sha256": "0" * 64}
+_WORKER_ENV = pytest.StashKey[dict[str, str]]()
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Prepare a home for this process without changing a sibling suite's environment."""
+    # Direct pytest runs only have the service on their import path.
+    with pytest.MonkeyPatch.context() as imports:
+        imports.syspath_prepend(str(Path(__file__).resolve().parents[3]))
+        from tests.home_seal import home_variables
+
+    session = TemporaryDirectory(prefix="immich-memories-pytest-")
+    config.add_cleanup(session.cleanup)
+    root = Path(session.name)
+    home = root / "home"
+    home.mkdir()
+    config.stash[_WORKER_ENV] = home_variables(home) | {
+        "IMMICH_MEMORIES_DATABASE_URL": f"sqlite:///{root / 'store.db'}",
+    }
+
+
+@contextmanager
+def _worker_home(config):
+    with pytest.MonkeyPatch.context() as patch:
+        for key in list(os.environ):
+            if key.startswith("IMMICH_MEMORIES_") or key in ("IMMICH_URL", "IMMICH_API_KEY"):
+                patch.delenv(key)
+        for key, value in config.stash[_WORKER_ENV].items():
+            patch.setenv(key, value)
+        yield Path(config.stash[_WORKER_ENV]["HOME"])
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_make_collect_report(collector):
+    """Imports can read config before the first fixture runs."""
+    with _worker_home(collector.config):
+        return (yield)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def worker_home(pytestconfig):
+    """Cover worker fixtures and child processes, whatever markers the run selected."""
+    with _worker_home(pytestconfig) as home:
+        assert Path.home() == home
+        yield home
 
 
 @pytest.fixture(autouse=True)
@@ -145,7 +192,6 @@ def worker_app(tmp_path, renderer, **settings):
 @contextmanager
 def running_worker(directory, immich_url):
     """Run the real entry point: CUDA initialization belongs to its own process and lane."""
-    import os
     import socket
     import subprocess
     import sys
