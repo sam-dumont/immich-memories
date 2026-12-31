@@ -2,14 +2,25 @@
 
 from __future__ import annotations
 
+import subprocess
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+import pytest
+
+from immich_memories.analysis.clips.same_recording import SameRecording
+from immich_memories.analysis.corpus.admission import (
+    EditorialDependencies,
+    EditorialSelectionRequest,
+    SourceScope,
+    prepare_editorial_source,
+)
 from immich_memories.analysis.corpus.picture_copies import (
     group_members,
     picture_copies,
     starred_keepers,
 )
-from immich_memories.api.models import AssetType
+from immich_memories.api.models import AssetType, Person
 from tests.conftest import make_asset
 
 _SECOND = datetime(2024, 2, 16, 13, 41, 3, tzinfo=UTC)
@@ -161,3 +172,126 @@ def test_group_members_maps_every_file_of_a_picture_to_the_whole_group():
 
     assert groups["original"] == frozenset({"original", "edited"})
     assert groups["edited"] == frozenset({"original", "edited"})
+
+
+def _video_pair(days: int = 120):
+    camera = make_asset("camera", file_created_at=_SECOND)
+    camera.width, camera.height = 1920, 1080
+    received = make_asset(
+        "received",
+        file_created_at=_SECOND + timedelta(days=days),
+        original_file_name="received.mp4",
+        exif_make=None,
+        exif_model=None,
+        is_favorite=True,
+        duration="0:00:10.040",
+    )
+    received.width, received.height = 1280, 720
+    return camera, received
+
+
+def test_a_video_sent_back_months_later_counts_once_on_its_camera_day_with_its_star():
+    camera, received = _video_pair()
+    received.people = [Person(id="friend")]
+    preview = next((Path(__file__).parent / "e2e/fixtures/library").glob("*.jpg")).read_bytes()
+    prepared = prepare_editorial_source(
+        EditorialSelectionRequest(scope=SourceScope(), owner_required_asset_ids=("received",)),
+        EditorialDependencies(
+            source_fetcher=lambda _scope: [received, camera],
+            preview_jpeg=lambda _: preview,
+            same_recording=lambda _a, _b: True,
+        ),
+    )
+    assert prepared.candidate_ids == prepared.owner_required_asset_ids == ("camera",)
+    [candidate] = prepared.candidates
+    assert candidate.taken_at == _SECOND
+    assert candidate.favourite
+    assert candidate.source.people == received.people
+
+
+def test_a_copy_dated_before_the_original_still_takes_the_camera_date():
+    camera, received = _video_pair(-60)
+    assert picture_copies(
+        [received, camera], hash_of=lambda _: "ffee", same_recording=lambda _a, _b: True
+    ) == {"received": camera}
+
+
+@pytest.mark.parametrize(
+    "difference", ["shape", "length", "preview", "missing", "camera", "second", "photo"]
+)
+def test_only_plausible_video_pairs_open_a_video(difference: str):
+    camera, received = _video_pair(0 if difference == "second" else 60)
+    hashes = {"received": "ffee", "camera": "ffee"}
+    if difference == "shape":
+        received.width = 960
+    if difference == "length":
+        received.duration_seconds = 10.1
+    if difference == "preview":
+        hashes["received"] = "0000"
+    if difference == "missing":
+        hashes.pop("received")
+    if difference == "camera":
+        received.exif_info = camera.exif_info
+    if difference == "photo":
+        camera.type = received.type = AssetType.IMAGE
+    assert (
+        picture_copies(
+            [camera, received],
+            hash_of=lambda asset: hashes.get(asset.id),
+            same_recording=lambda _a, _b: pytest.fail("opened a video"),
+        )
+        == {}
+    )
+
+
+def _stage(path: Path, speed: int) -> bytes:
+    """One tripod, a figure moving against a fixed background. No sound."""
+    scene = (
+        "color=gray:s=320x180:r=30[stage];color=white:s=32x50:r=30[figure];"
+        f"[stage][figure]overlay=x='140+100*sin(t*{speed})':y=60"
+    )
+    subprocess.run(  # noqa: S603
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            scene,
+            "-t",
+            "10",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-g",
+            "30",
+            str(path),
+        ],
+        check=True,
+        timeout=60,
+    )
+    return path.read_bytes()
+
+
+@pytest.mark.parametrize("other", ["same", "other frames", "unreadable", "static"])
+def test_a_shared_preview_on_a_tripod_only_counts_when_the_video_matches(
+    tmp_path: Path, other: str
+):
+    camera, received = _video_pair()
+    speed = 0 if other == "static" else 3
+    data = {"camera": _stage(tmp_path / "camera.mp4", speed)}
+    data["received"] = (
+        b"damaged"
+        if other == "unreadable"
+        else _stage(tmp_path / "received.mp4", 7 if other == "other frames" else speed)
+    )
+
+    def read(key: str, start: int, length: int) -> tuple[bytes, int]:
+        return data[key][start : start + length], len(data[key])
+
+    result = picture_copies(
+        [camera, received], hash_of=lambda _: "ffee", same_recording=SameRecording(read)
+    )
+    assert result == ({"received": camera} if other == "same" else {})

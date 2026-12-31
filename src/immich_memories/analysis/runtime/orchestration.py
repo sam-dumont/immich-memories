@@ -103,21 +103,19 @@ class TextEditorialPlanner:
         *,
         trace: Trace,
         evidence_exclusions: Mapping[str, str] | None = None,
-        compare_forwarded_copies: bool = True,
+        video_reach: frozenset[str] | None = None,
         group: bool = True,
     ) -> PreparedEditorialSource:
         """Capture canonical context before choosing which eligible sources are demanded.
 
-        `compare_forwarded_copies=False` leaves out the copy check's reads of cached previews,
-        so only file names and capture times fold a picture's files.
+        In two passes, compare videos only after their previews are ready. The preliminary
+        pass has an empty reach, so it only folds by file names and capture times.
         """
         return prepare_editorial_source(
             self._selection_request
             if evidence_exclusions is None
             else replace(self._selection_request, evidence_exclusions=evidence_exclusions),
-            self._source_dependencies
-            if compare_forwarded_copies
-            else replace(self._source_dependencies, preview_jpeg=None),
+            replace(self._source_dependencies, video_reach=video_reach),
             trace=trace,
             group=group,
         )
