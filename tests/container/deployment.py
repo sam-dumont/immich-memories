@@ -86,6 +86,11 @@ class Deployment:
         (year / "ride.gpx").write_bytes(gpx(ride(hours=2)))
         (self.root / "override.yml").write_text(self._override())
 
+    def change_image(self, image: str) -> None:
+        """Set the image for the next start or one-off command on the same volumes."""
+        self.image = image
+        (self.root / "override.yml").write_text(self._override())
+
     def _override(self) -> str:
         # `!reset` drops the published port rather than adding to it: a run must not
         # take the port a real install on this machine may already hold.
