@@ -18,7 +18,7 @@ ARG DEVICE=cpu
 # image's own base, at the same digest: that is where FFmpeg comes from (Debian's
 # package), so a film rendered here matches one rendered by the app (#3247). Bump
 # the two together (tests/test_inference_image_contract.py).
-ARG PYTHON_BASE=python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+ARG PYTHON_BASE=python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 # Only its CUDA libraries ship, not its Ubuntu. Must provide CUDA 12 and cuDNN 9: that
 # is what the onnxruntime-gpu wheels are built against.
 ARG CUDA_BASE=nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04@sha256:ac55d124da4882b497f732d8dfd9a702d5447a5f29d08d56da6f64f0a1eb34bc

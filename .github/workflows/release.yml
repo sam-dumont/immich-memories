@@ -492,7 +492,7 @@ jobs:
 
       - name: Create GitHub Release
         if: inputs.channel != 'nightly'
-        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v2
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v2
         with:
           token: ${{ steps.release-token.outputs.token }}
           tag_name: v${{ needs.analyze.outputs.next_version }}

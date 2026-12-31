@@ -476,7 +476,7 @@ einops 0.8.2
   License: MIT
   URL: https://github.com/arogozhnikov/einops
 
-fastapi 0.168.5
+fastapi 0.169.1
   License: MIT
   URL: https://github.com/fastapi/fastapi
 
