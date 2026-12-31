@@ -52,9 +52,69 @@ def _hardware_h265_plan() -> EncodingPlan:
     )
 
 
+def test_software_decode_retry_keeps_every_other_setting(tmp_path: Path) -> None:
+    from dataclasses import replace
+    from unittest.mock import call
+
+    from immich_memories.processing.ffmpeg_runner import AssemblyContext
+    from immich_memories.processing.probe_cache import ProbeCache
+    from immich_memories.processing.streaming_assembler import (
+        StreamingSettings,
+        assemble_with_software_decode_fallback,
+    )
+    from immich_memories.processing.streaming_frame_decoder import HardwareDecodeFailed
+
+    context = AssemblyContext(
+        target_w=320,
+        target_h=240,
+        pix_fmt="yuv420p",
+        hdr_type="sdr",
+        clip_hdr_types=[None, None],
+        clip_primaries=[None, None],
+        colorspace_filter="",
+        decode_capabilities=object(),
+    )
+    settings = StreamingSettings(
+        clips=[SimpleNamespace(duration=2.0), SimpleNamespace(duration=3.0)],
+        transitions=["fade"],
+        output_path=tmp_path / "film.mp4",
+        width=320,
+        height=240,
+        fps=25,
+        fade_duration=0.4,
+        fade_frames=10,
+        dip_color="black",
+        straight_fades=frozenset({0}),
+        encoding_plan=_hardware_h265_plan(),
+        ctx=context,
+        privacy_mode=True,
+        date_overlay=True,
+        place_overlay=True,
+        caption_locale="fr",
+        scale_mode="crop",
+        progress_callback=lambda _done, _total: None,
+        frame_preview_callback=lambda _frame: None,
+        audio_work_dir=tmp_path,
+        effective_plan_callback=lambda _plan: None,
+        allow_runtime_fallback=False,
+        probe_cache=ProbeCache(),
+    )
+    software = replace(settings, ctx=replace(context, decode_capabilities=None))
+    audio = [tmp_path / "clip_0_audio.wav"]
+    # WHY: fail the hardware decode at the FFmpeg assembly boundary on any machine.
+    with patch(
+        "immich_memories.processing.streaming_assembler.assemble_streaming",
+        side_effect=[HardwareDecodeFailed(), audio],
+    ) as assemble:
+        assert assemble_with_software_decode_fallback(settings) == audio
+
+    assert assemble.call_args_list == [call(settings), call(software)]
+    assert context.decode_capabilities is not None
+
+
 def test_streaming_hardware_encoder_failure_retries_same_codec_in_software(tmp_path: Path) -> None:
     """A failed H.265 streaming encoder retries once with libx265, never H.264."""
-    from immich_memories.processing.streaming_assembler import assemble_streaming
+    from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 
     plans: list[EncodingPlan] = []
     effective_plans: list[EncodingPlan] = []
@@ -79,7 +139,7 @@ def test_streaming_hardware_encoder_failure_retries_same_codec_in_software(tmp_p
         ),
         patch("immich_memories.processing.streaming_assembler._encode_clip_sequence"),
     ):
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=tmp_path / "output.mp4",
@@ -89,6 +149,7 @@ def test_streaming_hardware_encoder_failure_retries_same_codec_in_software(tmp_p
             encoding_plan=_hardware_h265_plan(),
             effective_plan_callback=effective_plans.append,
         )
+        assemble_streaming(settings)
 
     assert [plan.encoder for plan in plans] == ["hevc_videotoolbox", "libx265"]
     assert len(plans) == 2
@@ -129,6 +190,7 @@ def test_streaming_broken_pipe_retries_same_codec_in_software(
     """Early hardware FFmpeg death during frame writing retries once in software."""
     from immich_memories.processing.streaming_assembler import (
         StreamingEncoderWriteError,
+        StreamingSettings,
         assemble_streaming,
     )
 
@@ -157,7 +219,7 @@ def test_streaming_broken_pipe_retries_same_codec_in_software(
             EarlyFailingHardwareEncoder,
         ),
     ):
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=tmp_path / "output.mp4",
@@ -166,6 +228,7 @@ def test_streaming_broken_pipe_retries_same_codec_in_software(
             fps=25,
             encoding_plan=_hardware_h265_plan(),
         )
+        assemble_streaming(settings)
 
     assert [plan.encoder for plan in plans] == ["hevc_videotoolbox", "libx265"]
     assert len(plans) == 2
@@ -177,6 +240,7 @@ def test_a_film_whose_encoder_stops_says_how_ffmpeg_ended(
 ) -> None:
     from immich_memories.processing.streaming_assembler import (
         StreamingEncoderWriteError,
+        StreamingSettings,
         assemble_streaming,
     )
 
@@ -198,7 +262,7 @@ def test_a_film_whose_encoder_stops_says_how_ffmpeg_ended(
         patch("immich_memories.processing.streaming_assembler.StreamingEncoder", KilledEncoder),
         pytest.raises(StreamingEncoderWriteError, match=r"accepting frames.*exit -9.*memory"),
     ):
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[SimpleNamespace(duration=1 / 25, path=single_frame_video)],
             transitions=[],
             output_path=tmp_path / "output.mp4",
@@ -206,6 +270,7 @@ def test_a_film_whose_encoder_stops_says_how_ffmpeg_ended(
             height=16,
             fps=25,
         )
+        assemble_streaming(settings)
 
 
 def test_streaming_encoder_write_translates_broken_pipe_to_encoder_failure(tmp_path: Path) -> None:
@@ -231,7 +296,7 @@ def test_streaming_callback_broken_pipe_does_not_retry_software(
     tmp_path: Path, single_frame_video: Path
 ) -> None:
     """A preview-consumer pipe error must escape without an encoder fallback."""
-    from immich_memories.processing.streaming_assembler import assemble_streaming
+    from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 
     plans: list[EncodingPlan] = []
 
@@ -257,7 +322,7 @@ def test_streaming_callback_broken_pipe_does_not_retry_software(
         patch("immich_memories.processing.streaming_assembler.StreamingEncoder", WorkingEncoder),
         pytest.raises(BrokenPipeError, match="preview consumer"),
     ):
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip],
             transitions=[],
             output_path=tmp_path / "output.mp4",
@@ -267,6 +332,7 @@ def test_streaming_callback_broken_pipe_does_not_retry_software(
             encoding_plan=_hardware_h265_plan(),
             frame_preview_callback=disconnected_preview,
         )
+        assemble_streaming(settings)
 
     assert [plan.encoder for plan in plans] == ["hevc_videotoolbox"]
 
@@ -469,8 +535,8 @@ def test_full_streaming_prores_threads_plan_and_uses_mov_work_video(tmp_path) ->
             encoding_plan=plan,
         )
 
-    assert assemble.call_args.kwargs["encoding_plan"] is plan
-    assert assemble.call_args.kwargs["output_path"].name == "video.mov"
+    assert assemble.call_args.args[0].encoding_plan is plan
+    assert assemble.call_args.args[0].output_path.name == "video.mov"
 
 
 def test_frame_decoder_applies_hdr_to_sdr_color_chain() -> None:
@@ -622,7 +688,10 @@ class TestStreamingAssemble:
         from pathlib import Path
 
         from immich_memories.processing.assembly_config import AssemblyClip
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         tmp = Path(str(tmp_path))
 
@@ -662,7 +731,7 @@ class TestStreamingAssemble:
             clips.append(AssemblyClip(path=p, duration=2.0, asset_id=f"test-{i}"))
 
         output = tmp / "output.mp4"
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=clips,
             transitions=["fade"],
             output_path=output,
@@ -672,6 +741,7 @@ class TestStreamingAssemble:
             fade_duration=0.3,
             encoding_plan=_h264_plan(),
         )
+        assemble_streaming(settings)
 
         assert output.exists()
         # Duration should be ~3.7s (2+2-0.3 crossfade)
@@ -699,7 +769,10 @@ class TestStreamingAssemble:
         from pathlib import Path
 
         from immich_memories.processing.assembly_config import AssemblyClip
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         tmp = Path(str(tmp_path))
 
@@ -727,7 +800,7 @@ class TestStreamingAssemble:
             clips.append(AssemblyClip(path=p, duration=1.0, asset_id=f"test-{i}"))
 
         output = tmp / "output_cut.mp4"
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=clips,
             transitions=["cut"],
             output_path=output,
@@ -737,6 +810,7 @@ class TestStreamingAssemble:
             fade_duration=0.3,
             encoding_plan=_h264_plan(),
         )
+        assemble_streaming(settings)
 
         assert output.exists()
         probe = json.loads(
@@ -1564,7 +1638,10 @@ class TestStreamingProgressCallback:
         """assemble_streaming should call progress_callback with frame-level progress."""
         tmp = Path(str(tmp_path))
         from immich_memories.processing.assembly_config import AssemblyClip
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         clip_path = tmp / "clip.mp4"
         subprocess.run(  # noqa: S603, S607
@@ -1589,7 +1666,7 @@ class TestStreamingProgressCallback:
         progress_calls: list[tuple[int, int]] = []
 
         output = tmp / "output.mp4"
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=clips,
             transitions=[],
             output_path=output,
@@ -1599,6 +1676,7 @@ class TestStreamingProgressCallback:
             encoding_plan=_h264_plan(),
             progress_callback=lambda f, t: progress_calls.append((f, t)),
         )
+        assemble_streaming(settings)
         assert output.exists()
         assert len(progress_calls) > 0
         assert all(frame >= 0 for frame, _ in progress_calls)
@@ -1665,7 +1743,10 @@ class TestFramePreviewCallback:
     def test_callback_fires_during_assembly(self, tmp_path: Path) -> None:
         """frame_preview_callback should fire at least once during a multi-clip assembly."""
         from immich_memories.processing.assembly_config import AssemblyClip
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         captured: list[bytes] = []
 
@@ -1700,7 +1781,7 @@ class TestFramePreviewCallback:
             clips.append(AssemblyClip(path=clip_path, duration=3.0))
 
         output = tmp_path / "output.mp4"
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=clips,
             transitions=["fade"],
             output_path=output,
@@ -1710,6 +1791,7 @@ class TestFramePreviewCallback:
             fade_duration=0.5,
             frame_preview_callback=captured.append,
         )
+        assemble_streaming(settings)
 
         # At least 1 capture (first frame always fires since last_preview_time=0).
         # Fast encodes may not trigger the 2s interval again.
@@ -1725,7 +1807,10 @@ class TestFramePreviewCallback:
     def test_no_callback_still_works(self, tmp_path: Path) -> None:
         """Assembly should work fine when frame_preview_callback is None."""
         from immich_memories.processing.assembly_config import AssemblyClip
-        from immich_memories.processing.streaming_assembler import assemble_streaming
+        from immich_memories.processing.streaming_assembler import (
+            StreamingSettings,
+            assemble_streaming,
+        )
 
         clip_path = tmp_path / "clip.mp4"
         subprocess.run(  # noqa: S603, S607
@@ -1756,7 +1841,7 @@ class TestFramePreviewCallback:
         clip = AssemblyClip(path=clip_path, duration=1.0)
 
         output = tmp_path / "output.mp4"
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=[clip, clip],
             transitions=["fade"],
             output_path=output,
@@ -1764,6 +1849,7 @@ class TestFramePreviewCallback:
             height=240,
             fps=10,
         )
+        assemble_streaming(settings)
         assert output.exists()
 
 

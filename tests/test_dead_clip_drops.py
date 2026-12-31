@@ -75,7 +75,7 @@ def filter_this_ffmpeg_lacks(monkeypatch):
 
 @pytest.mark.usefixtures("filter_this_ffmpeg_lacks")
 def test_the_assembler_names_a_clip_whose_decoder_gives_no_frame(tmp_path: Path) -> None:
-    from immich_memories.processing.streaming_assembler import assemble_streaming
+    from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 
     broken = _tiny_clip(tmp_path / "broken.mp4")
     clips = [
@@ -85,7 +85,7 @@ def test_the_assembler_names_a_clip_whose_decoder_gives_no_frame(tmp_path: Path)
     ]
 
     with pytest.raises(ClipGaveNoFrames) as raised:
-        assemble_streaming(
+        settings = StreamingSettings(
             clips=clips,
             transitions=["fade", "cut"],
             output_path=tmp_path / "film.mp4",
@@ -95,6 +95,7 @@ def test_the_assembler_names_a_clip_whose_decoder_gives_no_frame(tmp_path: Path)
             fade_duration=0.3,
             encoding_plan=_h264_plan(),
         )
+        assemble_streaming(settings)
 
     assert raised.value.index == 1
     assert "no_such_filter" in raised.value.why

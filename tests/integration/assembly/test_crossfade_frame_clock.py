@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from immich_memories.processing.assembly_config import AssemblyClip
-from immich_memories.processing.streaming_assembler import assemble_streaming
+from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 from immich_memories.processing.streaming_audio import extract_and_mix_audio, mux_video_audio
 from tests.integration.conftest import ffprobe_json, requires_ffmpeg
 
@@ -56,7 +56,9 @@ def test_audio_overlap_uses_the_video_frame_clock(
     clips = [AssemblyClip(paths[index % 2], 1.0) for index in range(clip_count)]
     transitions = ["fade"] * (clip_count - 1)
     video, audio, film = (tmp_path / name for name in ("video.mp4", "audio.m4a", "film.mp4"))
-    assemble_streaming(clips, transitions, video, 64, 64, fps, fade_duration=requested_fade)
+    assemble_streaming(
+        StreamingSettings(clips, transitions, video, 64, 64, fps, fade_duration=requested_fade)
+    )
     extract_and_mix_audio(
         clips,
         transitions,
@@ -124,7 +126,7 @@ def test_every_join_keeps_sound_and_picture_the_same_length(
     paths = _sources(tmp_path, fps)
     clips = [AssemblyClip(paths[index % 2], 1.0) for index in range(3)]
     video, audio, film = (tmp_path / name for name in ("video.mp4", "audio.m4a", "film.mp4"))
-    assemble_streaming(clips, joins, video, 64, 64, fps, fade_duration=0.2)
+    assemble_streaming(StreamingSettings(clips, joins, video, 64, 64, fps, fade_duration=0.2))
     extract_and_mix_audio(clips, joins, audio, fade_duration=0.2, fps=fps, normalize_audio=False)
     mux_video_audio(video, audio, film)
     streams = {stream["codec_type"]: stream for stream in ffprobe_json(film)["streams"]}
@@ -143,7 +145,9 @@ def test_a_dip_reaches_the_fade_colour_between_its_clips(
     blue, red = _sources(tmp_path, fps)
     clips = [AssemblyClip(blue, 1.0), AssemblyClip(red, 1.0)]
     film = tmp_path / "video.mp4"
-    assemble_streaming(clips, ["dip"], film, 64, 64, fps, fade_duration=0.2, dip_color=color)
+    assemble_streaming(
+        StreamingSettings(clips, ["dip"], film, 64, 64, fps, fade_duration=0.2, dip_color=color)
+    )
 
     # The blue clip's last frame is the colour itself; the red one climbs out of it.
     bottom = _frame_at(film, fps - 1)

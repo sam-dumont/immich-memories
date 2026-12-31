@@ -67,7 +67,11 @@ def test_streaming_assembly_borrows_frames_for_synchronous_encoder_writes(
 ):
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
-    from immich_memories.processing.streaming_assembler import StreamingEncoder, assemble_streaming
+    from immich_memories.processing.streaming_assembler import (
+        StreamingEncoder,
+        StreamingSettings,
+        assemble_streaming,
+    )
 
     written = []
     original_write = StreamingEncoder.write_frame
@@ -87,7 +91,7 @@ def test_streaming_assembly_borrows_frames_for_synchronous_encoder_writes(
         "yuv420p",
         "mp4",
     )
-    assemble_streaming(
+    settings = StreamingSettings(
         [AssemblyClip(moving_source, 1)],
         [],
         tmp_path / "assembled.mp4",
@@ -96,6 +100,7 @@ def test_streaming_assembly_borrows_frames_for_synchronous_encoder_writes(
         4,
         encoding_plan=plan,
     )
+    assemble_streaming(settings)
     assert len(written) == 4
     assert np.shares_memory(written[0], written[2])
     assert np.shares_memory(written[1], written[3])
@@ -145,7 +150,11 @@ def test_encoder_failure_reaps_decoder_even_with_a_retained_traceback(
 ):
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
-    from immich_memories.processing.streaming_assembler import StreamingEncoder, assemble_streaming
+    from immich_memories.processing.streaming_assembler import (
+        StreamingEncoder,
+        StreamingSettings,
+        assemble_streaming,
+    )
 
     decoders = []
     real_popen = subprocess.Popen
@@ -174,7 +183,7 @@ def test_encoder_failure_reaps_decoder_even_with_a_retained_traceback(
     )
     try:
         with pytest.raises(RuntimeError, match="encoder rejected") as failure:
-            assemble_streaming(
+            settings = StreamingSettings(
                 [AssemblyClip(moving_source, 1)],
                 [],
                 tmp_path / "failed.mp4",
@@ -183,6 +192,7 @@ def test_encoder_failure_reaps_decoder_even_with_a_retained_traceback(
                 4,
                 encoding_plan=plan,
             )
+            assemble_streaming(settings)
         assert failure.value.__traceback__ is not None
         assert decoders
         assert all(process.poll() is not None for process in decoders)
@@ -200,7 +210,11 @@ def test_software_assembly_keeps_synchronous_reads_with_any_resource_budget(
     from immich_memories.processing import memory_budget
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
-    from immich_memories.processing.streaming_assembler import StreamingEncoder, assemble_streaming
+    from immich_memories.processing.streaming_assembler import (
+        StreamingEncoder,
+        StreamingSettings,
+        assemble_streaming,
+    )
 
     cgroup = tmp_path / "cgroup"
     cgroup.mkdir()
@@ -226,7 +240,7 @@ def test_software_assembly_keeps_synchronous_reads_with_any_resource_budget(
         "yuv420p",
         "mp4",
     )
-    assemble_streaming(
+    settings = StreamingSettings(
         [AssemblyClip(moving_source, 1)],
         [],
         tmp_path / "large.mp4",
@@ -235,5 +249,6 @@ def test_software_assembly_keeps_synchronous_reads_with_any_resource_budget(
         4,
         encoding_plan=plan,
     )
+    assemble_streaming(settings)
     assert len(written) == 4
     assert len({frame.__array_interface__["data"][0] for frame in written}) == slots

@@ -12,7 +12,7 @@ from immich_memories.processing.assembly_config import (
     AssemblyClip,
     standalone_assembly_encoding_plan,
 )
-from immich_memories.processing.streaming_assembler import assemble_streaming
+from immich_memories.processing.streaming_assembler import StreamingSettings, assemble_streaming
 
 pytestmark = pytest.mark.integration
 
@@ -69,7 +69,7 @@ def test_dissolve_has_no_caption_collision(tmp_path):
     rendered = {}
     for captions in (False, True):
         output = tmp_path / f"captions-{captions}.mp4"
-        assemble_streaming(
+        settings = StreamingSettings(
             clips,
             ["fade"],
             output,
@@ -82,6 +82,7 @@ def test_dissolve_has_no_caption_collision(tmp_path):
             place_overlay=captions,
             scale_mode="black",
         )
+        assemble_streaming(settings)
         rendered[captions] = _frames(output)
         if captions and (review_dir := os.environ.get("TITLE_REVIEW_DIR")):
             destination = Path(review_dir)
