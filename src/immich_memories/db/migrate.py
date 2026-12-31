@@ -24,7 +24,7 @@ from sqlalchemy.engine import Connection
 
 from immich_memories.db.engine import SQLITE_BEGIN
 from immich_memories.db.metadata import SCHEMA
-from immich_memories.db.newer_store import refuse_newer
+from immich_memories.db.newer_store import is_newer, refuse_newer
 from immich_memories.db.tables import metadata
 from immich_memories.locked_file import file_lock
 
@@ -183,13 +183,13 @@ def _locked_connection(store: Store) -> Iterator[Connection]:
 def _migrate(
     store: Store,
     run: Callable[[Config], None],
-    prepare: Callable[[tuple[str, ...]], None] | None = None,
+    prepare: Callable[[tuple[str, ...]], bool] | None = None,
 ) -> tuple[str, ...]:
     with _locked_connection(store) as connection:
         before = _current(connection, store.schema)
         connection.commit()
-        if prepare is not None:
-            prepare(before)
+        if prepare is not None and not prepare(before):
+            return ()
         run(alembic_config(connection, store.schema))
         connection.commit()
         after = _current(connection, store.schema)
@@ -202,14 +202,17 @@ def upgrade(store: Store, before_upgrade: Callable[[Store], None] | None = None)
     """Upgrade to every head under the migration lock; returns the revisions it applied.
 
     `before_upgrade(store)` runs under the lock when the store already has a revision and this
-    app has newer ones. A store a newer version upgraded raises `StoreFromNewerVersion` and stays
-    as it is.
+    app has newer ones. A store a newer version upgraded is left as it is: used that way when that
+    version says it can be, else it raises `StoreFromNewerVersion`.
     """
-    refuse_newer(store, current_revisions(store))
 
-    def prepare(current: tuple[str, ...]) -> None:
+    def prepare(current: tuple[str, ...]) -> bool:
+        refuse_newer(store, current)
+        if is_newer(current):
+            return False
         if before_upgrade is not None and current and set(current) != set(heads()):
             before_upgrade(store)
+        return True
 
     return _migrate(store, lambda config: command.upgrade(config, "heads"), prepare)
 
