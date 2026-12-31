@@ -298,11 +298,8 @@ it** in the web brief). `just-us` is the household: a private moment a caption n
 plays too. `family` keeps those out. `shareable` plays only what nothing held back. The rules:
 [Sharing levels](selection-internals/family-audience-duplicates.md#sharing-levels).
 
-Target duration and orientation are per run (`--duration`, `--orientation`, or the UI), with the
-memory type preset supplying the default duration; there is no config default for either. The
-target covers the finished video, title and ending cards included, and the encoder lands near it
-rather than exactly on it. There is no backfill: if the stories the editor funded do not fill the
-budget, the run reports the shortfall.
+The memory type sets the target duration unless you give one with `--duration` or in the UI.
+The target includes the title and ending cards. If the stories fall short, the run says by how much.
 
 ## Output
 
@@ -311,6 +308,7 @@ output:
   directory: "~/Videos/Memories"
   format: "mp4"                  # mp4 or mov
   resolution: "1080p"            # 720p, 1080p, 4k
+  orientation: auto               # auto, landscape, portrait, square
   codec: h264                     # h264 (default), h265 (HDR-capable), prores
   codec_policy: prefer_hardware   # prefer_hardware (default) or strict
   hdr_mode: auto                  # auto, sdr, hdr
@@ -318,6 +316,10 @@ output:
   crf: null                      # unset = derived from quality; 0-51 overrides (lower = better)
   min_free_space_gb: 5.0         # warn below this on the output/cache volumes; 0.5-1000
 ```
+
+`output.orientation` sets the shape of new films, including automatic ones. With `auto`, the
+pictures decide. Use `--orientation` to choose for one film. Short-form presets default to portrait.
+Rendering a saved cut keeps its shape unless you ask for another one.
 
 CRF is the image-quality authority. `quality` is only a shorthand used when `crf` is omitted; an
 explicit `crf` wins. The number is on **libx265's CRF scale**, and every other encoder is

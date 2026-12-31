@@ -71,6 +71,7 @@ const SETTINGS: Record<string, string> = {
   'output.directory': N_('Folder'),
   'output.format': N_('Format'),
   'output.resolution': N_('Resolution'),
+  'output.orientation': N_('Orientation'),
   'output.codec': N_('Codec'),
   'output.codec_policy': N_('Codec policy'),
   'output.hdr_mode': N_('HDR mode'),

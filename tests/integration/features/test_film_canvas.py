@@ -32,6 +32,12 @@ def test_auto_orientation_follows_the_kept_pictures(
 ):
     tall = render_into(library_home, tmp_path, *one_day(TALL_DAY, "--no-music"))
     square = cut(library_home, *one_day(DEPARTURE_DAY, "--no-music", "--orientation", "square"))
+    automatic = cut(
+        library_home,
+        *one_day(TALL_DAY, "--no-music", "--orientation", "auto"),
+        env={"IMMICH_MEMORIES_OUTPUT__ORIENTATION": "landscape"},
+    )
+    assert "(portrait)" in automatic.output, automatic.output
 
     # Landscape clips make a landscape film, a tall picture a tall one.
     assert (film_facts(departure_film.film).width, film_facts(departure_film.film).height) == (

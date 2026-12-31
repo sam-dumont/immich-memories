@@ -42,6 +42,27 @@ def test_every_setting_shows_where_it_comes_from_and_secrets_stay_masked(tmp_pat
     assert rows["defaults.transition_duration"]["source"] == "default"
 
 
+def test_settings_offer_and_remember_the_orientation_for_new_films(tmp_path, monkeypatch):
+    client, _ = _settings_client(tmp_path, monkeypatch)
+    url = "/api/v1/settings"
+    key = "output.orientation"
+    row = _rows(client.get(url).json())[key]
+    assert row["value"] == "auto"
+    assert row["input"]["kind"] == "choice"
+    assert {choice["value"] for choice in row["input"]["choices"]} == {
+        "auto",
+        "landscape",
+        "portrait",
+        "square",
+    }
+
+    assert client.post(url, json={"values": {key: "portrait"}}).status_code == 200
+    assert client.post(url, json={"values": {key: "diagonal"}}).status_code == 422
+    saved = _rows(client.get(url).json())[key]
+    assert (saved["value"], saved["source"]) == ("portrait", "database")
+    set_config(None)
+
+
 def test_a_saved_setting_goes_to_the_database_and_never_to_config_yaml(tmp_path, monkeypatch):
     client, path = _settings_client(tmp_path, monkeypatch)
     before = path.read_bytes()

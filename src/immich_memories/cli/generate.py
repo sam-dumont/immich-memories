@@ -446,12 +446,14 @@ def register_generate_commands(main: click.Group) -> None:
         memory_type = people_memory_type(memory_type, person_names, people_condition)
 
         duration_was_given = duration is not None
+        orientation_given = (
+            ctx.get_parameter_source("orientation") is not click.core.ParameterSource.DEFAULT
+        )
         short = resolve_short_form(
             short_form,
             duration=duration,
-            orientation=orientation,
-            orientation_was_given=ctx.get_parameter_source("orientation")
-            is not click.core.ParameterSource.DEFAULT,
+            orientation=orientation if orientation_given else config.output.orientation,
+            orientation_was_given=orientation_given,
         )
         duration, orientation = short.duration, short.orientation
         duration_source = duration_source_of(

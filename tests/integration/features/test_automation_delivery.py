@@ -20,10 +20,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from tests.e2e.fake_immich import ALBUMS, FakeImmichServer
 from tests.features.automation_library import LocalHttp
-from tests.features.cli_harness import CliResult, OutboundTrap, UserHome, basic_config
+from tests.features.cli_harness import CliResult, OutboundTrap, UserHome, basic_config, film_facts
 from tests.integration.features.immich_server import LibraryServer
 from tests.integration.features.library import QUIET_DAY, day_args, own_immich
 
@@ -190,6 +191,9 @@ def test_auto_run_renders_delivers_and_announces_the_film_with_its_immich_link(
         notifications=_notifying(sink),
         public_url=PUBLIC_URL,
     )
+    config = yaml.safe_load(home.config_path.read_text())
+    config["output"]["orientation"] = "square"
+    home.write_config(config)
     album = next(r for r in _suggested(home) if r["memory_key"].startswith("album:"))
 
     result = _run(home, "auto", "run", "--candidate", album["memory_key"], "--quiet", scripted=True)
@@ -200,6 +204,10 @@ def test_auto_run_renders_delivers_and_announces_the_film_with_its_immich_link(
     # This test's own Immich: its one upload is this film, whatever ran before it.
     delivered = delivery_immich.uploads
     assert len(delivered) == 1 and delivered[0].content_type == "video/mp4", result.explain()
+    film = tmp_path / "delivered.mp4"
+    film.write_bytes(delivered[0].data)
+    facts = film_facts(film)
+    assert facts.width == facts.height
     asset_id = "uploaded-1"
     messages = sink.posted()
     assert len(messages) == 1 and _names_the_film(messages[0]["title"])

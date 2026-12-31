@@ -9,6 +9,9 @@ import ThemedScreenshot from '@site/src/components/ThemedScreenshot';
 
 `immich-memories auto run` is the single daily entry point. It chooses one memory worth making today: a recent trip, a birthday, last month's highlights or a year you have not cut yet. If nothing qualifies, it skips the day.
 
+For a TV, pick **Landscape** under **Settings → Output → Orientation**. The daily run uses
+that setting too. Leave it on **Auto** to let each film's pictures decide.
+
 Make and review a few films manually first. Set [home and people](../get-started/who-is-who.md), then check **Suggestions** to see what it would choose.
 
 <Diagram name="seq-scheduled-run" headline="Once a day it checks what's due and makes one film at most." />
