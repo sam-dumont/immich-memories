@@ -228,6 +228,8 @@ test-store: test-store-pg-client  ## Run the store suite on SQLite and PostgreSQ
 CONTAINER_E2E_IMAGE ?= immich-memories:container-e2e
 CONTAINER_E2E_DATABASE ?= sqlite
 CONTAINER_E2E_BUILD ?= 1
+# A checkout version with a + refuses to upgrade a filled store. Exercise a candidate.
+CONTAINER_E2E_VERSION ?= 0.0.0rc1
 
 # One CPU-only film rendered inside a built app image, against the hermetic fake Immich.
 # The release and the nightly run it on the exact digest they are about to tag.
@@ -239,7 +241,7 @@ docker-smoke:  ## Render one film inside an app image (SMOKE_IMAGE=ghcr.io/...@s
 .PHONY: test-container test-container-image
 test-container-image:  ## Build the image the container suite runs (editorial extra only)
 	docker build -f docker/Dockerfile -t $(CONTAINER_E2E_IMAGE) \
-		--build-arg APP_VERSION=0+g$$(git rev-parse --short HEAD) \
+		--build-arg APP_VERSION=$(CONTAINER_E2E_VERSION) \
 		--build-arg INSTALL_EXTRAS=editorial .
 
 test-container:  ## Run the built image from docker-compose.yml: upgrade, store backup/restore, trigger API (CONTAINER_E2E_DATABASE=sqlite|postgresql)
