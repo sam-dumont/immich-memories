@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass, fields
+from dataclasses import MISSING, asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -47,12 +47,21 @@ def write_render_inputs(
     record = {
         "format": _FORMAT,
         "clips": [clip.model_dump(mode="json", by_alias=True) for clip in clips],
-        "selections": [asdict(selection) for selection in selections],
+        "selections": [_selection_row(selection) for selection in selections],
         "segments": {key: list(value) for key, value in segments.items()},
         "binding": dict(binding),
         "orientation": orientation,
     }
     write_secret_file(Path(attempt_dir) / RENDER_INPUTS_FILE, json.dumps(record, indent=2))
+
+
+def _selection_row(selection: EditorialSelection) -> dict[str, Any]:
+    """The selection without what is at its default, so that an older version, which refuses a
+    field it doesn't know, still renders a cut that doesn't use what is new."""
+    plain = {field.name: field.default for field in fields(selection)}
+    # A row without speech is one from before a cut kept it.
+    plain["speech"] = MISSING
+    return {name: value for name, value in asdict(selection).items() if value != plain[name]}
 
 
 class CutFromNewerVersion(ValueError):

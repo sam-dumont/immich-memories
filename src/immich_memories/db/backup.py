@@ -32,7 +32,7 @@ from immich_memories.db.inventory import (
 )
 from immich_memories.db.migrate import VERSION_TABLE, current_revisions
 from immich_memories.db.migrate import upgrade as migrate_upgrade
-from immich_memories.db.newer_store import is_newer
+from immich_memories.db.newer_store import COMPATIBILITY_TABLE, is_newer
 from immich_memories.db.sqlite_files import private_database_path
 from immich_memories.db.store import Store, close_stores, open_store, unmigrated_store
 from immich_memories.db.time import iso_from_db, now_db
@@ -230,7 +230,7 @@ def _rows_held(location: StoreLocation, *, force: bool) -> int:
 
 
 def _refuse_foreign_tables(connection: Connection, schema: str) -> None:
-    ours = {table.name for table in store_tables()} | {VERSION_TABLE}
+    ours = {table.name for table in store_tables()} | {VERSION_TABLE, COMPATIBILITY_TABLE}
     foreign = set(sa.inspect(connection).get_table_names(schema=schema)) - ours
     if foreign:
         raise BackupError(

@@ -39,6 +39,10 @@
     {:else if status?.status === 'available'}
       <span class="font-medium">{t('{version} is out', { version: status.latest ?? '' })}</span>
       <a class="text-primary underline" href={status.notes_url} target="_blank" rel="noopener noreferrer">{t('Release notes')}</a>
+      {#if status.set_in_env}
+        <span>{t('First set this in .env:')}</span>
+        <code class="w-fit max-w-full overflow-x-auto rounded-lg bg-gray-100 px-3 py-2 dark:bg-gray-900">{status.set_in_env}</code>
+      {/if}
       {#if status.command}
         <span>{t('Update with:')}</span>
         <code class="w-fit max-w-full overflow-x-auto rounded-lg bg-gray-100 px-3 py-2 dark:bg-gray-900">{status.command}</code>

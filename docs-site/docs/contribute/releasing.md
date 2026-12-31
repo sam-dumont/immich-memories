@@ -92,13 +92,32 @@ what it moves:
 
 | | Candidate | Final |
 |---|---|---|
-| GitHub release | marked pre-release, not "Latest" | marked "Latest" |
-| App image | `:1.0.0-rc.1` only | `:1.0.0` and `:latest` |
-| Inference images | `:1.0.0-rc.1`, `:1.0.0-rc.1-cuda` | also `:latest`, `:latest-cuda` |
+| GitHub release | marked pre-release, not "Latest" | marked "Latest" if it is the newest final |
+| App image | `:1.0.0-rc.1`, and `:beta` | `:1.0.0`, `:latest` and `:beta` |
+| Inference images | the same, and each with `-cuda` | the same, and each with `-cuda` |
 | PyPI | `1.0.0rc1`, installed only with `pip install --pre` | default install |
 | Docs site | root before the first 1.x final; `/next/` afterward | root |
 
-Testers pin the exact candidate tag. Candidates do not move `latest`; a final release does.
+`latest` and `beta` never go back to an older version. `latest` holds the newest final, `beta` the newest
+version of all, candidate or final. With 1.3.0-rc.1 out, 1.2.1 moves `latest` and leaves `beta`; after
+1.3.0, 1.2.2 moves neither. `scripts/release_analyze.py` decides from the version tags. Nightlies and
+image-only builds move neither.
+
+Testers [follow `beta`](../run/beta.md) and can go back to the normal version at any time.
+
+### Going back a version
+
+Two lines live next to each other, and people switch between them on one store. Each upgrade notes in the
+store the oldest schema revision that can still use it (`oldest_compatible_revision` in `db/migrate.py`).
+An older app that has that revision opens the store as it is, without a migration.
+
+So a migration only adds: tables, indexes, and columns that are nullable or have a server default. A test
+compares the tables before and after each new migration, and fails on anything else. A migration that has to break this
+says so with `oldest_compatible = revision` in its module: versions before it then refuse the store. That takes
+away the way back, so it needs the maintainer's decision and a section in `upgrading.md`.
+
+The same goes for what the app saves outside the schema. An older version ignores a settings key it doesn't know, but
+refuses a cut with a selection field it doesn't know. Leave a new field out while it holds its default.
 
 ### Release notes
 
@@ -156,8 +175,8 @@ write to it, and `main` was halfway to 1.2.0.
    ```
 
    The run is the same as one from `main`: full CI, the real-Immich gate, the smoke film, the tag
-   on the branch's commit, PyPI. The newest final owns "Latest" and the `latest` image tags, so a
-   patch moves them like any final. The docs site is the exception: the `github-pages`
+   on the branch's commit, PyPI. A patch moves "Latest" and the `latest` image tags only while its
+   line has the newest final. The docs site is the exception: the `github-pages`
    environment deploys from `main` only, so the run skips **Deploy Docs**, and the root picks up
    the patch at `main`'s next deploy (the next nightly), which builds stable from the newest tag.
 4. **Write the notes** as for any final ([Release notes](#release-notes)), from the previous

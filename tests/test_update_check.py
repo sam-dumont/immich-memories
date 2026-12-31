@@ -139,6 +139,38 @@ class TestInstallMethod:
         command = update_command("pip", "1.0.1-rc.2", platform="linux")
         assert 'immich-memories[all]==1.0.1rc2"' in command
 
+    @pytest.mark.parametrize(
+        ("running", "image_tag", "latest", "line"),
+        [
+            ("0.9.0", "0.9.0", "1.0.0", "IMMICH_MEMORIES_VERSION=1.0.0"),
+            ("0.9.0", None, "1.0.0", "IMMICH_MEMORIES_VERSION=1.0.0"),
+            ("0.9.0", "latest", "1.0.0", None),
+            ("1.1.0rc1", "beta", "1.1.0-rc.2", None),
+            ("1.1.0rc1", "1.1.0-rc.1", "1.1.0-rc.2", "IMMICH_MEMORIES_VERSION=beta"),
+            ("1.1.0rc1", None, "1.1.0-rc.2", "IMMICH_MEMORIES_VERSION=beta"),
+            # `beta` holds the last final until the next candidate, which it still hears about.
+            ("1.0.0", "beta", "1.1.0-rc.2", None),
+            ("0.9.0.dev20260101", "nightly", "1.0.0", "IMMICH_MEMORIES_VERSION=1.0.0"),
+        ],
+    )
+    def test_a_compose_install_is_told_what_to_set_first(
+        self, monkeypatch, running, image_tag, latest, line
+    ):
+        if image_tag is None:
+            monkeypatch.delenv("IMAGE_TAG", raising=False)
+        else:
+            monkeypatch.setenv("IMAGE_TAG", image_tag)
+        releases = [{"tag_name": f"v{tag}"} for tag in ("0.9.0", "1.0.0", "1.1.0-rc.2")]
+
+        offered = check_for_update(running, "docker", _client(releases))
+
+        assert (offered.latest, offered.set_in_env) == (latest, line)
+        assert offered.command == "docker compose pull && docker compose up -d"
+
+    def test_only_compose_has_an_env_file_to_change(self):
+        assert check_for_update("0.9.0", "pip", _client()).set_in_env is None
+        assert check_for_update("0.9.0", "kubernetes", _client()).set_in_env is None
+
     def test_an_unknown_install_has_no_command_only_the_docs(self):
         offered = check_for_update("0.9.0", "unknown", _client())
         assert offered.command is None
@@ -261,6 +293,7 @@ class TestCli:
         assert result.exit_code == 0, result.output
         assert "1.0.0 is out" in result.output
         assert "releases/tag/v1.0.0" in result.output
+        assert "First set this in .env: IMMICH_MEMORIES_VERSION=1.0.0" in result.output
         assert "docker compose pull && docker compose up -d" in result.output
 
     def test_version_check_says_when_you_are_up_to_date(self, monkeypatch):

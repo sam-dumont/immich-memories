@@ -371,45 +371,58 @@ def test_the_first_release_candidate_of_a_major_is_rc_1(tmp_path):
     assert "previous_tag=v0.103.0" in lines
 
 
+@pytest.mark.parametrize("job", ["docker-manifest", "inference-manifest"])
 @pytest.mark.parametrize(
-    ("prerelease", "app_only", "tag", "moves_latest"),
+    ("mode", "tags"),
     [
-        ("true", "false", "1.0.0-rc.1", False),
-        ("false", "false", "1.0.0-rc.1", True),
-        ("false", "true", "sha-aaaaaaaaaaaa", False),
+        ({"MOVES_LATEST": "false", "MOVES_BETA": "true"}, {"1.0.0", "beta"}),
+        ({"MOVES_LATEST": "true", "MOVES_BETA": "true"}, {"1.0.0", "latest", "beta"}),
+        ({"MOVES_LATEST": "true", "MOVES_BETA": "false"}, {"1.0.0", "latest"}),
+        ({"MOVES_LATEST": "false", "MOVES_BETA": "false"}, {"1.0.0"}),
+        ({"APP_ONLY": "true", "INFERENCE_ONLY": "true"}, {"sha-aaaaaaaaaaaa"}),
+        ({"CHANNEL": "nightly", "TAG": "nightly-20270101"}, {"nightly", "nightly-20270101"}),
     ],
 )
-def test_image_tags_match_dispatch_mode(tmp_path, prerelease, app_only, tag, moves_latest):
+def test_image_tags_match_dispatch_mode(tmp_path, job, mode, tags):
     step = next(
         step
-        for step in release_workflow()["jobs"]["docker-manifest"]["steps"]
+        for step in release_workflow()["jobs"][job]["steps"]
         if "imagetools" in step.get("run", "")
     )
     digests = tmp_path / "digests"
     digests.mkdir()
     (digests / "abc123").touch()
     # WHY: records the tags the step would push instead of writing to the registry.
-    (tmp_path / "docker").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$ARGS_FILE"\n')
+    (tmp_path / "docker").write_text('#!/bin/sh\nprintf "%s\\n" "$@" >> "$ARGS_FILE"\n')
     (tmp_path / "docker").chmod(0o755)
     args_file = tmp_path / "args.txt"
     subprocess.run(
-        ["bash", "-e", "-c", step["run"]],
+        ["bash", "-e", "-c", step["run"].replace("/tmp/digests", str(digests))],
         cwd=digests,
         env={
             **os.environ,
             "PATH": f"{tmp_path}:{os.environ['PATH']}",
             "ARGS_FILE": str(args_file),
+            "RUNNER_TEMP": str(tmp_path),
             "IMAGE": "ghcr.io/example/app",
-            "VERSION": "1.0.0-rc.1",
-            "PRERELEASE": prerelease,
-            "APP_ONLY": app_only,
+            "VERSION": "1.0.0",
+            # As GitHub passes an output or an input nobody set.
+            **dict.fromkeys(
+                ("MOVES_LATEST", "MOVES_BETA", "APP_ONLY", "INFERENCE_ONLY", "CHANNEL", "TAG"), ""
+            ),
             "GITHUB_SHA": "a" * 40,
+            **mode,
         },
         check=True,
     )
     args = args_file.read_text().splitlines()
-    assert f"ghcr.io/example/app:{tag}" in args
-    assert ("ghcr.io/example/app:latest" in args) is moves_latest
+    pushed = {
+        value.removeprefix("ghcr.io/example/app:")
+        for flag, value in zip(args, args[1:], strict=False)
+        if flag == "-t"
+    }
+    cuda = {f"{tag}-cuda" for tag in tags} if job == "inference-manifest" else set()
+    assert pushed == tags | cuda
 
 
 def test_a_release_candidate_can_publish_docs():

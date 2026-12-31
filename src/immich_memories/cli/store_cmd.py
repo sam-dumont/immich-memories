@@ -65,6 +65,7 @@ def _register_migrate(group: click.Group) -> None:
 def _print_status(state: Any) -> None:
     from immich_memories.db.inventory import missing_tables_notice
     from immich_memories.db.migrate import heads
+    from immich_memories.db.newer_store import is_newer
 
     console.print(f"Backend:   {state.backend}")
     console.print(f"URL:       {state.url}")
@@ -79,6 +80,8 @@ def _print_status(state: Any) -> None:
         console.print("The store has not been created yet; the app creates it on first use.")
         return
     head = "at head" if state.at_head else f"not at head ({', '.join(heads())})"
+    if is_newer(state.revisions):
+        head = "upgraded by a newer version of Immich Memories"
     console.print(f"Revision:  {', '.join(state.revisions) or 'none'} ({head})")
     if state.missing:
         console.print(f"[red]Missing:   {missing_tables_notice(state.missing)}[/red]")

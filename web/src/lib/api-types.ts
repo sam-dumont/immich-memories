@@ -3748,6 +3748,8 @@ export interface components {
             reason?: string | null;
             /** Running */
             running: string;
+            /** Set In Env */
+            set_in_env?: string | null;
             /**
              * Status
              * @enum {string}

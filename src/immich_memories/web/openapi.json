@@ -5572,6 +5572,17 @@
             "title": "Running",
             "type": "string"
           },
+          "set_in_env": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set In Env"
+          },
           "status": {
             "enum": [
               "available",
