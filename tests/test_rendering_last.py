@@ -41,7 +41,7 @@ class TestTheThresholdIsConfigurable:
         The value is the shortest clip a Live Photo plays as motion, stitched or
         its own: 2.5 s (#2453). It was 3.5 s and applied to stitches only.
         """
-        assert AnalysisConfig().live_photo_min_clip_seconds == 2.5
+        assert AnalysisConfig().live_photo_min_clip_seconds == 2.0
 
 
 class TestALivePhotoIsAPhoto:

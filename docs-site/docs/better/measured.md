@@ -54,6 +54,65 @@ the containers used fresh app volumes with unpublished candidate artifacts. Shar
 and GPU preparation does more work than Basic. See [tested deployments](../run/tested-deployments.md)
 for the install routes and evidence.
 
+## What effects add to a film {#effect-times}
+
+Faces through time took 126.93 seconds to render on a small NAS. The plain film took 79.70
+seconds. Both play for 34.2 seconds, so the faces cost **47.23 seconds**. On a Mac the same
+effect added **5.97 seconds**. Both machines drew the film on the processor alone.
+
+These are extra seconds you wait for one effect in a film, compared with plain shots of the
+same total length. The 1.3.0 development build rendered 1080p SDR in software (H.264).
+The Celeron J4125 NAS had two cores and 4 GiB available. The M5 Max had 18 cores.
+
+| Effect | Film length (s) | J4125 extra (s) | M5 Max extra (s) |
+|---|---:|---:|---:|
+| Whip | 24 | 2.42 | -0.08 |
+| Crossing | 24 | 3.76 | 0.42 |
+| Colour | 24 | 3.87 | 0.46 |
+| Punch | 24 | 5.41 | 0.22 |
+| Inset | 24 | 7.63 | 0.84 |
+| Carry on | 24 | 12.49 | 0.47 |
+| Opening | 24 | 33.94 | 2.24 |
+| One person through time | 29.4 | 12.68 | 2.48 |
+| Large and small | 31.8 | 18.17 | 2.98 |
+| Mosaic | 31.8 | 19.70 | 2.68 |
+| Quick stills | 30.6 | 24.86 | 2.52 |
+| Wall | 30.6 | 25.84 | 3.38 |
+| Cloud | 33 | 29.36 | 3.81 |
+| Faces through time | 34.2 | 47.23 | 5.97 |
+| Inset run | 32.4 | 47.72 | 3.73 |
+| Carousel | 35.4 | 49.48 | 5.02 |
+| Speed ramp | 24 | 28.19 | 2.75 |
+| Map from above | 39 | 13.27 | 3.41 |
+| Tilted map | 39 | 17.97 | 5.72 |
+
+Each effect ran once. Carry on and opening are benchmark samples only. The app leaves
+both out of films. Each sample starts with four stills and four moving shots, all synthetic.
+A join changes one of the seven cuts. A group or map adds footage, so the plain film gets
+extra shots to match. The groups use 5 to 12 pictures each, except faces through time,
+which uses 25. Both maps have a fixed camera over flat ground.
+
+The clock covers drawing each effect once and assembling the film. It leaves
+out downloads, selection, model searches, terrain preparation, titles, music and fitting the
+pictures to the beat. A second drawing to fit the beat costs extra. The whip on the Mac
+came out 0.08 seconds ahead. Running the plain film twice varied by more than that.
+
+You can get a rough idea by adding the times. A wall, a whip and an inset add up to 35.89
+seconds on the NAS. In a separate 60.6-second film they added 42.07 seconds. Quick stills,
+a punch, a colour join and a speed ramp added 64.36 seconds to the same length of film.
+On the Mac the two combinations added 3.91 and 5.39 seconds.
+
+For a local render, `effects.level: auto` allows an extra second per second of finished film.
+It counts each join and speed ramp once. Groups and maps count for the time they're on screen.
+The moving background of a 3.5-second title added 9.30 seconds on the NAS, a 2-second month
+card 3.18. When the processor draws them, the app sets that time aside first.
+
+The app estimates the time from the cores it can use, including container limits. It uses
+the two columns above, scaling with the inverse of the core count up to 18. For moving titles
+it has only the NAS times. Above 1080p it scales the estimate by pixel count. Two processors
+with the same number of cores can run at very different speeds. There's no stopwatch that
+cuts an effect short.
+
 ## 4K/HDR render cost vs 1080p {#4k-hdr-render-cost}
 
 Same cut, same machine, rendered again at 3840×2160 60 fps HEVC 10-bit HDR instead of 1080p60 SDR:

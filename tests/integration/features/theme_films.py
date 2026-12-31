@@ -26,20 +26,18 @@ from tests.integration.features.film_slice import (
     with_ready,
 )
 
-# Days whose shots follow each other in the film: it keeps its order, so a subject becomes a moment
-# only where its shots stand together already.
-_LAKE_DAYS = ("2025-07-16", "2025-07-17", "2025-07-18")
+# These days follow each other in the cut. The 16th and 17th share an outing across midnight.
+# Include the 15th so there are three separate moments to show by the last lake shot.
+_LAKE_DAYS = ("2025-07-15", "2025-07-16", "2025-07-17", "2025-07-18")
 _MONTH = (
     "--memory-type", "monthly_highlights", "--year", "2025", "--month", "7",
     "--duration", "90", "--include-photos", "--orientation", "portrait",
 )  # fmt: skip
-# The same month in fades. They save time, so it has more shots, and which ones it has depends on its
-# length: at this one, stills of the lake on several days have the screen to themselves.
+# Fades overlap neighbouring shots, so a shorter cut fits the same stretch of the month.
 _FADES = ("--transition", "smart", "--duration", "80")
+_LAKE = "a kayak on a lake beside a jetty"
 _CAPTIONS = {
-    picture.asset_id: "a kayak on a lake beside a jetty"
-    if picture.local_at[:10] in _LAKE_DAYS
-    else f"scene {n}"
+    picture.asset_id: _LAKE if picture.local_at[:10] in _LAKE_DAYS else f"scene {n}"
     for n, picture in enumerate(LIBRARY)
 }
 # WHY: the fixture tier describes nothing, and a caption model is no part of these films. The bank

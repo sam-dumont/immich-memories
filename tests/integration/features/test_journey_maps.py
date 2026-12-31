@@ -29,10 +29,11 @@ def test_the_days_of_a_journey_each_have_a_map_of_their_own(
     tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
 ):
     make = race_films(tmp_path, fake_immich, outbound_trap)
-    # Two maps of 13 seconds are what 16% of it pays for.
     film, _, _ = make(
-        journey_files(), about=TRIP, seconds=260, again=False, pictures=(), tiles=False,
-        effects=ONLY_A_MAP,
+        journey_files(), about=TRIP, again=False, pictures=(), tiles=False,
+        # Use the same journey cut as the HDR comparison. All recorded days are
+        # available and the maps land beside photos with known colours.
+        effects=ONLY_A_MAP, seconds=100, scan=True,
     )  # fmt: skip
 
     units = maps_of(film)

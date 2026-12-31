@@ -95,6 +95,18 @@ msgstr "{distance} gravel"
 msgid "surface.sand"
 msgstr "{distance} zand"
 
+msgid "part.climb"
+msgstr "Klim"
+
+msgid "part.descent"
+msgstr "Afdaling"
+
+msgid "part.speed"
+msgstr "Snelste stuk"
+
+msgid "part.power"
+msgstr "Zwaarste stuk"
+
 msgid "figure.average_speed"
 msgstr "gemiddeld {speed}"
 

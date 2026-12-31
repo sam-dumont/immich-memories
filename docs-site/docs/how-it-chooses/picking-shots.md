@@ -10,16 +10,16 @@ A selected video plays as video, usually up to six seconds. Clips shorter than t
 
 The six seconds don't have to be the first six. Once the film's videos are picked, each one is read once for where to cut, and the answer is saved for every later film:
 
-- **The picture.** It finds where the picture changes most, without decoding the whole clip. From a still camera that's the action: the riders crossing a finish line, not the empty road before them.
-- **The sound.** A handheld clip changes everywhere, so its sound decides next: the loudest moment (the cheer when the candles go out, a squeal) with a second and a half of build-up before it. Without one, the stretch with the most talking wins. Only the sound is fetched, a minute of it at most, so a five-minute clip costs about what a one-minute one does.
+- **The picture.** Small frames of a minute at most show two things for every half second: what moves by itself, with the camera's own movement taken out, and the faces in view. The part that shows the most of both plays: the riders crossing the line, not the empty road before them. Somebody you named in Immich counts double, and a small face counts too. The part never starts or stops in the middle of the biggest movement, and doesn't open halfway through a sentence of somebody in view.
+- **The sound.** Where no part shows clearly more than the others, the sound decides: the loudest moment (the cheer when the candles go out, a squeal) with a second and a half of build-up before it. Without one, the stretch with the most talking wins.
 
-A clip with nothing that stands out keeps its opening.
+A clip with nothing that stands out keeps its opening. So does one that can't be read.
 
-A short film lets a video play longer, up to twelve seconds, when it has content seconds unspent. A clip whose action sits at its very end grows backwards from the last frame. When the finished film turns out a little too long and the video has to get shorter, it keeps the best of the part it had: whole sentences, with the loudest moment in them where that fits.
+A short film lets a video play longer, up to twelve seconds, when it has content seconds unspent, for as long as something still shows. An empty road doesn't get the extra time. A clip whose action sits at its very end grows backwards from the last frame. When the finished film turns out a little too long and the video has to get shorter, it keeps the best of the part it had: whole sentences, with the loudest moment in them where that fits.
 
 Detected speech can extend the cut to a pause, up to twelve seconds. A run of "speech" longer than twelve seconds (a crowd, a PA, music) is no sentence and never stretches a cut. A pause means a full second of quiet: the breath between two people trading lines doesn't count, so a joke keeps its punchline and the laugh after it.
 
-A Live Photo plays as motion when its clip, stitched with nearby Live Photos or its own, lasts at least 2.5 seconds, moves and keeps its subject in view. Otherwise its still plays in that slot, and the same happens when its motion won't decode at render time. See [Photos and Live Photos](../make/photos-and-live-photos.md).
+A Live Photo plays as motion when its clip, stitched with nearby Live Photos or its own, lasts at least 2 seconds, moves and keeps its subject in view. Otherwise its still plays in that slot, and the same happens when its motion won't decode at render time. See [Photos and Live Photos](../make/photos-and-live-photos.md).
 
 A bad file costs a shot, never the film. A video that won't decode at render time leaves the film, which runs that many seconds shorter, and a picture whose preview Immich no longer has is skipped. An Immich that is away for a few minutes is not a bad file: the run [waits for it](../make/automate.md#when-immich-restarts-during-a-film).
 

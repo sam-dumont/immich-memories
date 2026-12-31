@@ -3,9 +3,9 @@
 For every effect it draws one unit for each number of pictures, film size and colour, each in a
 process of its own, and gives the processor and clock seconds one second of film takes, the peak
 memory of everything that runs at once, and the encoder. "In a film" counts that a film mostly
-draws a unit twice. A plain photo of the film is measured
-beside them. No Immich, library or network, and a home of its own: it never sees your config or
-store.
+draws a unit twice. Each join also reports the extra clock seconds for the whole sample film
+over plain cuts of the same shots at the same length. Groups, ramps and maps are timed alone.
+The bench runs offline with its own home, away from your config and store.
 
     make effects-bench                                   # this machine as the settings find it
     make effects-bench BENCH_ARGS="--cpu"                # processors alone
@@ -77,10 +77,11 @@ GROUPS = (
 )  # fmt: skip
 # What the same two shots take with nothing drawn between them.
 CUT = "plain cut"
+_LONG_CUT = "plain cut (long)"
 SHOT_SECONDS = 2.0
 # The walk through an opening takes nearly two before its cut, and somebody who walks on needs more
 # than one and a half after it.
-LONG_SHOTS = {"opening": 4.0, "carry_on": 4.0}
+LONG_SHOTS = dict.fromkeys(("opening", "carry_on", _LONG_CUT), 4.0)
 _FILE_SECONDS = 6.5
 # What a join knows about its two pictures: an ellipse in the middle, a level horizon through it,
 # and a pole that passes from right to left.
@@ -177,7 +178,7 @@ def _join(effect: str) -> Callable[[Bench], Path]:
                 bench.folder / f"shot-{n % 2}.mp4", seconds, asset_id=f"shot-{n}",
                 outgoing_transition="cut", input_seek=1.5, head_reach=1.5, tail_reach=1.0,
                 is_photo=bench.between[n % 2] == PHOTO, place=whole,
-                drawn_join=None if effect == CUT else DrawnJoin(effect, f"shot-{n + 1}", options),
+                drawn_join=None if effect in _CONTROLS else DrawnJoin(effect, f"shot-{n + 1}", options),
             )
             for n in range(8)
         ]  # fmt: skip
@@ -306,6 +307,7 @@ def _route(*, tilted: bool) -> Callable[[Bench], Path]:
 
         from immich_memories.processing.assembly_config import standalone_assembly_encoding_plan
         from immich_memories.processing.encoding_plan import HdrTransfer, intermediate_encoding_plan
+        from immich_memories.route_map.block import Graph, Row
         from immich_memories.route_map.course import Course, Plane
         from immich_memories.route_map.journey import Moment, Ride
         from immich_memories.route_map.pace import MAP_SECONDS
@@ -330,7 +332,11 @@ def _route(*, tilted: bool) -> Callable[[Bench], Path]:
         grid = Grid.over((left - by, top - by, right + by, bottom + by), 3 * by / 1400)
         flat = np.zeros((grid.rows, grid.columns), np.float32)
         paper = np.full((*flat.shape, 3), 225, np.uint8)
-        said = Said(("60 km · 2 h 47", "+640 m"), "From open map data")
+        # Two graphs beside it, as on most outings.
+        graph = Graph(course.along, 0.5 + 0.5 * np.sin(course.along / 5_000))
+        rows = [Row(lambda metre: f"{metre / 1000:.0f} km", "60 km")]
+        rows += [Row(lambda metre: f"{metre / 50:.0f} m", "+640 m", graph)] * 2
+        said = Said(rows, "From open map data")
         plan = replace(
             standalone_assembly_encoding_plan(),
             target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
@@ -395,6 +401,11 @@ def _photo(bench: Bench) -> Path:
 
 # What the film draws anyway, to compare with.
 PLAIN = "(a photo)"
+_CONTROLS = {PLAIN: _photo, CUT: _join(CUT), _LONG_CUT: _join(_LONG_CUT)}
+
+
+def _plain_cut(effect: str) -> str:
+    return _LONG_CUT if effect in LONG_SHOTS else CUT
 
 
 def measured(effect: str, bench: Bench) -> dict[str, float | str]:
@@ -416,13 +427,14 @@ def measured(effect: str, bench: Bench) -> dict[str, float | str]:
     return {
         "film_seconds": round(seconds, 2),
         "cpu_per_second": round(cpu / seconds, 2),
+        "clock_seconds": clock,
         "clock_per_second": round(clock / seconds, 2),
         "codec": f"{stream['codec_name']} {stream.get('color_transfer', '')}".strip(),
     }
 
 
 def _drawing_of(effect: str) -> Callable[[Bench], Path]:
-    return {PLAIN: _photo, CUT: _join(CUT)}.get(effect) or SAMPLES[effect]
+    return _CONTROLS.get(effect) or SAMPLES[effect]
 
 
 def _cpu_seconds() -> float:
@@ -461,6 +473,8 @@ def too_much(row: Mapping[str, object], photo: Mapping[str, object]) -> bool:
     at full HD."""
     from immich_memories.analysis.dynamic.cost import LIGHT_MEMORY_MB, Level, level_of
 
+    if row["effect"] in _CONTROLS:
+        return False
     in_4k = str(row["size"]).startswith("4k")
     level = level_of(str(row["effect"]), in_4k=in_4k)
     if level is Level.HEAVY:
@@ -552,7 +566,7 @@ def _machine(cpu: bool) -> str:
 # the film and a join are drawn once.
 _HEAD = (
     "effect", "of", "size", "colour",
-    "CPU s/s", "in a film", "over a cut", "clock s/s", "memory MB", "codec", "",
+    "CPU s/s", "in a film", "over a cut", "clock s/s", "extra clock s", "memory MB", "codec", "",
 )  # fmt: skip
 
 
@@ -567,6 +581,7 @@ def table(rows: Sequence[Mapping[str, object]]) -> str:
             f"{row['cpu_per_second'] * (2 if isinstance(row['pictures'], int) and row['effect'] != PLAIN else 1):.2f}",
             f"{row['over_a_cut']:+.2f}" if "over_a_cut" in row else "",
             f"{row['clock_per_second']:.2f}",
+            f"{row['clock_over_cut_seconds']:+.2f}" if "clock_over_cut_seconds" in row else "",
             str(row["memory_mb"]),
             str(row["codec"]),
             "MORE THAN ITS LEVEL SAYS" if row["too_much"] else "",
@@ -601,11 +616,11 @@ def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tup
     """Each effect with what it is made of: numbers of pictures, or the shots it is drawn from.
     What it is compared with comes first."""
     joins = [effect for effect in effects if effect in BETWEEN]
-    pairs = sorted({pair for effect in joins for pair in BETWEEN[effect]})
+    cuts = sorted({(_plain_cut(effect), pair) for effect in joins for pair in BETWEEN[effect]})
     groups = [effect for effect in effects if effect not in {*BETWEEN, *ROUTES, *ALONE}]
     return [
         (PLAIN, 1),
-        *((CUT, pair) for pair in pairs),
+        *cuts,
         *((effect, pair) for effect in joins for pair in BETWEEN[effect]),
         *((effect, 0) for effect in effects if effect in ROUTES),
         *((effect, ALONE[effect]) for effect in effects if effect in ALONE),
@@ -641,13 +656,17 @@ def main() -> int:
             hdr = colour == "hdr"
             row = {"effect": effect, "pictures": of, "size": size, "hdr": hdr}
             row |= _in_a_process(effect, of, size, hdr, args, photos)
-            if effect in {PLAIN, CUT}:
-                plain[size, hdr, of if effect == CUT else None] = row
+            if effect in _CONTROLS:
+                plain[size, hdr, effect, of] = row
             elif effect in BETWEEN:
-                row["over_a_cut"] = round(
-                    row["cpu_per_second"] - plain[size, hdr, of]["cpu_per_second"], 2
+                cut = plain[size, hdr, _plain_cut(effect), of]
+                if row["film_seconds"] != cut["film_seconds"]:
+                    raise RuntimeError(f"{effect} and its plain cut differ in length")
+                row["over_a_cut"] = round(row["cpu_per_second"] - cut["cpu_per_second"], 2)
+                row["clock_over_cut_seconds"] = round(
+                    row["clock_seconds"] - cut["clock_seconds"], 2
                 )
-            rows.append(row | {"too_much": args.cpu and too_much(row, plain[size, hdr, None])})
+            rows.append(row | {"too_much": args.cpu and too_much(row, plain[size, hdr, PLAIN, 1])})
     print(table(rows))
     if args.json:
         args.json.write_text(json.dumps({"machine": machine, "rows": rows}, indent=2) + "\n")

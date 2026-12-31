@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from immich_memories.api.models import Asset
-from immich_memories.api.search_service import SearchService
+from immich_memories.api.search_service import SearchService, assets_in_range
 
 if TYPE_CHECKING:
     from immich_memories.timeperiod import DateRange
@@ -29,31 +29,13 @@ class AllAssetsService:
         progress_callback: Callable[[int, int | None], None] | None = None,
     ) -> list[Asset]:
         """Get ALL assets (photos, videos, live photos) within a date range."""
-        all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self._search.search_metadata(
-                asset_type=None,
-                taken_after=date_range.start,
-                taken_before=date_range.end,
-                page=page,
-                size=100,
-            )
-
-            assets = result.all_assets
-            all_assets.extend(assets)
-
-            if progress_callback:
-                progress_callback(len(all_assets), None)
-
-            if not result.next_page:
-                break
-
-            page += 1
-
-        all_assets.sort(key=lambda a: a.file_created_at)
-        return all_assets
+        return await assets_in_range(
+            self._search,
+            date_range,
+            progress_callback,
+            asset_type=None,
+            size=100,
+        )
 
     async def get_assets_for_person_and_date_range(
         self,
@@ -62,32 +44,14 @@ class AllAssetsService:
         progress_callback: Callable[[int, int | None], None] | None = None,
     ) -> list[Asset]:
         """Get ALL assets for a specific person within a date range."""
-        all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self._search.search_metadata(
-                person_ids=[person_id],
-                asset_type=None,
-                taken_after=date_range.start,
-                taken_before=date_range.end,
-                page=page,
-                size=100,
-            )
-
-            assets = result.all_assets
-            all_assets.extend(assets)
-
-            if progress_callback:
-                progress_callback(len(all_assets), None)
-
-            if not result.next_page:
-                break
-
-            page += 1
-
-        all_assets.sort(key=lambda a: a.file_created_at)
-        return all_assets
+        return await assets_in_range(
+            self._search,
+            date_range,
+            progress_callback,
+            asset_type=None,
+            size=100,
+            person_ids=[person_id],
+        )
 
     async def get_assets_for_any_person(
         self,

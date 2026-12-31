@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from datetime import UTC, timedelta
+from itertools import pairwise
 
 import pytest
 
@@ -76,13 +77,29 @@ def test_every_shot_stays_in_its_place_and_a_star_is_named():
     assert run.pictures[-1].starred
 
 
-def test_a_shorter_film_shows_every_other_face_and_a_short_one_none():
-    shown = {}
-    for shots in (150, 10, 6):
-        cut = _with(_film(shots=shots, extras_a_day=0), _faces(52, last=shots - 3))
-        runs = [unit for unit in _planned(cut).units if unit.effect == FACE_RUN]
-        shown[shots] = [len(run.extra) for run in runs]
-    assert shown == {150: [52], 10: [26], 6: []}
+def test_a_short_film_takes_as_many_evenly_spaced_faces_as_fit():
+    cut = _with(_film(shots=8, extras_a_day=0, starred=(5,)), _faces(42, last=5))
+    plan = _planned(cut)
+    [run] = [unit for unit in plan.units if unit.effect == FACE_RUN]
+    # At 16 beats there is room for 34 faces. A 35th would take another beat.
+    assert len(run.extra) == 34
+    assert run.extra[0] == "face-00" and run.extra[-1] == "face-41"
+    assert run.chosen == ("shot-5",) and run.pictures[-1].starred
+    indices = [int(name.removeprefix("face-")) for name in run.extra]
+    assert all(1 <= b - a <= 2 for a, b in pairwise(indices))
+    fitted = fit_units(cut, plan.units, plan.beat_seconds)
+    assert [key for row in fitted.sequence for key in row.shots] == [
+        shot.asset_id for shot in cut.shots
+    ]
+
+
+@pytest.mark.parametrize(
+    ("shots", "faces", "shown"),
+    [(150, 52, [52]), (10, 52, [49]), (6, 52, []), (8, 24, [24]), (8, 23, [])],
+)
+def test_the_film_takes_as_many_faces_as_fit_but_never_fewer_than_24(shots, faces, shown):
+    cut = _with(_film(shots=shots, extras_a_day=0), _faces(faces, last=shots - 3))
+    assert [len(unit.extra) for unit in _planned(cut).units if unit.effect == FACE_RUN] == shown
 
 
 def test_faces_from_before_the_films_first_shot_stay_out_of_the_run():
@@ -97,13 +114,9 @@ def test_faces_from_before_the_films_first_shot_stay_out_of_the_run():
     assert unit.extra == tuple(row.asset_id for row in run.pictures[2:])
 
 
-@pytest.mark.parametrize("cut", ["too few", "a card"])
-def test_there_is_none_with_too_few_faces_or_a_card_over_them(cut):
-    films = {
-        "too few": _with(_film(shots=150), _faces(20)),
-        "a card": _with(_film(shots=150, cards={55: "MARCH"}), _faces(52)),
-    }
-    assert not [unit for unit in _planned(films[cut]).units if unit.effect == FACE_RUN]
+def test_there_is_no_run_under_a_card():
+    cut = _with(_film(shots=150, cards={55: "MARCH"}), _faces(52))
+    assert not [unit for unit in _planned(cut).units if unit.effect == FACE_RUN]
 
 
 def test_a_face_that_was_not_checked_is_not_shown():

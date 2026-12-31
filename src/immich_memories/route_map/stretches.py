@@ -15,6 +15,7 @@ import numpy as np
 
 from immich_memories.route_map.plane import Plane
 from immich_memories.route_map.roads import Road
+from immich_memories.route_map.series import SAYS_NOTHING
 from immich_memories.route_map.surfaces import BAR, WORDS, bits_of, score_of
 from immich_memories.tracks.line import Floats, Line
 from immich_memories.tracks.measuring import holes_in
@@ -68,26 +69,29 @@ class Surfaces:
         rows = [_read(line, sport, plane, drawn) for line in lines]
         return cls(*(np.concatenate(column) for column in zip(*rows, strict=True)))
 
-    def worth_telling(self, since: float = -math.inf, until: float = math.inf) -> list[Surfaced]:
-        """What is worth it between two moments, the most first. The time on the move on all
+    def worth_telling(self) -> list[Surfaced]:
+        """What is worth it, the most first. The time on the move on all
         the surfaces that share a word counts together, at what they are worth on average."""
-        inside = (self.since >= since) & (self.until <= until)
         found = []
-        for word in sorted(set(self.words[inside].tolist()) - {""}):
-            on = np.flatnonzero(inside & (self.words == word))
+        for word in sorted(set(self.words.tolist()) - {""}):
+            on = np.flatnonzero(self.words == word)
             minutes = self.minutes[on]
             known = self.bits[on] > 0
             if not minutes[known].sum():
                 continue
             bits = float(np.average(self.bits[on][known], weights=minutes[known]))
             score = score_of(bits, float(minutes.sum()))
-            if score < BAR:
+            share = len(on) / len(self.words)
+            # Rare ground is worth it wherever it is, any ground where a way is a mix of several.
+            # What all of the way was on is no part of it.
+            mixed = 2 * min(share, 1 - share) >= SAYS_NOTHING
+            if not mixed and (score < BAR or share > 0.5):
                 continue
             parts = np.split(on, np.flatnonzero(np.diff(on) > 1) + 1)
             stretches = tuple(
                 (float(self.since[part[0]]), float(self.until[part[-1]])) for part in parts
             )
-            found.append(Surfaced(word, stretches, len(on) / len(self.words), score))
+            found.append(Surfaced(word, stretches, share, score))
         return sorted(found, key=lambda surfaced: -surfaced.score)
 
 

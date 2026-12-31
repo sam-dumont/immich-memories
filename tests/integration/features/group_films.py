@@ -17,7 +17,7 @@ from immich_memories.analysis.dynamic.group_times import BOTH, CLOSES, OPENS, SH
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.operations.cut_revisions import CutEdits, save_revision
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
-from tests.e2e.fake_library import LIBRARY
+from tests.e2e.fake_library import HELD_PICTURES, LIBRARY
 from tests.integration.features.film_slice import (
     COLOURS,
     FilmSlice,
@@ -188,7 +188,10 @@ def _assert_plays(made: FilmSlice, unit: Unit) -> None:
         assert len(together) >= len(planned)
     alone = _full_screen(unit)
     if OPENS in alone:
-        assert _shown(made, unit, starts + _DISSOLVE) == _colours([alone[OPENS]])
+        # The large print starts drawing back before beat two. At a second the exposed
+        # background can already have a spare picture's colour. Beat one is past the fade.
+        opening = beat if unit.effect == "large_and_small" else _DISSOLVE
+        assert _shown(made, unit, starts + opening) == _colours([alone[OPENS]])
     if CLOSES in alone:
         assert _shown(made, unit, ends - _DISSOLVE) == _colours([alone[CLOSES]])
 
@@ -224,7 +227,11 @@ def _have_one_thing_in_common(asset_ids: Iterable[str]) -> bool:
 def _assert_belong_together(film: Film, kind: str, orientation: str) -> None:
     """Nobody tells this film what it is about. Its groups have a subject all the same: pictures
     that only have their days in common are none."""
-    for unit in _groups(film(kind, orientation)):
+    made = film(kind, orientation)
+    private = {picture.asset_id for picture in HELD_PICTURES}
+    assert private.isdisjoint(row["asset_id"] for row in made.cut["carriers"])
+    assert private.isdisjoint(row["asset_id"] for row in made.cut["group_material"]["extras"])
+    for unit in _groups(made):
         assert _have_one_thing_in_common(row.asset_id for row in unit.pictures), unit
 
 

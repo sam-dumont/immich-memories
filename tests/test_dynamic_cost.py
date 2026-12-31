@@ -242,7 +242,7 @@ def test_a_saved_film_keeps_its_effects_on_another_machine_but_not_past_a_lower_
         ({"render": _WORKER}, HWAccelBackend.APPLE, CheckStatus.WARNING, "render worker"),
         ({"tier": "basic"}, HWAccelBackend.APPLE, CheckStatus.OK, "Up to medium"),
         ({"effects": {"level": "light"}}, HWAccelBackend.NONE, CheckStatus.OK, "Up to light"),
-        ({"effects": {"level": "heavy"}}, HWAccelBackend.NONE, CheckStatus.WARNING, "no graphics"),
+        ({"effects": {"level": "heavy"}}, HWAccelBackend.NONE, CheckStatus.WARNING, "processor"),
         ({"tier": "gpu"}, HWAccelBackend.APPLE, CheckStatus.OK, "Up to heavy"),
     ],
 )
@@ -265,3 +265,17 @@ def test_a_film_without_a_unit_to_choose_never_looks_for_a_graphics_chip(tmp_pat
     made = production_step(Config(), _film(tmp_path))
 
     assert made is not None and made.plan(cut_of()).units == ()
+
+
+@pytest.mark.parametrize("gpu", [True, False])
+def test_a_map_that_a_worker_draws_goes_by_what_the_worker_has(monkeypatch, gpu):
+    from immich_memories.analysis.dynamic.cost import maps_can_follow
+
+    monkeypatch.setattr(
+        "immich_memories.route_map.gpu_view.draws_quickly",
+        lambda: pytest.fail("this machine doesn't draw it"),
+    )
+    config = Config(render=_WORKER)
+    with_worker(config, ["light", "heavy"], gpu=gpu)
+
+    assert maps_can_follow(config) is gpu

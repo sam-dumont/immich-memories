@@ -90,6 +90,18 @@ msgstr "{distance} of gravel"
 msgid "surface.sand"
 msgstr "{distance} of sand"
 
+msgid "part.climb"
+msgstr "Climb"
+
+msgid "part.descent"
+msgstr "Descent"
+
+msgid "part.speed"
+msgstr "Fastest part"
+
+msgid "part.power"
+msgstr "Hardest part"
+
 msgid "figure.average_speed"
 msgstr "{speed} on average"
 

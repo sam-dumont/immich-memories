@@ -22,7 +22,7 @@ from immich_memories.analysis.structure.group_material import (
     GroupScreen,
     Theme,
 )
-from immich_memories.processing.group_grids import MOSAIC, WIDE
+from immich_memories.processing.group_grids import CAROUSEL, INSET, LARGE, MOSAIC, WIDE
 from immich_memories.processing.group_scene import ScenePicture
 
 _START = datetime(2030, 5, 1, 12)
@@ -145,3 +145,57 @@ def test_nothing_is_made_of_too_few_pictures():
     _, (unit,) = themed_passages(cut, "landscape", (MOSAIC,))
 
     assert not list(group_again(unit, set(unit.extra[:5]), cut.material, WIDE, cut.seed))
+
+
+@pytest.mark.parametrize("crowded", [False, True])
+def test_the_film_photo_with_a_face_gets_the_large_place_if_it_fits(crowded):
+    cut = _film("landscape", 4, lambda _: False, theme=False)
+    person = "shot-10"
+
+    def seen(key, box):
+        faces = _AT_BOTH_ENDS if crowded else (FaceBox(0.25, 0.3, 0.39, 0.5, named=False),)
+        if key != person:
+            faces = ()
+        return ScenePicture(4 / 3, faces, key=key, pixels=box[0])
+
+    photos = tuple(replace(p, empty=p.asset_id != person) for p in cut.material.photos)
+    screen = GroupScreen(_CANVAS["landscape"], seen)
+    cut = replace(cut, material=replace(cut.material, photos=photos, screen=screen))
+    groups = [
+        unit
+        for seed in range(12)
+        for unit in ManyPictures("landscape").units(replace(cut, seed=seed))
+        if unit.effect in {INSET, LARGE}
+    ]
+    assert {unit.effect for unit in groups} == {INSET, LARGE}
+    for unit in groups:
+        expected = "shot-9" if crowded and unit.effect == INSET else person
+        assert unit.chosen == (expected,), unit.effect
+        assert set(unit.extra) == {row.asset_id for row in cut.material.extras}
+
+
+def test_when_only_an_extra_photo_has_a_face_it_gets_a_turn_on_the_carousel():
+    original = _film("landscape", 4, lambda _: False, theme=False)
+    photos = tuple(replace(p, empty=True) for p in original.material.photos)
+    cut = replace(original, material=replace(original.material, photos=photos))
+
+    def seen(key, box):
+        faces = (FaceBox(0.25, 0.3, 0.39, 0.5, named=False),) if key == "extra-0" else ()
+        return ScenePicture(4 / 3, faces, key=key, pixels=box[0])
+
+    screen = GroupScreen(_CANVAS["landscape"], seen)
+    person = replace(cut, material=replace(cut.material, screen=screen))
+    unknown = replace(cut, material=replace(cut.material, screen=None))
+    changed = set()
+    for seed in range(12):
+        before = list(ManyPictures("landscape").units(replace(cut, seed=seed)))
+        assert before == list(ManyPictures("landscape").units(replace(unknown, seed=seed)))
+        if not before or before[0].effect not in {INSET, LARGE}:
+            continue
+        (after,) = ManyPictures("landscape").units(replace(person, seed=seed))
+        assert after.effect == CAROUSEL
+        assert after.chosen == before[0].chosen
+        assert after.extra == before[0].extra
+        assert after.needs[0].comfortable <= before[0].needs[0].comfortable
+        changed.add(before[0].effect)
+    assert changed == {INSET, LARGE}

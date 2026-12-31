@@ -37,6 +37,7 @@ def test_the_line_is_as_long_as_its_figure_however_the_photos_end(make, round_tr
     pictures = race_pictures(round_trip=round_trip, within=within)[:shown]
     film, _, _ = make(race_files(round_trip=round_trip), again=False, pictures=pictures)
 
-    [unit] = maps_of(film)
+    # Where the map comes back all of the line is there at the end.
+    *_, unit = maps_of(film)
     ends = film.starts_at(unit) + film.seconds_of(unit)
     draws_what_it_says(film, ends - 1.8, 360 if round_trip else 270)

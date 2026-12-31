@@ -95,6 +95,18 @@ msgstr "{distance} de grava"
 msgid "surface.sand"
 msgstr "{distance} de arena"
 
+msgid "part.climb"
+msgstr "Subida"
+
+msgid "part.descent"
+msgstr "Bajada"
+
+msgid "part.speed"
+msgstr "Tramo más rápido"
+
+msgid "part.power"
+msgstr "Tramo más duro"
+
 msgid "figure.average_speed"
 msgstr "{speed} de media"
 

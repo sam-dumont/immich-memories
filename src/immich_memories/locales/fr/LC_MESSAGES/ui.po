@@ -1414,6 +1414,14 @@ msgstr ""
 "Fichiers GPX, TCX et FIT d’une montre, d’un compteur vélo ou d’un téléphone. Ils restent sur "
 "votre serveur, sans modification, jusqu’à ce que vous les supprimiez."
 
+#: web/lib/settingLabels.ts:166
+msgid "Garmin Connect personal API key"
+msgstr "Clé API personnelle Garmin Connect"
+
+#: web/lib/settingLabels.ts:167
+msgid "Garmin key expiry (YYYY-MM-DD)"
+msgstr "Expiration de la clé Garmin (AAAA-MM-JJ)"
+
 #: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
@@ -1649,6 +1657,10 @@ msgstr "Langue de l’interface"
 #: web/lib/labels.ts:33
 msgid "Interrupted"
 msgstr "Interrompue"
+
+#: web/lib/settingLabels.ts:168
+msgid "Intervals.icu personal API key"
+msgstr "Clé API personnelle Intervals.icu"
 
 #: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"

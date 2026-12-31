@@ -205,6 +205,17 @@ def test_a_photo_fills_the_screen_when_its_faces_allow(aspect):
     assert photo.crop.width * aspect / photo.crop.height == pytest.approx(9 / 16)
 
 
+@pytest.mark.parametrize("scale_mode", ["fit", "blur"])
+@pytest.mark.parametrize("shape", [0.5, 1.5])
+def test_a_group_keeps_the_whole_photo_on_its_own_screen(scale_mode, shape):
+    picture = ScenePicture(shape, (_face(0.5, 0.4),), scale_mode=scale_mode)
+    photo = full_screen(0, "photo", picture, CANVAS)
+
+    assert photo.crop.width == photo.crop.height == 1
+    assert photo.width / photo.height == pytest.approx(shape)
+    assert photo.width == CANVAS[0] or photo.height == CANVAS[1]
+
+
 def test_a_photo_that_would_lose_a_face_shows_as_much_as_its_faces_need():
     faces = (_face(0.2, 0.5), _face(0.75, 0.5))
     photo = full_screen(0, "photo", ScenePicture(1.5, faces), CANVAS)

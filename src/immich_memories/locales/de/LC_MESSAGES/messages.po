@@ -95,6 +95,18 @@ msgstr "{distance} Schotter"
 msgid "surface.sand"
 msgstr "{distance} Sand"
 
+msgid "part.climb"
+msgstr "Anstieg"
+
+msgid "part.descent"
+msgstr "Gefälle"
+
+msgid "part.speed"
+msgstr "Schnellster Teil"
+
+msgid "part.power"
+msgstr "Härtester Teil"
+
 msgid "figure.average_speed"
 msgstr "im Schnitt {speed}"
 

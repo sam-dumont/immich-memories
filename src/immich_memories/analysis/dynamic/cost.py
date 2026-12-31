@@ -1,15 +1,8 @@
 """Which effects a film may use, asked before it is planned.
 
-Each effect has a level, by what it takes to find its pictures and to draw it, and a film has a
-ceiling (`effects.level`). With `auto` the ceiling is what the machine does well: the `tier`
-setting says so when the user chose one, else the machine that renders does. That is not what
-`tier: auto` resolves to: it says gpu because an inference service answers, and the film may still
-be drawn by the processor of a small NAS. A level somebody chose counts on any machine.
-
-A film's beats, its photos' lengths and its song are fitted to the planned effects, so an effect
-that is too much is never planned: dropping it at the render would leave a song made for another
-film. `LEVELS` is the one place where an effect says what it takes, and `make effects-bench`
-measures whether that is true.
+Explicit levels keep their set of effects when a saved film is opened again. For local
+automatic selection this ceiling only decides what can be proposed. The fitted plan in
+render_budget.py charges the measured time of each effect before the song is made.
 """
 
 from __future__ import annotations
@@ -47,6 +40,7 @@ __all__ = [
     "has_graphics_chip",
     "is_4k",
     "level_of",
+    "maps_can_follow",
 ]
 
 # The most memory a light effect may take at full HD, FFmpeg's included: the app holds some of a
@@ -62,10 +56,9 @@ class Level(IntEnum):
     # Nothing but the pictures and what every install knows of them, and on processors alone no
     # more work than the same seconds of a plain photo.
     LIGHT = 1
-    # Up to twice that, or a small model of the app's own that has to look at many pictures first.
+    # Includes searches through many pictures and layouts assembled from several photos.
     MEDIUM = 2
-    # More than that. The processor draws it on any machine, so `auto` takes a graphics chip only as
-    # a sign of a fast one.
+    # Also includes tilting the map and opening the canvas for the next shot.
     HEAVY = 3
 
 
@@ -115,7 +108,17 @@ def has_graphics_chip(config: Config) -> bool:
     return gpu_backend(detect_hardware_acceleration(config.hardware.backend)) is not None
 
 
-def ceiling(config: Config) -> Level:
+def maps_can_follow(config: Config) -> bool:
+    """Whether the camera of a map may ride along where these settings render: drawn slowly, it
+    takes many times the still one."""
+    if config.render.enabled:
+        return worker_abilities(config.render).on_gpu
+    from immich_memories.route_map.gpu_view import draws_quickly
+
+    return draws_quickly()
+
+
+def ceiling(config: Config, canvas: tuple[int, int] | None = None) -> Level:
     """The most this film's effects may take: the level somebody chose, else what the chosen tier
     or the machine that renders does well."""
     if not draws_effects(config):
@@ -124,6 +127,10 @@ def ceiling(config: Config) -> Level:
         return Level[config.effects.level.upper()]
     if config.chosen_tier is not None:
         return Level.MEDIUM if config.chosen_tier == "basic" else Level.HEAVY
+    # On a local HD cut the measured time decides, even on a processor alone.
+    # A worker does not report its processor allowance, and 4K needs the old safeguards.
+    if not config.render.enabled and canvas and not is_4k(canvas):
+        return Level.HEAVY
     return Level.HEAVY if has_graphics_chip(config) else Level.MEDIUM
 
 

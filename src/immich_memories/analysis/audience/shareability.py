@@ -162,7 +162,7 @@ def load_detector_heads(
             if head == "frame_kind":
                 frame_confidence[asset_id] = confidence
         if wanted.get("frame_kind") == PUBLIC_HEAD_VERSIONS["frame_kind"]:
-            corroborate_document_heads(out, frame_confidence)
+            corroborate_document_heads(connection, out, frame_confidence)
     return out
 
 

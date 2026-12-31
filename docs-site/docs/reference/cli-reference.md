@@ -254,20 +254,18 @@ the wedding), and that needs the days found in advance.
 Days inside a trip and holidays are skipped, since the trip and holiday
 memories already tell those stories. A day is kept only when the library
 knows what it was the occasion of: a close family birth or birthday from
-the people registry, with that person on the day's pictures, or an event
-its pictures show (most of them at one place, or away from home). With a model reader, an event is titled from
-its pictures; without one, only births and birthdays can be named, and
-each year keeps its strongest few.
+the people registry with that person on the day's pictures, an event
+the pictures show, or a standout recorded outing with pictures along
+the way. Only events from pictures need a text model.
 
-Resumes by default: years already in the catalogue are not scanned
-again, which matters for a command that runs for hours. --rescan
-starts over.
+Resumes by default. With recordings, a year scanned before outings
+counted gets another look. --rescan starts over.
 
 --replace re-scans the years between --since and --until and replaces
 their catalogue rows with the newly qualifying days. It says how many rows it
 will replace before it starts, and it never touches a year outside the
-period. Without a text model it judges births and birthdays only, so it keeps
-the period's other rows as they were and says how many.
+period. Without a text model it checks births, birthdays and outings
+again, keeps the period's other rows and says how many.
 
 The catalogue lives in the store; `days-export` writes it to a file.
 

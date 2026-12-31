@@ -1,10 +1,9 @@
 """How many metres a recording climbed, or None where its altitudes can't be trusted to say.
 
-A device counts its own climbing while it records, and that total is the one to show. This is for
-the files without one. How much is climbed depends on what counts as a climb, so it is measured
-twice: as finely as devices do it, and coarsely enough that only real hills are left. On the
-altitudes of a barometer the two are close. Where they aren't, most of the climbing is the noise
-of the sensor, and no figure is better than a wrong one.
+A device counts its own climbing while it records. Prefer its total when the heights allow it.
+Without a total, measure the climb twice, as finely as devices do it and coarsely enough that
+only real hills are left. On the altitudes of a barometer the two are close. Where they aren't,
+most of the climbing is the noise of the sensor, and no figure is better than a wrong one.
 """
 
 from __future__ import annotations
@@ -22,12 +21,37 @@ _COARSE_M, _COARSE_STEP_M = 200.0, 5.0
 _AGREES = 0.8
 # So little on a flat day is nothing to doubt the rest for.
 _NO_MATTER_M = 20.0
+# A step between two heights that is more than their distance, and more than this, is a jump.
+_JUMP_M = 50.0
+
+
+def device_climb(line: Line, total: float) -> float | None:
+    """Keep the device's total unless its own heights rule that much climbing out."""
+    known = np.isfinite(line.altitudes)
+    along = line.along()
+    rises = np.diff(line.altitudes[known])
+    steps = np.diff(along[known])
+    if _has_jump(rises, steps):
+        return None
+    # Raw rises include sensor noise, so they already err on the generous side.
+    recorded = float(rises[rises > 0].sum())
+    if total <= recorded:
+        return total
+    if total > along[-1]:
+        return None
+    if not len(steps):
+        return total
+    # A rise and fall need two samples per averaging window. Where the file is
+    # sparser, allow a missed hill of one coarse step per window.
+    sparse = along[-1] - steps[steps <= _FINE_M / 2].sum()
+    supported = recorded + _COARSE_STEP_M * sparse / _FINE_M
+    return total if min(total * _AGREES, total - _NO_MATTER_M) <= supported else None
 
 
 def climb_of(line: Line) -> float | None:
     """The metres climbed along a line."""
     known = np.isfinite(line.altitudes)
-    if known.mean() < _HEIGHTS_KNOWN:
+    if not _are_sure(line, known):
         return None
     along, heights = line.along()[known], line.altitudes[known]
     fine = _rises(_averaged(along, heights, _FINE_M), _FINE_STEP_M)
@@ -38,9 +62,21 @@ def climb_of(line: Line) -> float | None:
 def highest_of(line: Line) -> float | None:
     """How high a line came, None where too few of its altitudes are known."""
     known = np.isfinite(line.altitudes)
-    if known.mean() < _HEIGHTS_KNOWN:
+    if not _are_sure(line, known):
         return None
     return float(_averaged(line.along()[known], line.altitudes[known], _FINE_M).max())
+
+
+def _are_sure(line: Line, known: np.ndarray) -> bool:
+    """Whether enough heights are known, and none of them is further up from the one before than
+    along: a sensor that finds its height on the way jumps to it."""
+    return known.mean() >= _HEIGHTS_KNOWN and not _has_jump(
+        np.diff(line.altitudes[known]), np.diff(line.along()[known])
+    )
+
+
+def _has_jump(rises: Floats, steps: Floats) -> bool:
+    return bool(np.any(np.abs(rises) > np.maximum(steps, _JUMP_M)))
 
 
 def _averaged(along: Floats, heights: Floats, over: float) -> Floats:

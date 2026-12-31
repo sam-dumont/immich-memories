@@ -19,8 +19,8 @@ from typing import Any
 
 from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS
 from immich_memories.analysis.clips.unit_motion import carries_motion, source_kind_marker
+from immich_memories.analysis.facts.clearest_face import FaceView, no_faces
 from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
-from immich_memories.analysis.facts.subject_framing import SubjectVisibility
 from immich_memories.analysis.reading.person_period_facts import (
     PersonPeriodProjection,
     arrival_notes,
@@ -89,10 +89,15 @@ class StorySelection:
     glimpse_pool: list[str] = field(default_factory=list)
 
     def story_of(self, moment_of_asset: Mapping[str, str]) -> dict[str, str]:
-        """The story each picture of the period is in, by asset id."""
+        """The story a group of pictures can share, by asset id.
+
+        A week at home can have one grant for several unrelated outings. Only
+        a journey ties its episodes together on screen. A film about one event
+        has its own tie in picture_ties.
+        """
         moments = {one.key: one.moments for one in self.story.episodes}
         by_moment = {
-            moment: story["key"]
+            moment: story["key"] if story.get("trip") else f"{story['key']} {episode}"
             for story in self.story.stories
             for episode in story["episodes"]
             for moment in moments.get(episode, ())
@@ -509,6 +514,8 @@ def _read_the_period(
         near_home=near_home,
         skip=thread_scope(rules=rules is not None, journey=journey, gapped=stories_across_gaps),
     )
+    calls["story_pages"] = len(story.audit.get("pages") or [])
+    calls["story_pages_fresh"] = (story.audit.get("reading_calls") or {}).get("fresh", 0)
     return story
 
 
@@ -531,8 +538,9 @@ def select_story_first(
     seconds_per_slot: float,
     record: Callable[[str, Mapping[str, Any]], None],
     flagged: Callable[[str], bool] = lambda _asset: False,
-    subject: Callable[[str], SubjectVisibility] = lambda _asset: SubjectVisibility(0, 0.0),
-    representative_rank: Callable[[str, int, int], tuple] | None = None,
+    faces: Callable[[str], FaceView] = no_faces,
+    pixel_disqualified: Callable[[str], bool] | None = None,
+    representative_rank: Callable[[str, int, int, float], tuple] | None = None,
     full_lines: Mapping[str, str] | None = None,
     life: Callable[[str], bool] = lambda _asset: True,
     family_tier: Mapping[str, int] | None = None,
@@ -631,6 +639,9 @@ def select_story_first(
     def line_of(asset: str) -> str:
         return story_lines.get(asset, "")
 
+    def starred(asset: str) -> bool:
+        return bool(unit_by_asset.get(asset, (None, {}))[1].get("favourite"))
+
     # 1. The period story: day episodes from the banked 90-minute episode readings, a month per
     #    page, then the synthesis sees each episode with the numbers and the gate's reading and
     #    groups them into weighed stories.
@@ -639,7 +650,7 @@ def select_story_first(
         readings=episode_readings or {},
         sources=moment_assets,
         lines=lines,
-        favourite=lambda asset: bool(unit_by_asset.get(asset, (None, {}))[1].get("favourite")),
+        favourite=starred,
     )
     story = _read_the_period(
         judge,
@@ -663,29 +674,25 @@ def select_story_first(
         calls=calls,
         near_home=_near_home_of_moments(near_home, units, unit_by_asset),
     )
-    calls["story_pages"] = len(story.audit.get("pages") or [])
-    calls["story_pages_fresh"] = (story.audit.get("reading_calls") or {}).get("fresh", 0)
 
     # 2. Stories: their units over every day they span, in weight order.
     stories, story_units = _weighed_stories(story, story.audit.get("hints") or {}, units)
 
     # 3. Capture groups set capacity; captioned candidates preserve their available depth.
-    def starred(asset: str) -> bool:
-        return bool(unit_by_asset.get(asset, (None, {}))[1].get("favourite"))
-
     picking: dict[str, Any] = {
         "quality": quality,
         "flagged": flagged,
         "life": life,
         "plays": carries_motion,
-        "subject": subject,
+        "faces": faces,
         "rank": representative_rank,
         # Only the no-model draft withholds on banked answers; the model tier asks its own
         # questions about every candidate and must keep seeing them all.
         "withhold": withheld_by_bank(banked, favourite=starred) if rules is not None else None,
         # A lone DARK or SOFT (blurry) candidate leaves its moment unfunded on every tier,
         # the heads being read before any model is asked (#2049).
-        "pixel_disqualified": lambda asset_id: disqualifies_as_lone_carrier(line_of(asset_id)),
+        "pixel_disqualified": pixel_disqualified
+        or (lambda asset_id: disqualifies_as_lone_carrier(line_of(asset_id))),
     }
     slots = max(1, int(target_seconds // seconds_per_slot))
     # The depth fill's own budget (#2083): the real content seconds a finished film has

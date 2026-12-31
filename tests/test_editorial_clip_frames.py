@@ -222,6 +222,7 @@ def _live_unit(*, rules, favourite, clip_frames, residual=9.0, audience="family"
         motion_residuals={"still": {"residual": residual}},
         speech_regions={},
         config=config,
+        annotations={},
         pixel_facts={"still": (900.0, 118.0)},
         clip_frames=clip_frames,
         audience=audience,

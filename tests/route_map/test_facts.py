@@ -27,7 +27,8 @@ def asked(monkeypatch):
 
     def roads(address, line, _folder):
         addresses.append(address)
-        return [Road("sett", line.latitudes, line.longitudes)]
+        half = len(line) // 2
+        return [Road("sett", line.latitudes[:half], line.longitudes[:half])]
 
     # WHY: it would open a connection.
     monkeypatch.setattr(facts, "roads_around", roads)

@@ -57,6 +57,7 @@ from immich_memories.analysis.structure.pictures_shown import PicturesShown
 from immich_memories.analysis.structure.theme_words import MOSTLY, subject_words
 from immich_memories.analysis.structure.themes import Seen, ThemeSearch
 from immich_memories.api.models import Asset
+from immich_memories.planning.distinct_shots import MIN_BEAT_GAP_SECONDS
 from immich_memories.planning.one_event import is_one_event
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import ONE_PERSON
@@ -180,22 +181,22 @@ def _screen(source: StructurePlanningInput, ports: StructurePlannerPorts) -> Gro
     """How a group's pictures look on the film's screen, by the faces the render frames them by."""
     if source.film_screen is None or ports.with_faces is None:
         return None
-    canvas, subjects, with_faces = (
-        source.film_screen.canvas,
-        source.film_screen.subjects,
-        ports.with_faces,
-    )
+    screen, with_faces = source.film_screen, ports.with_faces
 
     def picture(asset_id: str, box: tuple[int, int]) -> ScenePicture:
         asset = source.assets[asset_id]
-        faces = picture_faces(with_faces(asset), subjects)
+        faces = picture_faces(with_faces(asset), screen.subjects)
         width, height = asset.width, asset.height
         if min(width, height) <= 0:
-            return ScenePicture(1.0, faces.faces, faces.subject_ids, asset_id)
+            return ScenePicture(
+                1.0, faces.faces, faces.subject_ids, asset_id, scale_mode=screen.look
+            )
         pixels = width * min(1.0, box[0] / width, box[1] / height)
-        return ScenePicture(width / height, faces.faces, faces.subject_ids, asset_id, pixels)
+        return ScenePicture(
+            width / height, faces.faces, faces.subject_ids, asset_id, pixels, scale_mode=screen.look
+        )
 
-    return GroupScreen(canvas, picture)
+    return GroupScreen(screen.canvas, picture)
 
 
 def _extra(
@@ -275,6 +276,10 @@ class _Search:
         if queue:
             for asset_id in self._in_film:
                 self._shown.add(asset_id)
+            if self.one_event:
+                self._shown.tell_apart(
+                    [tuple(_pictures(row)) for row in self._cut], self._same_beat
+                )
         self._waiting = waiting
         in_mind = sum(asset.id in self._offered for asset in queue)
         looked_at = queue[: max(_MOST_LOOKS, in_mind)]
@@ -285,6 +290,15 @@ class _Search:
         self.left = [asset.id for asset in queue[len(looked_at) :]]
         if self._wants_themes:
             self._find_themes(queue)
+
+    def _same_beat(self, one: str, other: str) -> bool:
+        first, second = self._source.assets.get(one), self._source.assets.get(other)
+        if first is None or second is None:
+            return True
+        return (
+            abs((first.file_created_at - second.file_created_at).total_seconds())
+            < MIN_BEAT_GAP_SECONDS
+        )
 
     def _find_themes(self, waiting: Sequence[Asset]) -> None:
         """Find what the film can stop at, once it is known what its other groups may show.
@@ -469,6 +483,7 @@ class _Search:
             (round(width), round(height)),
             eyes,
             self._may_show,
+            self._shown.copies,
         )
         try:
             return search.found(*whose)
@@ -493,6 +508,7 @@ class _Search:
             (round(width), round(height)),
             eyes,
             self._may_show,
+            self._shown.copies,
         )
         days = sorted(self._taken(shot.id) for shot in shots)
         try:

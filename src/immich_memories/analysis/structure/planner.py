@@ -28,7 +28,6 @@ from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS, still
 from immich_memories.analysis.clips.motion_facts import sample_motion_members
 from immich_memories.analysis.clips.unit_motion import carries_motion
 from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
-from immich_memories.analysis.facts.subject_framing import framing_visibility
 from immich_memories.analysis.film.contract import (
     OpenPorts,
     RulesDraft,
@@ -584,6 +583,8 @@ def _select(
             "owner-required-after-audience",
             {"removed": sorted(required - {c["asset_id"] for c in run.carriers})},
         )
+    run.row_of = period_rows(selection, material.units, wall.anchor_label)
+    run.refuses_beside = gates.refuses_beside
     resolve_motion_and_timing(run, source, ports)
     # The review protects the same people the seat counts: in a person film, the subject's own.
     close_of = film_close_family(source)
@@ -646,7 +647,6 @@ def _select(
     )
     record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
-    run.row_of = period_rows(selection, material.units, wall.anchor_label)
     # A draft waits for the film itself, unless it has no shot: refinement would never see it.
     is_the_film = finished or not run.carriers
     softness = (
@@ -676,7 +676,6 @@ def _select(
         finished=is_the_film,
     )
     summarise_the_film(source, ports, selection, run.carriers, record=record_story)
-    run.refuses_beside = gates.refuses_beside
     return PlanOutcome(
         contract=contract,
         carriers=run.carriers,
@@ -819,7 +818,8 @@ def _story_selection(
         moment_assets=pool.moment_assets,
         lines=material.story_lines,
         flagged=lambda asset_id: bool(FLAGGED_LINE.search(source.annotations.get(asset_id, ""))),
-        subject=lambda asset_id: framing_visibility(source.annotations.get(asset_id, "")),
+        faces=ports.face_view,
+        pixel_disqualified=material.builder.pixel_disqualified,
         # With no model to compare pictures, a capture group's frame is won on capture facts,
         # and on whatever a model already said about them on an earlier run.
         representative_rank=rule_representative_rank(

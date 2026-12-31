@@ -91,6 +91,7 @@ class FaceSearch:
     canvas: tuple[int, int]
     eyes: Eyes
     may_show: Callable[[Asset], bool]
+    copies: Callable[[str, str], bool]
 
     def found(self, person: str, since: datetime, until: datetime) -> list[FacePhoto]:
         """The faces in order, the last one on a photo of the film; none when there is no run."""
@@ -131,13 +132,18 @@ class FaceSearch:
         allowed: dict[str, bool] = {}
         for _ in range(_MOST_TRIES):
             faces = face_series(read, since, until, last)[:-1]
+            shown: list[str] = []
             for face in faces:
-                if face.asset_id not in allowed:
-                    allowed[face.asset_id] = self.may_show(by_id[face.asset_id])
-            if all(allowed[face.asset_id] for face in faces):
+                key = face.asset_id
+                if key not in allowed:
+                    allowed[key] = self.may_show(by_id[key])
+                if allowed[key] and not any(self.copies(key, other) for other in shown):
+                    shown.append(key)
+            if len(shown) == len(faces):
                 return [*faces, last] if faces else []
-            # Without the refused ones, another photo of the same days may do.
-            read = [face for face in read if allowed.get(face.asset_id, True)]
+            # A different photo of the same days may replace a refusal or a copy.
+            skipped = {face.asset_id for face in faces} - set(shown)
+            read = [face for face in read if face.asset_id not in skipped]
         return []
 
     def _last(self, person: str, read: Sequence[FacePhoto]) -> FacePhoto | None:

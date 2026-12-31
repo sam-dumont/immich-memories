@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 
 import numpy as np
 import pytest
 
+from immich_memories.tracks.files import spans_of
+from immich_memories.tracks.kept_lines import packed, unpacked
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source, together, way_of
 from immich_memories.tracks.reading import read_track
@@ -77,6 +80,36 @@ def test_a_phone_that_writes_every_seven_seconds_is_believed():
     assert (way.metres, way.source) == (pytest.approx(40_000, rel=0.01), Source.LINE)
 
 
+@pytest.mark.parametrize("total", [None, 21_000])
+def test_one_jump_can_fool_both_measurements_and_the_device(total):
+    line = walk(20, speed=5, shaking=0)
+    jumped = replace(
+        line, latitudes=line.latitudes + (line.times > 2000) * 1000 / METRES_PER_DEGREE
+    )
+
+    assert way_of(jumped, walked=False, total=total).source is Source.DOUBTFUL
+
+
+def test_a_sparse_line_cannot_vouch_for_an_arbitrary_total():
+    line = walk(10, speed=5, shaking=0, every=60)
+
+    assert way_of(line, walked=False, total=9_900).source is Source.DEVICE
+    assert way_of(line, walked=False, total=1_000_000).source is Source.DOUBTFUL
+
+
+@pytest.mark.parametrize("write", [fit, gpx, tcx])
+def test_two_places_at_the_same_time_spoil_only_that_recording_even_after_a_scan(write):
+    first = ride(hours=1)
+    first[20] = replace(first[20], time=first[19].time)
+    second = ride(start=START + timedelta(days=1), hours=1)
+    second.insert(20, second[19])  # A repeated point in the same place is fine.
+    recordings = read_track(write(first + second))[1]
+
+    damaged, sound = spans_of(unpacked(packed(recordings)))
+    assert damaged.length_by is Source.DOUBTFUL
+    assert sound.length_by is Source.LINE
+
+
 def test_a_hole_leaves_the_length_in_doubt_unless_the_device_knows():
     line = walk(shaking=0, holes=[(4, 5)])
 
@@ -124,3 +157,23 @@ def test_a_total_that_is_no_number_is_no_damage():
 def test_a_shaking_walk_from_a_file_keeps_the_device_total():
     [recording] = read_track(gpx(fixes(walk(4)), sport="hiking", metres=4_000))[1]
     assert recording.totals.metres == 4_000
+
+
+def test_a_total_between_the_two_measurements_is_right():
+    line = walk(shaking=0.6)
+
+    way = way_of(line, walked=False, total=(10_000 + line.metres) / 2 + 400)
+
+    assert way.source is Source.DEVICE
+
+
+def test_positions_a_minute_apart_on_a_walk_are_no_holes():
+    way = way_of(walk(4, shaking=0, every=60), walked=True)
+
+    assert (way.metres, way.source) == (pytest.approx(4_000, rel=0.05), Source.LINE)
+
+
+def test_a_device_that_did_not_count_the_hole_is_believed():
+    line = walk(shaking=0, holes=[(4, 7)])
+
+    assert way_of(line, walked=True, total=7_000).source is Source.DEVICE

@@ -8,6 +8,7 @@ the streaming assembler has placed it next to PQ video.
 from __future__ import annotations
 
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -17,8 +18,11 @@ from PIL import Image
 from immich_memories.config.loader import Config
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.hdr_utilities import check_zscale_available
+from tests import test_generate_route_map as maps
 from tests.integration.conftest import requires_ffmpeg
 from tests.integration.features.film_probe import video_stream
+
+map_studio, map_ground = maps.studio, maps.ground
 
 pytestmark = [pytest.mark.integration, requires_ffmpeg]
 
@@ -204,3 +208,45 @@ def test_a_photo_without_a_gain_map_keeps_white_in_every_film(tmp_path, transfer
 
     luma = _still_luma(tmp_path, source, transfer)
     assert abs(luma - expected) <= 3, luma
+
+
+@pytest.mark.usefixtures("map_ground")
+@pytest.mark.parametrize(
+    ("gain", "transfer", "expected"),
+    [
+        (0, HdrTransfer.PQ, _pq_code(203)),
+        (0, HdrTransfer.HLG, 721),
+        (255, HdrTransfer.PQ, _pq_code(406)),
+        (255, HdrTransfer.HLG, 818),
+        (255, HdrTransfer.NONE, 235),
+    ],
+)
+def test_a_gain_mapped_photo_on_the_map_keeps_its_light(
+    tmp_path, map_studio, gain, transfer, expected, monkeypatch
+):
+    from immich_memories.generate_extra_pictures import PictureFile
+    from immich_memories.generate_route_map import draw_route_map
+    from immich_memories.route_map import render
+
+    if not check_zscale_available():
+        pytest.skip("the photo's transfer conversion needs zscale")
+    # WHY: limit the map to one worker even on a large builder.
+    monkeypatch.setattr(render, "available_cpus", lambda: 1)
+    asked, files = maps._with_pictures(map_studio, tmp_path, (256, 192))
+    files.pictures["pink-0"] = PictureFile(None, _gain_mapped_card(tmp_path, gain))
+    plan = _film_plan(transfer)
+    files.settings.encoding_plan = plan
+    clip = draw_route_map(asked, (), replace(files, params=replace(files.params, photo_fps=5)))
+    assert video_stream(clip.path)["color_transfer"] == _MARKS[transfer]
+
+    # Sample the brightest broad patch once a second. Only the card can fill that much of a frame.
+    raw = subprocess.run(  # noqa: S603
+        ["ffmpeg", "-v", "error", "-i", str(clip.path), "-vf", "fps=1,scale=160:90"]
+        + ["-pix_fmt", plan.pixel_format, "-f", "rawvideo", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    dtype = "<u2" if plan.hdr else "u1"
+    luma = np.frombuffer(raw, dtype).reshape(-1, 135, 160)[:, :90]
+    brightest = np.quantile(luma, 0.95, axis=(1, 2))
+    assert abs(brightest.max() - expected) <= 4, brightest

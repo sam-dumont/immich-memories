@@ -75,10 +75,25 @@ def test_every_join_is_measured_between_its_shots_and_beside_a_plain_cut_of_them
     for join in joins:
         pairs = [of for effect, of in asked if effect == join]
         assert pairs
-        assert all((effects_bench.CUT, pair) in asked for pair in pairs)
+        control = "plain cut (long)" if join in {"opening", "carry_on"} else effects_bench.CUT
+        assert all((control, pair) in asked for pair in pairs)
     # What a row is compared with is measured before it.
     first = [effect for effect, _ in asked].index(sorted(joins)[0])
     assert {effect for effect, _ in asked[first:]} == joins
+
+
+@pytest.mark.parametrize("effect", ["opening", "carry_on"])
+def test_a_long_join_is_compared_to_a_cut_of_the_same_length(tmp_path, effect):
+    photo, (control, shots), (join, pair) = effects_bench.what_to_measure([effect], [6])
+    assert photo == (effects_bench.PLAIN, 1)
+    assert shots == pair and join == effect
+    pictures = {path.stem: path for path in sorted(effects_bench.PICTURES.glob("*.jpg"))[:2]}
+    bench = Bench(pictures, (320, 180), False, False, tmp_path, pair)
+    effects_bench._two_shots(bench)
+
+    plain = measured(control, bench)
+
+    assert plain["film_seconds"] == pytest.approx(32.0, abs=0.1)
 
 
 @pytest.mark.parametrize("effect", [effects_bench.CUT, *effects_bench.BETWEEN])
@@ -99,6 +114,65 @@ def _row(**changes):
     row = {"effect": "wall", "pictures": 6, "size": "1080p", "hdr": False, "codec": "h264"}
     within = {"cpu_per_second": 2.0, "clock_per_second": 1.0}
     return row | within | {"memory_mb": LIGHT_MEMORY_MB} | changes
+
+
+@pytest.mark.parametrize("opening_seconds", [32, 31])
+def test_join_report_compares_only_films_of_the_same_length(
+    tmp_path, monkeypatch, capsys, opening_seconds
+):
+    report = tmp_path / "bench.json"
+
+    # WHY: use stable CPU times for the process that draws each sample.
+    def sample(effect, *_args):
+        cpu = {"plain cut": 1.0, "plain cut (long)": 1.5}.get(effect, 2.0)
+        seconds = {"plain cut": 10.01, "plain cut (long)": 20.02}.get(effect, 25.09)
+        return {
+            "cpu_per_second": cpu,
+            "clock_per_second": 1.0,
+            "clock_seconds": seconds,
+            "film_seconds": opening_seconds
+            if effect == "opening"
+            else (32 if effect in effects_bench.LONG_SHOTS else 16),
+            "memory_mb": 100,
+            "codec": "h264",
+        }
+
+    monkeypatch.setattr(effects_bench, "_in_a_process", sample)
+    # WHY: supply the command line the Makefile would give the script.
+    args = ["--cpu", "--sizes", "1080p", "--colours", "sdr", "--pictures", "2"]
+    args += ["--effects", "whip", "opening", "carry_on", "--json", str(report)]
+    monkeypatch.setattr(sys, "argv", ["effects_bench.py", *args])
+
+    if opening_seconds != 32:
+        with pytest.raises(RuntimeError, match="opening.*length"):
+            effects_bench.main()
+        assert not report.exists()
+        return
+
+    assert effects_bench.main() == 0
+
+    rows = json.loads(report.read_text())["rows"]
+    assert {row["effect"]: row["over_a_cut"] for row in rows if "over_a_cut" in row} == {
+        "whip": 1.0,
+        "opening": 0.5,
+        "carry_on": 0.5,
+    }
+    assert {
+        row["effect"]: row["clock_over_cut_seconds"] for row in rows if "over_a_cut" in row
+    } == {
+        "whip": 15.08,
+        "opening": 5.07,
+        "carry_on": 5.07,
+    }
+    printed = capsys.readouterr().out
+    assert "+15.08" in printed and "+5.07" in printed
+
+
+def test_a_plain_cut_costlier_than_a_photo_is_still_only_a_control():
+    cut = _row(effect=effects_bench.CUT, pictures=("video", "video"), cpu_per_second=4.0)
+    photo = _row(effect=effects_bench.PLAIN)
+
+    assert not too_much(cut, photo)
 
 
 _LIGHT, _MEDIUM = (Level.LIGHT, Level.LIGHT), (Level.MEDIUM, Level.HEAVY)
@@ -143,6 +217,7 @@ def test_a_drawing_is_measured_by_the_film_it_makes(tmp_path, monkeypatch):
 
     assert row["film_seconds"] == 2.0
     assert row["cpu_per_second"] > 0
+    assert row["clock_seconds"] > 0
     assert str(row["codec"]).startswith("h264")
 
 

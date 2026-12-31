@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from immich_memories.analysis.corpus.records import EditorialCandidate
+from immich_memories.analysis.facts.clearest_face import face_view
 from immich_memories.analysis.facts.subject_framing import face_boxes_of, framing_visibility
 from immich_memories.analysis.reading.annotation_lines import StoredAnnotationLineReader
 from immich_memories.analysis.sources.pool import EditorialSourcePool
@@ -66,14 +67,15 @@ def _lines(tmp_path: Path, faces: dict[str, list[AssetFace]], **reader_options) 
     return dict(reader.lines_for(tuple(faces)).as_mapping())
 
 
-def _frame_that_carries(lines: dict[str, str], *, sharper: str) -> str:
+def _frame_that_carries(faces: dict[str, list[AssetFace]], *, sharper: str, about=None) -> str:
+    views = {a: face_view(face_boxes_of(f), [1.0] * len(f), about) for a, f in faces.items()}
     [choice] = capture_group_moments(
         [
             {"asset_id": asset, "taken": f"2030-05-01T10:00:0{i}", "moment": "m1", "kind": "still"}
-            for i, asset in enumerate(lines)
+            for i, asset in enumerate(faces)
         ],
         quality=lambda asset: 1.0 if asset == sharper else 0.0,
-        subject=lambda asset: framing_visibility(lines[asset]),
+        faces=views.__getitem__,
     )
     return choice.primary
 
@@ -88,13 +90,10 @@ def test_in_a_memory_about_a_the_frame_showing_a_beats_the_sharper_one_where_b_i
     tmp_path: Path,
 ) -> None:
     """B's good framing used to be read as A's, and the sharper speck took the moment."""
-    lines = _lines(
-        tmp_path,
-        {"a-speck": _A_SPECK_B_LARGE, "a-shown": _A_LARGE_B_SMALLER},
-        subjects=("Person A",),
-    )
+    pictures = {"a-speck": _A_SPECK_B_LARGE, "a-shown": _A_LARGE_B_SMALLER}
+    lines = _lines(tmp_path, pictures, subjects=("Person A",))
 
-    assert _frame_that_carries(lines, sharper="a-speck") == "a-shown"
+    assert _frame_that_carries(pictures, sharper="a-speck", about={PERSON_A.id}) == "a-shown"
     assert framing_visibility(lines["a-speck"]).rung == 1
 
 
@@ -115,10 +114,10 @@ def test_a_picture_naming_none_of_the_subjects_reads_like_a_picture_naming_nobod
 def test_a_memory_with_no_subject_reads_the_best_shown_named_face_as_before(
     tmp_path: Path,
 ) -> None:
-    lines = _lines(tmp_path, {"a-speck": _A_SPECK_B_LARGE, "a-shown": _A_LARGE_B_SMALLER})
+    pictures = {"a-speck": _A_SPECK_B_LARGE, "a-shown": _A_LARGE_B_SMALLER}
 
-    assert framing_visibility(lines["a-speck"]).rung == 3
-    assert _frame_that_carries(lines, sharper="a-speck") == "a-speck"
+    assert framing_visibility(_lines(tmp_path, pictures)["a-speck"]).rung == 3
+    assert _frame_that_carries(pictures, sharper="a-speck") == "a-speck"
 
 
 def test_the_runtime_reads_lines_about_the_people_the_memory_is_about(tmp_path: Path) -> None:

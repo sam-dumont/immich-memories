@@ -237,3 +237,33 @@ def test_blur_is_white_wherever_it_cannot_be_drawn() -> None:
     assert TitleScreenConfig().fade_color == "blur"
     assert TitleScreenConfig().plain_fade_color == "white"
     assert TitleScreenConfig(fade_color="black").plain_fade_color == "black"
+
+
+@pytest.mark.parametrize(
+    ("level", "planned_motion", "enabled", "moving"),
+    [
+        ("auto", False, True, False),
+        ("auto", True, True, True),
+        ("auto", True, False, False),
+        ("light", False, True, True),
+        ("medium", False, True, True),
+        ("heavy", False, True, True),
+        ("heavy", True, False, False),
+    ],
+)
+def test_a_still_title_keeps_the_other_effects_and_the_map_setting(
+    film, level, planned_motion, enabled, moving
+):
+    from immich_memories.analysis.dynamic.units import DynamicPlan
+    from immich_memories.generate_film_effects import FilmEffects
+
+    params, settings = film
+    params.config.effects.level = level
+    settings.title_screens.animated_background = enabled
+    plan = DynamicPlan((), 7, 0.5, animated_title_background=planned_motion)
+    with_soft_look(replace(params, film_effects=FilmEffects(plan=plan)), settings)
+
+    assert settings.soft_look is not None
+    assert settings.title_screens.animated_background is enabled
+    assert settings.title_screens.cpu_title_motion is moving
+    assert settings.title_screens.fade_color == ("blur" if moving else "white")

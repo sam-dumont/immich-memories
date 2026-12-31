@@ -123,7 +123,7 @@ def make_film_music(
 
 
 def _recorded(params: GenerationParams, clips, layout, work_dir: Path) -> FilmMusic | None:
-    """The music recorded in the film's videos, where it was asked for and there is enough of it."""
+    """The film's own recordings when requested or chosen for a performance."""
     from immich_memories.generate_music import MusicSelection
     from immich_memories.generate_recorded_music import recorded_beats, recorded_music
 

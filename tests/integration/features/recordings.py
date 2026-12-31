@@ -99,14 +99,6 @@ from tests.route_map.test_sources import _store as _ground
 _hosts = _World()
 _country.GroundStore = lambda folder: _ground(folder, _hosts)
 """
-# WHY: which of the two maps a film gets depends on the graphics chip of the machine that makes it,
-# and one test measures both.
-CHOSEN_FOR = """
-from immich_memories.analysis.dynamic import step as _step
-from immich_memories.analysis.dynamic.cost import Level as _Level
-
-_step.ceiling = lambda _config: _Level[{level!r}]
-"""
 # The one the runner liked best, from before the start: a shot of the film, which stays one.
 _STARRED = 0
 
@@ -123,10 +115,22 @@ def _on_the_course(minute: float, turn: float = 1.5 * math.pi) -> Fix:
     )
 
 
-def race_files(sport: str = "running", *, round_trip: bool = False) -> dict[str, bytes]:
+def race_files(
+    sport: str = "running", *, round_trip: bool = False, sensors: bool = False
+) -> dict[str, bytes]:
     """As a phone writes it: positions every seven seconds, and no total of its own."""
     turn = (2.0 if round_trip else 1.5) * math.pi
     fixes = [_on_the_course(at * 7 / 60, turn) for at in range(_RACE_MINUTES * 60 // 7 + 1)]
+    if sensors:
+        # The synthetic race is flat and evenly paced. Both graphs then come from the watch.
+        fixes = [
+            replace(
+                fix,
+                watts=round(220 + 75 * math.sin(n / 23)),
+                bpm=round(145 + 22 * math.sin(n / 39)),
+            )
+            for n, fix in enumerate(fixes)
+        ]
     return {"private-race.gpx": gpx(fixes, sport=sport)}
 
 

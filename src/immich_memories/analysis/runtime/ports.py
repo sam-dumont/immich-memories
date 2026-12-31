@@ -264,7 +264,7 @@ def _tag_music(carriers, music_for: Callable[[str], float]) -> None:
 
 
 def production_cut_resolvers(source, *, resources):
-    """Where each kept video plays, then where its cut may end, from one listening (#1949).
+    """Where each kept video plays, where its cut may end, and what a video shows (#1949).
 
     The window step reads each kept video's index and the sound of one bounded span by byte
     range; the speech cut reuses what it heard. Only Live Photo clips, a few seconds each,
@@ -274,8 +274,10 @@ def production_cut_resolvers(source, *, resources):
     import logging
 
     from immich_memories.analysis.clips.clip_facts import ClipWindowFacts
+    from immich_memories.analysis.clips.clip_moments import ClipMoments
     from immich_memories.analysis.clips.speech import resolve_speech_cuts, speech_buffer
     from immich_memories.analysis.clips.window_placing import place_windows
+    from immich_memories.photos.body_model import BodyModel, body_model_path
     from immich_memories.speech.facts import SpeechFacts
 
     client = None
@@ -313,25 +315,39 @@ def production_cut_resolvers(source, *, resources):
                 OBSTRUCTION_FRAME_PRODUCER,
             ).items()
         }
+
+    def read(asset_id, start, length):
+        return reads().get_video_playback_range(asset_id, start, length)
+
     windows = ClipWindowFacts(
         assets=dict(source.assets),
         store=source.store,
-        read=lambda asset_id, start, length: reads().get_video_playback_range(
-            asset_id, start, length
-        ),
+        read=read,
         detector=speech.detector if speech is not None else None,
         detector_settings=json.dumps(speech_config.model_dump(), sort_keys=True),
         obstructed_by=obstructed_by,
     )
 
+    model = body_model_path(source.config.triage.encoder_path)
+    moments = ClipMoments(
+        speech=windows.speech_in,
+        assets=dict(source.assets),
+        store=source.store,
+        read=read,
+        open_people=lambda: BodyModel.open(model) if model.is_file() else None,
+    )
+
     def resolve_windows(carriers):
         try:
-            return place_windows(carriers, windows, buffer=speech_buffer(source.config))
+            return place_windows(
+                carriers, windows, buffer=speech_buffer(source.config), moments=moments
+            )
         finally:
             windows.flush()
+            moments.flush()
 
     if speech is None:
-        return resolve_windows, None
+        return resolve_windows, None, moments
 
     def regions_for(asset_id):
         heard = windows.speech_for(asset_id)
@@ -359,4 +375,4 @@ def production_cut_resolvers(source, *, resources):
         finally:
             speech.flush()
 
-    return resolve_windows, resolve_speech
+    return resolve_windows, resolve_speech, moments

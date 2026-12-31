@@ -161,6 +161,34 @@ def test_a_pinned_personal_document_is_kept():
     assert excluded == {}
 
 
+def test_a_picture_somebody_asked_for_by_name_passes_every_document_check():
+    lines = {
+        "sign": "2024-02-04 09:00+00:00 | document=logo | Three people under a sign",
+        "set": "2024-02-04 09:00+00:00 | A phone screen showing a photo",
+    }
+    assert set(excluded_carrier_sources(lines)) == {"sign", "set"}
+    assert excluded_carrier_sources(lines, protected=set(lines)) == {}
+
+
+def test_a_star_passes_the_document_check_but_not_the_checks_of_what_is_private():
+    at = "2024-02-04 09:00+00:00 | "
+    lines = {
+        "sign": at + "document=logo | Three people under a sign",
+        "stage": at + "screen=yes | A singer on a stage",
+        "set": at + "A phone screen showing a photo",
+        "card": at + "document=table | A passport",
+        "ill": at + "document=logo | A child with a thermometer",
+        "strip": at + "document=table | A sheet of passport photos",
+    }
+    assert set(excluded_carrier_sources(lines)) == set(lines)
+    kept_out = excluded_carrier_sources(lines, starred=set(lines))
+    assert kept_out == {
+        "card": "personal-document",
+        "ill": "medical-care",
+        "strip": "identical-grid",
+    }
+
+
 def test_a_favourite_personal_document_is_not_protected():
     # Only an explicit owner pin (owner_required_asset_ids) is exempt; a favourite star is
     # not the owner choosing to ship a readable document.

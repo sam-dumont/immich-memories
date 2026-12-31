@@ -558,6 +558,8 @@ def video_stages_on_the_cpu(monkeypatch) -> None:
     monkeypatch.setattr("immich_memories.processing.gpu_transfer.gpu_transfer_works", lambda: False)
     # WHY: likewise for photo moves, whose GPU path starts the kernel library's device.
     monkeypatch.setattr("immich_memories.photos.gpu_moves.gpu_cutter", lambda _layers: None)
+    # WHY: and for the ground of a route map.
+    monkeypatch.setattr("immich_memories.route_map.gpu_view._view_kernels", lambda: None)
 
 
 @pytest.fixture(autouse=True)

@@ -9,6 +9,7 @@ from enum import StrEnum
 
 from immich_memories.tracks.activity import kind_of_travel
 from immich_memories.tracks.measuring import Source, way_of
+from immich_memories.tracks.moving import device_timer
 from immich_memories.tracks.reading import Recording, TrackKind, TrackProblem
 from immich_memories.tracks.rules import SportFamily
 
@@ -138,6 +139,7 @@ def _span(recording: Recording) -> Span:
     kmh = line.metres / max(line.seconds, 1.0) * 3.6
     kind = kind_of_travel((recording.sport, recording.detail), kmh)
     way = way_of(line, walked=kind is SportFamily.FOOT, total=recording.totals.metres)
+    timer = recording.totals.seconds if recording.chronological else None
     farthest = int(line.metres_from(line.latitudes[0], line.longitudes[0]).argmax())
 
     def rounded(latitude: float, longitude: float) -> Place:
@@ -153,8 +155,8 @@ def _span(recording: Recording) -> Span:
         sport=recording.sport,
         detail=recording.detail,
         climb=None if recording.climb is None else round(recording.climb),
-        length_by=way.source,
-        timer=recording.totals.seconds,
+        length_by=way.source if recording.chronological else Source.DOUBTFUL,
+        timer=device_timer(line, kind, timer),
         origin=place(0),
         finish=place(-1),
         farthest=place(farthest),

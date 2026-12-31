@@ -13,7 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from immich_memories.tracks.line import Line
+from immich_memories.tracks.line import COLUMNS, OF_THE_BODY, Line, Zones
 from immich_memories.tracks.routes import FilmRoutes, Role, RouteDay, TrackPart, day_record
 from immich_memories.tracks.saved_routes import day_from_record
 
@@ -32,14 +32,17 @@ def _day(day: RouteDay) -> dict[str, Any]:
     return known | {"pieces": [_line(piece.line) for piece in day.pieces]}
 
 
-def _line(line: Line) -> dict[str, list[float | None]]:
-    return {
-        "times": line.times.tolist(),
-        "latitudes": line.latitudes.tolist(),
-        "longitudes": line.longitudes.tolist(),
-        # JSON has no word for a height the device didn't write.
-        "altitudes": [None if np.isnan(at) else at for at in line.altitudes.tolist()],
+def _line(line: Line) -> dict[str, Any]:
+    # JSON has no word for what the device didn't write.
+    columns = {name: getattr(line, name).tolist() for name in COLUMNS}
+    sent: dict[str, Any] = {
+        name: [None if np.isnan(value) else value for value in column]
+        for name, column in columns.items()
+        if name not in OF_THE_BODY or np.isfinite(getattr(line, name)).any()
     }
+    if line.zones is not None:
+        sent["zones"] = {"of": line.zones.of, "seconds": line.zones.seconds}
+    return sent
 
 
 def received_routes(record: Mapping[str, Any]) -> FilmRoutes:
@@ -56,9 +59,13 @@ def received_routes(record: Mapping[str, Any]) -> FilmRoutes:
 
 
 def _piece(piece: Mapping[str, Any]) -> tuple[Line, TrackPart]:
-    columns = (piece[name] for name in ("times", "latitudes", "longitudes", "altitudes"))
-    line = Line(*(np.array(column, dtype=np.float64) for column in columns))
-    sizes = {len(line.times), len(line.latitudes), len(line.longitudes), len(line.altitudes)}
+    # What a device didn't measure isn't sent, nor by an app from before it was kept.
+    names = [name for name in COLUMNS if name not in OF_THE_BODY or name in piece]
+    zones = None
+    if (told := piece.get("zones")) is not None:
+        zones = Zones(str(told["of"]), tuple(float(each) for each in told["seconds"]))
+    line = Line(*(np.array(piece.get(name, ()), np.float64) for name in COLUMNS), zones=zones)
+    sizes = {len(getattr(line, name)) for name in names}
     if len(sizes) != 1 or len(line) < 2:
         raise ValueError("A line has the same number of each value")
     return line, TrackPart("", 0.0, line.start, line.end)

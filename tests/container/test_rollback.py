@@ -1,4 +1,4 @@
-"""Try a candidate on a released store, then go back using the copy it made."""
+"""Try a candidate on a released store, go back in place when safe, then test its backup."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories.db.migrate import oldest_compatible_revision, revision_lineage
 from tests.container.deployment import (
     APP,
     APP_HOME,
     COMPOSE_FILE,
     Deployment,
+    DeploymentError,
     copy_tree,
     parse_counts,
 )
@@ -56,6 +58,26 @@ def _revision(status: str) -> str:
     revision = re.search(r"^Revision:  (.+?) \(", status, re.MULTILINE)
     assert revision, status
     return revision[1]
+
+
+def _go_back(app: Deployment, before: str, upgraded: str, backup: str) -> None:
+    # Since 1.2.1 the release can keep using a store if it knows the promised revision.
+    if oldest_compatible_revision() in revision_lineage(_revision(before)):
+        app.up()
+        returned = app.cli("store", "status")
+        assert "upgraded by a newer version" in returned
+        assert _revision(returned) == _revision(upgraded)
+        assert parse_counts(returned) == parse_counts(before)
+        app.compose("stop", APP)
+    else:
+        app.compose("up", "-d", APP)
+        app.wait_for(lambda: "Nothing was changed" in app.logs(), "refusal of the newer store")
+        app.compose("stop", APP)
+        assert f"store restore --from {backup} --force" in app.logs()
+
+    # Even a compatible release must refuse to discard newer data without --force.
+    with pytest.raises(DeploymentError, match="a newer version upgraded the store"):
+        _store(app, "restore", "--from", backup)
 
 
 def test_upgrade_and_rollback_on_the_same_volume(tmp_path: Path):
@@ -102,15 +124,12 @@ def test_upgrade_and_rollback_on_the_same_volume(tmp_path: Path):
         assert counts.items() <= parse_counts(upgraded).items()
 
         app.change_image(final)
-        app.compose("up", "-d", APP)
-        app.wait_for(lambda: "Nothing was changed" in app.logs(), "refusal of the newer store")
-        app.compose("stop", APP)
-        assert f"store restore --from {backup} --force" in app.logs()
+        _go_back(app, before, upgraded, backup)
         # Only the candidate's read-only status knows about all the new tables.
         app.change_image(candidate)
-        refused = _store(app, "status")
-        assert _revision(refused) == _revision(upgraded)
-        assert parse_counts(refused) == parse_counts(upgraded)
+        after = _store(app, "status")
+        assert _revision(after) == _revision(upgraded)
+        assert parse_counts(after) == parse_counts(upgraded)
 
         app.change_image(final)
         _store(app, "restore", "--from", backup, "--force")

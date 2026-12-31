@@ -8,11 +8,13 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 
+from immich_memories.ending_timing import smooth
 from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.ffmpeg_runner import stop_owned_process
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
@@ -38,6 +40,11 @@ REVEAL_SECONDS = 1.0
 # Half a second of source at native fps; a decode still running long after that
 # is wedged rather than slow, and the static background is the better picture.
 _SOURCE_DECODE_TIMEOUT_SECONDS = 30
+
+
+def opening_blur(progress: float, duration: float) -> float:
+    """The opening comes into focus in its last second, on either renderer."""
+    return smooth((1.0 - progress) * duration / REVEAL_SECONDS)
 
 
 class SlowmoBackgroundReader:
@@ -68,6 +75,8 @@ class SlowmoBackgroundReader:
         self._source_frames: list[np.ndarray] = []
         self._float_cache: dict[int, np.ndarray] = {}
         self._output_index = 0
+        self._duration = title_duration
+        self._transfer = source_transfer
         self._total_output_frames = int(title_duration * fps)
         self._reveal_frames = round(REVEAL_SECONDS * fps)
         self._interpolator: FlowInterpolator | None = None
@@ -163,6 +172,32 @@ class SlowmoBackgroundReader:
     def is_active(self) -> bool:
         return len(self._source_frames) >= 2
 
+    def backdrop(self) -> Iterator[np.ndarray]:
+        """The CPU opening, in film colours. Start again if the encoder retries in software."""
+        import cv2
+
+        from .behind_text import still_behind_text
+        from .ending_service import BLUR_DOWNSCALE, blur_sigma
+
+        self._output_index = 0
+        transfer = self._transfer.value if self._transfer is not HdrTransfer.NONE else None
+        held = None
+        for n in range(self._total_output_frames):
+            frame = self.read_frame()
+            if frame is None:
+                return
+            # The first frame holds under the blur. Enlarge and shade it only once.
+            if frame is not held:
+                height, width = frame.shape[:2]
+                size = max(2, width // BLUR_DOWNSCALE), max(2, height // BLUR_DOWNSCALE)
+                small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
+                soft = cv2.GaussianBlur(small, (0, 0), blur_sigma(height))
+                shaded = still_behind_text(soft, *size, transfer)
+                blurred = cv2.resize(shaded, (width, height), interpolation=cv2.INTER_LINEAR)
+                held = frame
+            share = opening_blur(n / self._total_output_frames, self._duration)
+            yield blurred if share == 1 else cv2.addWeighted(blurred, share, frame, 1 - share, 0)
+
     def read_frame(self) -> np.ndarray | None:
         """Generate the next interpolated frame.
 
@@ -177,6 +212,9 @@ class SlowmoBackgroundReader:
             return self._interpolated_frame(self._interpolator)
 
         indices, t = self._blend_window()
+        if t in (0, 1):
+            self._output_index += 1
+            return self._as_float(indices[1 + int(t)])
 
         # WHY: Catmull-Rom cubic interpolation uses 4 frames instead of 2.
         # This eliminates the "pop" at frame pair boundaries that linear

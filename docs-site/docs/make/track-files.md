@@ -14,9 +14,14 @@ Every film looks for its own recordings by itself: you never pick a file.
 outings it keeps are [shown on a map](#the-route-in-a-film), and a trip also shows its way
 [on the maps it has anyway](#the-maps-of-a-trip).
 
+[Discover special days](./cli/discover-days.md) also reads these files. A hike that starts at
+your front door can get a film of its own. It has to stand out by the same rule the map uses,
+with a picture along the way and enough material during the outing for a 30-second film.
+Recording the usual loop every morning won't fill your catalogue with it.
+
 ## Add files
 
-There are three ways, and all of them end in the same folder:
+You can [connect your watch account](#download-recordings-for-a-film) or put files in the same folder yourself.
 
 - **Settings > Track files > Add track files** in the browser. Pick as many files as you like, a
   whole history included, or a zip file, or **Add a folder** with everything in it. The page counts
@@ -34,6 +39,42 @@ There are three ways, and all of them end in the same folder:
 
 With Docker, `docker compose cp ./my-rides/. immich-memories:/home/immich/.immich-memories/tracks/`
 copies a whole folder. The web app [finds new files by itself](#when-new-files-are-found).
+
+## Download recordings for a film
+
+Give the app a personal key once. When you make a cut, it asks for activities that started on the
+days of the film and saves the originals in the same folder as uploads. A ride you uploaded by
+hand still counts once. The folder timer and `tracks scan` only look on disk.
+
+Use your own account on a private installation. Pick either service or both.
+
+- **Garmin Connect**. Create a [Personal API key](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
+  Copy it before closing the page. Put its expiry date in `tracks.garmin.expires_on` for a warning
+  in the last week. Garmin allows [personal, non-commercial use](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).
+- **Intervals.icu**. Generate a key under [Developer Settings](https://intervals.icu/settings).
+  It reads your activities. Intervals.icu [leaves Strava activities out](https://forum.intervals.icu/t/api-access-to-intervals-icu/609/1).
+  [Multi-user apps need OAuth or another approved sign-in](https://www.intervals.icu/api-terms/).
+  Keep any attribution required by the original source when you share a film.
+
+Enter the key under **Settings > Track files** if you have [encrypted settings](../run/config-file.md#secrets-in-the-database).
+Or use `config.yaml`, keeping the lines for the services you use and supplying the keys through the environment.
+
+```yaml
+tracks:
+  garmin:
+    api_key: "${MY_GARMIN_KEY}"
+  intervals:
+    api_key: "${MY_INTERVALS_KEY}"
+```
+
+Each service gets about 10 seconds per cut. If it times out or refuses the key, the film uses the
+files already there. The [report](./cli/report.md) gives the reason under `tracks.sync`. A later
+cut can pick up where it stopped. To import a whole history at once, use [a folder](#use-a-folder-you-already-have).
+
+To disconnect, remove the key from the environment or file and revoke it at the service.
+A blank password box in Settings keeps a saved key. To override that key, put `api_key: ""`
+under that service in `config.yaml`. Disconnecting leaves the files in place. If you also want
+to delete a recording, disconnect first or another cut covering the same day can fetch it again.
 
 ## Use a folder you already have
 
@@ -123,7 +164,9 @@ both stay there; the list marks the one it doesn't use.
 Before a film is rendered, the app matches its period against the folders. A recording belongs to
 the film when at least one of its pictures was taken where the recording was at that moment. In a
 trip, a recording near the trip's places counts too. When a camera was on the wrong time zone, the
-places of its pictures give the difference.
+places of its pictures give the difference. A photo or video without a place counts as taken where the
+recording was at that time, when Immich knows its time zone. When Immich doesn't, or when the file names a
+camera that isn't your household's, it doesn't count.
 
 A break doesn't split an outing: recordings of the same sport count as one when the next starts
 within 2 hours and 500 metres of where the last one stopped. A photo taken during the break counts as
@@ -136,7 +179,7 @@ Then the app decides what the recordings are to this film:
 | A journey: a hike or a ride from place to place, on at least 3 days that follow each other (2 when that is the whole trip) | Every day of the journey |
 | A stay of up to 3 days around an event, such as a race | The event |
 | One day or one event | The outing that stood out most that day, whatever it was |
-| Any other film: another trip, a month, a year | Every event, then the outing that stood out most in each third of the film, when it stood out enough |
+| Any other film: another trip, a month, a year | Every event, then the outing that stood out most, when it stood out enough, and others that add something to it: three at most |
 
 Four things make an outing stand out, and each counts as much as the others: how long it was for you,
 how much of the film's pictures are from it, how much of its day it took, and how new its route is. There
@@ -145,7 +188,13 @@ ride is ordinary for another. So a commute, a loop you do every week and a long 
 photographed are left out by themselves, and none is a normal answer. Two people who recorded the same
 outing count once.
 
-"Long for you" compares an outing with all others in the folders that went about as fast. A file doesn't
+In a longer film a second and a third outing have to add something: another way to move, or clearly another
+landscape, such as a walk on the coast after one in the mountains. Of several alike the best one is kept. So a
+sporty holiday shows its hike, its ride and its run, and one where the bikes were for getting around
+shows fewer or none. What comes second needn't fill its day, a run never
+does, but it isn't among your shortest, nor done over and over.
+
+"Long for you" compares an outing with all others in the folders that went about as fast, and its hours with all of them. A file doesn't
 say whose it is, so a household that shares the folders is measured together.
 
 **The kind of outing comes from the file**, whatever it is: a FIT file names the sport, a GPX or TCX
@@ -186,8 +235,8 @@ route stands still for a few seconds with the day's figures. Then the next photo
 on it where it was taken. The film keeps its photos and their order, and ends on the last one.
 
 It doesn't matter what kind of film it is. What gets a map is what
-[the table above](#what-a-film-does-with-them) keeps: the race itself in a film of that day, up to three outings that
-stood out in a month or a year besides the events, the best outings of a holiday, every day of a journey. Each day has its own
+[the table above](#what-a-film-does-with-them) keeps: the race itself in a film of that day, up to three
+outings that stood out in a holiday, a month or a year, every day of a journey. Each day has its own
 map, with the way and the figures of that day. A commute or your usual ride never has one.
 
 The route fills its side of the map, a short circuit too. Only one so small that the satellite picture would
@@ -198,8 +247,28 @@ such a photo it stands before the outing's last one. It needs two shots of the o
 other in the film, both at a place the app is sure of, with no title card between them. An outing
 without them has no map.
 
-A map takes 13 seconds or a little more, and [maps in between](#the-surface-of-the-way), which only a film
-about one event has, take 8.5 each. The film pays for them without dropping a photo or video:
+In a film about one outing, such as a race or a day's hike, the map comes back through the whole film.
+The marker stops where you took the next photo or video, which then fills the screen. If you took
+several shots close together, they play one after the other. The map picks up at the same spot
+and carries on to the finish. With less time the map comes back less often, never faster. All the pieces together
+take less time than the photos and videos. An outing without shots
+on the way has its map in one piece.
+
+Everywhere else an outing has one map. A film about a journey has one a day. When time is short,
+the day that stood out least goes without.
+
+The outings are what the film is about if they fill at least half the screen time. For a single
+event, most of the shots will do too. A long speech after a hike can take half the film. A short
+walk in the middle of a party gets at most one brief map.
+
+A map in one piece takes 13 seconds. In a film about its outings it takes 15, with 2 more for each
+part the marker pauses to name. The film keeps every photo and video.
+
+A special day, a short album or a trip about its outings, at the length the app chose, simply gets
+longer. Every photo and video keeps its time, and the film may run half as long again as without
+effects, or a minute longer when that is more. It only gets what the map and the moments beside it
+need. At a length you set yourself, the maps take the time its pictures leave free, and a film whose photos
+and videos already fill a short length has no map. When they leave too little, and in any other film:
 
 - When the app chose the film's length, the film gets longer, by at most 16% with everything in it and
   never past ten minutes. A short film may run up to 3 seconds past that 16% when it is enough for one map.
@@ -207,6 +276,7 @@ about one event has, take 8.5 each. The film pays for them without dropping a ph
 - With `--duration` or `--short-form` the film stays as long as you asked, so only the photos pay, and a short
   film often has no map.
 - The maps are never more than a quarter of the film.
+- A map loses its photos and stops first, then its view at the end gets a little shorter.
 - When that isn't enough, there is a map less, or none. The event comes first, then the most unusual outing.
 - The maps are placed before the [groups of pictures](./photos-and-live-photos.md#groups-of-pictures),
   which get the time that is left: a group can be shorter in a film with a map, or missing.
@@ -237,29 +307,111 @@ your [render worker](../better/gpu-render.md#effects), which gets it for that fi
 
 ### The figures on it
 
-The line is drawn as the marker moves, and one figure goes with it. Once the whole route stands
-still, the map says up to three: the distance, and the two that say the most about that outing.
+The line is drawn as the marker moves, and so are the figures: how far it has come, and what changes
+along the way, each with a small graph under its number. The app picks the graphs from the recording itself:
 
-| Outing | With the marker | At the end, besides the distance |
-|---|---|---|
-| Ride | speed | average speed, top speed, climb |
-| Run | pace | pace per kilometre, time, climb |
-| Walk or hike | height, or distance on flat ground | climb, highest point |
-| Ski or snowboard | speed | top speed, descent |
-| Anything else | distance | average speed, top speed |
+- **Height**, when the recording has heights and the way goes up or down by 10 metres or more. The app skips
+  impossible heights and keeps the positions. A ride below sea level still gets its graph.
+- **Speed**, unless it was the same all the way. On foot it is the pace, and faster is higher in the graph.
+- **Power**, when the file has it for nearly the whole way. A FIT, TCX or GPX file can
+  hold it (a GPX file as `power` or `PowerInWatts`), and a foot pod adds it to a FIT file of a run. Numbers that can't be watts are left out. Seconds without pedalling count, seconds the sensor missed don't. The
+  average is the one of the device; when the points don't come to it, no power is shown.
+- **Heart rate**, when the file has it for nearly the whole way. One that stays on a single number, or leaps up
+  and down as a loose strap does, isn't used.
+
+When the map comes back between shots, it keeps the same figures each time. If it shows speed or
+pace, the curve picks up where the marker stopped.
+
+On a map shown in one piece, a steady pace or speed gets a bar per kilometre, or per 5 or 10 km on a
+longer outing. The number above the bars gives the average for the stretch the marker is on. The fastest
+bar is the darkest. If the pace changes a lot within each stretch, you get a curve instead.
+
+When speed or power changes the most, the route itself has four shades, from light for the slowest or
+easiest quarter of that outing to dark for the fastest or hardest. The graph on top has the same.
+
+On the way the map also points out the one or two parts that were furthest from the rest of that outing: a
+climb, a descent, the fastest part or the greatest effort. A climb has its length, how steep it was and
+the time to the top without the stops, such as "Climb · 6.2 km · 8% · 32 mins". The greatest effort has its time
+and average, such as "Hardest part · 6:30 min · 255 W": the part that stood out the most for its length, by the
+power, or by the heart rate when there is no power. It can be half a minute or an hour. The label
+appears just before the marker reaches that stretch and fades as it leaves. Only what is sure is told: a climb or a descent from 100 metres of height, and no fastest part for a walk
+or where the way rolled down. The line and its graph are marked there. A map without room for the
+words has no mark, and so has an outing whose length is in doubt. The line has no such mark where it shows the surface already.
+
+An outing with more than one has two graphs, the one that changes most on top. They share one distance, so a
+climb stands right over the speed it cost. What is missing, in doubt or a flat line has no graph, and a stop
+is no dip. A run or a walk gets its pace when the recording supports it, and two graphs that go up and down together aren't shown when
+another one says more.
+
+A climb has its name when that is sure. The app ships with a list of passes, mountains, ski resorts, known
+climbs, cobbled sectors and race circuits from [Wikidata](https://www.wikidata.org/) (CC0), and looks a name up
+in there without asking anybody. The place has to be the top of a climb that is in the recording's own heights,
+at the height the list has. A pass goes before the mountain next to it, the nearer name before the other, and
+two that are about as near are none. A circuit is named when you rode its lap at least twice and the length
+agrees. The map keeps the hardest named climb first, then favours climbs with more links to Wikimedia sites.
+A cobbled sector only gets its name if the surface data puts you on cobbles there. You might have
+just crossed the road. Among those sectors the map favours the better known ones, then the longer
+ones where the length is known. How hard you rode breaks a tie.
+
+A name that is missing is mostly missing in Wikidata, or has its point there in the wrong place. Gravel roads
+have hardly any names in it.
+
+Zones are one thin bar with the share of the time in each, from easy to hard. They take the place of a heart rate
+or power that hardly changed, and only when the device wrote its own zones into a FIT file: the app
+doesn't guess them.
+
+Once the whole route stands still, the map says up to three totals: the distance, and two
+more. What belongs to a graph on the map comes first, beside it. The rest are taken in this order:
+
+| Outing | Totals besides the distance |
+|---|---|
+| Ride | average speed, climb, average power, top speed |
+| Run | pace per kilometre, climb, average power, time |
+| Walk or hike | climb, highest point |
+| Ski or snowboard | average speed, descent, top speed |
+| Anything else | average speed, top speed |
+
+The top speed goes before the average when it was two and a half times as fast. Less than 5 metres up for each
+kilometre is no climb, and a walk that never goes 100 metres higher than its lowest point has no highest point.
 
 What kind of outing it was comes from the file. If the file doesn't say, a slow one is a walk and any
 other is told as "anything else".
 
 The device's own totals go first. Without them the app measures the distance twice, in two ways, and
-shows it in whole kilometres when they agree. A figure in doubt is left out, so a recording with
-holes or without heights shows fewer of them: without a sure distance there is no speed either. A walk
-never shows a time: a slow climb looks like a stop.
+shows it in whole kilometres when they agree. A total between the two is right, and so
+is one without a part nobody recorded, such as a lift.
+
+If the GPS jumps a kilometre in a second or the clock runs backwards, the map leaves out the distance,
+time and speed or pace. You still see the route. A walk never shows a time because a slow climb looks
+like a stop.
+
+### The photos on it
+
+A photo you took on the way, and that the film has no room for, can stand on the map. The marker
+stops at its place, the photo grows out of it, stands still beside it for two and a half seconds, whole,
+and goes back before the marker rides on. The map is 3.6 seconds longer for each. It shows up to three
+in a film about the outing, from different parts of the way, and one in any other film. A photo with a star comes
+first. A film without the time, a photo in doubt of its place, or a map without room for it beside
+the figures: then the marker rides on. Videos aren't shown this way.
+
+### The camera
+
+The camera does one of two things, and the film's maps take turns:
+
+- **It stands still.** The whole route fills the frame from the start, and only the marker, the line
+  and the graphs move. The figures stand in the corner the route leaves free. A long, thin route is turned
+  so that it lies along the frame.
+- **It follows.** It goes low behind the marker over the last part of the way, then rises until you
+  see all of it, with the totals.
+
+A route that doesn't suit the second gets the first: one too short to go closer to, one that would
+make the camera spin, or one where the line would run under the figures, and one with two or three photos to stop for.
 
 ### The towns and villages on it
 
 The map names the places the film's photos of that outing were taken in. Each name stands where the
-town or village is, on the line or beside it, and comes up when the marker is closest. The app asks
+town or village is, on the line or beside it, and comes up when the marker is closest. There are two names
+at most, and the route fills the frame first: a name that would make it much smaller stays away. The app asks
 your own Immich server for the spot, by name, while it makes the film, and keeps the answer with
 it. Nothing else is asked.
 
@@ -270,7 +422,7 @@ there is no room for it. A name never covers the line, another name or the figur
 ### The ground under it
 
 With `network.map_tiles` off, the route is drawn on plain paper: the same line, marker, names and
-figures, without hills, woods or water. Nothing leaves your server. With it on, the app fetches the
+figures, without hills, woods or water. No map request leaves your server. With it on, the app fetches the
 parts of four public data sets that the camera sees:
 
 | Host | What it has |
@@ -283,16 +435,15 @@ parts of four public data sets that the camera sees:
 The requests name whole map tiles, so they tell the area of the route and never a position. A long
 ride can take more than 100 MB the first time. The tiles stay in the `route-ground` folder of the
 app's cache, which holds 1 GB at most and drops the oldest first. The ground of all of a film's maps
-is fetched before the first one is drawn, in a minute at most. Without the satellite picture the ground
-is only softer. If anything else is missing, all of the film's route maps are drawn on plain paper,
+is fetched before the first one is drawn, in a minute at most. Close to the camera the ground is drawn
+finer than further away, from tiles of the satellite picture about 200 metres wide. Without that picture
+the ground is only softer. If anything else is missing, all of the film's route maps are drawn on plain paper,
 and the log says so. After a host failed, it isn't asked again for an hour.
 
 ### The surface of the way
 
 The map can mark the part of the route that was on an unusual surface, and tell how long it was:
-"31 km of cobbles" beside the climb. Where much of it lies between two photos, a film about one event with time left
-gets another map there. It goes along with the marker, stands still for two and a half seconds, and
-tells only that: "13 km of cobbles". The same surface gets one such map in a film. OpenStreetMap knows the surface of many roads and paths. The
+"31 km of cobbles" beside the climb. With the climb and the fastest part that makes three things at most. OpenStreetMap knows the surface of many roads and paths. The
 app reads it through a server that speaks Overpass, OpenStreetMap's query language, and that you
 choose:
 
@@ -315,9 +466,13 @@ server isn't asked the same thing twice. If it fails or needs more than 30 secon
 without, and the server isn't asked again for an hour. A route that passes more than 80 squares
 isn't looked up. The log says so each time.
 
-What is shown is what is rare and went on for a while: the rarer a surface is on the roads of the
+The marked part looks like what it was: light beads for cobbles, dark ones for gravel and sand, a bright line
+for earth and grass. A strip in the corner has the whole way with the same marks, under how far you have come on it. The rest of
+the line is tarmac, or a surface nobody has written down.
+
+What is shown is what makes up at least an eighth of the way, and what is rare and went on for a while: the rarer a surface is on the roads of the
 world, the less time on it is needed. On a ride or a run only the time you move counts, not a stop.
-Tarmac never counts. A few minutes of cobbles don't, an hour does, and gravel
+Tarmac never counts, and nor does a surface that was nearly all of the way. A few minutes of cobbles are too little on a long ride, an hour is enough, and gravel
 takes a few hours. A stretch counts from 300 metres, when at least 85% of it lies on such a road.
 The app has words for cobbles, gravel, earth, sand and grass. A word covers every kind of it that
 OpenStreetMap knows, such as compacted, fine and round gravel. On any other surface it says nothing.
@@ -353,11 +508,15 @@ server: let the user the app runs as read them.
 
 Tracks show where you live. The files stay on your server, exactly as you gave them, in a folder
 only the app's user can open. The app reads times, positions, altitudes, the sport, the maker of
-the device and its totals (distance, climb, time on the way). It skips heart rate, power and every other sensor, and the name you gave the activity.
+the device and its totals (distance, climb, time on the way, average power), and the power and the heart rate along the way for the map of
+that outing. It skips every other sensor, and the name you gave the activity. Power and heart rate are
+about your health: they go into no log, no error and no report, and to no outside service. A
+[render worker](../better/gpu-render.md) of your own gets them with the route of the
+outing it draws, holds them in memory for that film and writes them nowhere.
 
 The [store](../run/database.md) remembers what was read: file names and folders, times, totals, the
 start, end, farthest point and extent of each recording, rounded to about 100 metres, and **the exact
-route**, so that a film doesn't read your files again. A [store backup](../run/maintenance/storage-backups.md#track-files)
+route** with its power and heart rate, so that a film doesn't read your files again. A [store backup](../run/maintenance/storage-backups.md#track-files)
 therefore contains your routes, front door included: keep it as private as the files. Deleting a
 file removes all of this from the store.
 

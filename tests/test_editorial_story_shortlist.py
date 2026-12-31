@@ -269,6 +269,23 @@ def test_motion_the_plain_sample_missed_still_reaches_the_shortlist():
     assert keys(selected) == sorted(keys(selected))
 
 
+def test_starring_the_only_video_keeps_it_in_the_sample():
+    """The ordinary sample skips the middle of seven favourites. Motion still gets a turn."""
+    pool = choices(7)
+
+    def sample(star_video):
+        return shortlist_story_moments(
+            pool,
+            1,
+            starred=lambda c: star_video or c.key != "4",
+            life=lambda _asset: True,
+            plays=lambda c: c.key == "4",
+        )
+
+    assert sample(False) == pool
+    assert sample(True) == pool
+
+
 def test_the_motion_reach_is_the_story_grant_not_a_constant():
     """A grant of three reaches for three of the moments the sample did not take."""
     selected = shortlist_story_moments(
@@ -325,10 +342,10 @@ def test_a_favourite_keeps_the_frame_of_its_own_moment_against_a_video():
 
 
 def _seen(**rungs):
-    """A visibility per asset, as the annotation line would have carried it."""
-    from immich_memories.analysis.facts.subject_framing import SubjectVisibility
+    """How clearly each asset shows its people."""
+    from immich_memories.analysis.facts.clearest_face import FaceView
 
-    return lambda asset: SubjectVisibility(*rungs.get(asset, (0, 0.0)))
+    return lambda asset: FaceView(*rungs.get(asset, (0.0, 0.0)))
 
 
 def test_the_frame_that_shows_the_named_subject_carries_its_moment():
@@ -338,7 +355,7 @@ def test_the_frame_that_shows_the_named_subject_carries_its_moment():
     [choice] = capture_group_moments(
         _group(speck="still", shown="still"),
         quality=lambda asset: 1.0 if asset == "speck" else 0.0,
-        subject=_seen(speck=(1, 0.002), shown=(3, 0.06)),
+        faces=_seen(speck=(0.1, 0.1), shown=(0.5, 0.5)),
     )
 
     assert choice.primary == "shown"
@@ -351,7 +368,7 @@ def test_two_frames_that_both_show_the_subject_prefer_the_one_showing_more_of_hi
     [choice] = capture_group_moments(
         _group(distant="still", near="still"),
         quality=lambda asset: 1.0 if asset == "distant" else 0.0,
-        subject=_seen(distant=(3, 0.01), near=(3, 0.08)),
+        faces=_seen(distant=(0.3, 0.3), near=(0.5, 0.5)),
     )
 
     assert choice.primary == "near"
@@ -363,7 +380,7 @@ def test_a_favourite_keeps_its_moment_even_where_it_shows_the_subject_worst():
     [choice] = capture_group_moments(
         _group(starred="still", shown="still"),
         quality=lambda _asset: 0.0,
-        subject=_seen(starred=(1, 0.001), shown=(3, 0.09)),
+        faces=_seen(starred=(0.1, 0.1), shown=(0.5, 0.5)),
     )
 
     assert choice.primary == "starred"
@@ -378,6 +395,20 @@ def test_a_group_no_picture_names_anybody_in_keeps_the_frame_it_had():
     )
 
     assert choice.primary == "sharp"
+
+
+def test_a_dark_picture_of_somebody_does_not_cost_the_moment_its_clean_one():
+    """Ranked first for the face it shows, it can't carry the moment: the next one does."""
+    from immich_memories.analysis.stories.shortlist import capture_group_moments
+
+    [choice] = capture_group_moments(
+        _group(dark="still", clean="still"),
+        quality=lambda _asset: 1.0,
+        faces=_seen(dark=(0.4, 0.4)),
+        pixel_disqualified=lambda asset: asset == "dark",
+    )
+
+    assert choice.primary == "clean" and choice.alternatives == ["dark"]
 
 
 def test_a_moment_whose_only_candidate_is_pixel_disqualified_ships_nothing():

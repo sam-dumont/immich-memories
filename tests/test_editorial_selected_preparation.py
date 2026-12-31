@@ -271,7 +271,7 @@ def test_a_refinement_replacement_is_captioned_before_it_enters_the_film(tmp_pat
         tmp_path / "gpu",
         sources,
         tier="gpu",
-        descriptions={held: "A screenshot showing a dashboard."},
+        descriptions={held: "A photo of a passport on the table."},
     )
 
     assert held not in refined

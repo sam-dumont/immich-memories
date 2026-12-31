@@ -51,7 +51,7 @@ def test_each_format_gives_the_same_route(kind):
 
 
 @pytest.mark.parametrize("kind", [TrackKind.GPX, TrackKind.TCX])
-def test_names_and_heart_rate_are_gone_before_a_reader_sees_the_file(kind, monkeypatch):
+def test_names_are_gone_before_a_reader_sees_the_file(kind, monkeypatch):
     """The libraries would keep them; they get a document that no longer has them."""
     seen: list[bytes] = []
     real = reading._route_only
@@ -64,8 +64,7 @@ def test_names_and_heart_rate_are_gone_before_a_reader_sees_the_file(kind, monke
     monkeypatch.setattr(reading, "_route_only", spy)
     read_track(WRITERS[kind](ride(hours=0.1)))
 
-    assert seen and b"151" not in b"".join(seen)
-    assert b"Secret" not in b"".join(seen)
+    assert seen and b"Secret" not in b"".join(seen)
 
 
 @pytest.mark.parametrize("kind", [TrackKind.GPX, TrackKind.TCX])
@@ -289,3 +288,15 @@ def test_a_packed_file_has_the_same_limits_unpacked(packed, problem):
     with pytest.raises(TrackUnreadable) as refused:
         read_track(packed)
     assert refused.value.problem is problem
+
+
+@pytest.mark.parametrize("count", [3, 20])
+def test_points_without_power_or_heart_rate_keep_their_own_positions(count):
+    points = ((float(m), 1.0 + m, 2.0, None) for m in range(count))
+
+    line = reading.Line.of(points)
+
+    np.testing.assert_array_equal(line.times, np.arange(count))
+    np.testing.assert_array_equal(line.latitudes, np.arange(count) + 1.0)
+    assert np.isnan(line.powers).all()
+    assert np.isnan(line.hearts).all()

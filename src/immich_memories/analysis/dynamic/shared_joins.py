@@ -124,7 +124,7 @@ class SharedJoins:
             if index == 0 or not may_join(cut, before, after):
                 continue
             first, second = cut.look(before.asset_id), cut.look(after.asset_id)
-            if first is None or second is None:
+            if first is None or second is None or first.blank or second.blank:
                 continue
             kinds = tuple(k for k, fits in _KINDS.items() if fits((before, after), (first, second)))
             if kinds:

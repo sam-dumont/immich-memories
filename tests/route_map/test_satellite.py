@@ -33,7 +33,8 @@ def test_the_fine_picture_shows_up_to_where_it_ends(cell, scale, least):
     ends[inside, inside] = all_of_it[inside, inside]
 
     def grain(fine):
-        light = Structure(composite, fine, heights, cell).light
+        shown = Structure(composite, fine, heights, cell)
+        light = shown.light + shown.near.astype(np.float32)
         middle = slice(round(600 * scale / cell), round(900 * scale / cell))
         return np.std((light - cv2.GaussianBlur(light, (0, 0), 8 / cell))[middle, middle])
 

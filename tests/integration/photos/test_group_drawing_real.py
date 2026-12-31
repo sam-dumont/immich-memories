@@ -163,6 +163,37 @@ def test_a_wall_opens_on_the_films_own_photo_and_a_mosaic_ends_on_it(tmp_path):
         assert shown.index(max(shown)) == 0, kind
 
 
+@pytest.mark.parametrize("scale_mode", ["fit", "blur"])
+@pytest.mark.parametrize(("kind", "hdr"), [(CAROUSEL, False), (MOSAIC, True)])
+def test_a_group_gives_the_photo_its_bands_back(tmp_path, scale_mode, kind, hdr):
+    # A portrait on a wide screen and a wide photo on a tall one, marked at both edges.
+    landscape = kind == CAROUSEL
+    canvas = CANVAS[::-1] if landscape else CANVAS
+    scene = Scene(tmp_path, canvas=canvas, names=NAMES[:5] if landscape else NAMES, hdr=hdr)
+    scene.studio.params.scale_mode = scale_mode
+    wide = Image.new("RGB", (1200, 800), "white")
+    wide.paste("red", (0, 0, 240, 800))
+    wide.paste("black", (600, 0, 960, 800))
+    wide.paste("blue", (960, 0, 1200, 800))
+    photo = wide.transpose(Image.Transpose.TRANSPOSE) if landscape else wide
+    photo.save(scene.path(scene.names[0]))
+    frames = _frames(scene.draw(kind), canvas)
+    if landscape:
+        frames = frames.swapaxes(1, 2)
+    top = slice(0, CANVAS[1] // 4)
+
+    assert frames[4 * FPS, top].std() > 10
+    middle = frames[-1, CANVAS[1] // 2].astype(int)
+    left, right = middle[CANVAS[0] // 10], middle[-CANVAS[0] // 10]
+    assert left[0] > left[2] + 60 and right[2] > right[0] + 60
+    if scale_mode == "fit":
+        assert frames[-1, top].mean() < 2
+    else:
+        # The sharp black and white edge in the photo becomes a gradient in the band.
+        band = frames[-1, top].mean(axis=(0, 2))
+        assert band[CANVAS[0] // 4] > band[CANVAS[0] // 2] > band[3 * CANVAS[0] // 4] > 10
+
+
 def _alike(frame: np.ndarray, name: str) -> float:
     """How much this frame looks like the picture filling the screen, by its shapes: a photo on its
     slow move is not quite where it is on a plain screen."""

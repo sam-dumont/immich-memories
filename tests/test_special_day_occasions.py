@@ -685,3 +685,57 @@ class TestARowFromBeforeOccasions:
         given = {"day": _KIT_BORN}
 
         assert with_the_days_occasion("on_this_day", given, ([], None), Config()) is given
+
+
+def test_an_outing_takes_its_known_event_title_without_a_text_reader(tmp_path):
+    from immich_memories.analysis.events.records import Event, name_by_owner
+    from immich_memories.db import open_store
+    from immich_memories.tracks.film import RecordedOutings
+    from immich_memories.tracks.library import TrackLibrary
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import LAT, LON, START, gpx
+    from tests.tracks.test_film import assets
+
+    store = open_store()
+    library = TrackLibrary(tmp_path / "tracks", store=store)
+    course = loop(32, kmh=8)
+    library.add(gpx(course, sport="rowing"), "outing.gpx")
+    pictures = assets(course, 24)
+    span = (START.replace(tzinfo=None), course[-1].time.replace(tzinfo=None))
+    name_by_owner(store, Event(*span), "Island Cup", [p.id for p in pictures], span)
+
+    [day] = scan_year(
+        pictures,
+        home=(LAT, LON),
+        llm_config=None,
+        reader="rules",
+        tracks=RecordedOutings(library),
+        judgments=store,
+    )
+    assert day.title == "Island Cup · 2024"
+    assert day.window == (START, course[-1].time)
+    [saved] = entries_from([record_for(day)])
+    assert saved.occasion.kind == "outing"
+    assert saved.title == day.title
+
+
+def test_a_named_picture_event_keeps_its_day_and_a_declined_one_can_still_be_an_outing(
+    tmp_path, reader
+):
+    from immich_memories.tracks.film import RecordedOutings
+    from immich_memories.tracks.library import TrackLibrary
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import gpx
+    from tests.tracks.test_film import assets
+
+    library = TrackLibrary(tmp_path / "tracks")
+    course = loop(24)
+    library.add(gpx(course), "outing.gpx")
+    pictures = assets(course, 18)
+    tracks = RecordedOutings(library)
+    [existing] = _scan(pictures)
+    assert existing.occasion.kind == "event"
+    assert _scan(pictures, tracks=tracks) == [existing]
+    reader.title = ""
+    [day] = _scan(pictures, tracks=tracks)
+    assert day.occasion.kind == "outing"

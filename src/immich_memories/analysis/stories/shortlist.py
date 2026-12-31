@@ -15,7 +15,7 @@ from operator import itemgetter
 from typing import Any
 
 from immich_memories.analysis.corpus.moment_grouping import capture_space_available
-from immich_memories.analysis.facts.subject_framing import SubjectVisibility
+from immich_memories.analysis.facts.clearest_face import FaceView, among, no_faces
 
 
 @dataclass
@@ -160,10 +160,11 @@ def shortlist_story_moments(
     if len(choices) <= limit:
         return choices
     stars = [c for c in choices if starred(c)]
-    moving = [c for c in choices if c not in stars and plays(c)]
+    picked = spread_evenly(stars, limit)
+    # A star the sample missed still competes for motion like any other moment.
+    moving = [c for c in choices if c not in picked and plays(c)]
     lively = [c for c in choices if c not in stars + moving and any(life(a) for a in c.members)]
     rest = [c for c in choices if c not in stars + moving and c not in lively]
-    picked = spread_evenly(stars, limit)
     picked.extend(spread_evenly(moving, limit - len(picked)))
     picked.extend(spread_evenly(lively, limit - len(picked)))
     picked.extend(spread_evenly(rest, limit - len(picked)))
@@ -189,29 +190,26 @@ def capture_group_moments(
     flagged: Callable[[str], bool] = lambda _a: False,
     life: Callable[[str], bool] = lambda _a: True,
     plays: Callable[[dict], bool] = lambda _u: False,
-    subject: Callable[[str], SubjectVisibility] = lambda _a: SubjectVisibility(0, 0.0),
-    rank: Callable[[str, int, int], tuple] | None = None,
+    faces: Callable[[str], FaceView] = no_faces,
+    rank: Callable[[str, int, int, float], tuple] | None = None,
     withhold: Callable[[str], bool] | None = None,
     pixel_disqualified: Callable[[str], bool] = lambda _a: False,
 ) -> list[DepictedChoice]:
     """Without a model inventory a capture group is the moment; the favourite, else the best unflagged
     picture that shows life, carries it.
 
-    ``pixel_disqualified`` names a picture whose line carries a pixel warning that only ranks a
-    picture within its group (SOFT (blurry), DARK): never the owner's favourite. The ranking
-    above always puts a clean sibling first when the group has one, so this only ever fires on
-    the group's best candidate when every member carries it, which leaves the moment unfunded
-    rather than shipping the one picture it has (#2049).
+    ``pixel_disqualified`` names a picture whose line carries a pixel warning that keeps it from
+    carrying a moment (SOFT (blurry), DARK): never the owner's favourite. The best picture without
+    one carries it, however clearly a warned one shows somebody. A moment of nothing but warned
+    pictures is left unfunded rather than shipping one of them (#2049).
 
     Between two pictures that are otherwise equally entitled to the frame, the one that plays
     takes it: a second of the thing happening beats a sharper frame of it having happened. A
     video keeps losing on sharpness alone otherwise, because a video has no pixel facts.
 
-    Sharpness is the last word only between frames that show the same thing. A frame where the
-    named subject is a speck against the edge does not show what a frame of the same moment
-    showing him does, so visibility is read first, and how much of the frame he covers breaks
-    the tie between two frames that both show him. Pictures that name nobody all read zero,
-    which leaves the order exactly as it was.
+    The whole frame's sharpness is the last word only between frames that show people equally
+    well: ``faces`` says how clearly each shows them (`facts.clearest_face`). Pictures of nobody
+    all read zero, which leaves them the order they had.
 
     A reader with no model behind it passes its own ``rank``, which reads capture facts
     instead of a caption and knows where a picture sits inside its burst.
@@ -228,25 +226,28 @@ def capture_group_moments(
     for moment, group in groups.items():
         members = _offerable(group, withhold)
         place = {u["asset_id"]: i for i, u in enumerate(sorted(members, key=itemgetter("taken")))}
+        clear = _clear_in(members, faces)
         ordered = sorted(
             members,
             key=lambda u: (
-                rank(u["asset_id"], place[u["asset_id"]], len(members))
+                rank(u["asset_id"], place[u["asset_id"]], len(members), clear[u["asset_id"]])
                 if rank is not None
                 else (
                     not u.get("favourite"),
                     flagged(u["asset_id"]),
                     not life(u["asset_id"]),
                     not plays(u),
-                    -subject(u["asset_id"]).rung,
-                    -subject(u["asset_id"]).share,
+                    -clear[u["asset_id"]],
                     -quality(u["asset_id"]),
                     u["taken"],
                 )
             ),
         )
-        primary = ordered[0]
-        if not primary.get("favourite") and pixel_disqualified(primary["asset_id"]):
+        primary = next(
+            (u for u in ordered if u.get("favourite") or not pixel_disqualified(u["asset_id"])),
+            None,
+        )
+        if primary is None:
             continue
         choices.append(
             DepictedChoice(
@@ -255,10 +256,21 @@ def capture_group_moments(
                 taken=min(u["taken"] for u in members),
                 content="capture group",
                 primary=primary["asset_id"],
-                alternatives=[u["asset_id"] for u in ordered[1:]],
+                alternatives=[u["asset_id"] for u in ordered if u is not primary],
             )
         )
     return sorted(choices, key=lambda c: c.taken)
+
+
+def _clear_in(members: Sequence[dict], faces: Callable[[str], FaceView]) -> dict[str, float]:
+    """How clearly each picture of a moment shows its people, starred ones among themselves.
+    A picture alone is compared with nothing, so nothing is read about it."""
+    clear = dict.fromkeys((u["asset_id"] for u in members), 0.0)
+    for starred in (True, False):
+        ids = [u["asset_id"] for u in members if bool(u.get("favourite")) is starred]
+        if len(ids) > 1:
+            clear.update(zip(ids, among([faces(i) for i in ids]), strict=True))
+    return clear
 
 
 def _offerable(members: list[dict], withhold: Callable[[str], bool] | None) -> list[dict]:

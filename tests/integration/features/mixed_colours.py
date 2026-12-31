@@ -8,7 +8,16 @@ from pathlib import Path
 
 import numpy as np
 
-from immich_memories.ending_timing import ENDING_SECONDS, SHORTEST_ENDING_SECONDS, fading
+from immich_memories.analysis.reading.annotation_lines import DARK_BRIGHTNESS
+from immich_memories.ending_timing import (
+    BORROWED_SECONDS,
+    ENDING_SECONDS,
+    SHORTEST_ENDING_SECONDS,
+    fading,
+    smooth,
+    source_seconds,
+)
+from tests.integration.features.film_slice import FilmSlice
 from tests.integration.features.hdr_films import HLG, STANDARD, colour_of, frames_of, share_of
 
 # The light of BT.2020's red, green and blue as BT.709 has it (ITU-R BT.2087), and what they add
@@ -17,8 +26,6 @@ _TO_709 = np.linalg.inv([[0.6274, 0.3293, 0.0433], [0.0691, 0.9195, 0.0114], [0.
 _LUMA_2020 = np.array([0.2627, 0.678, 0.0593])
 # How many frames the fades of these films may take.
 _FADES = range(8, 20)
-# And their ending.
-_ENDINGS = range(int(SHORTEST_ENDING_SECONDS * 30), int(ENDING_SECONDS * 30) + 1)
 
 # How far a frame may be from the same one of a standard film, of 255: as a whole, and in 95 of its
 # 100 parts. A part is so many points wide and high: one point on a fine line differs between any
@@ -79,24 +86,40 @@ def way_of_mixing(film: Path, cuts: Iterable[float], transfer: str) -> float | N
     return float((off * apart).sum() / (apart**2).sum())
 
 
-def way_to_white(film: Path, transfer: str) -> float:
-    """The same for the ending: how the last picture was mixed with the white it goes to."""
-    frames = frames_of(film)[-max(_ENDINGS) :]
-    # Each point of the picture on its own: the last screen may show more than one photo.
-    codes = frames[:, ::8, ::8].reshape(len(frames), -1, 3).astype(float)
-    seen = video_values(codes, transfer)
-    found = []
-    for count in _ENDINGS:
-        shown, first, last = seen[-count:], codes[-count], codes[-1]
-        covered = np.array([fading(n / (count - 1)) for n in range(count)])[:, None, None]
-        even = shown[:1] + (shown[-1:] - shown[:1]) * covered
-        as_codes = video_values(first + (last - first) * covered, transfer)
-        # A film short of time has a shorter ending: its length is whatever fits best, however
-        # it was mixed.
-        fits = min(float(np.abs(shown - way).mean()) for way in (even, as_codes))
-        found.append((fits, shown - even, as_codes - even))
-    _, off, apart = min(found, key=lambda one: one[0])
+def way_to_white(made: FilmSlice, transfer: str) -> float:
+    """How the ending mixes the last picture, a possible return to the previous one, and white."""
+    # The same cut plays at 25 or 30 fps. Read its own timing instead of fitting a single fade.
+    fps = len(frames_of(made.film, seconds=1, size=(2, 2)))
+    previous, last = (row["asset_id"] for row in made.cut["carriers"][-2:])
+    start = made.begins(last) + made.lasts(last)
+    frames = frames_of(made.film)
+    codes = frames[:, ::8, ::8].astype(float)
+    shown = codes[round(start * fps) :]
+    seen = video_values(shown, transfer)
+    count = len(shown)
+    assert int(SHORTEST_ENDING_SECONDS * fps) <= count <= round(ENDING_SECONDS * fps)
+    covered = np.array([fading(n / (count - 1)) for n in range(count)])[:, None, None, None]
+    # Both reference shots are flat colours. Read them before the ending, since a gain map
+    # can lift a dark original enough for the film to hold it instead of returning.
+    prior = codes[round((made.begins(previous) + made.lasts(previous) / 2) * fps)]
+    final = codes[round((made.begins(last) + made.lasts(last) / 2) * fps)]
+    first, second = video_values(prior, transfer), video_values(final, transfer)
+    assert first.mean() * 255 >= DARK_BRIGHTNESS
+    back = _return_to_previous(count, fps) if second.mean() * 255 < DARK_BRIGHTNESS else 0
+    background = second + (first - second) * back
+    even = background + (seen[-1:] - background) * covered
+    raw = final + (prior - final) * back
+    as_codes = video_values(raw + (shown[-1:] - raw) * covered, transfer)
+    off, apart = seen - even, as_codes - even
+    assert np.abs(off).mean() * 255 <= _AS_A_WHOLE
     return float((off * apart).sum() / (apart**2).sum())
+
+
+def _return_to_previous(count: int, fps: int) -> np.ndarray:
+    """The dissolve runs on the slowing clock of the ending's borrowed second."""
+    last = round(BORROWED_SECONDS * fps) - 1
+    positions = (source_seconds(n / fps, BORROWED_SECONDS, count / fps) for n in range(count))
+    return np.array([smooth(at * fps / last) for at in positions])[:, None, None, None]
 
 
 def _fade(film: Path, cut: float, transfer: str) -> tuple[np.ndarray, np.ndarray] | None:

@@ -56,7 +56,7 @@ def _resolve(tmp_path, monkeypatch, fixture_name: str) -> dict:
     )
     carrier = {"asset_id": "clip", "kind": "video", "seconds": 1.0, "raw_seconds": 3.0}
     with ExitStack() as resources:
-        _windows, resolve_speech = production_cut_resolvers(source, resources=resources)
+        _windows, resolve_speech, _moments = production_cut_resolvers(source, resources=resources)
         assert resolve_speech is not None, "speech cuts are on by default"
         [resolved] = resolve_speech([carrier])
     assert downloads == ["clip"]

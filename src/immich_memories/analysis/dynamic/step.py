@@ -20,7 +20,7 @@ from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cost import Level, ceiling, is_4k, level_of
+from immich_memories.analysis.dynamic.cost import Level, ceiling, is_4k, level_of, maps_can_follow
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.face_passage import face_passage
 from immich_memories.analysis.dynamic.face_wall import face_wall
@@ -33,9 +33,10 @@ from immich_memories.analysis.dynamic.passages import (
     themed_passages,
 )
 from immich_memories.analysis.dynamic.planned import PlannedEffects
+from immich_memories.analysis.dynamic.render_budget import RenderBudget, budget_for
 from immich_memories.analysis.dynamic.route_passages import route_passages
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
-from immich_memories.analysis.dynamic.shot_effects import shot_effects
+from immich_memories.analysis.dynamic.shot_effects import ShotEffects, shot_effects
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, Unit, stored_unit
 from immich_memories.analysis.dynamic.unready import is_ready
@@ -125,6 +126,7 @@ class DynamicStep:
     # The makers asked before the film stops at a subject: what they plan keeps its place and its
     # time, and the subjects get what is left.
     first: tuple[UnitMaker, ...] = ()
+    budget: Callable[[SettledCut], RenderBudget] | None = None
 
     @property
     def extra_pictures(self) -> tuple[str, ...] | None:
@@ -145,10 +147,11 @@ class DynamicStep:
         cut = replace(
             cut, seed=self.seed, beat_seconds=PLANNED_BEAT_SECONDS, may_grow=self.may_grow
         )
-        before = self._with(self.first, cut, [])
-        passages, themed = self._passages(cut, before.kept)
+        budget = self.budget(cut) if self.budget else None
+        before = self._with(self.first, cut, [], budget)
+        passages, themed = self._passages(cut, before.kept, budget)
         cut = arranged(cut, passages)
-        after = self._with(self.makers, cut, [*before.kept, *themed])
+        after = self._with(self.makers, cut, [*before.kept, *themed], budget)
         if left_out := before.left_out + after.left_out:
             logger.info("%d proposed effects don't fit this film", left_out)
         if failed := before.failed + after.failed:
@@ -162,17 +165,33 @@ class DynamicStep:
             PLANNED_BEAT_SECONDS,
             film.lengths,
             passages=passages,
+            animated_title_background=budget.moving_titles if budget else None,
             may_grow=self.may_grow,
         )
 
-    def _with(self, makers: Iterable[UnitMaker], cut: SettledCut, kept: list[Unit]) -> _Planned:
+    def _with(
+        self,
+        makers: Iterable[UnitMaker],
+        cut: SettledCut,
+        kept: list[Unit],
+        budget: RenderBudget | None,
+    ) -> _Planned:
         """What these makers add to the units the film already has."""
         film = fit_units(cut, kept, PLANNED_BEAT_SECONDS)
         failed = left_out = 0
         for maker in makers:
             try:
-                made = self._made(maker, cut, kept)
-                film = fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
+                # A shot may only take time left after all earlier effects, never a photo's time.
+                known = cut
+                if isinstance(maker, ShotEffects):
+                    remaining = max(0.0, film.most_extra - film.extra)
+                    known = replace(cut, may_grow=min(cut.may_grow, remaining))
+                made = self._made(maker, known, kept)
+                film = (
+                    budget.fit(cut, kept, made)
+                    if budget
+                    else fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
+                )
             except Exception:  # WHY: a maker with a bug costs the film its own units, no more
                 logger.debug("A maker of effects failed", exc_info=True)
                 failed += 1
@@ -186,17 +205,22 @@ class DynamicStep:
         return _Planned(film, kept, left_out, failed)
 
     def _passages(
-        self, cut: SettledCut, kept: Sequence[Unit]
+        self, cut: SettledCut, kept: Sequence[Unit], budget: RenderBudget | None
     ) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
         if not self.material.themes:
             return (), ()
         try:
-            return themed_passages(
+            passages, units = themed_passages(
                 replace(cut, material=self.material.beside_the_faces(), taken=_taken_by(kept)),
                 self.orientation,
                 [kind for kind in PASSAGE_KINDS if self._drawn_here(kind)],
                 kept,
             )
+            if budget and units:
+                trial = fit_units(arranged(cut, passages), [*kept, *units], PLANNED_BEAT_SECONDS)
+                if not budget.fits(trial):
+                    return (), ()
+            return passages, units
         except Exception:  # WHY: a film without passages runs by date, as it does with none found
             logger.warning("The film's subjects could not be placed; it runs by date")
             logger.debug("Placing the passages failed", exc_info=True)
@@ -278,11 +302,12 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
             say_it_draws_none()
         return None
     # Asked once, and only for a film that has an effect to choose.
-    most = cache(lambda: ceiling(config))
+    most = cache(lambda: ceiling(config, film.canvas))
     film = replace(
         film,
         ceiling=most,
         surfaces=partial(surfaces_along, config=config),
+        maps_can_follow=partial(maps_can_follow, config),
     )
 
     def built(builders: Iterable[MakerBuilder]) -> tuple[UnitMaker, ...]:
@@ -293,6 +318,9 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
         film_seed(film),
         built(_MAKERS),
         first=built(_FIRST),
+        budget=partial(budget_for, config, film.canvas)
+        if config.effects.level == "auto" and not config.render.enabled
+        else None,
         ceiling=most,
         orientation=film.orientation,
         may_grow=film.may_grow,

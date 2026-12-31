@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -50,6 +50,53 @@ def _api_datetime(value: date | datetime, *, inclusive_end: bool = False) -> str
         return datetime.combine(value, boundary, tzinfo=UTC).isoformat()
     value = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
     return value.isoformat()
+
+
+async def _metadata_pages(
+    fetch: Callable[[int], Awaitable[MetadataSearchResult]], *, follow_number: bool = False
+) -> AsyncIterator[list[Asset]]:
+    """Yield even empty pages. The local calendar filter can remove every item on a page."""
+    page = 1
+    while True:
+        result = await fetch(page)
+        yield result.all_assets
+        if not result.next_page:
+            return
+        # Only the owner count follows the number. Other searches use it as a more-pages flag.
+        page = result.next_page if follow_number else page + 1
+
+
+async def assets_in_range(
+    search: SearchService,
+    date_range: DateRange,
+    progress_callback: Callable[[int, int | None], None] | None,
+    *,
+    asset_type: AssetType | None,
+    size: int,
+    person_ids: list[str] | None = None,
+    live_only: bool = False,
+) -> list[Asset]:
+    """Collect a date window oldest first, reporting the running count after each page."""
+    assets: list[Asset] = []
+    async for items in _metadata_pages(
+        lambda page: search.search_metadata(
+            person_ids=person_ids,
+            asset_type=asset_type,
+            taken_after=date_range.start,
+            taken_before=date_range.end,
+            page=page,
+            size=size,
+        )
+    ):
+        if live_only:
+            assets.extend(asset for asset in items if asset.is_live_photo)
+        else:
+            assets.extend(items)
+        if progress_callback:
+            progress_callback(len(assets), None)
+
+    assets.sort(key=lambda asset: asset.file_created_at)
+    return assets
 
 
 async def _assets_holding_every_person(
@@ -173,19 +220,18 @@ class SearchService:
         taken_before: datetime | None,
     ) -> int:
         owned: set[str] = set()
-        page = 1
-        while True:
-            result = await self.search_metadata(
+        async for items in _metadata_pages(
+            lambda page: self.search_metadata(
                 person_ids=list(person_ids),
                 taken_after=taken_after,
                 taken_before=taken_before,
                 page=page,
                 size=_DATE_RANGE_PAGE_SIZE,
-            )
-            owned.update(asset.id for asset in result.assets.items if asset.owner_id == owner_id)
-            if not result.next_page:
-                return len(owned)
-            page = int(result.next_page)
+            ),
+            follow_number=True,
+        ):
+            owned.update(asset.id for asset in items if asset.owner_id == owner_id)
+        return len(owned)
 
     async def get_assets_for_album(
         self,
@@ -203,26 +249,20 @@ class SearchService:
         album keeps its most recent assets.
         """
         all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self.search_metadata(
+        async for items in _metadata_pages(
+            lambda page: self.search_metadata(
                 album_ids=[album_id],
                 asset_type=asset_type,
                 page=page,
                 size=_ALBUM_PAGE_SIZE,
             )
-            all_assets.extend(result.all_assets)
-
+        ):
+            all_assets.extend(items)
             if progress_callback:
                 progress_callback(len(all_assets), None)
-
             if limit is not None and len(all_assets) >= limit:
                 del all_assets[limit:]
                 break
-            if not result.next_page:
-                break
-            page += 1
 
         return all_assets
 
@@ -232,31 +272,13 @@ class SearchService:
         progress_callback: Callable[[int, int], None] | None = None,
     ) -> list[Asset]:
         """Get all videos within a date range."""
-        all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self.search_metadata(
-                asset_type=AssetType.VIDEO,
-                taken_after=date_range.start,
-                taken_before=date_range.end,
-                page=page,
-                size=_DATE_RANGE_PAGE_SIZE,
-            )
-
-            assets = result.all_assets
-            all_assets.extend(assets)
-
-            if progress_callback:
-                progress_callback(len(all_assets), None)
-
-            if not result.next_page:
-                break
-
-            page += 1
-
-        all_assets.sort(key=lambda a: a.file_created_at)
-        return all_assets
+        return await assets_in_range(
+            self,
+            date_range,
+            progress_callback,
+            asset_type=AssetType.VIDEO,
+            size=_DATE_RANGE_PAGE_SIZE,
+        )
 
     async def get_videos_for_person_and_date_range(
         self,
@@ -265,32 +287,14 @@ class SearchService:
         progress_callback: Callable[[int, int], None] | None = None,
     ) -> list[Asset]:
         """Get all videos for a specific person within a date range."""
-        all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self.search_metadata(
-                person_ids=[person_id],
-                asset_type=AssetType.VIDEO,
-                taken_after=date_range.start,
-                taken_before=date_range.end,
-                page=page,
-                size=_DATE_RANGE_PAGE_SIZE,
-            )
-
-            assets = result.all_assets
-            all_assets.extend(assets)
-
-            if progress_callback:
-                progress_callback(len(all_assets), None)
-
-            if not result.next_page:
-                break
-
-            page += 1
-
-        all_assets.sort(key=lambda a: a.file_created_at)
-        return all_assets
+        return await assets_in_range(
+            self,
+            date_range,
+            progress_callback,
+            asset_type=AssetType.VIDEO,
+            size=_DATE_RANGE_PAGE_SIZE,
+            person_ids=[person_id],
+        )
 
     async def get_videos_for_all_persons(
         self,
@@ -308,38 +312,6 @@ class SearchService:
             person_ids,
         )
 
-    async def _get_live_photos_single_person(
-        self,
-        date_range: DateRange,
-        progress_callback: Callable[[int, int], None] | None = None,
-        person_id: str | None = None,
-    ) -> list[Asset]:
-        """Get Live Photo assets for a single person (or no person filter)."""
-        query_person_ids = [person_id] if person_id else None
-        all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self.search_metadata(
-                person_ids=query_person_ids,
-                asset_type=AssetType.IMAGE,
-                taken_after=date_range.start,
-                taken_before=date_range.end,
-                page=page,
-                size=100,
-            )
-            for asset in result.all_assets:
-                if asset.is_live_photo:
-                    all_assets.append(asset)
-            if progress_callback:
-                progress_callback(len(all_assets), None)
-            if not result.next_page:
-                break
-            page += 1
-
-        all_assets.sort(key=lambda a: a.file_created_at)
-        return all_assets
-
     async def get_live_photos_for_date_range(
         self,
         date_range: DateRange,
@@ -348,13 +320,9 @@ class SearchService:
         person_ids: list[str] | None = None,
     ) -> list[Asset]:
         """Get Live Photo IMAGE assets, optionally filtered by person(s)."""
-        if person_ids:
-            return await _assets_holding_every_person(
-                lambda pid: self._get_live_photos_single_person(date_range, progress_callback, pid),
-                person_ids,
-            )
-
-        return await self._get_live_photos_single_person(date_range, progress_callback, person_id)
+        return await self._photos_in_range(
+            date_range, progress_callback, person_id, person_ids, live_only=True
+        )
 
     async def get_photos_for_date_range(
         self,
@@ -375,42 +343,33 @@ class SearchService:
         Several people means the photos holding all of them, matching how
         videos answer the same question.
         """
-        if person_ids:
-            return await _assets_holding_every_person(
-                lambda pid: self._get_photos_single_person(date_range, progress_callback, pid),
-                person_ids,
-            )
+        return await self._photos_in_range(
+            date_range, progress_callback, person_id, person_ids, live_only=False
+        )
 
-        return await self._get_photos_single_person(date_range, progress_callback, person_id)
-
-    async def _get_photos_single_person(
+    async def _photos_in_range(
         self,
         date_range: DateRange,
-        progress_callback: Callable[[int, int], None] | None = None,
-        person_id: str | None = None,
+        progress_callback: Callable[[int, int], None] | None,
+        person_id: str | None,
+        person_ids: list[str] | None,
+        *,
+        live_only: bool,
     ) -> list[Asset]:
-        query_person_ids = [person_id] if person_id else None
-        all_assets: list[Asset] = []
-        page = 1
-
-        while True:
-            result = await self.search_metadata(
-                person_ids=query_person_ids,
+        def fetch(person: str | None) -> Awaitable[list[Asset]]:
+            return assets_in_range(
+                self,
+                date_range,
+                progress_callback,
                 asset_type=AssetType.IMAGE,
-                taken_after=date_range.start,
-                taken_before=date_range.end,
-                page=page,
-                size=_DATE_RANGE_PAGE_SIZE,
+                size=100 if live_only else _DATE_RANGE_PAGE_SIZE,
+                person_ids=[person] if person else None,
+                live_only=live_only,
             )
-            all_assets.extend(result.all_assets)
-            if progress_callback:
-                progress_callback(len(all_assets), None)
-            if not result.next_page:
-                break
-            page += 1
 
-        all_assets.sort(key=lambda a: a.file_created_at)
-        return all_assets
+        if person_ids:
+            return await _assets_holding_every_person(fetch, person_ids)
+        return await fetch(person_id)
 
     async def get_time_buckets(self, person_id: str | None = None) -> list[TimeBucket]:
         """The library's month buckets, optionally one person's.

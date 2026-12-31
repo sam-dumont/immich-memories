@@ -65,6 +65,15 @@ def test_a_photo_without_people_is_of_the_largest_thing_on_it(where):
     )
 
 
+def test_a_head_at_the_edge_is_no_background():
+    """Somebody cut off by the photo's edge would make everybody look usual."""
+    people = (slice(8, 16), slice(8, 20))
+
+    thing = main_thing(_photo(people), [(8 / _COLUMNS, 0.9, 20 / _COLUMNS, 1.0)])
+
+    assert thing == pytest.approx((8 / _COLUMNS, 0.5, 20 / _COLUMNS, 1.0), abs=0.07)
+
+
 def test_a_photo_with_nothing_on_it_is_of_a_speck_at_most():
     """So small that every crop has room for it."""
     left, top, right, bottom = main_thing(_photo())
@@ -87,3 +96,7 @@ def test_a_head_that_fills_the_photo_stays_as_it_is():
     close = (0.0, 0.0, 1.0, 1.0)
 
     assert whole_heads(_photo(), [close]) == (close,)
+
+
+def test_a_head_filling_the_photo_leaves_no_background_for_another_subject():
+    assert main_thing(_photo(), [(0.01, 0.01, 0.99, 0.99)]) is None

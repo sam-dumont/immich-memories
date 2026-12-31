@@ -1407,6 +1407,14 @@ msgstr ""
 "GPX-, TCX- och FIT-filer från en klocka, en cykeldator eller en telefon. De ligger kvar "
 "oförändrade på din server tills du raderar dem."
 
+#: web/lib/settingLabels.ts:166
+msgid "Garmin Connect personal API key"
+msgstr "Personlig API-nyckel för Garmin Connect"
+
+#: web/lib/settingLabels.ts:167
+msgid "Garmin key expiry (YYYY-MM-DD)"
+msgstr "Garmin-nyckeln går ut (ÅÅÅÅ-MM-DD)"
+
 #: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
@@ -1642,6 +1650,10 @@ msgstr "Gränssnittets språk"
 #: web/lib/labels.ts:33
 msgid "Interrupted"
 msgstr "Avbruten"
+
+#: web/lib/settingLabels.ts:168
+msgid "Intervals.icu personal API key"
+msgstr "Personlig API-nyckel för Intervals.icu"
 
 #: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"

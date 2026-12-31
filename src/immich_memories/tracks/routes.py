@@ -147,6 +147,8 @@ class FilmRoutes:
 
     role: Role = Role.NONE
     days: tuple[RouteDay, ...] = ()
+    # The film is about one event (`planning.one_event`).
+    one_event: bool = False
 
     @property
     def pieces(self) -> tuple[RoutePiece, ...]:
@@ -167,7 +169,12 @@ class FilmRoutes:
     def save(self, folder: Path) -> None:
         """Keep the days, the files and the minutes used beside a cut. Of positions only those of
         the towns and villages on the way are written."""
-        saved = {"version": 1, "role": self.role, "days": [day_record(day) for day in self.days]}
+        saved = {
+            "version": 1,
+            "role": self.role,
+            "one_event": self.one_event,
+            "days": [day_record(day) for day in self.days],
+        }
         write_secret_file(folder / ROUTES_FILE, json.dumps(saved))
 
 

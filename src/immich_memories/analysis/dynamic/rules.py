@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from datetime import datetime, time, timedelta
 
-from immich_memories.analysis.clips.budget import MIN_MOTION_SECONDS
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.timing import (
     LEAST_EXTRA_SECONDS,
@@ -14,6 +13,8 @@ from immich_memories.analysis.dynamic.timing import (
 )
 from immich_memories.analysis.dynamic.units import GROUP, RUN, Need, Unit
 from immich_memories.processing.join_policy import parse_taken_at
+from immich_memories.processing.speed_ramp import SPEED_RAMP
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 __all__ = [
     "LOOKS_BACK",
@@ -40,8 +41,10 @@ def shot_seconds(unit: Unit, shot: CutShot, shortest_photo: float) -> tuple[floa
     seconds = shot.seconds if unit.seconds is None else unit.seconds
     speed = 1.0 if unit.speed is None else unit.speed
     shortest = min(shot.seconds, MIN_MOTION_SECONDS if shot.moving else shortest_photo)
-    if not shortest - ROUNDING <= seconds <= shot.seconds + ROUNDING:
-        raise ValueError("A shot lasts longer than the cut gave it, or too short to see")
+    if not math.isfinite(seconds) or seconds < shortest - ROUNDING:
+        raise ValueError("A shot must last long enough to see")
+    if seconds > shot.seconds + ROUNDING and unit.effect != SPEED_RAMP:
+        raise ValueError("Only a speed ramp may last longer than its shot")
     if not math.isfinite(speed) or speed <= 0 or (speed != 1 and not shot.moving):
         raise ValueError("Only a moving shot has a speed")
     if seconds * speed > shot.seconds + ROUNDING:

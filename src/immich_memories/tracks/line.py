@@ -5,19 +5,35 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
+from typing import NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
 
 EARTH_RADIUS_M = 6_371_000.0
 Floats = NDArray[np.float64]
+# Epoch seconds, latitude, longitude, altitude, watts, beats of the heart a minute.
+Position = tuple[float, float, float, float | None]
+Point = tuple[float, float, float, float | None, float | None, float | None]
+# What a person's own body did. It never leaves this machine.
+OF_THE_BODY = ("powers", "hearts")
+COLUMNS = ("times", "latitudes", "longitudes", "altitudes", *OF_THE_BODY)
+
+
+class Zones(NamedTuple):
+    """The seconds a device counted in each of somebody's own zones, the easiest first, and the
+    column of the line they are zones of."""
+
+    of: str
+    seconds: tuple[float, ...]
 
 
 @dataclass(frozen=True, eq=False)
 class Line:
     """Positions in the order they were recorded: UTC epoch seconds, degrees, metres.
 
-    `altitudes` holds NaN where the device wrote none.
+    `altitudes`, `powers` in watts and `hearts` in beats a minute hold NaN where the device wrote
+    none.
     """
 
     # WHY: tracebacks and logs print reprs, and these say where a family was.
@@ -25,18 +41,30 @@ class Line:
     latitudes: Floats = field(repr=False)
     longitudes: Floats = field(repr=False)
     altitudes: Floats = field(repr=False)
+    powers: Floats = field(default_factory=lambda: np.empty(0), repr=False)
+    hearts: Floats = field(default_factory=lambda: np.empty(0), repr=False)
+    # Of the whole line: a part of it has none.
+    zones: Zones | None = field(default=None, repr=False, kw_only=True)
+
+    def __post_init__(self) -> None:
+        for name in OF_THE_BODY:
+            if not len(getattr(self, name)):
+                object.__setattr__(self, name, np.full(len(self.times), np.nan))
 
     @classmethod
-    def of(cls, points: Iterable[tuple[float, float, float, float | None]]) -> Line:
-        """A line from (epoch seconds, latitude, longitude, altitude), sorted, one point a time."""
-        by_time: dict[float, tuple[float, float, float]] = {}
-        for time, latitude, longitude, altitude in points:
-            by_time.setdefault(
-                time, (latitude, longitude, float("nan") if altitude is None else altitude)
-            )
+    def of(cls, points: Iterable[Position | Point]) -> Line:
+        """A line of its points, sorted, one a time."""
+        by_time: dict[float, tuple[float, ...]] = {}
+        for point in points:
+            # A position sent without body readings still occupies a whole row.
+            if len(point) == 4:
+                point = (*point, None, None)
+            time, latitude, longitude, *sensors = point
+            known = (float("nan") if value is None else value for value in sensors)
+            by_time.setdefault(time, (latitude, longitude, *known))
         rows = np.array([(t, *by_time[t]) for t in sorted(by_time)], dtype=np.float64)
-        rows = rows.reshape(-1, 4)
-        return cls(rows[:, 0], rows[:, 1], rows[:, 2], rows[:, 3])
+        rows = rows.reshape(len(by_time), len(COLUMNS))
+        return cls(*(rows[:, column] for column in range(len(COLUMNS))))
 
     def __len__(self) -> int:
         return len(self.times)
@@ -67,6 +95,14 @@ class Line:
     def metres(self) -> float:
         return float(self.steps().sum())
 
+    def on_land(self) -> Line:
+        """Treat impossible land elevations as missing, with room for sensor error on either side
+        of the extremes. Leave the recording and its other measurements alone."""
+        invalid = (self.altitudes < -500) | (self.altitudes > 9_000)
+        if not invalid.any():
+            return self
+        return replace(self, altitudes=np.where(invalid, np.nan, self.altitudes))
+
     def turned_over(self) -> Line:
         """The same way with every hill a valley."""
         return replace(self, altitudes=-self.altitudes)
@@ -76,9 +112,8 @@ class Line:
         return metres_between(self.latitudes, self.longitudes, latitude, longitude)
 
     def part(self, keep: slice | NDArray[np.bool_] | NDArray[np.intp]) -> Line:
-        return Line(
-            self.times[keep], self.latitudes[keep], self.longitudes[keep], self.altitudes[keep]
-        )
+        kept = Line(*(getattr(self, name)[keep] for name in COLUMNS))
+        return replace(kept, zones=self.zones) if len(kept) == len(self) else kept
 
     def between(self, start: float, end: float) -> Line:
         """The points recorded from `start` to `end`, both included."""
@@ -93,8 +128,9 @@ class Line:
         for line in lines[1:]:
             if len(after := line.part(line.times > kept[-1].end)):
                 kept.append(after)
-        names = ("times", "latitudes", "longitudes", "altitudes")
-        return cls(*(np.concatenate([getattr(line, name) for line in kept]) for name in names))
+        if len(kept) == 1:
+            return kept[0]
+        return cls(*(np.concatenate([getattr(line, name) for line in kept]) for name in COLUMNS))
 
     def split(self, breaks: NDArray[np.bool_]) -> list[Line]:
         """Cut after every point `breaks` marks; `breaks` is one shorter than the line."""

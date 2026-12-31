@@ -13,7 +13,6 @@ import numpy as np
 import pytest
 from PIL import Image, ImageFilter
 
-from immich_memories.analysis.preparation import pixels
 from immich_memories.analysis.preparation.pixels import pixel_facts
 from immich_memories.analysis.preparation.subject_sharpness import (
     FACE_BLURRED,
@@ -21,12 +20,10 @@ from immich_memories.analysis.preparation.subject_sharpness import (
     IN_MOTION,
     NO_FACE,
     NOT_MEASURED,
-    FaceDetail,
-    face_detail,
+    face_sharpness,
     sharp_enough_to_add,
     subject_reading,
 )
-from tests.annotation_rows import add_rows, annotation_store
 
 SIZE = (1440, 1080)
 FACE = (0.35, 0.3, 0.6, 0.7)
@@ -65,8 +62,7 @@ def _frame_soft(preview: bytes) -> bool:
 
 
 def _soft(preview: bytes, *faces) -> bool:
-    detail = face_detail(preview, faces)
-    return detail is not None and detail.blurred(LINE)
+    return _read({"a": preview}, faces=faces)("a") == FACE_BLURRED
 
 
 def _dim(preview: bytes) -> bytes:
@@ -89,10 +85,8 @@ def test_a_sharp_face_on_a_blurred_background_is_not_blurry():
 
 def test_a_sharp_face_in_a_dark_room_is_not_blurry():
     dim = _dim(SHARP_FACE)
-    detail = face_detail(dim, [FACE])
-    assert detail is not None
-    assert detail.edges < LINE / 2  # as faint as a blurred one's
-    assert not detail.blurred(LINE)
+    assert _frame_soft(dim)
+    assert not _soft(dim, FACE)
 
 
 def test_a_blurred_face_is_blurry_however_sharp_the_background():
@@ -108,41 +102,32 @@ def test_the_largest_face_is_the_subject():
 
 def test_with_no_face_to_measure_a_picture_is_not_called_blurry():
     for faces in ((), ((0.01, 0.01, 0.03, 0.03),)):
-        assert face_detail(ALL_BLURRED, faces) is None
+        assert _read({"a": ALL_BLURRED}, faces=faces)("a") == NO_FACE
 
 
-@pytest.mark.parametrize(
-    ("edges", "contrast", "blurred"),
-    [
-        # Sharp by eye, in soft or low light: close to the line, and accepted.
-        (85, 1770, False),
-        (104, 2540, False),
-        (111, 2410, False),
-        # Blurred by eye.
-        (27, 900, True),
-        (19, 760, True),
-        (29, 970, True),
-    ],
-)
-def test_the_line_between_soft_light_and_a_blurred_face(edges, contrast, blurred):
-    assert FaceDetail(edges, contrast).blurred(256.0) is blurred
+def test_a_face_is_as_sharp_near_as_far_and_less_so_when_blurred():
+    """The same face, in a preview half as large, measures about the same."""
+    with Image.open(io.BytesIO(SHARP_FACE)) as near:
+        out = io.BytesIO()
+        near.resize((SIZE[0] // 2, SIZE[1] // 2)).save(out, "JPEG", quality=92)
+    near_by, far = (face_sharpness(p, [FACE])[0] for p in (SHARP_FACE, out.getvalue()))
+
+    assert near_by == pytest.approx(far, abs=0.15)
+    assert face_sharpness(ALL_BLURRED, [FACE])[0] < near_by / 2
 
 
-def _read(previews, *, moving=(), faces=(FACE,), measured=True):
-    """The question as a run asks it: the library's banked line, cached previews, Immich's faces."""
-    store = annotation_store()
-    if measured:
-        row = {"asset_id": "a", "producer_key": pixels.PRODUCER_KEY, "sharpness": LINE}
-        add_rows(store, "pixel_facts", row | {"needs_rotation": False})
-        pixels.refresh_threshold(store)
-    ask = subject_reading(store, previews.get, lambda _asset: faces, moving)
+def test_a_face_of_a_few_pixels_says_nothing():
+    assert face_sharpness(SHARP_FACE, [(0.5, 0.5, 0.502, 0.502)]) == [None]
+
+
+def _read(previews, *, moving=(), faces=(FACE,)):
+    """The question as a run asks it: cached previews, Immich's faces."""
+    ask = subject_reading(previews.get, lambda _asset: faces, moving)
     return lambda name: ask(SimpleNamespace(id=name))
 
 
 def test_a_run_asks_the_face_and_says_when_it_cannot():
     previews = {"sharp": SHARP_FACE, "blurred": BLURRED_FACE, "broken": b"not a picture"}
-    assert _read(previews, measured=False)("sharp") == NOT_MEASURED
-
     read = _read(previews, moving={"blurred"})
 
     assert {name: read(name) for name in (*previews, "gone")} == {

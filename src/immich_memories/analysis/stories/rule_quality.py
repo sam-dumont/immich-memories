@@ -1,7 +1,7 @@
 """Which picture of a capture group is most entitled to carry the moment it shows.
 
 Nothing here reads a caption or a model answer. The order is the product's: the owner's own
-choice, then the frame that moves, then the people in it and how well the named one is shown,
+choice, then the frame that moves, then how clearly it shows its people,
 then whether the pixels warn about it, then what the head saw, and only then the clock, with
 the middle of a burst ahead of its ends, because the first frame of a burst is usually the one
 taken before the thing happened.
@@ -33,7 +33,7 @@ class PictureFacts:
 
     favourite: bool
     motion: bool
-    known_people: int
+    clear: float
     subject_rung: int
     subject_share: float
     pixel_warning: bool
@@ -52,12 +52,15 @@ def picture_facts(
     of: int,
     residual: float | None,
     banked_lead: bool = False,
+    clear: float | None = None,
 ) -> PictureFacts:
     """Read one picture's facts off the asset, its annotation line and its motion residual.
 
-    The line is the full one, flags and people included: the head labels and the
-    subject-framing observation a rules reader needs are rendered there and stripped from the
-    line the story reader sees.
+    The line is the full one, flags and people included: the head labels a rules reader needs
+    are rendered there and stripped from the line the story reader sees.
+
+    ``clear`` is how clearly the picture shows its people beside the others of its moment
+    (`facts.clearest_face.among`). Where nothing compared them, how many it names stands in.
 
     `banked_lead` is the one thing a rules reader cannot work out for itself: that a banked
     reading named it for its episode. On a library nothing has read it is false and the order is
@@ -67,7 +70,9 @@ def picture_facts(
     return PictureFacts(
         favourite=bool(asset.is_favorite),
         motion=bool(asset.is_video) or (residual is not None and residual >= RESIDUAL_MIN),
-        known_people=len(asset.people or ()) or len(asset.faces or ()),
+        clear=clear
+        if clear is not None
+        else float(len(asset.people or ()) or len(asset.faces or ())),
         subject_rung=visibility.rung,
         subject_share=visibility.share,
         pixel_warning=any(warning in line for warning in PIXEL_WARNINGS),
@@ -86,9 +91,9 @@ def representative_key(facts: PictureFacts) -> tuple:
         # A picture its episode's reading named carries the moment.
         not facts.banked_lead,
         not facts.motion,
-        -facts.known_people,
-        # A named face that is a speck against the frame's edge does not show the person a
-        # frame of the same moment showing him does. Pictures naming nobody all read zero.
+        -facts.clear,
+        # Hardly a difference in how clear they are: then where the named face stands, and how
+        # much of the frame it is. Pictures naming nobody all read zero.
         -facts.subject_rung,
         -facts.subject_share,
         facts.pixel_warning,
@@ -112,7 +117,7 @@ def rule_representative_rank(
     this library say. It is empty on a library nothing has read.
     """
 
-    def rank(asset_id: str, place: int, of: int) -> tuple:
+    def rank(asset_id: str, place: int, of: int, clear: float | None = None) -> tuple:
         return representative_key(
             picture_facts(
                 assets[asset_id],
@@ -121,6 +126,7 @@ def rule_representative_rank(
                 of=of,
                 residual=(residuals.get(asset_id) or {}).get("residual"),
                 banked_lead=asset_id in leads,
+                clear=clear,
             )
         )
 

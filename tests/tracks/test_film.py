@@ -323,3 +323,14 @@ def test_the_line_says_what_else_a_reader_should_know():
     assert "1 may be an event: the photos are not prepared" in said
     assert "2 not read: too many files" in said
     assert "3 not read yet: `tracks scan` reads them all" in said
+
+
+@pytest.mark.parametrize(
+    ("zone", "known"), [("UTC+2", True), ("Europe/Paris", True), ("UTC", False), (None, False)]
+)
+def test_the_zone_immich_gives_says_whether_a_moment_is_known(zone, known):
+    asset = picture("clip", datetime(2024, 6, 1, 7, tzinfo=UTC))
+    told = Asset.model_validate(
+        asset.model_dump(by_alias=True, mode="json") | {"exifInfo": {"timeZone": zone}}
+    )
+    assert film_module._fix(told, lambda _: False).zoned is known

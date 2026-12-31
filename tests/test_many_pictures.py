@@ -248,6 +248,18 @@ def test_a_short_film_gets_a_smaller_group_where_a_full_one_would_last_too_long(
             assert len(unit.pictures) == len(shown) + 4
 
 
+def test_a_smaller_carousel_leaves_room_for_the_wall_on_another_day(monkeypatch):
+    # The cut cannot give up a second. A full carousel and a wall need ten
+    # seconds more than their two photos. A smaller carousel brings that down to 6.4.
+    monkeypatch.setattr(planner, "_turns", lambda *_, **__: [[(CAROUSEL,)], [(WALL,)]])
+    calm = replace(_film(26), shortest_photo=4.0)
+    lively = replace(calm, shortest_photo=3.35)
+    for cut in (calm, lively):
+        groups = _planned(cut)
+        assert [unit.effect for unit in groups] == [CAROUSEL, WALL]
+        assert not fit_units(cut, groups, cut.beat_seconds).refused
+
+
 # Per kind: how its photo shows, when it comes and goes, when the others come, and how long it
 # lasts with its most pictures, in beats.
 _AS_IN_THE_FILM = {

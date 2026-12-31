@@ -19,8 +19,10 @@ from immich_memories.generate import GenerationParams, build_memory_key
 from immich_memories.people.companion import add_confirmed_person
 from immich_memories.tracking.models import RunMetadata
 from immich_memories.tracking.run_database import RunDatabase
+from tests.auto_library_fake import DISCOVERY_DAY
+from tests.features.automation_library import today_is
 
-TODAY = date.today()
+TODAY = DISCOVERY_DAY
 
 
 def _month_ago(months: int) -> date:
@@ -112,7 +114,8 @@ def _discover(monkeypatch, immich: _Immich, role: str | None, completed_run=None
     runs = RunDatabase(store)
     if completed_run is not None:
         runs.save_run(completed_run)
-    return CandidateDiscovery(config, runs, _Attempts()).discover(limit=20, recent_auto_runs=[])
+    with today_is(TODAY):
+        return CandidateDiscovery(config, runs, _Attempts()).discover(limit=20, recent_auto_runs=[])
 
 
 def _library(person_days: list[date]) -> _Immich:

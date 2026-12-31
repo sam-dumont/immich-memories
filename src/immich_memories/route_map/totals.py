@@ -1,5 +1,5 @@
 """What a map says of an outing, in the film's language: up to three figures that suit the way
-somebody travelled, and one that goes with the point.
+somebody travelled, and what changes as the point goes, with its graph.
 
 A number in doubt isn't said: a wrong one is worse than none.
 """
@@ -7,117 +7,293 @@ A number in doubt isn't said: a wrong one is worse than none.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
+from functools import partial
 from typing import NamedTuple
 
 import numpy as np
+from babel.numbers import format_percent
 from babel.units import format_compound_unit, format_unit
 
 from immich_memories.i18n import film_babel_locale, film_text, film_text_n, film_texts
+from immich_memories.route_map.block import Graph, Row
+from immich_memories.route_map.buckets import Buckets
+from immich_memories.route_map.climbs import Climb
 from immich_memories.route_map.course import Course
+from immich_memories.route_map.grounds import Mark
+from immich_memories.route_map.highlights import Highlight, highlights_on
+from immich_memories.route_map.series import SAYS_NOTHING, SENSORS, Measured, Series, measured_on
+from immich_memories.route_map.splits import Gone, Split, shades_of, splits_of
 from immich_memories.tracks.climbing import climb_of, highest_of
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.moving import moving_seconds, top_speed
+from immich_memories.tracks.power import mean_of, mean_power
 from immich_memories.tracks.routes import RouteDay
 from immich_memories.tracks.rules import SportFamily
 
-__all__ = ["surface_of", "told_of_a_trip", "told_on_the_way", "totals_of", "trip_totals"]
+__all__ = [
+    "Ground",
+    "parts_of",
+    "rows_of",
+    "surface_of",
+    "told_of_a_trip",
+    "trip_totals",
+]
 
+# A shorter time than this is told to the second.
+_TO_THE_MINUTE = 600.0
 # Under it, whole kilometres are too coarse.
 _SMALL_KM = 10.0
 # Beside the distance: three figures are the most anybody reads.
 _OTHERS = 2
-# What an ordinary outing has. A figure stands out by how many times that it is, and says
-# nothing under a part of it. Where nobody can say what is ordinary, it is what it is.
-_USUAL_SPEED = {SportFamily.RIDE: 22.0, SportFamily.RUN: 10.0}
-_USUAL_TOP = {SportFamily.RIDE: 45.0, SportFamily.SKI: 45.0}
-# Not downhill: a lift is no climb.
-_USUAL_CLIMB = {SportFamily.RIDE: 0.010, SportFamily.RUN: 0.012, SportFamily.FOOT: 0.025}
-_USUAL_HIGHEST_M, _USUAL_RUN_S, _USUAL_DOWN_M = 2_000.0, 5_400.0, 800.0
-_SAYS_NOTHING = 0.4
-# A walk's heights are worth following when they change this much.
-_HILLY_M = 300.0
+# Less than this for a metre of way isn't uphill for anybody, and less than this in all is no height.
+_UPHILL, _HIGH_M = 0.005, 100.0
+# Somebody came to a speed worth telling when it is so many times their average.
+_FAST = 2.5
+_ON_FOOT = {SportFamily.FOOT, SportFamily.RUN}
+
+
+class Ground(NamedTuple):
+    """How much of the way was on a surface, as a share of it, and where."""
+
+    word: str
+    share: float
+    marks: Sequence[Mark]
 
 
 class _Figure(NamedTuple):
-    stands_out: float
     words: str
+    # What was measured along the way that it is a figure of.
+    of: Measured | None = None
 
 
-def totals_of(day: RouteDay, locale: str, surface: str | None = None) -> tuple[str, ...]:
-    """The lines a map stands still with: the distance, and below it what says the most of this
-    outing: the surface worth showing, and the figures of its kind that stand out."""
-    line = Line.joined([piece.line for piece in day.pieces])
-    found = [figure for figure in _figures(day, line, locale) if figure.stands_out > _SAYS_NOTHING]
-    found.sort(key=lambda figure: -figure.stands_out)
-    others = [*([surface] if surface else []), *(figure.words for figure in found)][:_OTHERS]
-    length = None if day.length_by is Source.DOUBTFUL else _distance(day, locale)
-    return tuple(filter(None, (length, *others)))
+def rows_of(
+    day: RouteDay,
+    course: Course,
+    locale: str,
+    grounds: Sequence[Ground] = (),
+    seed: int = 0,
+    *,
+    continuous: bool = False,
+) -> list[Row]:
+    """What a map says of an outing: the distance, and below it what says the most of this one,
+    each beside what changes along the way. As the point goes these are how far it has come, and
+    a graph with the figure where it is. A rare ground is told first, and has the way to itself."""
+    lines = [piece.line.on_land() for piece in day.pieces]
+    sure = day.length_by is not Source.DOUBTFUL
+    gone = Gone.of(day, course)
+    rows = [Row(_come(gone, locale), _distance(day, locale))] if sure else []
+    line = Line.joined(lines)
+    found = list(_figures(day, line, locale))
+    rows += [_ground_row(ground, day, course, locale) for ground in grounds[:_OTHERS]]
+    left = _OTHERS - len(grounds[:_OTHERS])
+    # Nobody tells of a run or a walk without its pace.
+    always = Measured.SPEED if day.sport in _ON_FOOT else None
+    measured = measured_on(course, lines, sure_length=sure, always=always)
+    for number, series in enumerate(measured[:left] if grounds else measured):
+        own = _own_of(series.what, found, line, locale) if left else None
+        if own is not None:
+            left -= 1
+            found = [figure for figure in found if figure != own]
+        going = _going(series.what, series.at, day.sport, locale)
+        # A map that returns between shots can stop mid-split. Keep tracing the speed at the marker.
+        splits = (
+            splits_of(series, course, gone, seed)
+            if series.what is Measured.SPEED and not continuous
+            else []
+        )
+        if splits:
+            going = _going(series.what, partial(_in_its, splits), day.sport, locale)
+        first = not number and not grounds
+        buckets = _shades(series, splits) if first else None
+        rows.append(Row(going, own.words if own else "", _graph_of(series, buckets, splits, line)))
+    return _with_the_rest(rows, [figure.words for figure in found[:left]])
+
+
+def _shades(series: Series, splits: list[Split]) -> Buckets | None:
+    """What says the most is what the way is drawn by, if it is something somebody did."""
+    if not series.from_nothing or series.changes < SAYS_NOTHING:
+        return None
+    return shades_of(splits, series) if splits else Buckets.of(series)
+
+
+def _ground_row(ground: Ground, day: RouteDay, course: Course, locale: str) -> Row:
+    def so_far(metre: float) -> str:
+        gone = sum(max(0.0, min(mark.until, metre) - mark.since) for mark in ground.marks)
+        share = min(gone / course.length, ground.share)
+        return (surface_of(day, ground.word, share, locale) or "") if gone else ""
+
+    total = surface_of(day, ground.word, ground.share, locale) or ""
+    return Row(so_far, total, ground=ground.marks)
+
+
+def parts_of(
+    day: RouteDay, course: Course, locale: str, at_most: int, named: Sequence[Climb] = ()
+) -> list[tuple[Highlight, str]]:
+    """The parts of the way most worth pointing out, and what is said of each: what it was, how
+    long, and how steep, fast or hard."""
+    gone = Gone.of(day, course)
+    best = highlights_on(day, course, named)
+    # A name comes before a score: the two are not of one kind.
+    best = sorted(best, key=lambda part: (not part.name, -part.score))[:at_most]
+    return [(part, " · ".join(_words(part, day, gone, course, locale))) for part in best]
+
+
+def _words(
+    part: Highlight, day: RouteDay, gone: Gone, course: Course, locale: str
+) -> Iterator[str]:
+    took = _lasted(course.seconds(part.since, part.until), locale)
+    if part.what in SENSORS.values():
+        # How long somebody kept it up says more than how far they came.
+        yield film_text("part.power", locale)
+        yield took
+        yield _told(part.what, part.mean, day.sport, locale)
+        return
+    far = _length((gone.at(part.until) - gone.at(part.since)) / 1000, locale)
+    if part.what is Measured.HEIGHT:
+        yield part.name or film_text("part.climb" if part.mean > 0 else "part.descent", locale)
+        yield far
+        steep = format_percent(abs(part.mean), "#,##0%", locale=film_babel_locale(locale))
+        yield _spaced(steep)
+        # Nobody asks how long the way down took.
+        if part.mean > 0:
+            yield took
+    else:
+        yield film_text(f"part.{part.what.value}", locale)
+        yield far
+        yield _told(part.what, part.mean, day.sport, locale)
+
+
+def _lasted(seconds: float, locale: str) -> str:
+    """To the second when it is short."""
+    if seconds >= _TO_THE_MINUTE:
+        return _time(seconds, locale)
+    minutes, left = divmod(round(seconds), 60)
+    if not minutes:
+        return _unit(left, "duration-second", "#,##0", locale)
+    return f"{minutes}:{left:02} min"
+
+
+def _own_of(what: Measured, found: Sequence[_Figure], line: Line, locale: str) -> _Figure | None:
+    """The figure of the whole way that belongs to a graph. Of heights there is always one: how
+    high it came is true however somebody got there."""
+    own = next((figure for figure in found if figure.of is what), None)
+    return own or (_highest(line, locale) if what is Measured.HEIGHT else None)
+
+
+def _with_the_rest(rows: Sequence[Row], words: list[str]) -> list[Row]:
+    """The figures that have no graph: in the place of a graph without a figure of its own, or
+    below."""
+    left = words.copy()
+    placed = [
+        row if row.total or not left else replace(row, total=left.pop(0), stays=False)
+        for row in rows
+    ]
+    return [*placed, *(Row(total=each) for each in left)]
+
+
+def _come(gone: Gone, locale: str) -> Callable[[float], str]:
+    """How far the point has come, out of the length the day has in the end."""
+
+    def far(metre: float) -> str:
+        # Kilometres that are over: a rounded one would be more than the whole way in the end.
+        return _unit(math.floor(gone.at(metre) / 1000), "length-kilometer", "#,##0", locale)
+
+    return far
+
+
+def _graph_of(
+    series: Series, buckets: Buckets | None, splits: Sequence[Split], line: Line
+) -> Graph:
+    """An effort that hardly changed says more by the zones it was in, when the device knew them."""
+    graph = Graph.of(series, buckets, splits)
+    zones = line.zones
+    if zones is None or SENSORS[zones.of] is not series.what or series.changes >= SAYS_NOTHING:
+        return graph
+    return replace(graph, zones=[each / sum(zones.seconds) for each in zones.seconds])
+
+
+def _in_its(splits: Sequence[Split], metre: float) -> float:
+    """The mean of the part a place is in."""
+    return next((split.mean for split in splits if metre < split.until), splits[-1].mean)
+
+
+def _going(
+    what: Measured, at: Callable[[float], float], kind: SportFamily, locale: str
+) -> Callable[[float], str]:
+    """The figure of a measure where the point is. On foot a speed is the minutes a kilometre
+    takes."""
+
+    def said(metre: float) -> str:
+        return _told(what, at(metre), kind, locale)
+
+    return said
+
+
+def _told(what: Measured, value: float, kind: SportFamily, locale: str) -> str:
+    if what is Measured.HEIGHT:
+        return _height(round(value, -1), locale)
+    if what is Measured.POWER:
+        return _watts(5 * round(value / 5), locale)
+    if what is Measured.HEART:
+        return _beats(value)
+    return _pace(value * 3.6, 5) if kind in _ON_FOOT else _speed(value * 3.6, locale)
 
 
 def _figures(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
+    """All there is to say of an outing, what says the most first. How fast it was goes before how
+    high it went: that is a figure on the flat too."""
     kind = day.sport
-    if day.length_by is not Source.DOUBTFUL:
-        yield from _speeds(day, line, locale)
-    # To ten metres: neither a sensor nor a map knows it any better. On the flat that is nothing.
-    if kind in _USUAL_CLIMB and (climb := round(day.climb or 0.0, -1)):
-        yield _Figure(climb / day.metres / _USUAL_CLIMB[kind], "+" + _height(climb, locale))
-    if kind is SportFamily.SKI and (down := round(climb_of(line.turned_over()) or 0.0, -1)):
-        yield _Figure(down / _USUAL_DOWN_M, "−" + _height(down, locale))
-    if kind is SportFamily.FOOT and (high := highest_of(line)) is not None:
-        words = film_text("figure.highest", locale, height=_height(round(high, -1), locale))
-        yield _Figure(high / _USUAL_HIGHEST_M, words)
+    speeds = list(_speeds(day, line, locale)) if day.length_by is not Source.DOUBTFUL else []
+    yield from speeds[:1]
+    # To ten metres: neither a sensor nor a map knows it any better.
+    if kind is SportFamily.SKI:
+        # Downhill: a lift is no climb.
+        if down := round(climb_of(line.turned_over()) or 0.0, -1):
+            yield _Figure("−" + _height(down, locale), Measured.HEIGHT)
+    elif kind is not SportFamily.OTHER:
+        if (climb := round(day.climb or 0.0, -1)) >= max(1.0, _UPHILL * day.metres):
+            yield _Figure("+" + _height(climb, locale), Measured.HEIGHT)
+        if kind is SportFamily.FOOT and _is_hilly(line) and (high := _highest(line, locale)):
+            yield high
+    if (watts := mean_power(line)) is not None:
+        yield _Figure(_average(_watts(watts, locale), locale), Measured.POWER)
+    yield from speeds[1:]
+    if (beats := mean_of(line, "hearts")) is not None:
+        yield _Figure(_average(_beats(beats), locale), Measured.HEART)
+
+
+def _is_hilly(line: Line) -> bool:
+    known = line.altitudes[np.isfinite(line.altitudes)]
+    return bool(len(known) and np.ptp(known) >= _HIGH_M)
+
+
+def _highest(line: Line, locale: str) -> _Figure | None:
+    if (high := highest_of(line)) is None:
+        return None
+    height = _height(round(high, -1), locale)
+    return _Figure(film_text("figure.highest", locale, height=height), Measured.HEIGHT)
 
 
 def _speeds(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
     """How fast it was, and how long a run took: from the same positions as the length, and so
-    told only where that is."""
+    told only where that is. The average first, or the top when it was far from it."""
     kind = day.sport
-    if moving := moving_seconds(line, kind, day.timer):
-        kmh = day.metres / moving * 3.6
-        if kind is SportFamily.RUN:
-            # What a run is told by, whatever it was.
-            yield _Figure(math.inf, _pace(kmh))
-            yield _Figure(moving / _USUAL_RUN_S, _time(moving, locale))
-        else:
-            words = film_text("figure.average_speed", locale, speed=_speed(kmh, locale))
-            yield _Figure(kmh / _USUAL_SPEED.get(kind, kmh), words)
-    on_foot = kind in {SportFamily.FOOT, SportFamily.RUN}
-    if not on_foot and (top := top_speed(line)) is not None:
-        words = film_text("figure.top_speed", locale, speed=_speed(top * 3.6, locale))
-        yield _Figure(top * 3.6 / _USUAL_TOP.get(kind, top * 3.6), words)
-
-
-def told_on_the_way(
-    day: RouteDay, course: Course, locale: str
-) -> Callable[[float, float], str] | None:
-    """The one figure that goes with the point, for the part of the way from metre to metre: how
-    fast it goes, how high it is, or how far it has come. Without a length to trust, only how high."""
-    kind = day.sport
-
-    def far(_: float, until: float) -> str:
-        share = until / course.length if course.length else 0.0
-        return _unit(day.metres * share / 1000, "length-kilometer", "#,##0", locale)
-
-    def fast(since: float, until: float) -> str:
-        kmh = course.speed(since, until) * 3.6
-        return _pace(kmh, 5) if kind is SportFamily.RUN else _speed(kmh, locale)
-
-    def high(_: float, until: float) -> str:
-        assert course.altitudes is not None
-        metres = float(np.interp(until, course.along, course.altitudes))
-        return _height(round(metres, -1), locale)
-
-    if (
-        kind is SportFamily.FOOT
-        and course.altitudes is not None
-        and np.ptp(course.altitudes) > _HILLY_M
-    ):
-        return high
-    if day.length_by is Source.DOUBTFUL:
-        return None
-    return fast if kind in {SportFamily.RIDE, SportFamily.RUN, SportFamily.SKI} else far
+    moving = moving_seconds(line, kind, day.timer)
+    kmh = day.metres / moving * 3.6 if moving else 0.0
+    if kind in _ON_FOOT:
+        # What a run is told by, whatever it was. Nobody can time a walk.
+        if moving and kind is SportFamily.RUN:
+            yield _Figure(_pace(kmh), Measured.SPEED)
+            yield _Figure(_time(moving, locale))
+        return
+    told = [_average(_speed(kmh, locale), locale)] if moving else []
+    if (top := top_speed(line)) is not None:
+        fast = film_text("figure.top_speed", locale, speed=_speed(top * 3.6, locale))
+        told.insert(0 if top * 3.6 >= _FAST * kmh else len(told), fast)
+    yield from (_Figure(words, Measured.SPEED) for words in told)
 
 
 def trip_totals(metres: float, days: int, climb: float | None, locale: str) -> tuple[str, ...]:
@@ -148,9 +324,13 @@ def surface_of(day: RouteDay, word: str, share: float, locale: str) -> str | Non
     if key not in film_texts(locale):
         return None
     # Of the day's own length: every step of a shaky line adds up to a little too much.
-    kilometres = share * day.metres / 1000
+    return film_text(key, locale, distance=_length(share * day.metres / 1000, locale))
+
+
+def _length(kilometres: float, locale: str) -> str:
+    """How long a part of the way is."""
     shape = "#,##0.0" if kilometres < _SMALL_KM else "#,##0"
-    return film_text(key, locale, distance=_unit(kilometres, "length-kilometer", shape, locale))
+    return _unit(kilometres, "length-kilometer", shape, locale)
 
 
 def _height(metres: float, locale: str) -> str:
@@ -169,6 +349,19 @@ def _speed(kmh: float, locale: str) -> str:
         length="short", format="#,##0", locale=film_babel_locale(locale),
     )  # fmt: skip
     return _spaced(said or "")
+
+
+def _watts(power: float, locale: str) -> str:
+    return _unit(power, "power-watt", "#,##0", locale)
+
+
+def _beats(rate: float) -> str:
+    # Every language writes it like this on a watch.
+    return f"{rate:.0f} bpm"
+
+
+def _average(figure: str, locale: str) -> str:
+    return film_text("figure.average_speed", locale, speed=figure)
 
 
 def _pace(kmh: float, step: int = 1) -> str:

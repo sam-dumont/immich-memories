@@ -8,6 +8,7 @@ them through this package.
 # The modules other packages may import; `make private-imports` holds every import to it.
 __all__ = [
     "carrier_eligibility",
+    "clearest_face",
     "clip_frames",
     "framing_target",
     "line_fields",

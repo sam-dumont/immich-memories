@@ -93,6 +93,18 @@ msgstr "자갈길 {distance}"
 msgid "surface.sand"
 msgstr "모랫길 {distance}"
 
+msgid "part.climb"
+msgstr "오르막"
+
+msgid "part.descent"
+msgstr "내리막"
+
+msgid "part.speed"
+msgstr "가장 빠른 구간"
+
+msgid "part.power"
+msgstr "가장 힘든 구간"
+
 msgid "figure.average_speed"
 msgstr "평균 {speed}"
 

@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 # A minute of sound: a birthday's cheer came 27 s into a 63 s clip, after the singing.
 LISTEN_SECONDS = 60.0
 LOUDNESS_BIN_SECONDS = 0.5
-METHOD = "index-frame-sizes+loudness+speech-v2"
+METHOD = "index-frame-sizes+loudness+speech-v3"
 
 
 class SpeechDetector(Protocol):
@@ -66,8 +66,7 @@ class WindowFacts:
 
 
 def facts_producer(detector_settings: str) -> str:
-    # v2: #1951 added music_fraction; a v1 row never answered it, so every source
-    # measures again rather than reading has_music as permanently false.
+    # The window also banks speech. A sung line could pull an old window back.
     digest = hashlib.sha256(detector_settings.encode()).hexdigest()[:12]
     return f"window-facts-v2@{METHOD}/{digest}"
 
@@ -107,6 +106,11 @@ class ClipWindowFacts:
             flagged = tuple(self._obstructed_by.get(asset_id, ()))
             self._known[asset_id] = replace(facts, obstructed=flagged) if flagged else facts
         return self._known[asset_id]
+
+    def speech_in(self, asset_id: str, hold: float) -> tuple[tuple[float, float], ...]:
+        """Listen before comparing two videos, reusing the reading when placing the cut."""
+        facts = self(asset_id, hold) if self._detector is not None else None
+        return facts.speech if facts is not None else ()
 
     def speech_for(self, asset_id: str) -> list[tuple[float, float]] | None:
         """The speech this cut heard in a clip, or None when it listened to none of it."""

@@ -95,6 +95,18 @@ msgstr "{distance} di sterrato"
 msgid "surface.sand"
 msgstr "{distance} di sabbia"
 
+msgid "part.climb"
+msgstr "Salita"
+
+msgid "part.descent"
+msgstr "Discesa"
+
+msgid "part.speed"
+msgstr "Tratto più veloce"
+
+msgid "part.power"
+msgstr "Tratto più duro"
+
 msgid "figure.average_speed"
 msgstr "{speed} di media"
 

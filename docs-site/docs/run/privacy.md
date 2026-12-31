@@ -221,9 +221,15 @@ Each browser has its own choice. This only blurs what the UI displays.
 
 ## Track files
 
+With [automatic downloads](../make/track-files.md#download-recordings-for-a-film) on, each service
+gets its own credentials, the film's dates and the IDs of recordings you download. It gets no
+pictures, Immich details or files. Clearing the key stops requests and keeps downloaded originals.
+
 [GPX, TCX and FIT files](../make/track-files.md#privacy) stay on your server and are never sent
-anywhere. The app reads no heart rate or other health data from them. The store keeps the exact route of
-each recording, so your store backups contain where you live.
+anywhere. The app reads the power and the heart rate of an outing from them, for its map, and no other
+health data. Both are kept in the store. They go into no log, no report and no error, and to no model
+and no outside service. Only a [render worker](../make/track-files.md#privacy) you set up yourself gets
+them, for the map it draws. The store keeps the exact route of each recording, so your store backups contain where you live.
 
 ## Diagnostic reports
 

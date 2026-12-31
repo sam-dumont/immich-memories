@@ -173,6 +173,8 @@ class GenerationParams:
     editorial_duration_realization: dict | None = None
     # The attempt the cut was selected from, so the run id can find its plan and trace.
     editorial_attempt_dir: Path | None = None
+    # Shared across render parameter copies so the CLI can explain a missing --include.
+    asked_left_out_for_duration: set[str] = field(default_factory=set, repr=False, compare=False)
     # Explicit review changes; the original editorial plan remains unchanged.
     editorial_owner_edits: dict | None = None
 

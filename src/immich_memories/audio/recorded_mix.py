@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from immich_memories.audio.audio_decode import audio_timeout, decode_mono_float
-from immich_memories.audio.film_sound_encode import FILM_LOUDNESS
+from immich_memories.audio.film_sound_encode import FILM_LOUDNESS, RECORDING_FLOOR
 from immich_memories.audio.recorded_soundtrack import CROSS_SECONDS, Piece
 from immich_memories.processing.clip_probing import probe_format_duration
 
@@ -138,7 +138,7 @@ def loudness(path: Path, start: float, seconds: float) -> float:
     ).stderr
     levels = re.findall(r"I:\s+(-?[\d.]+) LUFS", heard)
     level = float(levels[-1]) if levels else FILM_LOUDNESS
-    return level if level > -60 else FILM_LOUDNESS
+    return level if level > RECORDING_FLOOR else FILM_LOUDNESS
 
 
 def heard_from(recording: Path, film: Path, start: float, seconds: float) -> float | None:

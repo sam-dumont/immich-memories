@@ -225,26 +225,11 @@ def _music_stretches(probs: np.ndarray) -> list[SpeechRegion]:
     return [each for each in stretches if each.end - each.start >= _MUSIC_HOLDS_SECONDS]
 
 
-def _music_fraction(probs: np.ndarray) -> float:
-    """The share of the clip with music in it.
-
-    Only called on a `_probs()` result, which is never empty: `_probs()` returns
-    `None` for zero frames before this is reached.
-    """
-    held = [round((each.end - each.start) / _FRAME_SHIFT_S) for each in _music_stretches(probs)]
-    return sum(held) / len(probs)
-
-
 class FireRedSpeechDetector:
-    """FireRedVAD's AED model: its speech column for regions, music/singing for `has_music`.
+    """FireRedVAD's AED model scores speech, singing and music every 10 ms.
 
-    The AED ONNX outputs `probs[1, T, 3]` at 100 fps -- speech, singing,
-    music. `detect()` uses only column 0 (speech); `fireredvad_vad.onnx`
-    (the alternative binary VAD model, not vendored) defines voice as
-    speech-union-singing and fires on sustained tones, which would trade
-    the AED head's clean separation of speech from music for false
-    positives on singing and held notes -- not an improvement.
-    `detect_with_music()` additionally reads columns 1 and 2 for #1951.
+    Singing can score highly as speech too. The AED's separate scores let a song
+    play under speech without making the editor finish a sung line.
     """
 
     def __init__(self, threshold: float = 0.25, min_silence_ms: int = 200) -> None:
@@ -286,8 +271,13 @@ class FireRedSpeechDetector:
         probs = self._probs(audio, sample_rate)
         if probs is None:
             return [], 0.0
-        regions = regions_from_probs(probs[:, 0], self.threshold, self.min_silence_ms)
-        return regions, _music_fraction(probs)
+        music = np.zeros(len(probs), dtype=bool)
+        for stretch in _music_stretches(probs):
+            start = round(stretch.start / _FRAME_SHIFT_S)
+            end = round(stretch.end / _FRAME_SHIFT_S)
+            music[start:end] = True
+        regions = regions_from_probs(probs[:, 0], self.threshold, self.min_silence_ms, music=music)
+        return regions, float(music.mean())
 
     def music_stretches(self, audio: np.ndarray, sample_rate: int) -> list[SpeechRegion]:
         """Where music or singing plays in it; nothing without the detector."""
@@ -337,13 +327,16 @@ def _extract_features(audio: np.ndarray, sample_rate: int) -> np.ndarray:
 
 
 def regions_from_probs(
-    speech_probs: np.ndarray, threshold: float, min_silence_ms: int
+    speech_probs: np.ndarray,
+    threshold: float,
+    min_silence_ms: int,
+    *,
+    music: np.ndarray | None = None,
 ) -> list[SpeechRegion]:
     """Threshold + hysteresis.
 
-    A region only closes after `min_silence_ms` of consecutive sub-threshold
-    frames -- short dips (a breath, a plosive) don't fragment one utterance
-    into several regions.
+    A short dip (a breath, a plosive) stays inside one utterance. Sustained
+    music closes it even when the allowed pause is longer than the song.
     """
     min_silence_frames = max(1, round(min_silence_ms / 1000 / _FRAME_SHIFT_S))
     regions: list[SpeechRegion] = []
@@ -352,14 +345,15 @@ def regions_from_probs(
     silence_run = 0
 
     for frame_index, prob in enumerate(speech_probs):
-        if prob >= threshold:
+        sung = music is not None and music[frame_index]
+        if prob >= threshold and not sung:
             if speech_start is None:
                 speech_start = frame_index
             last_speech_frame = frame_index
             silence_run = 0
         elif speech_start is not None:
             silence_run += 1
-            if silence_run >= min_silence_frames:
+            if sung or silence_run >= min_silence_frames:
                 regions.append(
                     SpeechRegion(
                         speech_start * _FRAME_SHIFT_S,

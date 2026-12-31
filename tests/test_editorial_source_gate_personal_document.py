@@ -43,6 +43,33 @@ def test_a_people_moment_is_never_refused_on_ocr_alone():
     assert rejected == {}
 
 
+def test_a_picture_somebody_asked_for_by_name_passes_every_document_check():
+    batch = _batch(
+        AssetAnnotationLine("sign", "2024-02-04", heads=(("doc_docling", "logo"),)),
+        AssetAnnotationLine("phone", "2024-02-04", heads=(("is_screenshot", "screenshot"),)),
+        AssetAnnotationLine("set", "2024-02-04", description="A television in a room"),
+    )
+    assert set(screen_document_rejections(batch)) >= {"sign", "set"}
+    assert screen_document_rejections(batch, protected={"sign", "phone", "set"}) == {}
+
+
+def test_a_star_passes_the_document_check_but_a_personal_paper_stays_out():
+    batch = _batch(
+        AssetAnnotationLine("sign", "2024-02-04", heads=(("doc_docling", "logo"),)),
+        AssetAnnotationLine("stage", "2024-02-04", heads=(("screen", "yes"),)),
+        AssetAnnotationLine(
+            "card",
+            "2024-02-04",
+            heads=(("doc_docling", "full_page_image"),),
+            description="An identity card on a table",
+        ),
+    )
+    everything = {"sign", "stage", "card"}
+    assert set(screen_document_rejections(batch)) == everything
+    kept_out = screen_document_rejections(batch, starred=everything)
+    assert kept_out == {"card": "personal-document"}
+
+
 def test_an_owner_pin_is_exempt_but_a_favourite_star_is_not_tracked_here():
     # screen_document_rejections reads only annotation facts; favourite/pin status is the
     # caller's to withhold via `protected`, as every route here does uniformly.

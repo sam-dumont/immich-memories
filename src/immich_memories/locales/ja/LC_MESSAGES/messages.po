@@ -93,6 +93,18 @@ msgstr "砂利道 {distance}"
 msgid "surface.sand"
 msgstr "砂の道 {distance}"
 
+msgid "part.climb"
+msgstr "上り"
+
+msgid "part.descent"
+msgstr "下り"
+
+msgid "part.speed"
+msgstr "最速区間"
+
+msgid "part.power"
+msgstr "最もきつい区間"
+
 msgid "figure.average_speed"
 msgstr "平均 {speed}"
 

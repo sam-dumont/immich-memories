@@ -40,12 +40,12 @@ def test_each_kind_of_join_is_in_the_film_and_there_again_when_it_is_made_again(
 def test_joins_beside_a_card_a_pair_and_a_video_are_drawn(
     tmp_path, library, outbound_trap: OutboundTrap
 ):
-    film = make_film(
-        tmp_path, library, *_TRIP, "--duration", "60", effects=_EVERYWHERE, env=outbound_trap.env()
-    )
+    # Let the trip run long enough for both tall stills and the wide ones to make the cut.
+    trip = (*_TRIP, "--duration", "120")
+    film = make_film(tmp_path, library, *trip, effects=_EVERYWHERE, env=outbound_trap.env())
 
     beside = {near for unit in film.plan.units for near in unit.options["beside"]}
-    assert beside >= {"photo", "pair", "card"}, film.plan.units
+    assert beside >= {"photo", "pair", "card", "video"}, film.plan.units
     _assert_every_join_is_drawn(film)
 
 

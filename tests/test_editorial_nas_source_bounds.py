@@ -6,12 +6,13 @@ from types import SimpleNamespace
 import pytest
 
 from immich_memories.analysis.clips.budget import (
-    MIN_MOTION_SECONDS,
     MOTION_CAP_SECONDS,
 )
 from immich_memories.analysis.clips.speech import resolve_speech_cuts
 from immich_memories.analysis.corpus.generated_provenance import generated_source_ids
+from immich_memories.analysis.facts.carrier_eligibility import excluded_carrier_sources
 from immich_memories.analysis.reading.source_gate import screen_document_rejections
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 from immich_memories.tracking.models import RunMetadata
 from immich_memories.tracking.run_database import RunDatabase
 
@@ -39,6 +40,18 @@ def test_a_phone_screenshot_is_refused_as_a_source_not_only_as_a_carrier():
         ),
     )
     assert screen_document_rejections(batch) == {"shot": "screenshot-resolution"}
+
+
+def test_a_star_keeps_a_stage_photo_but_only_an_explicit_pin_keeps_a_phone_screenshot():
+    lines = {
+        "stage": "screen=yes | resolution:4032x3024",
+        "screen": "screen=yes | resolution:2532x1170",
+        "pinned": "resolution:1170x2532",
+    }
+    batch = _batch(*(_line(k, text=v, heads=(("screen", "yes"),)) for k, v in lines.items()))
+    expected = {"screen": "screenshot-resolution"}
+    assert screen_document_rejections(batch, starred=set(lines), protected={"pinned"}) == expected
+    assert excluded_carrier_sources(lines, starred=set(lines), protected={"pinned"}) == expected
 
 
 def test_a_video_the_same_size_as_a_phone_screen_is_not_a_screenshot():

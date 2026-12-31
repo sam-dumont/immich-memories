@@ -25,6 +25,24 @@ def test_a_required_picture_is_recorded_on_the_source_and_an_unknown_one_is_name
     assert any("not-in-pool" in warning for warning in prepared.trace.warnings)
 
 
+def test_the_record_says_which_file_stands_for_each_picture_asked_for() -> None:
+    from immich_memories.analysis.corpus.trace import Trace
+
+    request = EditorialSelectionRequest(
+        scope=SourceScope(), owner_required_asset_ids=("copy", "not-in-pool")
+    )
+    kept, copy = make_asset("a-kept"), make_asset("copy")
+    kept.checksum = copy.checksum = "same-bytes"
+
+    prepared = prepare_editorial_source(
+        request, EditorialDependencies(source_fetcher=lambda _scope: (kept, copy))
+    )
+
+    [stands] = prepared.owner_required_asset_ids
+    saved = Trace.from_dict(prepared.trace.as_dict())
+    assert saved.asked_for == {"copy": stands, "not-in-pool": "not-in-pool"}
+
+
 def test_the_timing_trim_never_drops_a_required_picture() -> None:
     from immich_memories.analysis.selection.trim import trim_to_timing_budget
 

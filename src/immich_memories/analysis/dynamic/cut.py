@@ -133,6 +133,11 @@ class SettledCut:
     # The part of its clip a video shows and the action in it, the same way; None without one.
     action: Callable[[str], tuple[ShotPart, Action] | None] = field(default=_unseen, compare=False)
 
+    # The settled timeline may shorten cards. None keeps the configured times.
+    title_seconds: float | None = None
+    divider_seconds: float | None = None
+    ending_seconds: float | None = None
+
     @property
     def smart_joins(self) -> bool:
         return self.smart_fade is not None

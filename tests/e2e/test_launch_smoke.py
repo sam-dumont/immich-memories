@@ -251,10 +251,11 @@ def _mark_the_film(page: Page, launch_app_url: str, run_id: str) -> None:
     panel = page.get_by_test_id("film-feedback")
     film = page.locator("video[aria-label='The film']")
     expect(film).to_be_visible()
-    # `readyState` 1: its length is known, so it can be put at a moment.
-    page.wait_for_function("document.querySelector('video').readyState >= 1")
+    # Playwright can reuse a function across polls. Re-evaluating a string hits the page's CSP.
+    video = film.element_handle()
+    page.wait_for_function("video => video.readyState >= 1", arg=video)
     film.evaluate("video => { video.currentTime = video.duration / 2 }")
-    page.wait_for_function("document.querySelector('video').currentTime > 0")
+    page.wait_for_function("video => video.currentTime > 0", arg=video)
     expect(panel.get_by_label("Shot number or time")).to_be_hidden()
     evidence(page, "feedback-closed")
     panel.get_by_text("What did you think of the film?").click()

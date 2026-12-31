@@ -141,6 +141,11 @@ class TrackLibrary:
         database = self._store.location.sqlite_path
         return (database or self.folder).parent / _LOCK_FILE
 
+    def fetch_lease(self, source: str) -> Lease:
+        """Only one cut at a time asks the same service for files."""
+        self.ensure_folder()
+        return Lease(f"tracks-fetch-{source}", self.folder / f".fetch-{source}.lock", self._store)
+
     def refresh(self) -> Listing:
         """What the folders hold, after a short scan.
 

@@ -30,7 +30,12 @@ from immich_memories.cli.special_days_cmd import (
 )
 from immich_memories.config.models.analysis import AnalysisConfig
 from immich_memories.config.models.automation import TripsConfig
+from immich_memories.tracks.film import RecordedOutings
+from immich_memories.tracks.library import TrackLibrary
 from tests.picture_fake import PictureFake
+from tests.tracks.outings import loop
+from tests.tracks.synthetic import LAT, LON, START, gpx
+from tests.tracks.test_film import assets
 
 
 def _asset(hour: int, minute: int = 0, day: int = 13) -> SimpleNamespace:
@@ -509,3 +514,80 @@ def test_the_catalogue_never_defaults_into_the_working_directory():
             default = Path(param.default)
             assert default.is_absolute(), f"{command_name} --{param.name} defaults to CWD"
             assert Path.home() in default.parents
+
+
+@pytest.mark.parametrize("sport", ["hiking", "cycling"])
+def test_a_recorded_outing_near_home_has_its_own_stretch_without_a_reader(tmp_path, sport):
+    from immich_memories.i18n import written_day
+
+    tracks = TrackLibrary(tmp_path / "tracks")
+    outing = loop(24, kmh=5)
+    tracks.add(gpx(outing, sport=sport), "outing.gpx")
+    pictures = assets(outing, 18)
+    options = {"home": (LAT, LON), "llm_config": None, "reader": "rules"}
+    assert scan_year(pictures, **options) == []
+    [entry] = scan_year(pictures, tracks=RecordedOutings(tracks), **options)
+    assert entry.day == START.date()
+    assert entry.title == written_day(START.date(), "en", year=True)
+    assert entry.window == (START, outing[-1].time)
+    assert entry.window_photos == len(pictures)
+
+
+def test_the_same_route_every_day_is_ordinary_even_with_pictures(tmp_path):
+    tracks = TrackLibrary(tmp_path / "tracks")
+    for day in range(1, 7):
+        tracks.add(gpx(loop(24, day=day)), f"outing-{day}.gpx")
+    pictures = assets(loop(24), 18)
+    assert (
+        scan_year(pictures, tracks=RecordedOutings(tracks), home=(LAT, LON), llm_config=None) == []
+    )
+
+
+@pytest.fixture
+def recorded(tmp_path):
+    tracks = TrackLibrary(tmp_path / "tracks")
+    tracks.add(gpx(loop(24)), "outing.gpx")
+    return RecordedOutings(tracks)
+
+
+@pytest.mark.parametrize(("offset", "count"), [(60, 18), (0, 3)], ids=["off-route", "too-few"])
+def test_a_standout_still_needs_pictures_along_it_and_enough_to_film(recorded, offset, count):
+    pictures = assets(loop(24, at_km=offset), count)
+    assert scan_year(pictures, tracks=recorded, home=(LAT, LON), llm_config=None) == []
+
+
+def test_a_holiday_or_a_trip_keeps_the_day_of_the_outing(recorded):
+    pictures = assets(loop(24), 18)
+    options = {"tracks": recorded, "llm_config": None, "reader": "rules"}
+    assert scan_year(pictures, home=(LAT, LON), extra_holidays=("06-01",), **options) == []
+    for day in range(2, 6):
+        for picture in assets(loop(24, day=day), 12):
+            picture.id = f"{day}-{picture.id}"
+            pictures.append(picture)
+    assert scan_year(pictures, home=(LAT, LON), **options)
+    assert scan_year(pictures, home=(LAT + 2, LON), **options) == []
+
+
+def test_a_birthday_still_takes_precedence_over_a_recording(recorded):
+    pictures = assets(loop(24), 18, people=("Kit",))
+    births = {START.date().replace(year=2018): (Born("Kit", ("p1",)),)}
+    [day] = scan_year(pictures, tracks=recorded, home=(LAT, LON), llm_config=None, births=births)
+    assert day.occasion.kind == "birthday"
+
+
+def test_an_unfinished_track_index_cannot_mark_a_year_scanned(tmp_path, monkeypatch):
+    from immich_memories.tracks.library import ScanRunning
+
+    library = TrackLibrary(tmp_path / "tracks")
+    library.ensure_folder()
+    (library.folder / "loop.gpx").write_bytes(gpx(loop(24)))
+    library.scan(reads=False)
+    assert library.kept.listing().waiting == 1
+
+    def busy(**_):
+        raise ScanRunning
+
+    # WHY: another process still holds the folder scan lease.
+    monkeypatch.setattr(library, "scan", busy)
+    with pytest.raises(ScanRunning):
+        RecordedOutings(library)

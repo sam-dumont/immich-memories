@@ -35,8 +35,8 @@ def road(starts, ends, *, aside=0.0, surface="sett") -> Road:
     return Road(surface, LAT + along / METRES_PER_DEGREE, np.full(3, LON + aside / EAST))
 
 
-def shown(*roads, lines=None, between=(), sport=SportFamily.RIDE):
-    return Surfaces.under(lines or [way()], sport, roads).worth_telling(*between)
+def shown(*roads, lines=None, sport=SportFamily.RIDE):
+    return Surfaces.under(lines or [way()], sport, roads).worth_telling()
 
 
 def spans(*roads, lines=None):
@@ -75,28 +75,26 @@ def test_a_corner_of_tarmac_does_not_end_it_and_a_kilometre_does():
 
 
 def test_kinds_that_share_a_word_are_one_thing_and_their_time_counts_together():
-    kinds = road(2_000, 5_000, surface="compacted"), road(5_000, 5_800, surface="fine_gravel")
+    kinds = road(3_500, 5_800, surface="compacted"), road(2_700, 3_500, surface="fine_gravel")
 
     assert [shown(kind) for kind in kinds] == [[], []]
-    assert spans(*kinds) == [(2_000, 5_800)]
+    assert spans(*kinds) == [(2_700, 5_800)]
     # Other words are something else.
-    assert spans(*kinds, road(9_000, 9_500)) == [(2_000, 5_800)]
+    assert spans(*kinds, road(9_000, 9_500)) == [(2_700, 5_800)]
+
+
+def test_a_real_mix_is_worth_telling_on_a_common_surface_too_and_one_surface_never():
+    # Twenty-five minutes of gravel is nothing rare, but it is a sixth of this way.
+    [mixed] = shown(road(5_000, 8_000, surface="gravel"))
+    assert (mixed.word, round(mixed.share, 2)) == ("gravel", 0.15)
+
+    assert shown(road(5_000, 6_500, surface="gravel")) == []
+    assert shown(road(-100, 20_100)) == []
 
 
 def test_the_most_worth_telling_comes_first():
     roads = road(1_000, 9_000, surface="sand"), road(10_000, 19_000)
     assert [surfaced.word for surfaced in shown(*roads)] == ["cobbles", "sand"]
-
-
-def test_a_part_of_the_way_has_only_its_own():
-    everywhere = road(2_000, 6_000), road(12_000, 18_000)
-
-    [first] = shown(*everywhere, between=(500, 4_000))
-    [stretch] = first.stretches
-    assert stretch == pytest.approx((1_000, 3_000), abs=12)
-    # Still a share of the whole way.
-    assert first.share == pytest.approx(0.2, abs=0.01)
-    assert shown(*everywhere, between=(3_100, 5_900)) == []
 
 
 def test_positions_a_little_off_the_road_still_find_it():

@@ -97,6 +97,18 @@ msgstr "{distance} по гравию"
 msgid "surface.sand"
 msgstr "{distance} по песку"
 
+msgid "part.climb"
+msgstr "Подъём"
+
+msgid "part.descent"
+msgstr "Спуск"
+
+msgid "part.speed"
+msgstr "Самый быстрый участок"
+
+msgid "part.power"
+msgstr "Самый тяжёлый участок"
+
 msgid "figure.average_speed"
 msgstr "в среднем {speed}"
 

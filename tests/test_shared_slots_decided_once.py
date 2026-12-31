@@ -9,6 +9,7 @@ shows differently is taken up by the shots around a certified Live interval.
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,21 +17,28 @@ from types import SimpleNamespace
 
 import pytest
 
+from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.runtime.plan import EditorialSelection
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.api.models import AssetFace, AssetType, VideoClipInfo
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_canvas import resolve_generation_canvas
-from immich_memories.generate_clips import MIN_CLIP_DURATION
 from immich_memories.generate_shot_layout import shot_layout
-from immich_memories.generate_timeline import _screen_seconds, apply_final_content_budget
+from immich_memories.generate_timeline import (
+    _screen_seconds,
+    apply_final_content_budget,
+    validate_certified_content,
+    with_departed_sources,
+)
+from immich_memories.operations.storyboard import TRACE_FILE
 from immich_memories.processing import shot_layout as shot_layout_module
 from immich_memories.processing import slot_timing
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.live_material import LiveRenderMaterial, LiveSourceEntry
 from immich_memories.processing.shot_faces import ShotFaces
 from immich_memories.processing.shot_layout import FilmScreen, ShotLayout
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 from tests.conftest import make_asset, make_clip
 from tests.immich_fakes import fake_immich_client
 
@@ -264,12 +272,12 @@ def test_a_live_month_fits_when_the_render_shows_a_slot_selection_counted_alone(
     # A fade: the entrance whose motion selection counts least time for.
     monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", "none")
     live, live_clip = _certified("live", 0)
-    partner = _video("partner", 1, seconds=1.5)
+    partner = _video("partner", 1, seconds=2.0)
     other = _video("other", 180, size=(1920, 1080), seconds=4.0)
     sources = [live, partner, other]
     carriers = [
         {**_carrier(live, 1.5), "kind": "live-motion"},
-        _carrier(partner, 1.5),
+        _carrier(partner, 2.0),
         _carrier(other, 4.0),
     ]
     planned = ScreenTime(
@@ -279,7 +287,7 @@ def test_a_live_month_fits_when_the_render_shows_a_slot_selection_counted_alone(
     params = _budgeted(tmp_path, sources, planned, shown_alone)
     clips = [
         live_clip,
-        AssemblyClip(Path("partner.mp4"), 1.5, asset_id="partner"),
+        AssemblyClip(Path("partner.mp4"), 2.0, asset_id="partner"),
         AssemblyClip(Path("other.mp4"), 4.0, asset_id="other"),
     ]
     assert _screen_seconds(params, clips) > planned
@@ -289,7 +297,7 @@ def test_a_live_month_fits_when_the_render_shows_a_slot_selection_counted_alone(
     assert fitted[0] == live_clip
     assert _screen_seconds(params, fitted) <= planned + 1e-6
     assert _screen_seconds(params, fitted) == pytest.approx(planned, abs=1e-3)
-    assert all(clip.duration >= MIN_CLIP_DURATION for clip in fitted[1:])
+    assert all(clip.duration >= MIN_MOTION_SECONDS for clip in fitted[1:])
 
 
 def test_the_shots_around_a_certified_interval_shorten_by_one_share_down_to_the_floor(
@@ -311,24 +319,76 @@ def test_the_shots_around_a_certified_interval_shorten_by_one_share_down_to_the_
     # "a" and "b" take the same share, "b" stopping at the floor.
     assert fitted[0].duration == 1.5
     assert fitted[3].duration == 1.0
-    assert fitted[2].duration == pytest.approx(MIN_CLIP_DURATION)
-    assert fitted[1].duration == pytest.approx(6.5 - 1.5 - 1.0 - MIN_CLIP_DURATION, abs=1e-3)
-    assert fitted[1].duration / 4.0 < MIN_CLIP_DURATION / 2.0
+    assert fitted[2].duration == pytest.approx(MIN_MOTION_SECONDS)
+    assert fitted[1].duration == pytest.approx(6.5 - 1.5 - 1.0 - MIN_MOTION_SECONDS, abs=1e-3)
+    assert fitted[1].duration / 4.0 < MIN_MOTION_SECONDS / 2.0
     assert sum(clip.duration for clip in fitted) <= 6.5
 
 
-def test_a_cut_the_other_shots_cannot_absorb_fails_saying_by_how_much(tmp_path):
+def test_a_cut_that_cannot_be_shortened_enough_leaves_a_shot_out(tmp_path):
+    """It used to end the film with an error (#3507)."""
     live, live_clip = _certified("live", 0)
-    still = _video("a", 60, size=(1920, 1080))
-    params = _budgeted(tmp_path, [live, still], 2.5, ShotLayout(LANDSCAPE))
-    clips = [live_clip, AssemblyClip(Path("a.mp4"), 3.0, asset_id="a")]
+    stills = [_video(name, 60 * i, size=(1920, 1080)) for i, name in enumerate("abc", 1)]
+    stills[1].asset.is_favorite = True
+    params = _budgeted(tmp_path, [live, *stills], 5.6, ShotLayout(LANDSCAPE))
+    clips = [live_clip, *(AssemblyClip(Path(f"{n}.mp4"), 3.0, asset_id=n) for n in "abc")]
 
-    with pytest.raises(ValueError, match="timeline budget contradicts certified") as failure:
-        apply_final_content_budget(params, clips)
+    fitted = apply_final_content_budget(params, clips)
 
-    assert "2.00s over its 2.50s budget" in str(failure.value)
-    assert f"to {MIN_CLIP_DURATION:.1f}s still leaves it 0.50s over" in str(failure.value)
-    assert clips[1].duration == 3.0
+    assert fitted[0] == live_clip
+    assert "b" in [clip.asset_id for clip in fitted]  # starred, so the last to go
+    assert len(fitted) == 3
+    assert all(clip.duration >= MIN_MOTION_SECONDS for clip in fitted[1:])
+    assert _screen_seconds(params, fitted) == pytest.approx(5.6, abs=1e-3)
+    validate_certified_content(with_departed_sources(params, fitted), fitted)
+
+
+@pytest.mark.parametrize("asked", [{"copy": "a"}, {"copy": "a", "c": "c"}])
+def test_render_gives_the_last_slot_to_an_asked_for_picture(tmp_path, asked):
+    sources = [_still(name, i, size=(1920, 1080)) for i, name in enumerate("abc")]
+    sources[1].asset.is_favorite = True
+    params = _budgeted(tmp_path, sources, 2.0, ShotLayout(LANDSCAPE))
+    params.editorial_attempt_dir = tmp_path
+    (tmp_path / TRACE_FILE).write_text(json.dumps(Trace(asked_for=asked).as_dict()))
+    clips = [AssemblyClip(Path(f"{n}.mp4"), 3.0, asset_id=n) for n in "abc"]
+
+    fitted = apply_final_content_budget(params, clips)
+
+    assert len(fitted) == 1
+    assert fitted[0].asset_id in asked.values()
+    assert _screen_seconds(params, fitted) <= 2.0
+    assert params.asked_left_out_for_duration == set(asked.values()) - {fitted[0].asset_id}
+
+
+@pytest.mark.parametrize(
+    ("request_id", "budget", "omitted"), [("still", 1.5, {"still"}), ("0-live", 2.0, set())]
+)
+def test_requested_picture_must_fit_the_budget(tmp_path, request_id, budget, omitted):
+    live, live_clip = _certified("live", 0)
+    still = _still("still", 60)
+    still.asset.is_favorite = True
+    params = _budgeted(tmp_path, [live, still], budget, ShotLayout(LANDSCAPE))
+    params.editorial_attempt_dir = tmp_path
+    trace = Trace(asked_for={"copy": request_id})
+    (tmp_path / TRACE_FILE).write_text(json.dumps(trace.as_dict()))
+    clips = [live_clip, AssemblyClip(Path("still.mp4"), 3.0, asset_id="still")]
+
+    fitted = apply_final_content_budget(with_departed_sources(params, clips), clips)
+
+    assert fitted == [live_clip]
+    assert params.asked_left_out_for_duration == omitted
+
+
+def test_a_film_of_plain_shots_far_too_long_keeps_shots_from_all_of_it(tmp_path):
+    names = [f"v{n:02}" for n in range(20)]
+    sources = [_video(name, 60 * n, size=(1920, 1080)) for n, name in enumerate(names)]
+    params = _budgeted(tmp_path, sources, 20.0, ShotLayout(LANDSCAPE))
+    clips = [AssemblyClip(Path(f"{name}.mp4"), 4.0, asset_id=name) for name in names]
+
+    fitted = [clip.asset_id for clip in apply_final_content_budget(params, clips)]
+
+    assert len(fitted) == 10
+    assert sum(name < "v10" for name in fitted) == 5
 
 
 def test_selection_records_each_shot_s_slot_on_its_selection():

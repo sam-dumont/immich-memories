@@ -98,6 +98,7 @@ def _builder(*assets) -> UnitBuilder:
         speech_regions={},
         config=Config(),
         pixel_facts={a.id: (50.0, 118.0) for a in assets},
+        annotations={},
     )
     wall = SimpleNamespace(
         event_assets={"F01": [a.id for a in assets]},

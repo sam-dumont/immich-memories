@@ -1411,6 +1411,14 @@ msgstr ""
 "GPX-, TCX- en FIT-bestanden van een horloge, een fietscomputer of een telefoon. Ze blijven "
 "ongewijzigd op je server tot je ze verwijdert."
 
+#: web/lib/settingLabels.ts:166
+msgid "Garmin Connect personal API key"
+msgstr "Persoonlijke API-sleutel voor Garmin Connect"
+
+#: web/lib/settingLabels.ts:167
+msgid "Garmin key expiry (YYYY-MM-DD)"
+msgstr "Vervaldatum van de Garmin-sleutel (JJJJ-MM-DD)"
+
 #: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
@@ -1646,6 +1654,10 @@ msgstr "Interfacetaal"
 #: web/lib/labels.ts:33
 msgid "Interrupted"
 msgstr "Onderbroken"
+
+#: web/lib/settingLabels.ts:168
+msgid "Intervals.icu personal API key"
+msgstr "Persoonlijke API-sleutel voor Intervals.icu"
 
 #: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"

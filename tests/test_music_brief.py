@@ -115,7 +115,10 @@ def test_refusing_every_genre_says_which_setting_did_it():
 
 
 @pytest.mark.parametrize("month", range(1, 13))
-@pytest.mark.parametrize("memory_type", ["monthly_highlights", "trip", "on_this_day", "season"])
+@pytest.mark.parametrize(
+    "memory_type",
+    ["monthly_highlights", "trip", "on_this_day", "season", "special_day", "year_in_review"],
+)
 def test_a_quiet_film_never_gets_a_loud_genre(memory_type, month):
     facts = FilmFacts(memory_type, (), shots=12, moving=0, month=month, liveliness=0.05)
 

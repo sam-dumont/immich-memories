@@ -92,6 +92,8 @@ class ExifInfo(BaseModel):
     # which is what Immich's search and the place rules match on. Read it through `shown_city`.
     place_name: str | None = None
     date_time_original: datetime | None = Field(default=None, alias="dateTimeOriginal")
+    # None, or "UTC", where the file itself doesn't say.
+    time_zone: str | None = Field(default=None, alias="timeZone")
     lens_model: str | None = Field(default=None, alias="lensModel")
     file_size_in_byte: int | None = Field(default=None, alias="fileSizeInByte")
 

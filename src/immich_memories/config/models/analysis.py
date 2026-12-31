@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from immich_memories.processing.live_material import MIN_LIVE_MOTION_SECONDS
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 
 class SpeechConfig(BaseModel):
@@ -94,7 +94,7 @@ class AnalysisConfig(BaseModel):
     # Live Photo settings
     include_live_photos: bool = Field(
         default=True,
-        description="Include Live Photo video clips; one plays as motion when its clip lasts at least 2.5 s and moves",
+        description="Include Live Photo video clips; one plays as motion when its clip lasts at least 2 s and moves",
     )
     live_photo_merge_window_seconds: float = Field(
         default=10.0,
@@ -102,10 +102,9 @@ class AnalysisConfig(BaseModel):
         le=60.0,
         description="Max gap between Live Photos to group into a burst cluster",
     )
-    # The motion floor for every Live clip, stitched or single (#2453). It was 3.5 s and
-    # applied to joins only; see `MIN_LIVE_MOTION_SECONDS`.
+    # The motion floor for every Live clip, stitched or single (#2453).
     live_photo_min_clip_seconds: float = Field(
-        default=MIN_LIVE_MOTION_SECONDS,
+        default=MIN_MOTION_SECONDS,
         ge=0.0,
         le=30.0,
         description=(

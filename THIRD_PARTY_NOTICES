@@ -303,6 +303,17 @@ Quadrants (https://github.com/Genesis-Embodied-AI/quadrants)
     without the animated kernels or the SDF text path. It is logged once at
     startup and reported by `immich-memories preflight`.
 
+Data shipped with the app
+-------------------------
+
+Passes, mountains, resorts, climbs, cobbled sectors and circuits with a name (Wikidata)
+  Role: names a climb, a sector or a circuit on the map of a recorded outing, offline
+  Artifact: src/immich_memories/route_map/bundled_places/named_ways.tsv.xz, the
+    place, height (of a circuit: the length of its lap) and names of the items of
+    these classes, remade by scripts/build_named_ways.py
+  License: CC0 1.0 (public domain dedication), no attribution required
+  Source: https://www.wikidata.org/
+
 Test and demo fixtures
 ----------------------
 

@@ -72,7 +72,7 @@ work in.
 ### Effects are there, and off
 
 1.3.0 can add effects to a film. They are off by default: set `effects.level: auto` to try them.
-The effects sections below say what they change; until you turn them on, your films stay as they are.
+Even with effects off, the app can pick different pictures and HDR photos can look brighter in a standard film.
 
 ### No genre is refused for you any more
 
@@ -217,6 +217,12 @@ old level, pass `--music-volume 0.5` or set the slider to 50%.
 A video an app already put a soundtrack on (it names no camera, under a name no camera writes) now plays
 without its own sound, under the film's song. Before, the song stepped aside for it. Star the video in
 Immich to keep its sound.
+
+### Every moving shot plays for at least 2 seconds
+
+Videos and Live Photos now share one shortest length, 2 seconds. A Live Photo used to need 2.5, so more
+of them move now. If you set `advanced.analysis.live_photo_min_clip_seconds` yourself, your value still
+applies. A film that doesn't fit its length leaves a shot out; it used to fail.
 
 ### Every film plays equally loud
 
@@ -766,7 +772,7 @@ your value does until 2.0 depends on the key; in 2.0 none of them is read. Delet
 | `speech.vad_threshold` | your value still applies | fixed at 0.25 |
 | `speech.min_silence_ms` | your value still applies | fixed at 200 ms |
 | `analysis.live_photo_merge_window_seconds` | your value still applies | fixed at 10 s |
-| `analysis.live_photo_min_clip_seconds` | your value still applies | fixed at 2.5 s |
+| `analysis.live_photo_min_clip_seconds` | your value still applies | fixed at 2 s |
 | `photos.burst_window_seconds` | your value still applies | fixed at 300 s |
 | `photos.burst_hash_threshold` | your value still applies | fixed at 8 bits |
 | `title_screens.map_move_min_seconds` | your value still applies | fixed at 6 s |

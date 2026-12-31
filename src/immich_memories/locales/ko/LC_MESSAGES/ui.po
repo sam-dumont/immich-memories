@@ -1387,6 +1387,14 @@ msgid ""
 "unchanged, until you delete them."
 msgstr "시계, 자전거 컴퓨터 또는 휴대전화의 GPX, TCX, FIT 파일입니다. 삭제할 때까지 변경 없이 서버에 남습니다."
 
+#: web/lib/settingLabels.ts:166
+msgid "Garmin Connect personal API key"
+msgstr "Garmin Connect 개인 API 키"
+
+#: web/lib/settingLabels.ts:167
+msgid "Garmin key expiry (YYYY-MM-DD)"
+msgstr "Garmin 키 만료일(YYYY-MM-DD)"
+
 #: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
@@ -1619,6 +1627,10 @@ msgstr "화면 언어"
 #: web/lib/labels.ts:33
 msgid "Interrupted"
 msgstr "중단됨"
+
+#: web/lib/settingLabels.ts:168
+msgid "Intervals.icu personal API key"
+msgstr "Intervals.icu 개인 API 키"
 
 #: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"

@@ -93,6 +93,8 @@ def create_assembly_context(
     target_w: int | None = None,
     target_h: int | None = None,
     announce_mixed_hdr: bool = True,
+    *,
+    target_fps: int | None = None,
 ) -> AssemblyContext:
     """Create an AssemblyContext with resolved HDR, pixel format, and colorspace.
 
@@ -104,7 +106,7 @@ def create_assembly_context(
 
     plan = settings.encoding_plan
     pix_fmt = plan.pixel_format
-    target_fps = prober.detect_max_framerate(clips)
+    target_fps = target_fps or prober.detect_max_framerate(clips)
     hdr_type = plan.target_transfer.value if plan.hdr else "sdr"
 
     # WHY: direct/standalone plans have no source provenance. Always inspect the
@@ -368,14 +370,15 @@ class AssemblyEngine:
             transitions, [c.duration for c in clips], self.settings.effective_transition_duration
         )
 
-        ctx = create_assembly_context(self.settings, self.prober, clips, target_w, target_h)
+        fps = self.prober.detect_max_framerate(clips)
         fade_duration = self.settings.effective_transition_duration
         clips = with_spare_pictures(
-            clips,
-            transitions,
-            ctx.target_fps,
-            int(fade_duration * ctx.target_fps),
-            self.settings.still_lengths,
+            clips, transitions, fps, int(fade_duration * fps), self.settings.still_lengths
+        )
+        # A join can redraw an SDR photo in the film's HDR transfer. Probe the new files
+        # so the decoder doesn't convert those colours a second time.
+        ctx = create_assembly_context(
+            self.settings, self.prober, clips, target_w, target_h, target_fps=fps
         )
         clips = with_places(clips, target_w / target_h, ctx.target_fps, self._aspect_of)
         self._report_units_not_shown(clips)

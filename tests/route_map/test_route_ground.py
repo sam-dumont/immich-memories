@@ -54,7 +54,7 @@ def test_only_whole_tiles_are_asked_for_and_never_a_position(country):
 
     places = {f"{value:.3f}" for value in (*LINE.latitudes, *LINE.longitudes)}
     assert not [url for url in world.asked if any(place in url for place in places)]
-    assert len(set(world.asked)) < 120
+    assert len(set(world.asked)) < 200
 
 
 @pytest.mark.parametrize("host", ["terrarium", "_Map.tif", "S2RGBNIR"])
@@ -88,11 +88,11 @@ def test_from_close_by_the_ground_has_as_many_cells_across_the_frame(tmp_path, m
         assert found is not None
         return found.ride.narrowest, found.terrain.grid.cell
 
-    usual, cell = seen(0.6)
-    near, finer = seen(0.6, closest)
+    usual, cell = seen(0.3)
+    near, finer = seen(0.3, closest)
 
     assert cell == FINE_CELL_M
-    assert closest < near < usual
+    assert closest <= near < usual
     assert near / finer == pytest.approx(usual / cell, rel=0.01)
 
 

@@ -24,6 +24,7 @@ __all__ = [
     "softened",
     "store",
     "store_light",
+    "small_rgb",
     "wash_colours",
 ]
 
@@ -147,7 +148,7 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
 
     Each is one value for every plane of the film's frame.
     """
-    small = _small_rgb(frame, canvas)
+    small = small_rgb(frame, canvas)
     soft = cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT)
     if frame.dtype == np.int16:
         # Lighter than white it stays itself: cut off channel by channel, sand turns green.
@@ -170,7 +171,7 @@ def lifted(rgb: np.ndarray) -> np.ndarray:
     return np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1)
 
 
-def _small_rgb(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
+def small_rgb(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
     """The frame 54 pixels on its short side, as RGB in the film's own values."""
     shrink = 54 / min(canvas.width, canvas.height)
     size = (round(canvas.width * shrink), round(canvas.height * shrink))

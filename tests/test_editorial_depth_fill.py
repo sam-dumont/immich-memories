@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
 
@@ -51,6 +52,22 @@ def _run(source, thumbnail_hash=_apart):
 
 def _taken(carrier) -> datetime:
     return datetime.fromisoformat(carrier["taken"])
+
+
+def test_a_starred_video_can_carry_a_week_without_an_extra_slot(tmp_path):
+    """The ordinary sample skips the middle of seven stars. It includes both ends."""
+    days = [Day(date(2030, 5, day), "A walk", moments=7, starred=True) for day in (4, 11, 18, 25)]
+    source = film_source(tmp_path, days, seconds=15, span=MAY)
+    middle, first = "d000-m3-p0", "d001-m0-p0"
+    _camera_clip(source.assets[middle], 0, 4.0)
+    _camera_clip(source.assets[first], 1, 4.0)
+
+    plan = _run(source)
+
+    shots = [c["asset_id"] for c in plan["carriers"]]
+    assert middle in shots
+    assert first not in shots  # Already offered, no automatic preference for video.
+    assert len(shots) == 3
 
 
 def test_one_long_moment_of_distinct_videos_fills_the_film_spread_in_time(tmp_path):
@@ -114,6 +131,27 @@ def test_a_moment_fills_with_its_videos_before_its_stills(tmp_path):
     kinds = [c["kind"] for c in plan["carriers"]]
     assert len(kinds) > 1
     assert set(kinds) == {"video"}
+
+
+def test_a_dark_video_is_no_second_shot_of_a_moment_unless_it_is_starred(tmp_path):
+    day = Day(date(2030, 5, 12), "Laps on the circuit", TRACK, moments=1)
+    source = film_source(
+        tmp_path, [day], seconds=40, span=MAY, pictures=12, picture_gap=timedelta(seconds=110)
+    )
+    ids = sorted(source.assets)
+    dark, starred = ids[3], ids[8]
+    for index, asset_id in enumerate((dark, starred)):
+        _camera_clip(source.assets[asset_id], index, 5.0)
+        source.annotations[asset_id] += " | SOFT (blurry) | DARK"
+        line = source.audience_annotations[asset_id]
+        source.audience_annotations[asset_id] = replace(line, text=source.annotations[asset_id])
+    source.assets[starred].is_favorite = True
+
+    shown = {c["asset_id"] for c in _run(source)["carriers"]}
+
+    assert starred in shown
+    assert len(shown) > 2
+    assert dark not in shown
 
 
 def test_a_timestamp_heap_counts_as_one_shot_and_the_film_goes_short(tmp_path, caplog):

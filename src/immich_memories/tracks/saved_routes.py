@@ -41,7 +41,10 @@ def load_film_routes(folder: Path, library: TrackLibrary) -> FilmRoutes:
     # WHY: a film without its routes is the film it was before there were any.
     except (OSError, ValueError, KeyError, TypeError):
         return FilmRoutes()
-    return FilmRoutes(role, tuple(rebuilt)) if rebuilt else FilmRoutes()
+    if not rebuilt:
+        return FilmRoutes()
+    # A cut of before didn't say.
+    return FilmRoutes(role, tuple(rebuilt), one_event=saved.get("one_event") is True)
 
 
 def _sport(name: str) -> SportFamily:

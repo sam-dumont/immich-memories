@@ -24,6 +24,8 @@ class Fix:
     lat: float
     lon: float
     alt: float = 120.0
+    watts: int | None = None
+    bpm: int = 151
 
 
 def north(metres: float, lat: float = LAT) -> float:
@@ -82,7 +84,7 @@ def gpx(
     )
     points = "".join(
         f'<trkpt lat="{f.lat:.7f}" lon="{f.lon:.7f}"><ele>{f.alt:.1f}</ele><time>{_z(f.time)}</time>'
-        "<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>151</gpxtpx:hr>"
+        f"<extensions>{_said('pwr:PowerInWatts', f.watts)}<gpxtpx:TrackPointExtension><gpxtpx:hr>{f.bpm}</gpxtpx:hr>"
         "</gpxtpx:TrackPointExtension></extensions></trkpt>\n"
         for f in fixes
     )
@@ -90,6 +92,7 @@ def gpx(
         f'<?xml version="1.0" encoding="UTF-8"?>\n{head}'
         f'<gpx version="1.1" creator="{maker}" xmlns="http://www.topografix.com/GPX/1/1" '
         'xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" '
+        'xmlns:pwr="http://www.garmin.com/xmlschemas/PowerExtension/v1" '
         'xmlns:gpxtrkx="http://www.garmin.com/xmlschemas/TrackStatsExtension/v1">'
         "<metadata><name>Secret loop</name></metadata>"
         f"<trk><name>Secret loop</name><type>{sport}</type>{total}<trkseg>{points}</trkseg></trk></gpx>"
@@ -110,7 +113,9 @@ def tcx(
         f"<Trackpoint><Time>{_z(f.time)}</Time><Position><LatitudeDegrees>{f.lat:.7f}"
         f"</LatitudeDegrees><LongitudeDegrees>{f.lon:.7f}</LongitudeDegrees></Position>"
         f"<AltitudeMeters>{f.alt:.1f}</AltitudeMeters>"
-        "<HeartRateBpm><Value>151</Value></HeartRateBpm></Trackpoint>\n"
+        f"<HeartRateBpm><Value>{f.bpm}</Value></HeartRateBpm>"
+        '<Extensions><x:TPX xmlns:x="http://www.garmin.com/xmlschemas/ActivityExtension/v2">'
+        f"<x:Speed>5.5</x:Speed>{_said('x:Watts', f.watts)}</x:TPX></Extensions></Trackpoint>\n"
         for f in fixes
     )
     return (
@@ -121,6 +126,10 @@ def tcx(
         f"<Creator><Name>{maker}</Name></Creator></Activity></Activities>"
         "</TrainingCenterDatabase>"
     ).encode()
+
+
+def _said(name: str, value: int | None) -> str:
+    return "" if value is None else f"<{name}>{value}</{name}>"
 
 
 def _crc(data: bytes) -> int:
@@ -149,10 +158,11 @@ def fit(
     climb: int | None = None,
     metres: float | None = None,
     seconds: float | None = None,
+    watts: int | None = None,
 ) -> bytes:
     """A FIT activity: `record` messages with a heart rate, then a `session`.
 
-    `climb`, `metres` and `seconds` are the session's totals; None writes the format's "unknown".
+    `climb`, `metres`, `seconds` and `watts` are the session's totals; None writes the format's "unknown".
 
     Sport 2 is cycling; detail 58 is a virtual activity; maker 260 is a virtual-riding service.
     """
@@ -163,27 +173,30 @@ def fit(
     def semicircles(degrees: float) -> int:
         return round(degrees * 2**31 / 180)
 
-    # (field, size, base type): timestamp, latitude, longitude, altitude, heart rate.
+    # (field, size, base type): timestamp, latitude, longitude, altitude, heart rate, power.
     record = [(253, 4, 0x86), (0, 4, 0x85), (1, 4, 0x85), (2, 2, 0x84), (3, 1, 0x02)]
+    record.append((7, 2, 0x84))
     body = _definition(2, 0, [(0, 1, 0x00), (1, 2, 0x84)]) + struct.pack("<BBH", 2, 4, maker)
     body += _definition(0, 20, record)
     for f in fixes:
         body += struct.pack(
-            "<BIiiHB",
+            "<BIiiHBH",
             0,
             since(f.time),
             semicircles(f.lat),
             semicircles(f.lon),
             round((f.alt + 500) * 5),
-            151,
+            f.bpm,
+            0xFFFF if f.watts is None else f.watts,
         )
     body += _definition(
         1,
         18,
-        [(253, 4, 0x86), (5, 1, 0x00), (6, 1, 0x00), (22, 2, 0x84)] + [(9, 4, 0x86), (8, 4, 0x86)],
+        [(253, 4, 0x86), (5, 1, 0x00), (6, 1, 0x00), (22, 2, 0x84)]
+        + [(9, 4, 0x86), (8, 4, 0x86), (20, 2, 0x84)],
     )
     body += struct.pack(
-        "<BIBBHII",
+        "<BIBBHIIH",
         1,
         since(fixes[-1].time),
         sport,
@@ -191,6 +204,7 @@ def fit(
         0xFFFF if climb is None else climb,
         0xFFFFFFFF if metres is None else round(metres * 100),
         0xFFFFFFFF if seconds is None else round(seconds * 1000),
+        0xFFFF if watts is None else watts,
     )
     header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(body), b".FIT")
     header += struct.pack("<H", _crc(header))

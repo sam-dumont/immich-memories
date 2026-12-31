@@ -41,13 +41,15 @@ def _people(picture: Picture | None) -> str:
 
 def _clean_public(picture: Picture | None) -> dict[str, str]:
     people = _people(picture)
+    # Scenery rules out a document OCR read, even when the picture is a printed form.
+    frame = picture.frame_kind if picture else None
     return {
         "people": people,
         "children": "undetermined",
         "location": "outdoor",
         "activity": "other",
         "venue": "other",
-        "frame_kind": "place_or_scenery" if people == "none" else "people_moment",
+        "frame_kind": frame or ("place_or_scenery" if people == "none" else "people_moment"),
         "screen": "no",
         "uncovered_person": "no",
     }

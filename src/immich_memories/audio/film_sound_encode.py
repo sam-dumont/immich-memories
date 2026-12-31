@@ -35,6 +35,8 @@ FILM_SOUND_BITRATE = "256k"
 FILM_LOUDNESS = -14.0
 # What is quieter than this counts as silence there, and is left out of the measurement.
 _SILENCE = -70.0
+# Leave recordings this quiet at their own level. Normalising them brings up the hiss.
+RECORDING_FLOOR = -60.0
 
 # #1954: a FULL-tier film's 4-stem amix (normalize=0, so it can clip) only had
 # a 0.95 sample-peak limiter ahead of AAC encoding (-0.45 dBFS of headroom).

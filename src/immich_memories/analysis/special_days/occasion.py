@@ -10,6 +10,7 @@ one the app already defines somewhere else:
 - an event the day's pictures show: a stretch at one place that holds the day
   (`detection.event_window`, `detection.window_that_holds_the_day`), or a day whose located
   pictures were mostly away from home (`spent_away_from_home`, the trips' own distance).
+- a recorded outing the maps count as a standout, supplied by the scan.
 
 A day with none of these is not proposed. Trips and holidays are never occasions: the trip film
 owns its dates (`detection.days_covered_by_trips`) and the holiday film its own
@@ -35,9 +36,9 @@ from immich_memories.analysis.sources.person_presence import people_condition, p
 from immich_memories.analysis.special_days.detection import event_window, window_that_holds_the_day
 from immich_memories.people.relationships import is_close_family
 
-OccasionKind = Literal["birth", "birthday", "event"]
+OccasionKind = Literal["birth", "birthday", "event", "outing"]
 # The kinds whose title the app writes itself, in any language, with no model.
-NAMED_BY_THE_APP: frozenset[str] = frozenset({"birth", "birthday"})
+NAMED_BY_THE_APP: frozenset[str] = frozenset({"birth", "birthday", "outing"})
 # The parameter marking an occasion read from a film's pictures rather than its catalogue row.
 OCCASION_FROM_PICTURES = "occasion_from_pictures"
 

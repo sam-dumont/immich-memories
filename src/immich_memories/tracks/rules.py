@@ -60,8 +60,12 @@ EVENT_STAY_DAYS = 3
 # --- The outings that stood out ---
 # The average of four shares, from 0 to 1, that an outing needs (`standing_out`)...
 BAR = 2 / 3
-# ...and at most the best one of each of so many parts of the film.
-PARTS = 3
+# ...or the share that nothing ordinary about one more may be under, when it adds something: it isn't
+# among their shortest third, nor done more than twice before, nor one of more than three alike.
+ORDINARY = 1 / 3
+STOOD_OUT_MOST = 3
+# Metres up for a metre of way: this much apart is another landscape.
+OTHER_LANDSCAPE = 0.025
 # Outings compare with those up to so many times as fast or as slow.
 SIMILAR_SPEED = 1.5
 # "Long" and "high" are more than this share of the person's own.

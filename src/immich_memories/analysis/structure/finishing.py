@@ -50,6 +50,7 @@ from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_time import StoryTime
 from immich_memories.analysis.selection.trim import sole_era_shots, trim_to_timing_budget
+from immich_memories.analysis.structure.better_video import with_the_better_videos
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
 from immich_memories.analysis.structure.freed_slots import refill_freed_slots
 from immich_memories.analysis.structure.record import shave_content_duration
@@ -205,6 +206,16 @@ def resolve_motion_and_timing(
     run.carriers = retained_motion(run.carriers)
     run.motion_metrics = retained_motion.metrics
     run.carriers = retire_unprojectable(run.carriers, source, run.cut_carriers)
+    if ports.moments is not None:
+        run.carriers, given_way = with_the_better_videos(
+            run.carriers,
+            assets=source.assets,
+            moments=ports.moments,
+            row_of=run.row_of,
+            refuses=run.refuses_beside,
+            keep=source.owner_required_asset_ids,
+        )
+        run.cut_carriers.extend(given_way)
     run.stories = StoryTime.of(run.carriers)
     if ports.resolve_windows is not None:
         run.carriers = _grown_holds(run.carriers, source, run.screen, run.stories)
@@ -213,10 +224,10 @@ def resolve_motion_and_timing(
     movable = frozenset(
         c["asset_id"] for c in run.carriers if c["kind"] == "video" and "start_time" not in c
     )
-    asked = {c["asset_id"]: c["seconds"] for c in run.carriers if c["asset_id"] in movable}
-    run.parts = VideoParts(movable, ports.resolve_windows, ports.resolve_speech, asked)
     if ports.resolve_windows is not None:
         run.carriers = ports.resolve_windows(run.carriers)
+    asked = {c["asset_id"]: c["seconds"] for c in run.carriers if c["asset_id"] in movable}
+    run.parts = VideoParts(movable, ports.resolve_windows, ports.resolve_speech, asked)
     if ports.resolve_speech is not None:
         chosen = {c["asset_id"]: float(c["seconds"]) for c in run.carriers}
         run.carriers = _spoken_within_shares(ports.resolve_speech(run.carriers), chosen, source)

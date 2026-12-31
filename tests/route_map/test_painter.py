@@ -3,28 +3,69 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import combinations
 
 import cv2
 import numpy as np
 import pytest
 
-from immich_memories.route_map.journey import Moment, Ride
-from immich_memories.route_map.pace import MAP_SECONDS
-from immich_memories.route_map.painter import Painter, Place, Said
+from immich_memories.route_map.block import Block, Graph, Row
+from immich_memories.route_map.buckets import Buckets
+from immich_memories.route_map.grounds import Look, Mark, spread
+from immich_memories.route_map.highlights import Highlight
+from immich_memories.route_map.journey import Moment, Ride, Wait
+from immich_memories.route_map.pace import MAP_SECONDS, READ_SECONDS
+from immich_memories.route_map.painter import Painter, Place, Said, label_of
+from immich_memories.route_map.series import Measured, Series
 from immich_memories.route_map.sources import CREDIT
-from immich_memories.route_map.words import credit_lines, quietest
+from immich_memories.route_map.splits import Split
+from immich_memories.route_map.view import Above, Tilted
+from immich_memories.route_map.words import CORNERS, credit_lines, quietest
 from immich_memories.titles.map_look import contrast
 from immich_memories.titles.map_pins import Box, clear_of, spot_of
-from tests.route_map.scenes import course, on_even_ground
+from tests.route_map.scenes import across, course, on_even_ground, shaky
 
 COURSE = course()
 TOTAL = COURSE.length
-SAID = Said(("12 km", "2 h", "+640 m"), "From open data")
+TOTALS = ("12 km", "2 h", "+640 m")
 
 
-def painter(size=(640, 360), said=SAID, *, tilted=True, starts=0.3, ends=0.6):
-    moment = Moment(starts * TOTAL, ends * TOTAL, MAP_SECONDS, seed=7, tilted=tilted)
-    ground = on_even_ground(COURSE, lambda style, at: Ride(COURSE, moment, style, size, 30, at))
+def rows(*totals):
+    return [Row(total=words) for words in totals]
+
+
+SAID = Said(rows(*TOTALS), "From open data")
+
+
+def painter(
+    size=(640, 360),
+    said=SAID,
+    *,
+    tilted=True,
+    starts=0.3,
+    ends=0.6,
+    follows=False,
+    on=COURSE,
+    waits=(),
+):
+    moment = Moment(
+        starts * on.length,
+        ends * on.length,
+        MAP_SECONDS + sum(wait.seconds for wait in waits),
+        seed=7,
+        tilted=tilted,
+        follows=follows,
+        waits=waits,
+    )
+
+    def room(corner):
+        return Block(said.rows, on.length, size, corner).box
+
+    names = [label_of(place, size) for place in said.places]
+    ground = on_even_ground(
+        on,
+        lambda style, at: Ride(on, moment, style, size, 30, at, room_for=room, labels=names),
+    )
     return Painter(ground.ride, ground.terrain, said)
 
 
@@ -89,11 +130,11 @@ def test_nothing_of_the_way_shows_before_the_marker_gets_there(size, tilted, mon
         on_way("Halfway", 0.5 * TOTAL),
         on_way("The end", TOTAL),
     )
-    whole = Said(places=places, marked=((0.45 * TOTAL, 0.7 * TOTAL),))
-    one = painter(size, whole, tilted=tilted, starts=0.0, ends=1.0)
+    whole = Said(places=places, marked=[Mark(0.45 * TOTAL, 0.7 * TOTAL)])
     one_colour = np.full((size[1], size[0], 3), 226, np.uint8)
     # WHY: on ground of one colour, whatever isn't that colour was drawn on it.
-    monkeypatch.setattr(type(one._view(0)), "ground", lambda _self: one_colour.copy())
+    monkeypatch.setattr(Tilted if tilted else Above, "ground", lambda _self: one_colour.copy())
+    one = painter(size, whole, tilted=tilted, starts=0.0, ends=1.0)
     rests = round(one.ride.rests * one.ride.fps)
 
     for number in range(0, rests, 9):
@@ -138,23 +179,55 @@ def _shows(one, number, monkeypatch, words=()):
     return drawn[-1]
 
 
-def test_a_place_the_map_leaves_is_named_before_and_after_and_not_held_at_the_edge(monkeypatch):
-    metre = 0.06 * TOTAL
-    place = _beside("Setting off", metre, 150)
-    one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
-    # On the side the camera leaves it by.
-    assert one._pins[0].side == "right"
-    there, rests = int(np.searchsorted(one.ride.along, metre)), one.still[0]
+@pytest.mark.parametrize("measured", [Measured.POWER, Measured.HEART])
+def test_the_effort_label_arrives_just_before_the_push_and_leaves_with_it(measured, monkeypatch):
+    effort = Highlight(measured, 0.35 * TOTAL, 0.65 * TOTAL, 1.0, 150.0)
+    place = on_way("Hardest part", 0.5 * TOTAL)._replace(part=effort)
+    said = Said(places=(place,))
+    one = painter(said=said, starts=0.0, ends=1.0)
+    first, last = np.searchsorted(one.ride.along, [effort.since, effort.until])
+
+    assert _shows(one, first - 30, monkeypatch) == 0
+    assert 0 < _shows(one, first - 5, monkeypatch) < 1
+    assert _shows(one, first, monkeypatch) == _shows(one, last - 1, monkeypatch) == 1
+    assert _shows(one, last + 30, monkeypatch) == 0
+
+    # A previous or later piece only travels part of the same course.
+    for starts, ends in [(0.0, 0.25), (0.65, 1.0)]:
+        other = painter(said=said, starts=starts, ends=ends)
+        assert _shows(other, other.still[0], monkeypatch) == 0
+
+
+def test_the_effort_label_stays_for_the_reading_pause_then_disappears():
+    effort = Highlight(Measured.POWER, 0.35 * TOTAL, 0.65 * TOTAL, 1.0, 220.0)
+    place = on_way("Hardest part", 0.5 * TOTAL)._replace(part=effort)
+    wait = Wait(effort.until, READ_SECONDS, tells=place.name)
+    one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0, waits=(wait,))
+    [(pause, start)] = one.ride.waits
+    spot = spot_of(one._pins[0], _at(one, 0, place.comes), one.size)
+    left, top, right, bottom = map(int, spot.letters)
+
+    def letters(seconds):
+        box = one.frame(round(seconds * one.ride.fps))[top:bottom, left:right]
+        return np.count_nonzero(box.max(axis=-1) < 150)
+
+    assert letters(start + pause.seconds / 2) > 30
+    assert letters(start + pause.seconds + 1) == 0
+
+
+def test_a_place_that_comes_in_as_the_map_rises_is_not_held_at_the_edge(monkeypatch):
+    place = _beside("Setting off", 0.75 * TOTAL, 600)
+    one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0, follows=True)
+    assert one.ride.follows and one._pins
+    rests = one.still[0]
     spots = {
         number: spot_of(one._pins[0], one._standing(one._lens(number), [place])[0], one.size)
-        for number in range(there, rests, 2)
+        for number in range(0, rests)
     }
-    gone = [number for number, spot in spots.items() if spot is None]
-    # The edge would keep the name in the frame, further and further from its place.
+    # The edge would keep the name in the frame, away from its place.
     held = [number for number, spot in spots.items() if spot is not None and spot.pushed > 8]
 
-    assert gone and held
-    assert max(_shows(one, number, monkeypatch) for number in range(there, gone[0], 2)) > 0.9
+    assert held
     assert not any(_shows(one, number, monkeypatch) for number in held)
     assert _shows(one, rests, monkeypatch) == 1
 
@@ -163,7 +236,9 @@ def test_a_place_gives_way_to_the_words_it_passes_under(monkeypatch):
     one = painter(said=Said(places=(on_way("Halfway", 0.5 * TOTAL),)), starts=0.0, ends=1.0)
     number = one.still[0]
     here = spot_of(one._pins[0], _at(one, number, 0.5 * TOTAL), one.size).letters
-    over_it = one._lines(("38 km/h",))[0]._replace(at=(here.left, here.top))
+    over_it = (
+        painter(said=Said(rows("38 km/h")))._block.totals()[0]._replace(at=(here.left, here.top))
+    )
 
     assert _shows(one, number, monkeypatch, [(over_it, 1.0)]) == 0
     assert _shows(one, number, monkeypatch, [(over_it, 0.0)]) == 1
@@ -176,28 +251,108 @@ def test_the_last_place_comes_up_although_it_was_measured_past_the_end():
     assert one._come(TOTAL + 40, one.still[0]) == 1
 
 
-def test_one_figure_goes_with_the_marker_and_is_not_new_on_every_frame():
-    asked = []
+def curve(*shares):
+    return Graph(np.linspace(0, TOTAL, len(shares)), np.array(shares, float))
 
-    def going(since, until):
-        asked.append((since, until))
-        return f"{len(asked)} km/h"
 
-    one = painter(said=replace(SAID, going=going))
+GRAPHS = [
+    Row(lambda metre: f"{metre / 1000:.3f} km", "12 km"),
+    Row(lambda metre: f"{metre:.0f} m", "+640 m", curve(0, 1, 0.3, 0.6)),
+    Row(lambda metre: f"{metre / 10:.0f} km/h", "38 km/h", curve(0.5, 0.2, 1, 0)),
+]
+
+
+def test_the_figures_go_with_the_marker_and_are_not_new_on_every_frame():
+    one = painter(said=Said(GRAPHS, "From open data"), starts=0.0, ends=1.0)
     said = [
-        [line.words for line, share in one._words_at(number) if share > 0]
+        tuple(line.words for line, share in one._words_at(number) if share > 0)
         for number in range(round(one.ride.rests * 30))
     ]
-    figures = [words[-1] for words in said if words and words[-1].endswith("km/h")]
+    told = [words for words in said if words and words[0].endswith(".000 km") is False]
 
-    assert all(sum(word.endswith("km/h") for word in words) <= 1 for words in said)
     # Two or three times a second is as often as anybody reads.
-    assert 1 < len(set(figures)) <= len(figures) / 9
-    assert all(since < until for since, until in asked)
-    # It is gone when the totals stand.
+    assert 5 < len(set(told)) <= len(told) / 9
+    # They are gone when the totals stand.
     assert [line.words for line, share in one._words_at(one.still[0]) if share > 0] == [
-        "12 km", "2 h", "+640 m", "From open data",
+        "12 km", "+640 m", "38 km/h", "From open data",
     ]  # fmt: skip
+
+
+@pytest.mark.parametrize("size", [(640, 360), (360, 640), (480, 480)])
+@pytest.mark.parametrize("corner", CORNERS)
+def test_a_graph_is_drawn_as_far_as_the_marker_is_and_stays_in_its_corner(size, corner):
+    block, blank = Block(GRAPHS, TOTAL, size, corner), np.full((size[1], size[0], 3), 226, np.uint8)
+    ink, box = painter(size)._ink, block.box
+    reached = []
+    for share in (0.0, 0.25, 0.5, 1.0):
+        frame = blank.copy()
+        block.draw(frame, share * TOTAL, ink, lambda _row: 1.0)
+        down, right = np.nonzero(np.abs(frame.astype(int) - 226).max(axis=2) > 12)
+        one = block._graph_box(1)
+        reached.append((right.max() - one.left) / (one.right - one.left))
+        # The point is a little wider than the end of the curve it stands on.
+        assert right.min() > box.left - 12 and right.max() < box.right + 12
+        assert down.min() > box.top - 12 and down.max() < box.bottom + 12
+    assert reached == pytest.approx([0.0, 0.25, 0.5, 1.0], abs=0.08)
+
+
+@pytest.mark.parametrize("size", [(640, 360), (360, 640), (480, 480)])
+@pytest.mark.parametrize("follows", [True, False])
+def test_the_way_never_runs_under_the_graphs(size, follows):
+    one = painter(size, Said(GRAPHS, CREDIT), starts=0.0, ends=1.0, follows=follows)
+    left, top, right, bottom = one._block.box
+    assert left > 0 and top > 0 and right < size[0] and bottom < size[1]
+    for number in range(0, one.still[0], 6):
+        way, _ = one._placed(one._lens(number), np.linspace(0, one.ride.along[number], 2000))
+        assert not np.all((way > (left, top)) & (way < (right, bottom)), axis=1).any(), number
+    for line in one._credit_lines():
+        credit = Box(*line.box)
+        assert credit.left > right or credit.right < left or credit.top > bottom
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (720, 1280)])
+@pytest.mark.parametrize("follows", [True, False])
+@pytest.mark.parametrize("on", [COURSE, across(20), shaky(20)], ids=["north", "east", "shaky"])
+def test_a_town_of_the_start_or_the_finish_has_its_name_beside_the_graphs(size, follows, on):
+    towns = tuple(
+        Place(name, share * on.length, float(x) + 100, float(y))
+        for name, share in (("Bad Startford", 0.01), ("Castle Endham", 0.99))
+        for x, y in [on.at(share * on.length)]
+    )
+    said = Said(GRAPHS, CREDIT, places=towns)
+    one = painter(size, said, starts=0.0, ends=1.0, follows=follows, on=on)
+    lens = one._lens(one.still[0])
+    way, _ = one._placed(lens, np.linspace(0, on.length, 4000))
+
+    # The way fills the frame first: where both would push it away there is one.
+    assert {pin.name for pin in one._pins} & {"Bad Startford", "Castle Endham"}
+    for pin in one._pins:
+        place = one._named[pin.name]
+        assert one._come(place.comes, one.still[0]) == 1
+        spot = spot_of(pin, one._standing(lens, [place])[0], size)
+        assert spot is not None and spot.pushed == 0
+        left, top, right, bottom = spot.letters
+        assert clear_of(spot.letters, one._block.box, size) == 1
+        assert np.maximum(way - (right, bottom), (left, top) - way).max(axis=1).min() > 0
+
+
+def test_only_a_height_stands_on_a_filled_shape():
+    along = np.linspace(0, TOTAL, 9)
+    graphs = {what: Graph.of(Series(what, along, along + 1, 1.0)) for what in Measured}
+
+    assert [what for what, graph in graphs.items() if graph.filled] == [Measured.HEIGHT]
+
+
+def test_a_map_that_stands_still_is_the_same_picture_but_for_the_marker_and_the_words():
+    one = painter(said=Said(), starts=0.0, ends=1.0)
+    first, last = one.frame(0).astype(int), one.frame(one.still[0]).astype(int)
+    way, _ = one._placed(one._lens(0), np.linspace(0, TOTAL, 2000))
+    near = np.zeros(first.shape[:2], bool)
+    for x, y in way.astype(int):
+        near[max(0, y - 30) : y + 30, max(0, x - 30) : x + 30] = True
+
+    assert (~near).any()
+    assert (first[~near] == last[~near]).all()
 
 
 def test_the_places_of_both_shots_are_where_the_way_passes():
@@ -224,29 +379,29 @@ def test_words_go_softly_before_the_next_shot_fills_the_frame():
     assert (one.frame(len(one) - 1) == bare.frame(len(bare) - 1)).all()
 
 
-def test_the_totals_come_when_everything_stands_and_can_be_read_for_four_seconds():
+def test_the_totals_come_when_everything_stands_and_can_be_read_for_three_seconds():
     one = painter()
     shown = [
-        max(share for line, share in one._words_at(number) if line.words in SAID.totals)
+        max(share for line, share in one._words_at(number) if line.words in TOTALS)
         for number in range(0, len(one), 3)
     ]
 
     assert max(shown[: round(one.ride.rests * 10)]) == 0
-    assert sum(share > 0.9 for share in shown) * 3 / one.ride.fps >= 4
+    assert sum(share > 0.9 for share in shown) * 3 / one.ride.fps >= 3
 
 
 def test_all_frames_that_stand_still_are_the_same():
     one = painter(said=replace(SAID, credit=CREDIT))
 
-    assert len(one.still) / one.ride.fps > 4
+    assert len(one.still) / one.ride.fps > 3
     assert (one.frame(one.still[0]) == one.frame(one.still[-1])).all()
     assert (one.frame(one.still[0]) != one.frame(one.still[0] - 6)).any()
 
 
 @pytest.mark.parametrize("size", [(720, 1280), (1920, 1080)])
 def test_totals_with_long_units_stay_on_the_frame(size):
-    said = Said(("1 146,5 kilometrů · 26 hodin 53 minut a něco", "+12 345 m"))
-    letters = _letters(painter(size, said), 200)
+    said = Said(rows("1 146,5 kilometrů · 26 hodin 53 minut a něco", "+12 345 m"))
+    letters = _letters(painter(size, said), 330)
 
     assert letters.max() > 0.9
     assert letters[:, -40:].max() < 0.05
@@ -263,13 +418,13 @@ def test_words_never_run_out_of_the_frame():
 @pytest.mark.parametrize("size", [(1920, 1080), (1080, 1920)])
 @pytest.mark.parametrize("ground", [(252, 252, 252), (232, 226, 208), (150, 146, 130)])
 def test_all_words_can_be_read_without_anything_behind_them(size, ground, monkeypatch):
-    one = painter(size, replace(SAID, credit=CREDIT), tilted=False)
     # WHY: a ground of one colour, as light as snow or as dark as forest gets on these maps.
     flat = np.full((size[1], size[0], 3), ground, np.uint8)
-    monkeypatch.setattr(type(one._view(0)), "ground", lambda _self: flat.copy())
-    frame, letters = one.frame(200), _letters(one, 200)
+    monkeypatch.setattr(Above, "ground", lambda _self: flat.copy())
+    one = painter(size, replace(SAID, credit=CREDIT), tilted=False)
+    frame, letters = one.frame(330), _letters(one, 330)
 
-    for line, _ in one._words_at(200):
+    for line, _ in one._words_at(330):
         left, top, right, bottom = line.box
         shown, ink = frame[top:bottom, left:right], letters[top:bottom, left:right]
         ring = (cv2.dilate(ink, np.ones((3, 3))) > 0.5) & (ink < 0.02)
@@ -277,7 +432,7 @@ def test_all_words_can_be_read_without_anything_behind_them(size, ground, monkey
         assert float(reads) >= 4.5, line.words
         # No patch, no band: a line's height away the ground is as it was.
         away = frame[max(0, top - line.size) : top - 6, left:right]
-        assert np.abs(away.astype(int) - ground).max() <= 1 or line.words != SAID.totals[0]
+        assert np.abs(away.astype(int) - ground).max() <= 1 or line.words != TOTALS[0]
 
 
 def test_the_figures_stand_where_the_ground_is_quiet_and_the_way_is_not():
@@ -287,18 +442,18 @@ def test_the_figures_stand_where_the_ground_is_quiet_and_the_way_is_not():
     ink = painter()._ink
     nowhere = np.empty((0, 2))
 
-    right, top = quietest(SAID.totals, busy, nowhere, ink)
+    right, top = quietest(TOTALS, busy, nowhere, ink)
     assert top
     # The way through the upper corner that would have been taken.
     x = 1700.0 if right else 200.0
     way = np.column_stack((np.full(50, x), np.linspace(0, 400, 50)))
-    assert quietest(SAID.totals, busy, way, ink) == (not right, True)
+    assert quietest(TOTALS, busy, way, ink) == (not right, True)
 
 
 def test_the_credit_is_small_and_across_from_the_figures():
     for size in ((1920, 1080), (1080, 1920)):
-        one = painter(size, Said(("12 km",), CREDIT))
-        lines, figures = one._credit_lines(), one._lines(("12 km",))
+        one = painter(size, Said(rows("12 km"), CREDIT))
+        lines, figures = one._credit_lines(), one._block.totals()
 
         assert {line.size for line in lines} == {13}
         assert len(lines) <= 2
@@ -313,7 +468,7 @@ def test_the_credit_is_small_and_across_from_the_figures():
 
 def test_a_marked_part_is_told_from_the_rest_at_the_size_of_a_phone():
     """A third of the film's size, where a line is three pixels wide."""
-    parts = painter((1080, 1920), Said(marked=((2_000.0, 9_000.0),)), tilted=False)
+    parts = painter((1080, 1920), Said(marked=[Mark(2_000.0, 9_000.0)]), tilted=False)
     plain = painter((1080, 1920), Said(), tilted=False)
     number = len(parts) - 40
 
@@ -326,14 +481,51 @@ def test_a_marked_part_is_told_from_the_rest_at_the_size_of_a_phone():
     assert brighter.sum() > 200
 
 
+@pytest.mark.parametrize("closer", [1.0, 1.9, 2.0, 3.7])
+def test_beads_stay_where_they_are_as_the_camera_comes_closer(closer):
+    far, _ = spread(100.0, 1_000.0, 80.0, 1.0)
+    near, sizes = spread(100.0, 1_000.0, 80.0, closer)
+
+    assert set(far) <= set(near) and near.min() >= 100 and near.max() <= 1_000
+    assert np.diff(np.sort(near)).min() >= 80 / 2 / closer
+    assert ((sizes > 0) & (sizes <= 1)).all()
+
+
+def test_each_ground_looks_different_on_the_map_and_in_its_strip():
+    pictures = []
+    for look in Look:
+        marks = [Mark(1_000.0, 9_000.0, look)]
+        one = painter((960, 540), Said([Row(total="9 km", ground=marks)], marked=marks))
+        frame = one.frame(len(one) - 50).astype(int)
+        pictures.append(frame)
+        box = one._block.box
+        strip = frame[int(box.bottom) - 14 : int(box.bottom) + 2, int(box.left) : int(box.right)]
+        assert (np.abs(strip - one._ink.line).max(axis=2) < 30).any()
+    for one, two in combinations(pictures, 2):
+        assert (np.abs(one - two).max(axis=2) > 60).sum() > 150
+
+
+def test_a_part_is_marked_with_its_words_and_not_on_a_way_that_has_shades():
+    part = Highlight(Measured.HEIGHT, 4_000.0, 8_000.0, 1.0, 0.08)
+    x, y = (float(each) for each in COURSE.at(6_000.0))
+    place = Place("Climb · 4 km · 8%", 6_000.0, x, y, part)
+    named = painter((960, 540), Said(places=[place]))
+    assert named._parts == [part]
+
+    along = np.linspace(0, COURSE.length, 160)
+    speed = Series(Measured.SPEED, along, np.linspace(5, 9, 160), 1.0)
+    shaded = Row(graph=Graph.of(speed, Buckets.of(speed)))
+    assert painter((960, 540), Said([shaded], places=[place]))._parts == []
+
+
 def test_a_marked_part_looks_different_behind_the_marker_alone():
-    marked = painter((960, 540), Said(marked=((2_000.0, 9_000.0),)), tilted=False)
+    marked = painter((960, 540), Said(marked=[Mark(2_000.0, 9_000.0)]), tilted=False)
     bare = painter((960, 540), Said(), tilted=False)
     number = len(marked) - 40
     apart = np.abs(marked.frame(number).astype(int) - bare.frame(number)).max(axis=2) > 30
 
     assert apart.sum() > 100
-    ahead = painter((960, 540), Said(marked=((11_500.0, 11_900.0),)), tilted=False)
+    ahead = painter((960, 540), Said(marked=[Mark(11_500.0, 11_900.0)]), tilted=False)
     assert float(ahead.ride.along[60]) < 11_500
     assert (ahead.frame(60) == bare.frame(60)).all()
 
@@ -351,7 +543,7 @@ def test_the_sign_of_copyright_stays_with_the_name_after_it():
 @pytest.mark.parametrize("size", [(1920, 1080), (1080, 1920)])
 def test_no_name_stands_on_the_way_and_all_are_as_large_on_an_upright_film(size):
     places = tuple(on_way(f"Village {n}", n / 5 * TOTAL) for n in range(6))
-    one = painter(size, Said(SAID.totals, SAID.credit, places=places), starts=0.0, ends=1.0)
+    one = painter(size, Said(SAID.rows, SAID.credit, places=places), starts=0.0, ends=1.0)
     lens = one._lens(one._at_rest())
     way, _ = one._placed(lens, np.linspace(0, TOTAL, 4000))
 
@@ -374,7 +566,7 @@ def _beside(name, metre, metres_off):
 
 @pytest.mark.parametrize("tilted", [True, False])
 def test_a_place_beside_the_way_is_named_where_it_is_and_covers_nothing(tilted):
-    place = _beside("Lakeside", 0.5 * TOTAL, 900)
+    place = _beside("Lakeside", 0.5 * TOTAL, 450)
     one = painter(said=replace(SAID, places=(place,)), tilted=tilted, starts=0.0, ends=1.0)
     number = one.still[0]
     lens = one._lens(number)
@@ -403,7 +595,7 @@ def test_a_place_outside_the_picture_has_no_name():
 def test_a_place_the_edge_cuts_off_has_no_name():
     """Its name would stand alone at the edge, right over the figures."""
     cut_off = 0
-    for metres_off in range(4500, 5601, 50):
+    for metres_off in range(4500, 8001, 250):
         place = _beside("Next door", 0.5 * TOTAL, metres_off)
         one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
         (x, y), room = one._standing(one._lens(one._at_rest()), [place])[0], 15 * one._unit
@@ -437,9 +629,78 @@ def test_no_name_lies_on_the_way_while_the_map_still_moves(size, tilted):
 
 def test_a_name_that_the_edge_would_push_at_rest_takes_another_side_or_goes(monkeypatch):
     drawn = 0
-    for metres_off in (-3000, -1500, 900, 1500, 3000):
+    for metres_off in (-1500, -450, 300, 450, 1500):
         place = _beside("Setting off", 0.06 * TOTAL, metres_off)
         one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
         drawn += len(one._pins)
         assert not one._pins or _shows(one, one.still[0], monkeypatch) == 1
     assert 0 < drawn < 5
+
+
+@pytest.mark.parametrize("size", [(1920, 1080), (1080, 1920)])
+@pytest.mark.parametrize("on", [COURSE, across(20), shaky(20)], ids=["north", "east", "shaky"])
+def test_the_way_stays_as_large_as_the_frame_allows_however_many_towns_are_beside_it(size, on):
+    towns = tuple(
+        Place(f"A Town With A Long Name {n}", n / 6 * on.length, float(x) + off, float(y))
+        for n, off in enumerate((-900, 900, -1800, 1800, 600, -600, 1200))
+        for x, y in [on.at(n / 6 * on.length)]
+    )
+    bare, named = (
+        painter(size, Said(GRAPHS, CREDIT, places=places), starts=0.0, ends=1.0, on=on)
+        for places in ((), towns)
+    )
+
+    large = [
+        np.ptp(one._placed(one._rest[0], np.linspace(0, on.length, 900))[0], axis=0).max()
+        for one in (bare, named)
+    ]
+    assert large[1] > 0.8 * large[0]
+    assert len(named._pins) <= 2
+
+
+def test_a_town_far_beside_the_way_is_not_named():
+    town = _beside("Over there", 0.5 * TOTAL, 2600)
+    one = painter(said=Said(places=(town,)), starts=0.0, ends=1.0)
+    way, _ = one._placed(one._rest[0], np.linspace(0, TOTAL, 900))
+    [at] = one._standing(one._rest[0], [town])
+
+    assert np.all((at > 0) & (at < one.size)) and np.hypot(*(way - at).T).min() > 90 * one._unit
+    assert not one._pins
+
+
+def _climb(*spots):
+    part = Highlight(Measured.HEIGHT, 0.2 * TOTAL, 0.6 * TOTAL, 1.0, 0.08, "Col")
+    first, *others = [on_way(name, share * TOTAL)._replace(part=part) for name, share in spots]
+    return first._replace(others=others)
+
+
+def test_a_climb_is_told_with_fewer_words_where_there_is_no_room_for_all():
+    long = "A col with a name far too long for any frame " * 3
+    one = painter(said=Said(places=(_climb((long, 0.4), ("Col", 0.4), ("Other", 0.5)),)))
+
+    assert [pin.name for pin in one._pins] == ["Col"]
+    # The line has its mark as soon as something says what it is.
+    assert [part.name for part in one._parts] == ["Col"]
+    assert not painter(said=Said(places=(_climb((long, 0.4)),)))._parts
+
+
+def _drawn(graph):
+    """What a graph alone leaves on an even frame, halfway and at the end."""
+    block = Block([Row(total="", graph=graph)], TOTAL, (960, 540), CORNERS[0])
+    ink, frames = painter()._ink, []
+    for share in (0.5, 1.0):
+        frame = np.full((540, 960, 3), 200, np.uint8)
+        block.draw(frame, share * TOTAL, ink, lambda _row: 1.0)
+        frames.append(np.abs(frame.astype(int) - 200).max(axis=2) > 6)
+    return [np.ptp(np.flatnonzero(frame.any(axis=0))) for frame in frames]
+
+
+def test_bars_and_zones_open_as_the_marker_goes():
+    along = np.linspace(0, TOTAL, 50)
+    split = [(Split(at * TOTAL / 5, (at + 1) * TOTAL / 5, 3.0, at % 4), 0.5) for at in range(5)]
+    for graph in (
+        Graph(along, along / TOTAL, bars=split),
+        Graph(along, along / TOTAL, zones=(0.2, 0.0, 0.5, 0.3)),
+    ):
+        half, whole = _drawn(graph)
+        assert half == pytest.approx(whole / 2, abs=4)

@@ -29,6 +29,7 @@ from dataclasses import dataclass, field, fields
 from typing import Any
 
 __all__ = [
+    "ABOUT_OUTING",
     "AFTER",
     "BEFORE",
     "ENDING",
@@ -57,6 +58,10 @@ GROUP = "group"
 RUN = "run"
 JOIN = "join"
 PASSAGE = "passage"
+
+# The option of a passage in a film that is about its outing (`route_passages`): the seconds the
+# film may run past its cut for it, and no shot gets shorter.
+ABOUT_OUTING = "about_outing"
 
 # Where a unit without any shot of the cut stands: right after the title, right before the
 # ending, or beside its `anchor`, on the anchor's own side of any card between them.
@@ -106,11 +111,11 @@ class Unit:
       the same beats as `Picture.enters`. One with only extra pictures says where it stands
       with `at`, and `anchor` for the shot it stands beside.
     * `shot`: one picture. `seconds` is its time on screen, None for the cut's own, and
-      `speed` how fast its source plays. It never lasts longer than the cut gave it.
+      `speed` how fast its source plays. Only a speed ramp may take longer on screen.
     * `join`: the last picture before it and the first after it. It takes no time.
-    * `passage`: something with a length of its own between two shots that follow each other. It
-      shows no picture of its own, so it has none; `beside` names the shot before it and the one
-      after it, None for the title or the ending. `needs` has one row, for no pictures.
+    * `passage`: something with a length of its own between two shots that follow each other.
+      `beside` names the shot before it and the one after it, None for the title or the ending.
+      It may show extra pictures, never one of the cut, and `needs` has a row for none of them.
     """
 
     kind: str
@@ -129,7 +134,7 @@ class Unit:
     @property
     def key(self) -> str:
         """What the film calls it: its first shot, or a name of its own when it has none."""
-        if not self.pictures:
+        if self.beside:
             return "-".join([self.kind, *(asset_id or "film" for asset_id in self.beside)])
         return next(iter(self.chosen), f"unit-{self.pictures[0].asset_id}")
 
@@ -169,6 +174,8 @@ class DynamicPlan:
     photo_seconds: float | None = None
     # How much longer than it was allowed the film may get; plans from before this don't say.
     may_grow: float = math.inf
+    # Auto records the choice here. Older cuts and manual levels leave it to the renderer.
+    animated_title_background: bool | None = None
 
 
 def _digest(record: Mapping[str, Any]) -> str:
@@ -190,6 +197,8 @@ def plan_record(plan: DynamicPlan) -> dict[str, Any]:
     }
     if plan.photo_seconds is not None:
         record["photo_seconds"] = plan.photo_seconds
+    if plan.animated_title_background is not None:
+        record["animated_title_background"] = plan.animated_title_background
     if math.isfinite(plan.may_grow):
         record["may_grow"] = plan.may_grow
     return record | {"sha256": _digest(record)}
@@ -242,6 +251,7 @@ def plan_from(record: Any) -> DynamicPlan:
             passages=tuple(Passage(tuple(shots)) for shots in record.get("passages", ())),
             photo_seconds=record.get("photo_seconds"),
             may_grow=float(record.get("may_grow", math.inf)),
+            animated_title_background=record.get("animated_title_background"),
         )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The dynamic plan is incomplete") from error

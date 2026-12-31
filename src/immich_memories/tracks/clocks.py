@@ -43,6 +43,8 @@ class PictureFix:
     camera: str | None = None
     # Whether somebody the film is about was recognised in it.
     with_person: bool = False
+    # Whether its zone is known, and with it the moment. A time alone may be that of an upload.
+    zoned: bool = False
 
     @property
     def day(self) -> date:

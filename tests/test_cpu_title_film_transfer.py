@@ -14,7 +14,7 @@ from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace
 from immich_memories.processing.picture_mix import as_ordinary_rgb
 from immich_memories.titles.cpu_video import create_title_video
 from immich_memories.titles.encoding import standalone_title_encoding_plan
-from immich_memories.titles.generator import TitleScreenConfig
+from immich_memories.titles.generator import TitleScreenConfig, TitleScreenGenerator
 from immich_memories.titles.rendering_service import RenderingService
 from immich_memories.titles.styles import TitleStyle
 
@@ -64,7 +64,9 @@ def _luma(path: Path) -> np.ndarray:
     return np.frombuffer(raw, "<u2").reshape(-1, HEIGHT, WIDTH).astype(np.float32)
 
 
-def _opening(tmp_path: Path, transfer: str, code: int) -> np.ndarray:
+def _opening(
+    tmp_path: Path, transfer: str, clip: Path | None, *, moving: bool = False
+) -> np.ndarray:
     service = RenderingService(
         TitleScreenConfig(use_gpu_rendering=False, encoding_plan=_plan(transfer))
     )
@@ -78,16 +80,62 @@ def _opening(tmp_path: Path, transfer: str, code: int) -> np.ndarray:
             height=HEIGHT,
             duration=3.0,
             fps=FPS,
-            animated_background=False,
-            content_clip_path=_grey_clip(tmp_path / "first.mp4", transfer, code),
+            animated_background=moving,
+            fade_from_white=moving,
+            content_clip_path=clip,
             content_continues=True,
         )
     )
 
 
+@pytest.mark.parametrize("transfer", ["sdr", "hlg", "pq"])
+def test_a_moving_opening_fades_from_white_and_returns_to_the_clip(
+    tmp_path: Path, transfer: str
+) -> None:
+    frames = _opening(
+        tmp_path, transfer, _grey_clip(tmp_path / "grey.mp4", transfer, 520), moving=True
+    )
+
+    assert len(frames) == 30
+    white = 940 if transfer == "sdr" else WHITE_10BIT[transfer]
+    assert frames[0].mean() == pytest.approx(white, abs=5)
+    beside_the_words = frames[:, 80:100, 20:40].mean(axis=(1, 2))
+    assert beside_the_words[15] < 500
+    assert beside_the_words[-1] == pytest.approx(520, abs=10)
+
+
+@pytest.mark.parametrize("clip", [None, "missing.mp4"])
+def test_an_unreadable_clip_leaves_a_still_behind_the_words(
+    tmp_path: Path, clip: str | None
+) -> None:
+    frames = _opening(tmp_path, "sdr", tmp_path / clip if clip else None, moving=True)
+
+    assert len(frames) == 30
+    # After the opening fade and above the letters, nothing moves.
+    assert np.ptp(frames[10:, :20].mean(axis=(1, 2))) < 3
+
+
+@pytest.mark.parametrize("transfer", ["sdr", "hlg", "pq"])
+def test_a_lost_last_clip_still_gets_the_plain_ending(tmp_path: Path, transfer: str) -> None:
+    config = TitleScreenConfig(
+        use_gpu_rendering=False,
+        resolution_width=WIDTH,
+        resolution_height=HEIGHT,
+        fps=FPS,
+        fade_color="white",
+        encoding_plan=_plan(transfer),
+    )
+    generator = TitleScreenGenerator(config=config, output_dir=tmp_path)
+    ending = generator.generate_ending_screen(content_clip_path=tmp_path / "missing.mp4")
+    frames = _luma(ending.path)
+
+    assert len(frames) == int(config.ending_duration * FPS)
+    assert frames[-1].mean() == pytest.approx(WHITE_10BIT[transfer], abs=6)
+
+
 @pytest.mark.parametrize("transfer", ["pq", "hlg"])
 def test_the_picture_darkens_as_ordinary_video_does(tmp_path: Path, transfer: str) -> None:
-    frames = _opening(tmp_path, transfer, 560)
+    frames = _opening(tmp_path, transfer, _grey_clip(tmp_path / "grey.mp4", transfer, 560))
 
     assert len(frames) == 30
 
@@ -103,7 +151,7 @@ def test_the_picture_darkens_as_ordinary_video_does(tmp_path: Path, transfer: st
 
 
 def test_an_sdr_film_keeps_its_picture_at_forty_percent(tmp_path: Path) -> None:
-    frames = _opening(tmp_path, "sdr", 64 + 600)
+    frames = _opening(tmp_path, "sdr", _grey_clip(tmp_path / "grey.mp4", "sdr", 64 + 600))
 
     assert frames[15][:20, :20].mean() == pytest.approx(64 + 0.4 * 600, abs=6)
     assert frames[15].max() > 900

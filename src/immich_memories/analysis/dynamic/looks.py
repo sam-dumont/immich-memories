@@ -23,6 +23,7 @@ class ShotLook:
     aspect: float
     faces: tuple[Box, ...] | None = None
     lively: bool = False
+    blank: bool = False
 
 
 def look_of(
@@ -37,4 +38,6 @@ def look_of(
         float(str(facts["width"])) / float(str(facts["height"])),
         faces,
         is_lively(heads),
+        # Noise gives even a black frame contrast. A single lit subject can carry a night scene.
+        blank=facts["contrast"] == 0 or facts["dark_fraction"] == 1.0,
     )

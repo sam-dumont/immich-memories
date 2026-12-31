@@ -84,6 +84,7 @@ class Loaded:
     asset_id: str
     still: FilmStill
     faces: PictureFaces
+    scale_mode: str | None = None
 
     @property
     def aspect(self) -> float:
@@ -99,6 +100,7 @@ class Loaded:
             frozenset(faces.subject_ids),
             self.asset_id,
             thing=faces.thing,
+            scale_mode=self.scale_mode,
         )
 
 
@@ -230,8 +232,12 @@ def _painter(
 
     def ground(row: Ground) -> np.ndarray:
         loaded = pictures[row.index]
-        photo = full_screen(row.index, loaded.asset_id, loaded.to_place, canvas)
         pixels = loaded.still.pixels
+        if row.shown and loaded.scale_mode == "fit":
+            # The painter blends HDR frames in signed, ordinary-light values.
+            dtype = pixels.dtype if space is None else np.int16
+            return np.zeros((canvas[1], canvas[0], 3), dtype=dtype)
+        photo = full_screen(row.index, loaded.asset_id, loaded.to_place, canvas)
         part = _part(pixels, photo) if row.shown and not photo.fills else pixels
         return blurred_canvas(ordinary(part), canvas)
 
@@ -308,7 +314,9 @@ class GroupPictures:
         missing = [row.asset_id for row, one in zip(rows, found, strict=True) if one is None]
         if missing:
             raise _without(missing, "can't be read")
-        loaded = [one for one in found if one is not None]
+        loaded = [
+            replace(one, scale_mode=self._params.scale_mode) for one in found if one is not None
+        ]
         if len({(one.still.pixels.dtype, one.still.vf) for one in loaded}) != 1:
             raise CannotDraw("The group's pictures are not in one colour")
         return loaded

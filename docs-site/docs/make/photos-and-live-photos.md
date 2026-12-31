@@ -86,7 +86,9 @@ A film leaves most pictures out. Some of them come back as a group, around a pho
 - **One person through time** is 3 to 7 photos of the same person on days at least a week apart, in the same pose. They stand in the same place on the screen, at the same size, while everything around them changes. The first photo stays for two beats, each of the others for one, the last for two.
 - **Faces through time** is up to 60 photos of the same person's face, about eight a second, with the eyes always in the same place on the screen. The last faces stay longer. The last one belongs to a photo of the film, which opens to the whole picture and stands still.
 - **Quick stills** are 4 or 5 pictures full screen, about a second each, all of the same shape as the film. The film's photo comes first.
-- **An inset run** keeps the film's photo full screen and shows 2 to 4 others over it, one after another. The photo is one without people, so nobody is covered.
+- **An inset run** keeps the film's photo full screen and shows 2 to 4 others over it, one after another. The small pictures go above, below or beside the faces, wherever there's room through the whole move.
+
+For **Large and small** and **An inset run**, a nearby photo of the film with a face in it gets first pick of the large spot. If only the small pictures have faces, the app tries a carousel so each gets a turn in the middle. It keeps the original layout if the carousel would need more time or the pictures don't fit.
 
 A wall or a mosaic lasts about 6.5 to 7.8 seconds, and stands still for 2.5 to 3 of them. The others take 5 to 11, depending on how many pictures they show. Pictures come in on the beat of the music, and so does the photo that comes forward. While the film's photo has the screen to itself it moves as it would in a shot of its own, from the first frame to the last.
 
@@ -104,9 +106,9 @@ Groups are effects, and effects are off by default. To have them, choose a **Lev
 
 ## Live Photos
 
-A Live Photo enters the cut as one photograph. Nearby Live Photos are stitched into one clip, and that clip plays as motion when it lasts at least 2.5 seconds and really moves. A lone Live Photo plays its own clip by the same rule. Anything shorter plays as its still, with the same zoom and pan as any photo: a 1.2-second clip is half a sentence, while a 2.9-second one carries a moment.
+A Live Photo enters the cut as one photograph. Nearby Live Photos are stitched into one clip, and that clip plays as motion when it lasts at least 2 seconds and really moves. A lone Live Photo plays its own clip by the same rule. Anything shorter plays as its still, with the same zoom and pan as any photo: a 1.2-second clip is half a sentence, while a 2-second one can carry a moment.
 
-The app verifies selected motion companions before sealing the cut: a malformed video keeps the photograph as a still, while unavailable sources or tools stop the check. When a burst cannot be stitched, the kept picture's own clip gets the same 2.5-second test, and the still otherwise. `runs story` and `runs why` say when a Live Photo was held as its still, and why. A Live Photo you add during review is stitched with its neighbours and decided the same way. If the motion still gives no frame when the film is assembled, the still takes its slot, so the timeline and music don't move.
+The app verifies selected motion companions before sealing the cut: a malformed video keeps the photograph as a still, while unavailable sources or tools stop the check. When a burst cannot be stitched, the kept picture's own clip gets the same 2-second test, and the still otherwise. `runs story` and `runs why` say when a Live Photo was held as its still, and why. A Live Photo you add during review is stitched with its neighbours and decided the same way. If the motion still gives no frame when the film is assembled, the still takes its slot, so the timeline and music don't move.
 
 Album films use the same Live Photo handling as date, people and event films. Add the
 photographs to your album; the app reads their linked videos automatically. Those videos support
@@ -125,7 +127,7 @@ These examples are the author's own footage, published with permission.
 
 ```mermaid
 flowchart TD
-  A[Selected Live Photo] --> N{Stitched or own clip<br/>at least 2.5 s?}
+  A[Selected Live Photo] --> N{Stitched or own clip<br/>at least 2 s?}
   N -- No --> D[Animate the still]
   N -- Yes --> B{Useful motion and<br/>playable originals?}
   B -- Yes --> C[Play the clip]

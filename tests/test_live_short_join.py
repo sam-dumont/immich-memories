@@ -19,10 +19,10 @@ from tests.test_editorial_duration_planner_integration import source
 from tests.test_editorial_source_route import demand
 from tests.test_live_clock_offsets_on_demand import live_carriers, ports
 
-# Three shutters inside half a second, each companion 2.0 s long: they overlap so much that
-# their stitch is barely longer than one of them (2.4 s), and both are under the 2.5 s floor.
+# Three shutters inside half a second, each companion 1.5 s long: they overlap so much that
+# their stitch is barely longer than one of them (1.9 s), and both are under the 2 s floor.
 SHUTTER_OFFSETS = (0.0, 0.2, 0.4)
-COMPANION_SECONDS = 2.0
+COMPANION_SECONDS = 1.5
 
 
 def shutter_offsets(video_ids):
@@ -68,7 +68,7 @@ def test_the_fixture_is_a_join_the_minimum_refuses(tmp_path):
 
     (burst,) = {id(r): r for r in renderings.values()}.values()
     assert len(burst.video_ids) == 3
-    assert burst.duration_seconds < 2.5
+    assert burst.duration_seconds < 2.0
     assert not burst.may_play
 
 

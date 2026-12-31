@@ -77,7 +77,7 @@ def test_production_speech_cuts_use_real_detector_and_reuse_facts(
     )
     carrier = {"asset_id": "video", "kind": "video", "seconds": 1.0, "raw_seconds": 3.0}
     with ExitStack() as resources:
-        _windows, resolve = production_cut_resolvers(source, resources=resources)
+        _windows, resolve, _moments = production_cut_resolvers(source, resources=resources)
         first = resolve([carrier])
     assert calls == ["video", "closed"]
     # The fixture's two lines are 0.46 s apart: one exchange since #1950, so the cut runs on
@@ -85,7 +85,7 @@ def test_production_speech_cuts_use_real_detector_and_reuse_facts(
     assert first[0]["seconds"] == pytest.approx(3.0, abs=0.05)
     assert first[0]["has_music"] is False, "spoken audio alone does not flag has_music (#1951)"
     with ExitStack() as resources:
-        _windows, resolve = production_cut_resolvers(source, resources=resources)
+        _windows, resolve, _moments = production_cut_resolvers(source, resources=resources)
         assert resolve([carrier]) == first
     assert calls == ["video", "closed"]
 
@@ -117,7 +117,7 @@ def test_production_cuts_flag_has_music_for_a_clip_whose_own_audio_sings(
     )
     carrier = {"asset_id": "video", "kind": "video", "seconds": 1.0, "raw_seconds": 3.0}
     with ExitStack() as resources:
-        _windows, resolve = production_cut_resolvers(source, resources=resources)
+        _windows, resolve, _moments = production_cut_resolvers(source, resources=resources)
         [resolved] = resolve([carrier])
     assert resolved["has_music"] is True
 
@@ -164,7 +164,7 @@ def test_production_cuts_flag_has_music_for_a_stitched_live_motion_carrier(
         "live_material": material.as_dict(),
     }
     with ExitStack() as resources:
-        _windows, resolve = production_cut_resolvers(source, resources=resources)
+        _windows, resolve, _moments = production_cut_resolvers(source, resources=resources)
         [resolved] = resolve([carrier])
     # Half the stitch is the sung companion: well past the 0.3 share (#1951).
     assert resolved["has_music"] is True

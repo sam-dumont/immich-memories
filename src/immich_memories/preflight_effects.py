@@ -10,7 +10,7 @@ def check_effects(config: Config) -> CheckResult:
     name = "Film effects"
     if not config.effects.enabled:
         return CheckResult(name, CheckStatus.SKIPPED, "Effects are switched off")
-    most = ceiling(config)
+    most = ceiling(config, config.output.resolution_tuple)
     if most is Level.NONE:
         return CheckResult(
             name,
@@ -19,11 +19,17 @@ def check_effects(config: Config) -> CheckResult:
             "Films rendered there show their shots plainly. Update the render worker",
         )
     said = f"Up to {most.name.lower()} ones"
+    if config.effects.level == "auto" and not config.render.enabled:
+        return CheckResult(
+            name,
+            CheckStatus.OK,
+            f"{said}. Auto allows an estimated extra minute per minute of film",
+        )
     if most is Level.HEAVY and draws_slowly(config, config.output.resolution_tuple):
         return CheckResult(
             name,
             CheckStatus.WARNING,
-            f"{said}, though this machine has no graphics chip to draw them",
-            "They take long on the processor. effects.level: medium leaves them out",
+            f"{said}. The processor draws them",
+            "On a slow processor, set effects.level to medium to skip heavy effects",
         )
     return CheckResult(name, CheckStatus.OK, said)

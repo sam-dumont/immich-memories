@@ -2,23 +2,24 @@
 
 `pixel_facts` measures the whole frame, and a line calls a picture SOFT when that measure is in
 the library's lowest tenth. A portrait in front of a blurred background lands there, and so does
-a coast under a clear sky. This asks the largest face instead, on the same small tile.
+a coast under a clear sky. This asks the largest face instead.
 
 It is asked about few pictures: those that may join a shared screen, and those of a moment a
-short film left out for the mark alone. The preview is the one the run already holds, and
-nothing here is stored, so no picture is read again for it.
+short film left out for the mark alone. The preview is the one the run already holds.
+`face_views` keeps the same measure for the choice between two shots of a moment.
 """
 
 from __future__ import annotations
 
+import io
+import math
 from collections.abc import Callable, Collection, Sequence
-from typing import Any, NamedTuple
+from typing import Any
 
-import sqlalchemy as sa
+import numpy as np
+from PIL import Image, ImageOps
 
-from immich_memories.analysis.preparation.pixels import PRODUCER_KEY, tile_edges
-from immich_memories.db import Store
-from immich_memories.db.tables import pixel_facts_thresholds
+from immich_memories.analysis.preparation.pixels import laplacian
 
 Box = tuple[float, float, float, float]
 
@@ -29,68 +30,52 @@ NO_FACE = "no face"
 IN_MOTION = "live photo in motion"
 NOT_MEASURED = "not measured"
 
-# A smaller face has too few pixels on the 400-pixel tile for its edges to be counted.
-SMALLEST_FACE_PIXELS = 16
-# A face is blurred only when both say so: its edges are under half the library's line, and
-# under 4 % of its own contrast. The first alone refuses a sharp face in dim light, whose edges
-# are as faint as the rest of it. On 96 public faces, as they are or at half their light, no
-# sharp one is refused. Blurred by 2 pixels of the tile, 98 % are caught, by 1.5 pixels 81 %.
-# Motion along one line is caught least: a third of the faces smeared over 10 pixels.
-FACE_LINE = 0.5
-FACE_EDGES_OF_CONTRAST = 0.04
+# The longest side a face is measured at: large and small faces then compare.
+_MEASURED_AT = 64
+# A smaller one shows nothing of itself, sharp or not.
+_FEWEST_PIXELS = 6
+# How much a sharp face's edges vary for its own contrast, so dim light changes nothing. On 1,750
+# faces of five libraries the usual one is at 0.46 to 0.68, whatever its size. Blurred by 3 % of
+# its height it falls to 0.1, the smallest ones to 0.3.
+_SHARP_EDGES = 0.45
+_FAINTEST = 4.0
+# Under this share of a sharp face's edges, a face is blurred.
+_BLURRED = 0.45
+# A face under this share of the picture's longer side is no subject to ask.
+_SUBJECT = 0.04
+# Names the measurement a kept answer came from.
+FACE_DETAIL_METHOD = "face-sharpness-v1"
 
 
-class FaceDetail(NamedTuple):
-    """How much a face's edges vary, and how much its light does."""
-
-    edges: float
-    contrast: float
-
-    def blurred(self, soft_below: float) -> bool:
-        return (
-            self.edges < soft_below * FACE_LINE
-            and self.edges < self.contrast * FACE_EDGES_OF_CONTRAST
-        )
-
-
-def face_detail(preview: bytes, faces: Sequence[Box]) -> FaceDetail | None:
-    """The largest face's detail, or None when none is big enough on the tile to measure.
+def face_sharpness(preview: bytes, faces: Sequence[Box]) -> list[float | None]:
+    """How sharp each face is, 0 to 1; None for one too small to tell.
 
     ``faces`` are (left, top, right, bottom) shares of the frame.
     """
-    luma, edges = tile_edges(preview)
-    height, width = edges.shape
-    boxes = [
-        (
-            max(0, int(left * width)),
-            max(0, int(top * height)),
-            int(right * width),
-            int(bottom * height),
-        )
-        for left, top, right, bottom in faces
-    ]
-    left, top, right, bottom = max(
-        boxes, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), default=(0, 0, 0, 0)
+    with Image.open(io.BytesIO(preview)) as original:
+        picture = ImageOps.exif_transpose(original).convert("L")
+    return [_sharpness(picture, face) for face in faces]
+
+
+def _sharpness(picture: Image.Image, face: Box) -> float | None:
+    width, height = picture.size
+    left, top = max(0, int(face[0] * width)), max(0, int(face[1] * height))
+    right, bottom = (
+        min(width, math.ceil(face[2] * width)),
+        min(height, math.ceil(face[3] * height)),
     )
-    if min(right - left, bottom - top) < SMALLEST_FACE_PIXELS:
+    if min(right - left, bottom - top) < _FEWEST_PIXELS:
         return None
-    face = slice(top, bottom), slice(left, right)
-    return FaceDetail(float(edges[face].var()), float(luma[face].var()))
-
-
-def soft_line(store: Store) -> float | None:
-    """The sharpness the library calls soft below, or None before it was ever measured."""
-    t = pixel_facts_thresholds
-    with store.connect() as connection:
-        return connection.execute(
-            sa.select(t.c.value).where(
-                t.c.name == "sharpness_p10", t.c.producer_key == PRODUCER_KEY
-            )
-        ).scalar()
+    cut = picture.crop((left, top, right, bottom))
+    cut.thumbnail((_MEASURED_AT, _MEASURED_AT), Image.Resampling.BOX)
+    luma = np.asarray(cut, dtype=np.float32)
+    if min(luma.shape) < 3:
+        return None
+    edges = float(laplacian(luma).std()) / (float(luma.std()) + _FAINTEST)
+    return round(min(1.0, edges / _SHARP_EDGES), 3)
 
 
 def subject_reading(
-    store: Store,
     read_preview: Callable[[str], bytes | None],
     face_boxes: Callable[[Any], Sequence[Box]] | None,
     moving: Collection[str] = (),
@@ -101,25 +86,34 @@ def subject_reading(
     """
 
     def read(asset: Any) -> str:
-        line = soft_line(store)
-        preview = read_preview(asset.id) if line is not None else None
-        if line is None or not preview:
+        preview = read_preview(asset.id)
+        if not preview:
             return NOT_MEASURED
         faceless = IN_MOTION if asset.id in moving else NO_FACE
-        return _face_reading(preview, face_boxes(asset) if face_boxes else (), line) or faceless
+        return _face_reading(preview, face_boxes(asset) if face_boxes else ()) or faceless
 
     return read
 
 
-def _face_reading(preview: bytes, faces: Sequence[Box], line: float) -> str | None:
+def _face_reading(preview: bytes, faces: Sequence[Box]) -> str | None:
     """The largest face's answer, None when there is no face to ask."""
+    large = max(faces, key=lambda f: (f[2] - f[0]) * (f[3] - f[1]), default=None)
     try:
-        detail = face_detail(preview, faces)
+        if large is None or not _is_a_subject(preview, large):
+            return None
+        sharp = face_sharpness(preview, [large])[0]
     except (OSError, ValueError):  # an unreadable preview says nothing
         return NOT_MEASURED
-    if detail is None:
+    if sharp is None:
         return None
-    return FACE_BLURRED if detail.blurred(line) else FACE_SHARP
+    return FACE_BLURRED if sharp < _BLURRED else FACE_SHARP
+
+
+def _is_a_subject(preview: bytes, face: Box) -> bool:
+    with Image.open(io.BytesIO(preview)) as original:
+        width, height = ImageOps.exif_transpose(original).size
+    shorter = min((face[2] - face[0]) * width, (face[3] - face[1]) * height)
+    return shorter >= _SUBJECT * max(width, height)
 
 
 def sharp_enough_to_add(reading: str, *, marked: bool) -> bool:

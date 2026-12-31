@@ -22,6 +22,7 @@ import random
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import cache
 from typing import Any
 
 from immich_memories.analysis.dynamic.context import FilmContext
@@ -30,7 +31,7 @@ from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.group_choice import FEWEST, Layout, layouts, shape_of_film
 from immich_memories.analysis.dynamic.group_looks import Looks
 from immich_memories.analysis.dynamic.group_picks import picked
-from immich_memories.analysis.dynamic.group_places import SPARE, with_places
+from immich_memories.analysis.dynamic.group_places import SPARE, with_places, without_a_place
 from immich_memories.analysis.dynamic.group_times import (
     BOTH,
     CLOSES,
@@ -49,6 +50,7 @@ from immich_memories.analysis.dynamic.units import GROUP, Need, Picture, Unit
 from immich_memories.analysis.structure.group_material import (
     ExtraPicture,
 )
+from immich_memories.ending_timing import CLOSING_SECONDS
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
@@ -87,8 +89,6 @@ _FIRST = (10.0, 24.0)
 # A group stands at most this far from its time, for a better place, and rather close to it.
 AROUND = 8.0
 _LATE = 0.2
-# The film's last seconds belong to its last shots.
-_BEFORE_THE_END = 6.0
 # A film too short for two of them that far apart still gets two from this length on, around
 # these shares of it.
 _TWO_FROM, _TWO_AT = 60.0, ((0.15, 0.26), (0.58, 0.70))
@@ -179,11 +179,27 @@ class ManyPictures:
             # As far from the end as from the start: the last shots leave a group little choice.
             within = (_FIRST[0], cut.seconds - _FIRST[0])
             times = times_around_a_run(cut, times, apart=APART, within=within)
+        full = self._fitting(cut, places, times, thrifty=False)
+        if cut.material.one_event or len(full) == len(times):
+            return full
+        # A calm cut has less time to borrow from its stills. Before dropping
+        # a whole group, try the smaller layouts at their own reading speed.
+        # Keep the fuller pictures when both ways fit as many groups.
+        compact = self._fitting(cut, places, times, thrifty=True)
+        return max(full, compact, key=len)
+
+    def _fitting(
+        self,
+        cut: SettledCut,
+        places: Sequence[_Place],
+        times: dict[int, float],
+        *,
+        thrifty: bool,
+    ) -> list[Unit]:
         order = list(times)
         random.Random(f"{cut.seed}|order").shuffle(order)
         # A film without time for all of them keeps some from all along it, not the first ones.
         # Which kind each one is then depends on its new neighbours, so they are made again.
-        thrifty = False
         while True:
             groups = self._groups(cut, places, times, thrifty=thrifty)
             made = [groups[n] for n in order if n in groups]
@@ -215,11 +231,11 @@ class ManyPictures:
         used = set(run.unit.extra) if run else set[str]()
         turns = _turns(cut.seed, grids_first=cut.material.one_event)
         groups: dict[int, Unit] = {}
-        taken, last, stood = -1, "", -AROUND
+        taken, last, stood = -1, None, -AROUND
         for number, at in times.items():
             if run and number == run.number:
                 groups[number] = run.unit
-                taken, last, stood = run.before - 1, run.unit.effect or "", at + run.late
+                taken, last, stood = run.before - 1, run.unit.effect, at + run.late
                 continue
             rng = random.Random(f"{cut.seed}|{number}")
             until = run.before if run and number < run.number else len(cut.shots)
@@ -231,13 +247,14 @@ class ManyPictures:
                 (
                     _around(cut, place, layout, number, used, looks, thrifty=thrifty),
                     place,
-                    kind,
+                    layout,
                 )
                 for latest in _reaches(cut, times, number)
                 # A starred photo keeps the screen to itself while another one can take the group.
                 for starred in (False, True)
                 for kind in kinds
                 for place, layout in _best_places(
+                    cut,
                     _offered(cut, free, kind, taken),
                     (at, latest),
                     layouts(kind, self._frame or UPRIGHT),
@@ -246,13 +263,47 @@ class ManyPictures:
                 )
                 if place.starred is starred
             )
-            for unit, place, kind in tried:
+            for unit, place, layout in tried:
                 if unit:
+                    unit = _in_turn(cut, place, unit, layout, beside)
                     groups[number] = unit
                     used.update(row.asset_id for row in unit.pictures)
-                    taken, last, stood = place.shot, kind, place.start
+                    taken, last, stood = place.shot, unit.effect, place.start
                     break
         return groups
+
+
+def _in_turn(
+    cut: SettledCut, place: _Place, unit: Unit, original: Layout, beside: set[str]
+) -> Unit:
+    """If only the small pictures show people, give each a turn in the middle where the
+    same pictures fit on a carousel in the time the group already has."""
+    screen = cut.material.screen
+    if screen is None or family(original.kind) != "large" or CAROUSEL in beside:
+        return unit
+    layout = Layout(CAROUSEL, original.frame)
+    count = len(unit.options[COMES]) + 1
+    if count not in layout.counts or not layout.takes(place.shape, (), empty=place.empty):
+        return unit
+
+    def faces(key: str) -> bool:
+        return bool(screen.picture(key, screen.canvas).faces)
+
+    if faces(unit.key) or not any(map(faces, unit.extra[: count - 1])):
+        return unit
+    offered = {e.asset_id: e for e in place.extras}
+    extras = [offered[key] for key in unit.extra]
+    turn = group_unit(
+        CAROUSEL,
+        unit.pictures[0],
+        extras[: count - 1],
+        dict(unit.options),
+        extras[count - 1 :],
+        layout=layout,
+    )
+    if turn.needs[0].comfortable > unit.needs[0].comfortable or without_a_place(turn, cut):
+        return unit
+    return turn
 
 
 def _shows_many(groups: Sequence[Unit]) -> tuple[int, bool]:
@@ -366,7 +417,7 @@ def _reaches(cut: SettledCut, times: dict[int, float], number: int) -> tuple[flo
     pictures, anywhere before the next one's places, the last one's until the film's last shots."""
     near = times[number] + AROUND
     later = min((at for n, at in times.items() if n > number), default=None)
-    end = cut.seconds - _BEFORE_THE_END if later is None else later - AROUND
+    end = cut.seconds - CLOSING_SECONDS if later is None else later - AROUND
     return near, max(near, end)
 
 
@@ -379,7 +430,7 @@ def starts(cut: SettledCut) -> list[float]:
 
 
 def _beside(
-    cut: SettledCut, last: str, stood: float, at: float, times: Collection[float]
+    cut: SettledCut, last: str | None, stood: float, at: float, times: Collection[float]
 ) -> set[str]:
     """What stands next to the group at this time: the one before it, of kind `last`, or a passage
     since then, and a passage before the next one is due."""
@@ -388,7 +439,7 @@ def _beside(
     groups = sorted((starting[one.shots[-1]], one.kind) for one in cut.passages)
     before = [kind for start, kind in groups if stood < start <= at]
     after = [kind for start, kind in groups if at < start < due]
-    return {family(kind) for kind in (*(before or [last])[-1:], *after[:1])}
+    return {family(kind) for kind in (*(before or [last or ""])[-1:], *after[:1])}
 
 
 def _by_date(cut: SettledCut, start: float) -> bool:
@@ -416,7 +467,7 @@ def _where_there_is_most(
         places, key=lambda place: (sum(e.starred for e in place.extras), len(place.extras))
     )
     move = min((fullest.start - time for time in times), key=abs)
-    earliest, latest = _FIRST[0] - times[0], cut.seconds - _BEFORE_THE_END - times[-1]
+    earliest, latest = _FIRST[0] - times[0], cut.seconds - CLOSING_SECONDS - times[-1]
     move = min(max(move, min(earliest, 0.0)), max(latest, 0.0))
     return [time + move for time in times]
 
@@ -426,7 +477,7 @@ def _due(cut: SettledCut) -> list[float]:
     first = rng.uniform(*_FIRST)
     whole = cut.seconds
     times: list[float] = []
-    while first + APART * len(times) < whole - _BEFORE_THE_END:
+    while first + APART * len(times) < whole - CLOSING_SECONDS:
         times.append(first + APART * len(times) + rng.uniform(-_GIVE, _GIVE))
     two_from = _TWO_FROM_IN_ONE_EVENT if cut.material.one_event else _TWO_FROM
     if len(times) < 2 and whole >= two_from:
@@ -491,6 +542,7 @@ def _shown(extra: ExtraPicture, enters: float | None = None) -> Picture:
 
 
 def _best_places(
+    cut: SettledCut,
     places: Sequence[_Place],
     due: tuple[float, float],
     ways: Sequence[Layout],
@@ -509,13 +561,21 @@ def _best_places(
         free = [e.shape == layout.wants for e in place.extras if e.asset_id not in used]
         return sum(free) / max(1, len(free))
 
-    def worth(choice: tuple[_Place, Layout]) -> float:
+    @cache
+    def faces(shot: int, kind: str) -> bool:
+        screen = cut.material.screen
+        if screen is None or family(kind) != "large":
+            return False
+        return bool(screen.picture(cut.shots[shot].asset_id, screen.canvas).faces)
+
+    def worth(choice: tuple[_Place, Layout]) -> tuple[bool, float]:
         place, layout = choice
         return (
+            faces(place.shot, layout.kind),
             min(1.0, there(place, layout) / layout.counts[0])
             - _LATE * abs(place.start - at)
             + _FOR_ITS_CELLS * (len(ways) > 1 and in_shape(place, layout))
-            + rng.uniform(0.0, 0.3)
+            + rng.uniform(0.0, 0.3),
         )
 
     near = [
@@ -524,7 +584,7 @@ def _best_places(
         for layout in ways
         if at - AROUND <= place.start <= latest
         and there(place, layout) >= min(layout.counts)
-        and layout.takes(place.shape, (), empty=place.empty)
+        and layout.takes(place.shape, (), empty=place.empty, faces=faces(place.shot, layout.kind))
     ]
     return sorted(near, key=worth, reverse=True)
 

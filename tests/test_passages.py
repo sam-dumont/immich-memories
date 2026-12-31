@@ -524,3 +524,17 @@ def test_a_film_that_fades_by_its_shots_has_themed_moments_too():
     # Shots of one theme count as one moment, and the film no longer fades between them.
     there = {shot.asset_id: shot for shot in arranged(cut, (passage,)).shots}
     assert [there[key].overlap_after for key in passage.shots] == [0.0, 0.0, 1.0]
+
+
+def test_a_theme_the_film_cannot_afford_never_rearranges_a_cut():
+    from immich_memories.analysis.dynamic.render_budget import RenderBudget
+
+    cut = _film()
+    step = DynamicStep(
+        7,
+        material=cut.material,
+        orientation="portrait",
+        budget=lambda _cut: RenderBudget(0.0, 2, 1.0, None),
+    )
+    plan = step.plan(cut)
+    assert (plan.passages, plan.units) == ((), ())

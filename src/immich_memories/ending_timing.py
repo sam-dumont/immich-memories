@@ -16,6 +16,8 @@ ending has the same timing wherever it is counted or drawn.
 
 from __future__ import annotations
 
+# The last shots have these seconds to themselves, free of groups of pictures.
+CLOSING_SECONDS = 6.0
 # How long an ending lasts (`title_screens.ending_duration`), and the music's closing fade.
 ENDING_SECONDS = 2.5
 # A short film squeezes its ending to this rather than dropping it.

@@ -9,7 +9,7 @@ on the spot, whatever is left of it.
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from xml.sax.saxutils import escape, quoteattr  # noqa: S406 - writes XML, reads none
 
 # About three days at one point a second.
@@ -43,7 +43,8 @@ class Schema:
     attributes: Mapping[str, tuple[str, ...]]
     point: str
     needs: str
-    namespace: str = ""
+    # Of an element and all inside it, where a reader asks for one.
+    namespaces: Mapping[str, str] = field(default_factory=dict)
     # The element a device sums up, and the sums to read from it. They never reach a parser.
     whole: str = ""
     totals: tuple[str, ...] = ()
@@ -99,8 +100,8 @@ class Sieve:
 
     def _keep(self, name: str, attributes: dict[str, str]) -> None:
         kept = {key: attributes.get(key, "") for key in self._schema.attributes.get(name, ())}
-        if not self._open and self._schema.namespace:
-            kept["xmlns"] = self._schema.namespace
+        if name in self._schema.namespaces:
+            kept["xmlns"] = self._schema.namespaces[name]
         head = f"<{name}{''.join(f' {key}={quoteattr(value)}' for key, value in kept.items())}>"
         self._open.append((name, head))
         if name in self._schema.totals:

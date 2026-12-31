@@ -93,6 +93,18 @@ msgstr "砾石路 {distance}"
 msgid "surface.sand"
 msgstr "沙路 {distance}"
 
+msgid "part.climb"
+msgstr "上坡"
+
+msgid "part.descent"
+msgstr "下坡"
+
+msgid "part.speed"
+msgstr "最快路段"
+
+msgid "part.power"
+msgstr "最吃力路段"
+
 msgid "figure.average_speed"
 msgstr "平均 {speed}"
 

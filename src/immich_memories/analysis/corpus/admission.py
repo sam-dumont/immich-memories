@@ -199,6 +199,11 @@ class PreparedEditorialSource:
         return tuple(candidate.asset_id for candidate in self.candidates)
 
     @property
+    def starred_ids(self) -> frozenset[str]:
+        """The candidates that carry a star, on any file of their picture."""
+        return frozenset(c.asset_id for c in self.candidates if c.favourite)
+
+    @property
     def excluded_ids(self) -> tuple[str, ...]:
         """Return exclusions from the durable source-eligibility trace."""
         source_pass = next(
@@ -232,6 +237,7 @@ def prepare_editorial_source(
     ``group=False`` leaves episodes and moments uncut, for a caller that only needs to
     know what was admitted.
     """
+    asked_for = request.owner_required_asset_ids
     sources, normalization_warnings = coalesce_sources(
         tuple(
             sorted(
@@ -338,6 +344,7 @@ def prepare_editorial_source(
         },
     )
     validate_prepared_source(prepared)
+    trace.asked_for.update({asset_id: prepared.kept_ids((asset_id,))[0] for asset_id in asked_for})
     return prepared
 
 

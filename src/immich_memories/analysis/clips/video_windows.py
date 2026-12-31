@@ -38,6 +38,8 @@ SHAVABLE_WEIGHT = 0.5
 # every window is equally flagged the penalty is the same everywhere and changes nothing,
 # so the clip keeps today's choice rather than being pushed somewhere arbitrary.
 OBSTRUCTION_PENALTY_SECONDS = 0.5
+# On a video given more time: the hold it had, which its part is chosen for.
+GROWN_FROM = "grown_from"
 # On a video being placed again: the `LastCut` its new one must be shorter than.
 LAST_CUT = "last_cut"
 
@@ -298,6 +300,7 @@ def _grow(
         share = spare_seconds / len(growable)
         for i in growable:
             step = min(share, room(i))
+            grown[i].setdefault(GROWN_FROM, grown[i]["seconds"])
             grown[i]["seconds"] = grown[i]["seconds"] + step
             spare_seconds -= step
             if group_of is not None:

@@ -126,8 +126,13 @@ def test_a_passage_plays_between_its_two_photos_and_when_the_film_is_made_again(
 def test_passages_play_after_the_title_and_before_the_ending(
     tmp_path, library, outbound_trap: OutboundTrap
 ):
+    from tests.integration.features.real_editor import SERVED
+
+    # The pattern maker can only put a passage next to a still at either end.
+    clips = (key for key, picture in SERVED.items() if picture.is_video)
     film = make_film(
         tmp_path, library, *YEAR, "--duration", "60",
+        *(arg for key in clips for arg in ("--exclude", key)),
         effects=_AT_THE_ENDS, env=outbound_trap.env(),
     )  # fmt: skip
 

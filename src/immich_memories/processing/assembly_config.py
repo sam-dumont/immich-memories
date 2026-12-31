@@ -152,6 +152,8 @@ class TitleScreenSettings:
     # background. It defaults to off so a settings object built without the
     # config cannot reach a third-party host by omission.
     map_tiles: bool = False
+    # Independent of the map flights and GPU title animation.
+    cpu_title_motion: bool = True
 
 
 @dataclass

@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 
+from immich_memories.analysis.dynamic.group_places import SPARE
+from immich_memories.analysis.dynamic.saved import DYNAMIC_PLAN_FILE
+from immich_memories.analysis.dynamic.units import plan_record
+from immich_memories.analysis.runtime.group_counts import count_extra_pictures
 from immich_memories.analysis.structure.group_material import ExtraPicture, GroupMaterial
 from immich_memories.operations.extra_picture_note import extra_picture_note
+from immich_memories.operations.groups_in_cut import groups_in_cut
 from immich_memories.tracking.models import RunMetadata
 from immich_memories.tracking.report import build_report
 from immich_memories.tracking.report_privacy import ReportPrivacy
-from immich_memories.tracking.timing import Collector
+from immich_memories.tracking.timing import Collector, collecting
+from tests.test_face_passage import _faces, _planned, _with
+from tests.test_many_pictures import _film
 
 TAKEN = datetime(2030, 5, 1, tzinfo=UTC)
 
@@ -75,3 +83,50 @@ def test_the_report_gives_no_advice_when_every_fact_is_there():
 
     assert "advice" not in _report(extra_pictures=found)["extra_pictures"]
     assert "extra_pictures" not in _report()
+
+
+def test_why_says_when_a_face_is_used_even_if_it_would_repeat_a_photo_in_a_wall(tmp_path):
+    cut = _with(_film(shots=150), _faces(52))
+    key = "face-01"
+    material = replace(cut.material, refused={"repeat": (key,)})
+    plan = {"carriers": [], "group_material": material.as_record()}
+    (tmp_path / "plan.private.json").write_text(json.dumps(plan))
+    record = plan_record(_planned(replace(cut, material=material)))
+    (tmp_path / DYNAMIC_PLAN_FILE).write_text(json.dumps(record))
+
+    note = extra_picture_note(tmp_path, key)
+    assert "shown in a group" in note and "face run" in note
+    assert "not shown" not in note
+
+
+def test_why_distinguishes_a_spare_from_a_picture_the_group_plans_to_show(tmp_path):
+    cut = _film(extras_a_day=24)
+    plan = {"carriers": [], "group_material": cut.material.as_record()}
+    (tmp_path / "plan.private.json").write_text(json.dumps(plan))
+    groups = _planned(cut)
+    (tmp_path / DYNAMIC_PLAN_FILE).write_text(json.dumps(plan_record(groups)))
+    unit = groups.units[0]
+    spare = next(row for row in unit.pictures if row.options.get(SPARE))
+
+    assert "shown in a group" in extra_picture_note(tmp_path, unit.extra[0])
+    assert "spare" in extra_picture_note(tmp_path, spare.asset_id)
+
+
+def test_report_counts_the_faces_and_groups_on_the_storyboard_once_each(tmp_path):
+    cut = _with(_film(shots=60, extras_a_day=24), _faces(40))
+    material = replace(
+        cut.material, refused={"repeat": ("face-01", "copy")}, not_looked_at=("face-02",)
+    )
+    groups = _planned(replace(cut, material=material))
+    (tmp_path / DYNAMIC_PLAN_FILE).write_text(json.dumps(plan_record(groups)))
+    on_screen = {key for group in groups_in_cut(tmp_path) for key in group.extra}
+    assert {"face-01", "face-02"} <= on_screen
+    assert any(row.options.get(SPARE) for unit in groups.units for row in unit.pictures)
+
+    with collecting() as collected:
+        count_extra_pictures(material.as_record(), groups)
+    counts = _report(**collected.diagnostics)["extra_pictures"]
+    assert counts["used"] == len(on_screen)
+    assert counts["usable"] == len(cut.material.extras) + 40
+    assert counts["refused"] == {"repeat": 1}
+    assert counts["not_looked_at"] == 0

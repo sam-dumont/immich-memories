@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from immich_memories.analysis.audience.shareability import LEVELS, SHAREABLE
 from immich_memories.analysis.clips.motion_outcomes import MotionOutcomeReplay
 from immich_memories.analysis.corpus.records import InsightEvidence
+from immich_memories.analysis.facts.clearest_face import FaceView, no_faces
 from immich_memories.analysis.film.intent import EditorialIntent, build_editorial_intent
 from immich_memories.analysis.reading.annotation_lines import AssetAnnotationLine
 from immich_memories.analysis.reading.case import Case
@@ -24,6 +25,7 @@ from immich_memories.security import write_secret_file
 
 if TYPE_CHECKING:
     from immich_memories.analysis.audience.laya_reader import LayaReader
+    from immich_memories.analysis.clips.window_placing import Moments
     from immich_memories.analysis.polish.layer import ThinPolish
     from immich_memories.analysis.selection.story_planner import StorySelection
     from immich_memories.analysis.stories.event_story import PrintedNear
@@ -256,6 +258,8 @@ class StructurePlannerPorts:
     ) = None
     # Where inside each kept video its hold sits (#1949); None keeps every video's opening.
     resolve_windows: Callable[[list[dict]], list[dict]] | None = None
+    # What a video shows, half second by half second: which one of a moment plays.
+    moments: Moments | None = None
     resolve_speech: Callable[[list[dict]], list[dict]] | None = None
     thumbnail_metrics: Callable[[], Mapping[str, Any]] | None = None
     observe_story_motion: Callable[[Mapping[str, Any]], str] | None = None
@@ -304,6 +308,9 @@ class StructurePlannerPorts:
     # Where the faces sit in a picture (`processing.shot_faces.ShotFaces`), for the shared
     # slots selection decides; None decides them without faces.
     face_boxes: Callable[[Asset], tuple[tuple[float, float, float, float], ...]] | None = None
+    # How clearly a picture shows its people (`preparation.face_views`), for the choice between
+    # shots of one moment. By default, faces do not decide.
+    face_view: Callable[[str], FaceView] = no_faces
     # What a picture's subject says about its sharpness, one of the readings of
     # `preparation.subject_sharpness`; None takes the whole frame's word.
     subject_reading: Callable[[Asset], str] | None = None

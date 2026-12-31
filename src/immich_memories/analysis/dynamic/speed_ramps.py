@@ -63,30 +63,52 @@ class SpeedRamps:
     """Offers every clear action of the cut, the clearest with the most weight."""
 
     def offers(self, cut: SettledCut) -> Iterator[Offer]:
+        room = cut.may_grow
         # The film neither opens nor ends on one.
         for shot in cut.shots[1:-1]:
-            if (offer := self._ramp(cut, shot)) is not None:
+            offer = self._ramp(cut, shot)
+            if offer is None:
+                continue
+            extra = max(0.0, (offer.unit.seconds or shot.seconds) - shot.seconds)
+            if extra <= room:
+                room -= extra
                 yield offer
 
     def _ramp(self, cut: SettledCut, shot: CutShot) -> Offer | None:
         if not _may_ramp(cut, shot):
             return None
+        # Only a measured clip can rule out a sentence under the change in speed.
+        spoken = shot.facts.get("speech_regions")
+        if spoken is None:
+            return None
         seen = cut.action(shot.asset_id)
         if seen is None:
             return None
         part, action = seen
+        if any(start < part.ends and end > part.begins for start, end in spoken):
+            return None
         seed = random.Random(f"{cut.seed}|{shot.asset_id}").getrandbits(32)
         keys = ramp_keys(action.peaks, part.begins, part.ends, seed)
-        fits = keys and fitted_keys(keys, shot.seconds, part.begins, part.ends, _FPS)
-        if not keys or not fits:
+        if not keys:
             return None
+        fits = fitted_keys(keys, shot.seconds, part.begins, part.ends, _FPS)
         options = {"keys": [list(key) for key in keys], "opens": part.begins}
-        # Running up fast uses more of the clip than its time in the film.
-        seconds = min(shot.seconds, round(ramp_seconds(fits, _FPS), 3))
+        speed = None
+        if fits:
+            # Running up fast uses more footage than its time in the film.
+            seconds = min(shot.seconds, round(ramp_seconds(fits, _FPS), 3))
+        else:
+            # Slow motion needs screen time, not more footage. Keep the whole selected part.
+            start, end = keys[0][0], keys[-1][0]
+            if start < part.begins or end > part.ends or end - start > shot.seconds:
+                return None
+            # ramp_seconds ends at the start of the final frame. Count it too.
+            seconds = shot.seconds - (end - start) + ramp_seconds(keys, _FPS) + 1 / _FPS
+            speed = shot.seconds / seconds
         if shot.seconds - seconds > _MOST_LOST:
             return None
         picture = (Picture(shot.asset_id),)
-        unit = Unit(SHOT, picture, effect=SPEED_RAMP, seconds=seconds, options=options)
+        unit = Unit(SHOT, picture, effect=SPEED_RAMP, seconds=seconds, speed=speed, options=options)
         return Offer(unit, action.strength)
 
 

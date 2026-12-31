@@ -232,12 +232,11 @@ def generate_argv(
         "--month",
         "7",
         "--duration",
-        # WHY 60 and not the 20 the six-picture fixture used: the scripted cut keeps
-        # every carrier, and a budget under MIN_CLIP_DURATION each makes the final
-        # content budget sample seven of them out of a selection production has
-        # already certified, which assembly refuses outright (#881). 60 is also
-        # what `monthly_highlights` asks for when nobody overrides it.
-        "60",
+        # WHY 70 and not the 20 the six-picture fixture used: the scripted cut keeps
+        # every carrier, and a budget under MIN_MOTION_SECONDS each makes the final
+        # content budget leave some of them out (#881). 70 leaves
+        # each of them that much.
+        "70",
         "--no-music",
         "--output",
         "/app/output/smoke.mp4",

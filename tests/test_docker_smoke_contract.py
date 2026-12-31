@@ -40,8 +40,8 @@ from immich_memories.api.models import Asset
 from immich_memories.config.loader import Config
 from immich_memories.config.models.analysis import AnalysisConfig
 from immich_memories.config.models.render import TitleScreenConfig
-from immich_memories.generate_clips import MIN_CLIP_DURATION
 from immich_memories.processing.hdr_utilities import quality_encoder_preset
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 from tests.e2e.fake_immich import TIMELINE_ASSETS, FakeImmichServer
 from tests.e2e.fake_library import CARRIERS, LIBRARY
 
@@ -261,11 +261,10 @@ def test_the_mounted_route_reads_the_month_the_fake_immich_serves(tmp_path: Path
 
 
 def test_the_smoke_asks_for_a_memory_the_scripted_cut_fits_inside(tmp_path: Path) -> None:
-    """Too short an ask samples carriers out of a certified selection (#881).
+    """Too short an ask leaves carriers out of the scripted cut (#881).
 
-    `apply_final_content_budget` keeps at most `budget // MIN_CLIP_DURATION` clips,
-    and dropping one from a bound editorial timeline makes assembly refuse the
-    render. The fixture grew from six pictures to eighteen; the ask has to follow.
+    `apply_final_content_budget` never shortens a shot below `MIN_MOTION_SECONDS`, so the
+    smoke would count fewer shots than it scripted. The fixture grew from six pictures to eighteen; the ask has to follow.
     """
     titles = TitleScreenConfig()
     argv = docker_smoke.generate_argv(
@@ -279,7 +278,7 @@ def test_the_smoke_asks_for_a_memory_the_scripted_cut_fits_inside(tmp_path: Path
 
     requested = float(argv[argv.index("--duration") + 1])
     assert requested >= (
-        len(CARRIERS) * MIN_CLIP_DURATION + titles.title_duration + titles.ending_duration
+        len(CARRIERS) * MIN_MOTION_SECONDS + titles.title_duration + titles.ending_duration
     )
 
 

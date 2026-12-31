@@ -17,14 +17,17 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from immich_memories.route_map.close_up import Blocks, CloseUp, Part
+from immich_memories.route_map.gpu_view import Chip
 from immich_memories.route_map.ink import Pixels
 from immich_memories.route_map.plane import Floats32, Grid, finer_than_usual
-from immich_memories.route_map.satellite import Structure, into_paper
+from immich_memories.route_map.satellite import NEAR, TOWN, Structure, between_the_cells, into_paper
+from immich_memories.route_map.side_by_side import side_by_side
 from immich_memories.titles.map_colours import PLAINS_LAND, Land
 from immich_memories.titles.map_look import Look
 from immich_memories.tracks.line import Floats
 
-__all__ = ["PLAINS", "Style", "Surface", "Terrain", "Tone", "style_for"]
+__all__ = ["PLAINS", "ClosePictures", "Printed", "Style", "Surface", "Terrain", "Tone", "style_for"]
 
 # ESA WorldCover's classes for each kind of ground. The order counts: they are mixed one by one.
 WATER_CLASSES = (80, 0)
@@ -43,8 +46,10 @@ _CLASSES: Mapping[str, tuple[int, ...]] = {
 # cover knows places of ten metres, and its corners would show.
 _SOFT = {"water": 1.0, "tree": 1.9}
 _SOFT_OTHERS = 3.0
-# Painting takes about 130 bytes for a cell of the band it is at.
-_BAND_CELLS = 500_000
+# Painting takes about 130 bytes for a cell of a band, some of the cells around it included.
+_BAND_CELLS, _BYTES_A_CELL = 500_000, 150
+# Drawing blocks once more takes about this much for each of their finest cells.
+_BYTES_A_FINE_CELL = 60
 _MIPS = 6
 
 
@@ -163,6 +168,19 @@ class Tone:
         return cls(float(low), float(high))
 
 
+# Adds in place what a map prints over its ground, on a grid, given where its water is.
+Printed = Callable[[Pixels, Grid, NDArray[np.bool_]], None]
+
+
+@dataclass(frozen=True, eq=False)
+class ClosePictures:
+    """How bright the finest picture is right where a camera goes: for each part of these blocks,
+    0 where there is none."""
+
+    blocks: Blocks
+    pictures: list[tuple[Part, NDArray[np.uint8]]] = field(repr=False)
+
+
 @dataclass(frozen=True, eq=False)
 class Surface:
     """What the sources say of a grid's cells: metres above the sea, the class of the land, and
@@ -173,16 +191,27 @@ class Surface:
     grey: NDArray[np.uint8] = field(repr=False)
     # How bright a finer picture is, 0 where there is none.
     fine: NDArray[np.uint8] | None = field(default=None, repr=False)
+    close: ClosePictures | None = field(default=None, repr=False)
 
 
 class Terrain:
     """A picture of the country lying on its heights, ready to be looked at from anywhere."""
 
-    def __init__(self, grid: Grid, heights: Floats32, picture: Pixels, style: Style) -> None:
+    def __init__(
+        self,
+        grid: Grid,
+        heights: Floats32,
+        picture: Pixels,
+        style: Style,
+        close: CloseUp | None = None,
+    ) -> None:
         self.grid = grid
         self.style = style
         self.heights = heights
+        self.between = float(heights.min()), float(heights.max())
         self.copies = _copies(picture)
+        self.close = close
+        self.chip = Chip(self)
 
     @classmethod
     def painted(
@@ -191,33 +220,42 @@ class Terrain:
         surface: Surface,
         style: Style,
         tone: Tone,
-        printed: Callable[[Pixels], None] | None = None,
+        printed: Printed | None = None,
     ) -> Self:
         """Painted a band of rows at a time: what it takes on the way is a few times what the
         whole grid keeps, and a large map would not fit beside a film otherwise. The surface's
-        heights become the terrain's own, for the same reason. `printed` adds what a map prints
-        over its ground."""
+        heights become the terrain's own, for the same reason."""
         heights = surface.heights
         space = Structure(surface.grey, surface.fine, heights, grid.cell)
         cv2.GaussianBlur(heights, (0, 0), style.smooth, dst=heights)
         heights *= np.float32(style.taller)
         shadow = _cast(heights, grid.cell, style.sun)
         picture = np.empty((*heights.shape, 3), np.uint8)
-        for rows in _bands(grid):
+
+        def band(rows: slice) -> None:
             colours = _painted(rows, surface, heights, style, tone, finer_than_usual(grid.cell))
             water = _share_of(rows, surface.land, "water", 1.2 * finer_than_usual(grid.cell))
-            high = np.maximum(
-                np.clip(_share_of(rows, surface.land, "snow", _SNOW_M / grid.cell) * 2, 0, 1),
-                _steep(rows, heights, grid.cell * style.taller),
-            )
+            snow = np.clip(_share_of(rows, surface.land, "snow", _SNOW_M / grid.cell) * 2, 0, 1)
+            high = np.maximum(snow, _steep(rows, heights, grid.cell * style.taller))
             town = np.clip(_share_of(rows, surface.land, "built", _BLOCK_M / grid.cell) * 2, 0, 1)
-            colours = into_paper(colours, space.light[rows], space.colour(rows), town, water, high)
+            # A steep slope has paths and rocks too. Snow and water have nothing that lasts.
+            grain = (NEAR + (TOWN.detail - NEAR) * town) * (1 - 0.92 * water) * (1 - 0.9 * snow)
+            space.grain[rows] *= grain
+            near = space.near[rows] * grain
+            colours = into_paper(
+                colours, space.light[rows], space.colour(rows), town, water, high, near
+            )
             np.clip(colours, 0, 255, out=colours)
             dark = shadow[rows].astype(np.float32) / np.float32(255)
             picture[rows] = _lit(colours, rows, heights, dark, grid.cell, style)
+
+        side_by_side(band, _bands(grid), _BAND_CELLS * _BYTES_A_CELL)
+        close = None
+        if surface.close is not None:
+            close = _closer(surface.close, picture, space.grain, surface.land, printed)
         if printed is not None:
-            printed(picture)
-        return cls(grid, heights, picture, style)
+            printed(picture, grid, np.isin(surface.land, WATER_CLASSES))
+        return cls(grid, heights, picture, style, close)
 
     def height_at(self, x: Floats | float, y: Floats | float) -> Floats:
         """How high the drawn ground is there; past the edge, as at the edge."""
@@ -239,6 +277,65 @@ def sampled(values: np.ndarray, across: Floats, down: Floats) -> np.ndarray:
         for start in range(0, len(across), 30_000)
     ]
     return np.concatenate(parts) if parts else np.zeros(0, np.float32)
+
+
+def _closer(
+    close: ClosePictures,
+    picture: Pixels,
+    grain: NDArray[np.float16],
+    land: NDArray[np.uint8],
+    printed: Printed | None,
+) -> CloseUp:
+    """The painted land once more in its finest cells, with what the picture shows in them."""
+    blocks = close.blocks
+    kept = CloseUp(blocks)
+
+    def finer(one: tuple[Part, NDArray[np.uint8]]) -> None:
+        part, fine = one
+        grid, many = blocks.grid_of(part), 2**part.halved
+        within = _Within(blocks.grid, grid)
+        light = between_the_cells(fine, within.of(grain, cv2.INTER_LINEAR), grid.cell, many)
+        colours = within.of(picture, cv2.INTER_CUBIC) * np.exp(light)[..., None]
+        drawn = np.clip(colours, 0, 255).astype(np.uint8)
+        if printed is not None:
+            printed(drawn, grid, np.isin(within.of(land, cv2.INTER_NEAREST), WATER_CLASSES))
+        kept.keep(part, drawn)
+
+    largest = max((fine.size for _, fine in close.pictures), default=1)
+    side_by_side(finer, close.pictures, largest * _BYTES_A_FINE_CELL)
+    return kept
+
+
+class _Within:
+    """Reads a grid's values on the finer cells of a part of it."""
+
+    def __init__(self, whole: Grid, part: Grid) -> None:
+        self._size = (part.columns, part.rows)
+        scale = part.cell / whole.cell
+        # The cells of the whole around it: float16 is read by none of OpenCV.
+        left, top = (part.x0 - whole.x0) / whole.cell, (part.y0 - whole.y0) / whole.cell
+        self._rows, self._columns = (
+            slice(max(0, math.floor(start) - 2), math.ceil(start + count * scale) + 2)
+            for start, count in ((top, part.rows), (left, part.columns))
+        )
+        self._move = np.array(
+            [
+                [scale, 0, left + scale / 2 - 0.5 - self._columns.start],
+                [0, scale, top + scale / 2 - 0.5 - self._rows.start],
+            ]
+        )
+
+    def of(self, values: np.ndarray, how: int) -> Floats32:
+        return np.asarray(
+            cv2.warpAffine(
+                values[self._rows, self._columns].astype(np.float32),
+                self._move,
+                self._size,
+                flags=how | cv2.WARP_INVERSE_MAP,
+                borderMode=cv2.BORDER_REPLICATE,
+            ),
+            np.float32,
+        )
 
 
 def _bands(grid: Grid) -> Iterator[slice]:

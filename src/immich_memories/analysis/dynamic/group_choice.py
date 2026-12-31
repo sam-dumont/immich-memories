@@ -110,10 +110,10 @@ class Layout:
         screen: one of another shape would lose more than half of itself there."""
         return self.kind != STILLS or shape == _PICTURE.get(self.frame)
 
-    def takes(self, photo: str, others: Sequence[str], *, empty: bool) -> bool:
+    def takes(self, photo: str, others: Sequence[str], *, empty: bool, faces: bool = False) -> bool:
         """Whether a photo of this shape can be the group's own, with these others of the film.
-        The pictures of an inset run lie over it, so it has to be `empty`: nobody on it."""
-        if self.kind == INSET and not empty:
+        An inset needs either an empty photo or faces the layout can work around."""
+        if self.kind == INSET and not (empty or faces):
             return False
         if self.kind in _LIKE_THE_FILM[self.frame]:
             shape = _PICTURE[self.frame]

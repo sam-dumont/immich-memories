@@ -43,6 +43,7 @@ from immich_memories.analysis.polish.layer import (
 )
 from immich_memories.analysis.polish.short import ShortReads
 from immich_memories.analysis.preparation.demanded_previews import DemandedPreviewReader
+from immich_memories.analysis.preparation.face_views import FaceViews
 from immich_memories.analysis.preparation.scene_prints import (
     SCENE_PRINTS_FILE,
     CachedScenePrints,
@@ -471,7 +472,9 @@ class ProductionPostCardBackend:
     ) -> StructurePlannerPorts:
         config = source.config
         rules = config.editorial.resolve_reader(config.llm.model) == "rules"
-        resolve_windows, resolve_speech = production_cut_resolvers(source, resources=resources)
+        resolve_windows, resolve_speech, moments = production_cut_resolvers(
+            source, resources=resources
+        )
         demanded_previews = (
             DemandedPreviewReader(
                 self._thumbnail_cache, self._fetch_preview, allowed_ids=_previewed(source)
@@ -502,7 +505,16 @@ class ProductionPostCardBackend:
             for asset, measured in source.motion_residuals.items()
             if float(measured.get("residual") or 0.0) >= RESIDUAL_MIN
         }
-        read_subject = subject_reading(self._store, read_preview, self._face_boxes, moving)
+        read_subject = subject_reading(read_preview, self._face_boxes, moving)
+
+        face_view = FaceViews(
+            self._store,
+            source.assets,
+            read_preview,
+            source.case.people,
+            self._face_boxes or (lambda _asset: ()),
+        )
+        resources.callback(face_view.flush)
 
         def thumbnail_metrics():
             metrics = thumbnail_hasher.metrics()
@@ -538,7 +550,9 @@ class ProductionPostCardBackend:
                 document_ocr_text=self._document_ocr_text,
                 face_boxes=self._face_boxes,
                 subject_reading=read_subject,
+                face_view=face_view,
                 resolve_windows=resolve_windows,
+                moments=moments,
                 resolve_speech=resolve_speech,
                 resolve_motion=production_motion_resolver(source),
                 clock_offsets=self.clock_offsets(source, resources),
@@ -555,6 +569,7 @@ class ProductionPostCardBackend:
             composed=composed,
             resolve_motion=production_motion_resolver(source),
             resolve_windows=resolve_windows,
+            moments=moments,
             resolve_speech=resolve_speech,
             observe_story_motion=story_motion.observe,
             story_motion_metrics=story_motion.metrics,
@@ -564,6 +579,7 @@ class ProductionPostCardBackend:
             document_ocr_text=self._document_ocr_text,
             face_boxes=self._face_boxes,
             subject_reading=read_subject,
+            face_view=face_view,
             **self._thin_polish(source),
         )
 

@@ -7,10 +7,12 @@ video creation methods for titles and map backgrounds.
 from __future__ import annotations
 
 import logging
+import math
 import platform
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -24,7 +26,7 @@ from immich_memories.tracking.timing import expected_fallback_level
 
 from .behind_text import TEXT_VIGNETTE, film_transfer_blur, still_behind_text
 from .cpu_video import create_title_video
-from .ending_service import BLUR_RADIUS_SHARE
+from .ending_service import BLUR_DOWNSCALE, BLUR_RADIUS_SHARE
 from .styles import TitleStyle
 
 if TYPE_CHECKING:
@@ -75,6 +77,42 @@ def load_kernel_renderer() -> KernelRenderer | None:
 # init_kernels(), so anything not listed here means the GPU renderer is
 # running on the processor.
 _GPU_BACKENDS = frozenset({"Metal", "CUDA", "Vulkan"})
+
+
+# One gentle turn and change of light over a card, on either renderer.
+_GRADIENT_ROTATION = 10.0
+_COLOUR_PULSE = 0.03
+
+
+def _gradient(style: TitleStyle, width: int, height: int, frames: int) -> Iterator[np.ndarray]:
+    """The card without a clip behind it. Like a blur, a gradient needs few pixels."""
+    from .backgrounds_animated import AnimatedBackgroundConfig, create_animated_gradient
+
+    motion = AnimatedBackgroundConfig(
+        angle_shift_range=_GRADIENT_ROTATION, angle_shift_speed=1, color_pulse_amount=0
+    )
+    for n in range(frames):
+        progress = n / frames
+        image = create_animated_gradient(
+            max(2, width // BLUR_DOWNSCALE),
+            max(2, height // BLUR_DOWNSCALE),
+            style.background_colors,
+            style.background_angle,
+            progress,
+            motion,
+        )
+        light = _COLOUR_PULSE * math.sin(progress * math.tau)
+        yield np.clip(np.asarray(image, dtype=np.float32) / 255.0 + light, 0, 1)
+
+
+def _opening_backdrop(
+    clip: Path, size: tuple[int, int], fps: float, duration: float, transfer: HdrTransfer
+) -> Callable[[], Iterator[np.ndarray]] | None:
+    """Only hand the encoder a moving opening if the clip decoded all the way through."""
+    from .content_background import SlowmoBackgroundReader
+
+    reader = SlowmoBackgroundReader(clip, *size, fps, duration, transfer)
+    return reader.backdrop if reader.is_active else None
 
 
 def _background_reader(
@@ -156,7 +194,7 @@ class RenderingService:
     def use_gpu(self) -> bool:
         """Whether title effects use a Metal, CUDA or Vulkan backend.
 
-        CPU backends animate raster text over a still background through FFmpeg.
+        CPU backends composite raster text over the footage through FFmpeg.
         """
         return self._use_gpu
 
@@ -183,8 +221,8 @@ class RenderingService:
         """Create title video using GPU or PIL renderer.
 
         The immutable encoding plan is read from the title config.
-        `content_continues` says the film goes on from the frame after the
-        content clip's last, so a still background is taken from that end.
+        `content_continues` says the film resumes just after the borrowed clip.
+        Reveal it in motion when possible, or hold the last frame for a still.
         """
         encoding_plan = self.config.encoding_plan
         if self._use_gpu and (kernels := self._kernels) is not None:
@@ -208,18 +246,32 @@ class RenderingService:
                 fade_to_white=fade_to_white,
                 frame_progress=frame_progress,
             )
+        backdrop = None
+        can_move = (
+            self.config.cpu_title_motion
+            and animated_background
+            and background_image is None
+            and not is_ending
+        )
         frame_transfer = HdrTransfer.NONE
-        # Keep the CPU background still: moving it makes NAS software encoding costly.
         if background_image is None and content_clip_path is not None:
-            background_image = self._extract_blurred_frame(
-                content_clip_path,
-                width,
-                height,
-                encoding_plan.target_transfer,
-                last_frame=content_continues,
-            )
-            if background_image is not None:
-                frame_transfer = encoding_plan.target_transfer
+            frame_transfer = encoding_plan.target_transfer
+            # A clip that lends nothing to the title starts on frame zero.
+            if can_move and content_continues:
+                backdrop = _opening_backdrop(
+                    content_clip_path, (width, height), fps, duration, frame_transfer
+                )
+            if backdrop is None:
+                background_image = self._extract_blurred_frame(
+                    content_clip_path, width, height, frame_transfer, last_frame=content_continues
+                )
+        elif (
+            can_move
+            and not self.config.over_pictures
+            and not (fade_from_white and style.background_type == "content_backed")
+        ):
+            # A plain month card turns its gradient. A missing opening shot gets a still.
+            backdrop = partial(_gradient, style, width, height, int(duration * fps))
 
         return create_title_video(
             title=title,
@@ -234,6 +286,7 @@ class RenderingService:
             fade_from_white=fade_from_white,
             background_image=background_image,
             frame_transfer=frame_transfer,
+            backdrop=backdrop,
             encoding_plan=encoding_plan,
             fade_to_white=fade_to_white,
             fade_color=self.config.fade_color,
@@ -310,8 +363,10 @@ class RenderingService:
             # Bokeh belongs behind a title's text; an ending is the picture and nothing else.
             enable_bokeh=not is_ending,
             # Animated background — disable gradient animation for content-backed
-            gradient_rotation=0.0 if has_content else (10.0 if animated_background else 0.0),
-            color_pulse_amount=0.0 if has_content else (0.03 if animated_background else 0.0),
+            gradient_rotation=_GRADIENT_ROTATION
+            if animated_background and not has_content
+            else 0.0,
+            color_pulse_amount=_COLOUR_PULSE if animated_background and not has_content else 0.0,
             vignette_pulse=0.0 if has_content else (0.05 if animated_background else 0.0),
             # A film without white in its cards has none at the edges of its title either.
             vignette_strength=(

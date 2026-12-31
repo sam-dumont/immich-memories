@@ -258,6 +258,7 @@ class AudienceGate:
         prepare_candidates: Callable[[Sequence[Mapping[str, Any]]], None] | None = None,
         ocr_text_of: Callable[[str, bool], str | None] | None = None,
         protected: Collection[str] = (),
+        starred: Collection[str] = (),
     ) -> None:
         self._prepare_candidates = prepare_candidates
         self._judge = judge
@@ -269,6 +270,7 @@ class AudienceGate:
         self._lines = lines
         self._ocr_text_of = ocr_text_of
         self._protected = protected
+        self._starred = starred
         self._chains = chains if chains is not None else {}
         self._companion_heads = companion_heads if companion_heads is not None else {}
         self._bank_path = bank_path
@@ -461,6 +463,7 @@ class AudienceGate:
             },
             ocr_text_of=self._ocr_text_of,
             protected=self._protected,
+            starred=self._starred,
         )
         observed_reason = next(iter(excluded.items()), None)
         evidence = _share.evidence_for_unit(

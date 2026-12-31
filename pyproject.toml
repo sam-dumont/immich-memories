@@ -520,6 +520,11 @@ module = [
 ]
 disable_error_code = ["valid-type", "assignment", "misc", "truthy-function", "union-attr", "import-untyped", "attr-defined", "has-type"]
 
+# Kernels whose arguments are vectors and tables: mypy takes the library's types for values
+[[tool.mypy.overrides]]
+module = ["immich_memories.route_map.view_kernels"]
+disable_error_code = ["valid-type", "assignment", "misc", "attr-defined", "index", "operator", "import-untyped"]
+
 # PIL renderer with optional font types
 [[tool.mypy.overrides]]
 module = [

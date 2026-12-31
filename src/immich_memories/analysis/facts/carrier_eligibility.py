@@ -53,27 +53,45 @@ PLACE_KIND = "place_or_scenery"
 # screenshots, boards, printed and shaded-relief maps). No map read above 0.985 as a place; the
 # summit views read 0.999 and 9 of the 16 aerial photographs 0.99 or more.
 PLACE_BAND = 0.99
+# Measured on eight public libraries and a private one of 89,000 pictures: from here up nearly all
+# were of real people, the rest phone screens. Posters read up to 0.65.
+PEOPLE_BAND = 0.90
+PEOPLE_KIND = "people_moment"
+# A camera's own shapes end at 16:9. Phone screens are longer.
+_LONGEST_PHOTOGRAPH = 2.0
 
 
 def corroborated_document(
-    label: str, *, frame_kind: str | None, frame_confidence: float | None
+    label: str,
+    *,
+    frame_kind: str | None,
+    frame_confidence: float | None,
+    size: tuple[int, int] | None = None,
 ) -> str:
-    """The document head's label after the frame head has had its say on a map.
+    """The document head's label after the frame head has had its say on it.
 
     `doc_docling` was trained on figures cut out of documents and has never seen a camera
     pointed at the ground, so it reads streets, fields and water seen from a summit, a plane or
-    a drone as a map (#2544). The frame head was distilled over photographs; only when it is all
-    but certain the frame is a place does the map label give way to `photograph`. Every other
-    document label stands, and so does a map the frame head reads any other way.
+    a drone as a map (#2544), and a sign or a print beside somebody as a logo or a screenshot. The
+    frame head was distilled over photographs. Only when it is sure does the label give
+    way to `photograph`: a map to a place, and a blocking label to people, on a picture with
+    a camera's shape. A post or a music player with a face on it is as long as the phone screen.
     """
-    if (
-        label == MAP_LABEL
-        and frame_kind == PLACE_KIND
-        and frame_confidence is not None
-        and frame_confidence >= PLACE_BAND
-    ):
-        return "photograph"
-    return label
+    sure = frame_confidence or 0.0
+    seen_from_above = label == MAP_LABEL and frame_kind == PLACE_KIND and sure >= PLACE_BAND
+    # A portrait on a poster can also read as people. Leave labels that already pass
+    # admission alone, since the quality check uses them to rank the picture later.
+    people = (
+        label in SCREEN_DOCUMENT_LABELS
+        and frame_kind == PEOPLE_KIND
+        and sure >= PEOPLE_BAND
+        and _has_a_cameras_shape(size)
+    )
+    return "photograph" if seen_from_above or people else label
+
+
+def _has_a_cameras_shape(size: tuple[int, int] | None) -> bool:
+    return size is not None and 0 < max(size) < _LONGEST_PHOTOGRAPH * min(size)
 
 
 _DOCUMENT_FIELD = re.compile(r"(?:^|[|,])\s*document=([a-z_]+)(?=\s*(?:[,|]|$))")
@@ -489,34 +507,45 @@ def personal_document(content: str, heads: Mapping[str, str], ocr_text: str | No
     return ocr_reads_a_personal_record(ocr_text)
 
 
+def _screen_or_document(line: str, content: str) -> str | None:
+    """What says that this picture is of a screen or a document, or None."""
+    document = _DOCUMENT_FIELD.search(line)
+    if document and document.group(1) in SCREEN_DOCUMENT_LABELS:
+        return f"document-head:{document.group(1)}"
+    if screen_flagged_on_line(line):
+        return "screen-head"
+    if _SCREEN_TEXT.search(content):
+        return "screen-description"
+    return None
+
+
 def excluded_carrier_sources(
     annotations: Mapping[str, str],
     *,
     heads_of: Mapping[str, Mapping[str, str]] | None = None,
     ocr_text_of: Callable[[str, bool], str | None] | None = None,
     protected: Collection[str] = (),
+    starred: Collection[str] = (),
 ) -> dict[str, str]:
     """Use grounded annotation fields, without reclassifying the event's importance.
 
     A map mentioned in a real scene is not the same as a geographical-map document
     label. No date, filename, person or sporting-event name is part of this rule.
-    `protected` pictures (only an explicit owner pin, `owner_required_asset_ids`) skip the
-    personal-document check only: the owner's own choice stands.
+    `protected` pictures (only an explicit owner pin, `owner_required_asset_ids`) skip it
+    whole. A star can rescue a photo of a screen or sign. Phone screenshots and personal
+    documents still stay out.
     """
     excluded = {}
     heads_of = heads_of or {}
     for asset_id, line in annotations.items():
+        if asset_id in protected:
+            continue
         # The heads and the pixel size are our own fields and are read as such; the words a
         # rule looks for are read only where the picture's content is, so a burst that
         # "stitches to a clip", a place or a person's name never matches them (#1256).
         content = content_of(line)
-        document = _DOCUMENT_FIELD.search(line)
-        if document and document.group(1) in SCREEN_DOCUMENT_LABELS:
-            excluded[asset_id] = f"document-head:{document.group(1)}"
-        elif screen_flagged_on_line(line):
-            excluded[asset_id] = "screen-head"
-        elif _SCREEN_TEXT.search(content):
-            excluded[asset_id] = "screen-description"
+        if asset_id not in starred and (shown := _screen_or_document(line, content)):
+            excluded[asset_id] = shown
         elif screenshot_by_resolution(line):
             excluded[asset_id] = "screenshot-resolution"
         elif face_close_up(content):
@@ -525,7 +554,7 @@ def excluded_carrier_sources(
             excluded[asset_id] = "medical-care"
         elif identical_grid(content):
             excluded[asset_id] = "identical-grid"
-        elif asset_id not in protected and personal_document(
+        elif personal_document(
             content,
             heads_of.get(asset_id, {}),
             ocr_text_of(asset_id, frame_is_document_like(heads_of.get(asset_id, {})))

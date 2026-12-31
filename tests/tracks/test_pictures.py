@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from immich_memories.tracks.clocks import Pictures
+from immich_memories.tracks.clocks import PictureFix, Pictures
 from immich_memories.tracks.events import EventShot
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import match_tracks
@@ -15,6 +15,7 @@ from immich_memories.tracks.pictures import (
     Confidence,
     PlacedBy,
     When,
+    is_placed,
     most_telling_first,
     pictures_on,
 )
@@ -230,3 +231,22 @@ def test_a_picture_knows_its_place_on_the_drawn_route(tmp_path):
         latitude, longitude = day.place_of(by_id[fix.asset_id])
         assert (latitude, longitude) == pytest.approx(fix.position, abs=1e-3)
     assert day.place_of(by_id[before.asset_id])[0] == pytest.approx(north(0), abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("zoned", "camera", "minutes", "is_there"),
+    [
+        (True, None, 60, True),
+        (True, PHONE, 60, True),
+        # A time alone may be that of an upload, and another phone may have been at home.
+        (False, None, 60, False),
+        (True, "Another phone", 60, False),
+        (True, None, -60, False),
+    ],
+)
+def test_a_known_zone_places_a_picture_that_has_only_a_time(zoned, camera, minutes, is_there):
+    taken = RUN[0].time.timestamp() + 60 * minutes
+    found = placed(RUN, [PictureFix("clip", taken, 7200, None, camera, zoned=zoned)])
+
+    on_the_way = [p for p in found.values() if p.when is When.ON_THE_WAY]
+    assert [(p.at, is_placed(p)) for p in on_the_way] == ([(taken, True)] if is_there else [])

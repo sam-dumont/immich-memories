@@ -491,6 +491,43 @@ def test_another_view_of_the_same_scene_stays_out(tmp_path):
     assert why_not(film(source, scene_print=scene), picture) == "repeat"
 
 
+def _all_alike(source, likeness, closer):
+    """Scene prints that are all ``likeness`` apart, but for the pairs of ``closer``."""
+    order = {asset_id: n for n, asset_id in enumerate(sorted(source.assets), 1)}
+
+    def own(asset_id):
+        vector = np.zeros(len(order) + 1)
+        vector[0], vector[order[asset_id]] = np.sqrt(likeness), np.sqrt(1 - likeness)
+        return vector
+
+    def scene(asset_id):
+        if asset_id not in closer:
+            return own(asset_id)
+        shot, alike = closer[asset_id]
+        aside = np.zeros(len(order) + 1)
+        aside[order[asset_id]] = 1.0
+        return alike * own(shot) + np.sqrt(1 - alike**2) * aside
+
+    return scene
+
+
+@pytest.mark.parametrize("product", ["special_day", "monthly_highlights"])
+@pytest.mark.parametrize("alike", [0.72, 0.87])
+def test_at_an_event_that_looks_alike_all_day_the_shots_say_what_a_repeat_is(
+    tmp_path, product, alike
+):
+    """Every shot of a ride shows the same road: its finish is no repeat of its start."""
+    source = library(tmp_path, days=1, pictures=8, product=product)
+    today = film(source)
+    picture, shot = usable(today)[1], shots(today)[0][0]
+    scene = _all_alike(source, 0.75, {picture: (shot, alike)})
+
+    found = beside(source, today.plan["carriers"], scene_print=scene)
+
+    stays_out = picture in found["refused"].get("repeat", ())
+    assert stays_out is (product != "special_day" or alike > 0.75)
+
+
 @pytest.mark.parametrize("failure", ["missing", "error"])
 def test_a_preview_that_does_not_load_costs_that_picture_alone(tmp_path, failure):
     source = library(tmp_path)

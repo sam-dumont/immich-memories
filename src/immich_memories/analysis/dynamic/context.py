@@ -31,8 +31,8 @@ class FilmContext:
     maker with an effect that isn't light asks (`may_have`). `canvas` is the size selection
     planned the film for, None when it knew none. `surfaces()` says what a recorded way was on, as
     far as the settings let anybody be asked. `automatic_length` is whether the app chose how long
-    the film is, not somebody, and `target_seconds` that length. A new field takes a default, so the
-    makers there are keep working.
+    the film is and `target_seconds` is that length. `maps_can_follow()` says whether the renderer
+    can draw a moving map camera quickly enough.
     """
 
     artifact_dir: Path
@@ -45,6 +45,7 @@ class FilmContext:
     surfaces: Callable[[Sequence[Line], SportFamily], Surfaces] | None = None
     automatic_length: bool = False
     target_seconds: float = 0.0
+    maps_can_follow: Callable[[], bool] | None = None
 
     @property
     def may_grow(self) -> float:

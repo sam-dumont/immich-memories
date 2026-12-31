@@ -65,7 +65,7 @@ def test_captured_short_pair_splits_instead_of_certifying_estimated_three_second
     assert set(strict) == {photo.id for photo in photos}
     assert [strict[photo.id].still_ids for photo in photos] == [("still-0",), ("still-1",)]
     assert [strict[photo.id].duration_seconds for photo in photos] == [2.368, 2.070]
-    assert all(not result.beats_a_still for result in strict.values())
+    assert all(result.beats_a_still for result in strict.values())  # each lasts 2 s by itself
     assert legacy["still-0"].still_ids == ("still-0", "still-1")
     assert legacy["still-0"].duration_seconds == 4.5
     assert [photo.model_dump() for photo in photos] == original

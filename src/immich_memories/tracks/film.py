@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, replace
+from datetime import date, datetime
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -14,9 +15,11 @@ from immich_memories.planning.one_event import is_one_event
 from immich_memories.tracking.timed import timed
 from immich_memories.tracks.cameras import HouseholdCameras
 from immich_memories.tracks.clocks import PictureFix, Pictures
+from immich_memories.tracks.fetch import fetch_tracks
 from immich_memories.tracks.library import TrackLibrary, track_library
 from immich_memories.tracks.line import epoch
-from immich_memories.tracks.matching import Film, TrackTally, match_tracks
+from immich_memories.tracks.matching import Film, TrackTally, match_tracks, standout_windows
+from immich_memories.tracks.outings import outings_in
 from immich_memories.tracks.places import with_places
 
 if TYPE_CHECKING:
@@ -24,8 +27,51 @@ if TYPE_CHECKING:
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.config.loader import Config
     from immich_memories.timeperiod import DateRange
+    from immich_memories.tracks.files import Listing
 
 logger = logging.getLogger(__name__)
+
+
+class RecordedOutings:
+    """One look at the track folders for a scan of any number of years."""
+
+    def __init__(self, library: TrackLibrary) -> None:
+        self.library = library
+        # Film generation can work with a partial refresh. Discovery marks years complete.
+        library.scan()
+        listing = library.kept.listing()
+        self.waiting = listing.waiting
+        self.recorded = outings_in(listing.tracks)
+
+    def in_year(
+        self, year: int, assets: list[Asset], captions: Mapping[str, str]
+    ) -> dict[date, tuple[datetime, datetime]]:
+        """The stretch of each day its standout outing filled, on the pictures' clock."""
+        from immich_memories.timeperiod import calendar_year
+
+        if not self.recorded:
+            return {}
+        is_subject = _subject_check(())
+        film = Film(
+            windows=(calendar_year(year),),
+            pictures=Pictures([_fix(asset, is_subject) for asset in assets]),
+            cameras=HouseholdCameras(assets),
+            captions_of=lambda _ids: captions,
+        )
+        return standout_windows(self.library, self.recorded, film)
+
+
+def _refresh(
+    config: Config, windows: Sequence[DateRange], library: TrackLibrary
+) -> tuple[Listing, dict[str, Any]]:
+    # Scan first so an activity already on disk wins, even if it is in another format.
+    listing = library.refresh()
+    fetched = fetch_tracks(config.tracks, windows, library, listing)
+    if not fetched:
+        return listing, {}
+    if any(result.added for result in fetched.values()):
+        listing = library.kept.listing()
+    return listing, {"sync": {source: asdict(result) for source, result in fetched.items()}}
 
 
 @timed("tracks.match")
@@ -45,14 +91,15 @@ def find_film_tracks(
 
     `subjects` are the people the film names; the library's owner stands in when it names nobody.
 
-    None when there are no track files, or when the search itself failed: a film never waits on
-    a track.
+    None when there are no track files or the search itself failed.
     """
     try:
         library = library or track_library()
         assets = list(assets)
-        listing = library.refresh()
+        listing, sync = _refresh(config, windows, library)
         if not (listing.files or listing.away):
+            if sync:
+                _report(sync)
             return None
         is_subject = _subject_check(subjects)
         film = Film(
@@ -79,7 +126,7 @@ def find_film_tracks(
         logger.warning("Track files were not used: %s", type(error).__name__)
         _report({"failed": type(error).__name__})
         return None
-    _report(asdict(tally))
+    _report({**asdict(tally), **sync})
     return tally
 
 
@@ -139,6 +186,7 @@ def _fix(asset: Asset, is_subject: Callable[[Asset], bool]) -> PictureFix:
         position,
         camera=(exif.model or None) if exif is not None else None,
         with_person=is_subject(asset),
+        zoned=exif is not None and exif.time_zone not in (None, "", "UTC"),
     )
 
 

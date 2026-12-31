@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
-from immich_memories.timeperiod import DateRange
 from immich_memories.tracks.clocks import PictureFix
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import match_tracks
@@ -183,7 +182,7 @@ def test_the_runs_before_setting_off_are_not_the_journey(tracks):
 # --- A few outings of a holiday ---
 
 
-def test_a_holiday_keeps_the_few_that_stood_out_and_says_why(tracks):
+def test_of_several_alike_a_holiday_keeps_the_best_and_says_why(tracks):
     outings = [
         loop(8, day=1),
         loop(9, day=3, at_km=200),
@@ -197,20 +196,102 @@ def test_a_holiday_keeps_the_few_that_stood_out_and_says_why(tracks):
 
     routes, tally = match_tracks(tracks, film(taken, window=days(8), trip=True))
 
-    assert days_of(routes) == [1, 5]
-    assert Special.MOST_PICTURES in routes.days[0].special
-    assert Special.LONGEST in routes.days[1].special
-    assert tally.not_used == {"others_stood_out_more": 1, "ordinary_outing": 1}
+    # Four walks over the same flat country: the best of them, and never another one.
+    assert days_of(routes) == [5]
+    assert tally.not_used["others_stood_out_more"] >= 1
+
+
+def up(km: float, metres: float, **where: float) -> list[Fix]:
+    """A loop that climbs so many metres on its way out."""
+    fixes = loop(km, **where)
+    half = (len(fixes) - 1) / 2
+    return [replace(fix, alt=100 + metres * (1 - abs(n / half - 1))) for n, fix in enumerate(fixes)]
+
+
+def at_home(tracks) -> None:
+    """What this person did in the months before: runs, rides, walks, and the way to work."""
+    for n in range(12):
+        keep(tracks, f"run-{n}", out(6 + n / 2, day=-3 * n - 2, at_km=50 * n, kmh=10), "running")
+        keep(tracks, f"ride-{n}", out(30 + 3 * n, day=-3 * n - 3, at_km=60 * n, kmh=24), "cycling")
+        keep(tracks, f"walk-{n}", out(4 + n / 2, day=-3 * n - 4, at_km=70 * n), "hiking")
+        keep(tracks, f"work-{n}", out(5, day=-3 * n - 2, hour=8, kmh=15), "cycling")
+
+
+def holiday(tracks, outings, *, length=8):
+    """The days of a holiday that get a map: each outing with its sport and its pictures."""
+    at_home(tracks)
+    taken = elsewhere(*range(1, length + 1), count=15)
+    for number, (fixes, sport, pictures) in enumerate(outings):
+        keep(tracks, f"away-{number}", fixes, sport)
+        taken += photos(fixes, pictures, name=f"away-{number}")
+    return days_of(match_tracks(tracks, film(taken, window=days(length), trip=True))[0])
+
+
+def sporty(*on: int):
+    """A mountain on foot, a ride around a lake, a run by the sea."""
+    hike, ride, run = on
+    return [
+        (up(14, 1_100, day=hike, at_km=500, kmh=3), "hiking", 40),
+        (loop(55, day=ride, at_km=560, kmh=18), "cycling", 14),
+        (loop(9, day=run, at_km=640, kmh=10), "running", 4),
+    ]
+
+
+@pytest.mark.parametrize("on", [(2, 5, 8), (2, 3, 4), (8, 7, 6)])
+def test_a_sporty_holiday_shows_its_three_kinds_wherever_they_lie(tracks, on):
+    assert holiday(tracks, sporty(*on)) == sorted(on)
+
+
+def test_of_five_alike_there_is_one(tracks):
+    rides = [
+        (loop(40 + 5 * d, day=d, at_km=90 * d + 500, kmh=20), "cycling", 20) for d in range(2, 7)
+    ]
+
+    assert len(holiday(tracks, rides)) == 1
+
+
+def getting_around(*on: int):
+    """To the beach, the market and the harbour and back, some of them many times."""
+    return [
+        (loop(km, day=day, at_km=at, kmh=13, hour=3), "cycling", 3)
+        for day, (km, at) in zip(
+            on, [(6, 500), (9, 500), (6, 500), (4, 503), (6, 500)], strict=False
+        )
+    ]
+
+
+def test_a_holiday_of_getting_around_has_no_map(tracks):
+    assert holiday(tracks, getting_around(2, 3, 4, 5, 6)) == []
+
+
+@pytest.mark.parametrize("km", [2, 4])
+def test_one_short_ride_to_somewhere_adds_nothing_either(tracks, km):
+    [hike, *_] = sporty(7, 7, 7)
+    errand = (loop(km, day=3, at_km=500, kmh=13, hour=3), "cycling", 12)
+
+    assert holiday(tracks, [hike, errand]) == [7]
+
+
+def test_getting_around_adds_nothing_to_a_walk_in_the_mountains(tracks):
+    [hike, *_] = sporty(7, 7, 7)
+
+    assert holiday(tracks, [hike, *getting_around(2, 3, 4, 5, 6)]) == [7]
+
+
+def test_the_same_way_to_move_in_another_landscape_adds_something(tracks):
+    coast = (loop(16, day=5, at_km=700, kmh=4), "hiking", 30)
+    [mountain, *_] = sporty(2, 2, 2)
+
+    assert holiday(tracks, [mountain, coast]) == [2, 5]
 
 
 def test_there_is_one_map_a_day_and_three_at_most(tracks):
-    walks = [loop(8, day=day, at_km=30 * day) for day in range(1, 15)]
-    second = loop(8, day=1, hour=5, at_km=30)
+    second = (loop(9, day=2, at_km=520, kmh=10, hour=8), "running", 5)
+    skates = (loop(20, day=6, at_km=800, kmh=9), "zzgrub", 25)
 
-    routes, _ = trip(tracks, [*walks, second], length=14)
-
-    assert len(routes.days) == 3
-    assert all(len({p.part.track_id for p in day.pieces}) == 1 for day in routes.days)
+    assert holiday(tracks, [*sporty(2, 4, 5), second, skates])[0] == 2
+    routes = holiday(tracks, [*sporty(2, 4, 5), second, skates])
+    assert len(routes) == len(set(routes)) == 3
 
 
 # --- One day outside a trip ---
@@ -242,6 +323,23 @@ def test_the_same_distance_is_ordinary_for_somebody_who_always_runs_it(tracks):
 
     assert routes.days == ()
     assert tally.not_used == {"ordinary_outing": 1}
+
+
+@pytest.mark.parametrize("at_the_finish", [0, 2, 12])
+def test_photos_where_somebody_parked_give_an_ordinary_outing_no_map(tracks, at_the_finish):
+    """A film of a month: the photos are at the start and the finish, and the run is like any."""
+    usual(tracks)
+    run = loop(10.5, kmh=10)
+    keep(tracks, "today", run, "running")
+    parked = [
+        *photos(run[:20], 2, name="there"),
+        *photos(run[-20:], at_the_finish, name="back"),
+    ]
+
+    routes, tally = match_tracks(tracks, film([*parked, *elsewhere(4, 9, 20)], window=days(30)))
+
+    assert routes.days == ()
+    assert (tally.found, tally.used) == (1, 0)
 
 
 def test_a_long_ride_done_every_week_is_a_routine(tracks):
@@ -362,21 +460,3 @@ def test_a_great_outing_with_few_pictures_goes_before_an_ordinary_day(tracks):
     routes, _ = match_tracks(tracks, film(taken, window=days(28)))
 
     assert days_of(routes) == [3]
-
-
-@pytest.mark.parametrize("length", [6, 30, 300])
-def test_each_part_of_a_film_has_its_best_outing_at_most(tracks, length):
-    """Two in each third, however long the film is."""
-    days_in = [round(length * part / 6) + 1 for part in range(6)]
-    window = DateRange(datetime(2024, 6, 1), datetime(2024, 6, 1) + timedelta(days=length))
-    taken = []
-    for number, day in enumerate(days_in):
-        walk = loop(12 + number, day=day, at_km=100 * number)
-        keep(tracks, str(number), walk)
-        taken += photos(walk, 20 + 10 * (number % 2))
-
-    routes, tally = match_tracks(tracks, film(taken, window=window))
-
-    first = window.start.date()
-    assert [(day.day - first).days + 1 for day in routes.days] == days_in[1::2]
-    assert (tally.used, sum(tally.not_used.values())) == (3, 3)

@@ -294,7 +294,7 @@ def test_title_rendering_preflight_says_what_the_pil_fallback_costs() -> None:
         result = check_title_rendering(Config())
 
     assert result.status is CheckStatus.OK
-    assert result.message == "CPU titles (Pillow + FFmpeg); moving backgrounds need a GPU"
+    assert result.message == "CPU titles (Pillow + FFmpeg)"
     details = result.details or ""
     assert "quadrants publishes no wheel" in details
     assert "Python 3.10-3.13" in details
@@ -340,7 +340,7 @@ def test_title_rendering_preflight_says_a_container_without_a_gpu_draws_on_the_c
         result = check_title_rendering(Config())
 
     assert result.status is CheckStatus.OK
-    assert result.message == "CPU titles (Pillow + FFmpeg); moving backgrounds need a GPU"
+    assert result.message == "CPU titles (Pillow + FFmpeg)"
     assert "found no device" in (result.details or "")
 
 
@@ -406,7 +406,7 @@ def test_title_rendering_preflight_reports_a_cpu_that_cannot_run_a_kernel() -> N
         result = check_title_rendering(Config())
 
     assert result.status is CheckStatus.OK
-    assert result.message == "CPU titles (Pillow + FFmpeg); moving backgrounds need a GPU"
+    assert result.message == "CPU titles (Pillow + FFmpeg)"
     assert result.details == crash
 
 

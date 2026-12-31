@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import math
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -12,6 +14,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from immich_memories.audio.film_sound_encode import (
     FILM_SOUND_BITRATE,
     FILM_SOUND_ENCODER,
+    RECORDING_FLOOR,
     encode_within_peak,
     final_mix_safety_filter,
 )
@@ -100,7 +103,8 @@ def _segment_chain(
     # hands back unchanged (measured sample for sample), at the cost of a resample to
     # 192 kHz and back.
     loudnorm = (
-        f",loudnorm=I=-16:TP=-1.5:LRA=11,aeval='if(isnan(val(ch)),0,val(ch))':c=same,{AUDIO_FORMAT}"
+        ",loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json,"
+        f"aeval='if(isnan(val(ch)),0,val(ch))':c=same,{AUDIO_FORMAT}"
         if normalize_audio and not getattr(clip, "is_photo", False)
         else ""
     )
@@ -166,17 +170,42 @@ def _edge_fades(
     ]
 
 
-def _build_merge_graph(segments: list[Path], joins: list[SoundJoin]) -> str:
+def _remaining_gain(report: str) -> float:
+    """Finish loudnorm's gain in the float mix, so the limiter catches just the hit (#3537).
+
+    A peak can hold a whole short clip below target. Conversely, loudnorm turns up even
+    hiss on a short clip. Below the recording floor, restore the original peak instead.
+    """
+    fields = {
+        key: float(value)
+        for key, value in re.findall(r'(?m)^\s*"(\w+)"\s*:\s*"(-?\d+\.\d+|-inf)"', report)
+    }
+    if fields.get("input_i", math.nan) <= RECORDING_FLOOR:
+        gain = fields.get("input_tp", math.nan) - fields.get("output_tp", math.nan)
+    else:
+        gain = fields.get("target_offset", 0.0)
+    return gain if math.isfinite(gain) else 0.0
+
+
+class _Segment(NamedTuple):
+    path: Path
+    gain_db: float = 0.0
+
+    def source(self) -> str:
+        """Read a clip at its measured level, or a group already mixed at that level."""
+        gain = f",volume={self.gain_db:.2f}dB" if self.gain_db else ""
+        return f"{audio_file_source(self.path)},{AUDIO_FORMAT}{gain}"
+
+
+def _build_merge_graph(segments: list[_Segment], joins: list[SoundJoin]) -> str:
     """Build the crossfade/concat chain over already-rendered audio segments.
 
     The graph reads the segments itself rather than taking them as `-i` inputs:
     see audio_file_source for why a join must not race its inputs (#3114).
     """
     if not joins:
-        return f"{audio_file_source(segments[0])},{AUDIO_FORMAT}[aout]"
-    filter_parts = [
-        f"{audio_file_source(segment)},{AUDIO_FORMAT}[a{i}]" for i, segment in enumerate(segments)
-    ]
+        return f"{segments[0].source()}[aout]"
+    filter_parts = [f"{segment.source()}[a{i}]" for i, segment in enumerate(segments)]
     current_label = "a0"
     for i, join in enumerate(joins):
         next_label = f"a{i + 1}"
@@ -273,14 +302,14 @@ def _render_segments(
     privacy_mode: bool,
     dips: list[tuple[float, float]] | None = None,
     windows: list[tuple[int, int] | None] | None = None,
-) -> list[Path]:
+) -> list[_Segment]:
     """Render each clip's audio to its own frame-aligned WAV.
 
     One FFmpeg process per clip keeps exactly one loudnorm instance alive at a
     time. The WAVs are float32 at 48 kHz, the sample format the merge graph
     works in, so the round trip through disk changes no samples.
     """
-    segments: list[Path] = []
+    segments: list[_Segment] = []
     for i, clip in enumerate(clips):
         segment = work_dir / f"segment_{i:05d}.wav"
         cmd = [
@@ -310,12 +339,12 @@ def _render_segments(
                 f"({ffmpeg_exit_reason(result.returncode)}): "
                 f"{ffmpeg_error_excerpt(result.stderr)}"
             )
-        segments.append(segment)
+        segments.append(_Segment(segment, _remaining_gain(result.stderr)))
     return segments
 
 
 def _run_merge(
-    segments: list[Path],
+    segments: list[_Segment],
     joins: list[SoundJoin],
     output_path: Path,
 ) -> None:
@@ -349,7 +378,7 @@ def _run_merge(
 
 
 def _merge_segments(
-    segments: list[Path],
+    segments: list[_Segment],
     joins: list[SoundJoin],
     output_path: Path,
     work_dir: Path,
@@ -367,7 +396,7 @@ def _merge_segments(
         _run_merge(segments, joins, output_path)
         return
 
-    groups: list[Path] = []
+    groups: list[_Segment] = []
     boundaries: list[SoundJoin] = []
     for start in range(0, len(segments), _MERGE_GROUP_SIZE):
         chunk = segments[start : start + _MERGE_GROUP_SIZE]
@@ -378,8 +407,8 @@ def _merge_segments(
             group_out = work_dir / f"group_{depth}_{start:05d}.wav"
             _run_merge(chunk, joins[start : end - 1], group_out)
             for consumed in chunk:
-                consumed.unlink(missing_ok=True)
-            groups.append(group_out)
+                consumed.path.unlink(missing_ok=True)
+            groups.append(_Segment(group_out))
         if end - 1 < len(joins):
             boundaries.append(joins[end - 1])
 

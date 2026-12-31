@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+from immich_memories.analysis.facts.clearest_face import FaceView
 from immich_memories.analysis.stories.rule_episodes import RuleEpisodeReader
 from immich_memories.analysis.stories.rule_quality import (
     picture_facts,
@@ -83,12 +84,12 @@ def test_more_named_people_lead_fewer():
     assert _order([one, three])[0] == "three"
 
 
-def test_the_frame_that_shows_the_named_subject_leads_the_one_he_is_a_speck_in():
-    """The shipped subject-framing rung survives in the no-model order."""
-    speck = (_asset("speck", minute=0, people=["a"]), "subject-framing:1 (0.20% of the frame", None)
-    shown = (_asset("shown", minute=1, people=["a"]), "subject-framing:3 (6.00% of the frame", None)
+def test_the_frame_that_shows_its_people_clearest_leads():
+    """How clearly people show says more than how many are named, the rest being equal."""
+    assets = {"speck": _asset("speck", people=["a", "b"]), "shown": _asset("shown", people=["a"])}
+    rank = rule_representative_rank(assets, {}, {})
 
-    assert _order([speck, shown])[0] == "shown"
+    assert rank("shown", 1, 2, 0.4) < rank("speck", 0, 2, 0.1)
 
 
 def test_a_pixel_warning_falls_behind_a_clean_frame():
@@ -154,6 +155,7 @@ def test_the_capture_group_hands_its_moment_to_the_best_ranked_picture():
     choices = capture_group_moments(
         _units(["first", "best", "last"]),
         quality=lambda _a: 1.0,
+        faces=lambda a: FaceView(0.4, 0.4) if a == "best" else FaceView(),
         rank=rule_representative_rank(assets, {}, {}),
     )
 

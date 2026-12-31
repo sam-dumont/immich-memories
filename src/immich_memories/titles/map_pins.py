@@ -213,10 +213,34 @@ def covers(pin: Pin, *, at: tuple[float, float], size: tuple[int, int], way: Flo
     spot = spot_of(pin, at, size)
     if spot is None or way is None or not len(way):
         return 0
-    letters, room = spot.letters, _OFF_THE_WAY * min(size)
+    return _covered(spot.letters, way, _OFF_THE_WAY * min(size))
+
+
+def _covered(letters: Box, way: Floats, room: float) -> int:
     across = (way[:, 0] > letters.left - room) & (way[:, 0] < letters.right + room)
     down = (way[:, 1] > letters.top - room) & (way[:, 1] < letters.bottom + room)
     return int((across & down).sum())
+
+
+def _positions(pin: Pin, at: tuple[float, float], size: tuple[int, int], way: Floats | None):
+    """Try sides with room outside the painted rim first. Keep the minimum gap on tight maps."""
+    tight = []
+    for side in SIDES:
+        tried = replace(pin, side=side)
+        spot = spot_of(tried, at, size)
+        if spot is None:
+            continue
+        if way is not None and len(way):
+            room = _OFF_THE_WAY * min(size)
+            if _covered(spot.letters, way, room):
+                continue
+            # _write rounds the corner to a pixel and paints a rim around the glyphs.
+            rim = rim_of(getattr(spot.font, "size", 14))
+            if _covered(spot.letters, way, room + rim + 0.5):
+                tight.append((tried, spot))
+                continue
+        yield tried, spot
+    yield from tight
 
 
 def with_room(
@@ -238,12 +262,8 @@ def with_room(
     kept: list[tuple[Pin, int]] = []
     boxes = list(taken)
     for number, (pin, at) in enumerate(zip(pins, views[-1][1], strict=True)):
-        for side in SIDES:
-            tried = replace(pin, side=side)
-            if covers(tried, at=at, size=size, way=way):
-                continue
-            spot = spot_of(tried, at, size)
-            if spot is None or not _free(spot.box, boxes, size):
+        for tried, spot in _positions(pin, at, size, way):
+            if not _free(spot.box, boxes, size):
                 continue
             if stays_clear is None or stays_clear(tried, number):
                 kept.append((tried, number))

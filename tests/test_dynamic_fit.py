@@ -318,6 +318,7 @@ def test_every_shot_stays_once_in_order_whatever_is_proposed():
         shot("p5", seconds=2.0),
         shot("p5", speed=2.0),  # a photo has no speed
         shot("p2", seconds=3.0, speed=2.0),  # past the part the cut chose
+        shot("p2", seconds=5.0, speed=0.5),  # only a speed ramp may ask for more time
         shot("p2", speed=float("nan")),
         shot("gone"),
         join("p5", "p6", beats=2.0),

@@ -23,6 +23,7 @@ from immich_memories.processing.soft_focus import DARKER, SOFTEST, soft_and_dark
 
 __all__ = [
     "CARD_SPANS",
+    "LIGHTEST",
     "IntoCard",
     "OutOfCard",
     "OutOfTitle",
@@ -36,7 +37,7 @@ __all__ = [
 _RED_BLUE = {8: (0.2126, 0.0722), 10: (0.2627, 0.0593)}
 # The lightest tenth of what lies behind the words says how light it is there: a few letters over a
 # bright sky have to be read too.
-_LIGHTEST = 90
+LIGHTEST = 90
 
 
 def _eased(at: float, start: float, end: float) -> float:
@@ -67,7 +68,7 @@ class StandingWords:
             left, top = max(0, int(self._left * across)), max(0, int(self._top * down))
             right, bottom = math.ceil(ends[0] * across), math.ceil(ends[1] * down)
             light = nits_of(picture[top:bottom, left:right], transfer) @ weights
-            lightest = max(lightest, float(np.percentile(light, _LIGHTEST)))
+            lightest = max(lightest, float(np.percentile(light, LIGHTEST)))
         return lightest
 
     def on(self, canvas: Canvas) -> list[tuple[np.ndarray, np.ndarray]]:

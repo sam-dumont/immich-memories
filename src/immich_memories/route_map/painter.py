@@ -16,14 +16,21 @@ import numpy as np
 
 from immich_memories.processing.join_canvas import JOIN_RATE
 from immich_memories.processing.join_flights import LANDING_SPAN
+from immich_memories.route_map.block import Block, Row
+from immich_memories.route_map.buckets import STEPS
 from immich_memories.route_map.course import Course
+from immich_memories.route_map.gpu_view import Chip
+from immich_memories.route_map.grounds import EVERY, Look, Mark, draw_beads, spread
+from immich_memories.route_map.highlights import Highlight
 from immich_memories.route_map.ink import Pixels, Text, ribbon
-from immich_memories.route_map.journey import Ride
+from immich_memories.route_map.journey import Label, Photo, Ride, Wait
 from immich_memories.route_map.marks import point
-from immich_memories.route_map.pace import FLIGHT_SECONDS
+from immich_memories.route_map.pace import FLIGHT_SECONDS, WAIT_SECONDS
+from immich_memories.route_map.pictures import Print
+from immich_memories.route_map.series import SENSORS
 from immich_memories.route_map.terrain import Terrain
-from immich_memories.route_map.view import Above, Lens, Tilted, View
-from immich_memories.route_map.words import credit_lines, in_corner, quietest, write
+from immich_memories.route_map.view import Above, Lens, Pose, Tilted, View, up_to_the_hills
+from immich_memories.route_map.words import credit_lines, write
 from immich_memories.titles.map_colours import MapInk
 from immich_memories.titles.map_look import BLUE, ink_on
 from immich_memories.titles.map_pins import (
@@ -40,16 +47,21 @@ from immich_memories.titles.map_pins import (
 )
 from immich_memories.tracks.line import Floats
 
-__all__ = ["Painter", "Place", "Said"]
+__all__ = ["Painter", "Place", "Said", "label_of"]
 
 Spots = list[tuple[float, float]]
 
+# The towns named beside a way, and how near one of them is to it, in pixels of a frame 1080 on
+# its short side: further off a name says little about the way.
+_TOWNS, _NEAR_PX = 2, 90
 # In pixels of a frame 1080 on its short side; metres above the ground.
 _LINE_PX, _LIFT_M = 9.5, 8.0
+# Around the middle of the marker, what no picture may cover.
+_MARKER_PX = 22
 # The totals come once the map stands still; the credit is there almost from the start.
 _TOTALS_IN = 0.4
 _CREDIT_FROM, _CREDIT_BY = 0.2, 0.7
-# The one figure that goes with the marker is read anew this often, in seconds.
+# The figures that go with the marker are read anew this often, in seconds.
 _TOLD_EVERY = 0.4
 # A place comes up as the marker gets to it, in seconds.
 _ARRIVES_IN = 0.5
@@ -68,22 +80,39 @@ class Place(NamedTuple):
     comes: float
     x: float
     y: float
+    # The part of the way it is the name of, for one that isn't a town.
+    part: Highlight | None = None
+    # Where else its name can stand, and with fewer words, when there is no room for this.
+    others: Sequence[Place] = ()
+
+
+def label_of(place: Place, size: tuple[int, int]) -> Label:
+    """What the name of a place takes on a frame this large, above or below it."""
+    spot = spot_of(Pin(0.0, 0.0, place.name, letters=CLEAR), (size[0] / 2, size[1] / 2), size)
+    assert spot is not None
+    half = (spot.letters.right - spot.letters.left) / 2
+    return Label(place.x, place.y, half, half, size[1] / 2 - spot.letters.top)
 
 
 @dataclass(frozen=True)
 class Said:
-    """What the map says once it stands still, a line each, and whom the ground is from. That is
-    the totals of the whole way, without the ones in doubt, or the one thing worth telling of a
-    part of it."""
+    """What the map says, a row each, and whom the ground is from. In the end that is the totals
+    of the whole way, without the ones in doubt."""
 
-    totals: Sequence[str] = ()
+    rows: Sequence[Row] = ()
     credit: str = ""
-    # Parts of the way to mark, from metre to metre along it.
-    marked: Sequence[tuple[float, float]] = ()
+    marked: Sequence[Mark] = ()
     # The places on the way or beside it.
     places: Sequence[Place] = field(default=(), repr=False)
-    # What is told while the marker goes, for the part of the way from metre to metre.
-    going: Callable[[float, float], str] | None = field(default=None, repr=False)
+    # The way goes on after this map: its figures stay with the marker, and there are no totals.
+    goes_on: bool = False
+
+    def first(self) -> list[Place]:
+        """The places, the one that matters most first: what a part of the way was like is told
+        before a town is named."""
+        towns = [place for place in self.places if not place.part]
+        ranked = [towns[number] for number in by_weight(len(towns))]
+        return [*(place for place in self.places if place.part), *ranked]
 
 
 class Painter:
@@ -96,14 +125,34 @@ class Painter:
         pose = ride.poses[0]
         self.size = (pose.width, pose.height)
         self._unit = min(self.size) / 1080
-        self._ink, ground = self._worked_out()
-        way, _ = self._placed(self._lens(self._at_rest()), np.linspace(0, ride.course.length, 900))
-        self._corner = quietest(said.totals, ground, way, self._ink)
-        self._going = self._told_on_the_way()
+        rest = self._view(self._at_rest())
+        self._rest = rest, rest.ground()
+        self._ink = self._worked_out()
+        self._block = Block(said.rows, ride.course.length, self.size, ride.corner)
+        # The shades of the way are those of the graph that has some.
+        graphs = [row.graph for row in said.rows if row.graph is not None]
+        self._buckets = next((graph.buckets for graph in graphs if graph.buckets), None)
         self._pins, self._named = self._places_with_room()
+        # A part is only marked with the words that say what it is. A way that has shades shows
+        # by them where it was fast or hard, and one with its grounds on it has no room for more:
+        # there the graph has the mark.
+        named = [place.part for place in self._named.values()]
+        self._parts = [part for part in named if part and self._buckets is None]
+        self._prints, self.hdr_prints, self.without_room = self._fit_prints()
+        # Low behind the marker a view takes long to draw, and all of a wait is one.
+        waiting = [self._view(self._waiting_at(since, wait.seconds)) for wait, since in ride.waits]
+        self._stands = [
+            self._rest,
+            *((view, view.ground()) for view in waiting if view.pose != rest.pose),
+        ]
 
     def __len__(self) -> int:
         return self.ride.frames
+
+    @property
+    def told(self) -> set[str]:
+        """The names there is room for."""
+        return set(self._named)
 
     @property
     def still(self) -> range:
@@ -115,23 +164,34 @@ class Painter:
         )
 
     def frame(self, number: int) -> Pixels:
-        view = self._view(number)
-        frame = view.ground()
+        view, frame = self._ground(number)
         here = float(self.ride.along[number])
         self._way(frame, view, 0.0, here)
-        for starts, ends in self._said.marked:
-            self._way(frame, view, starts, min(ends, here), marked=True)
+        for since, until, look in (
+            *self._said.marked,
+            *(Mark(part.since, part.until) for part in self._parts if not self._said.marked),
+        ):
+            self._way(frame, view, since, min(until, here), look)
         words = self._words_at(number)
         frame = self._places(frame, number, words)
+        for shown in self._prints:
+            shown.draw(frame, number / self.ride.fps)
+        self._block.draw(
+            frame, here, self._ink, lambda row: self._graph_shows(row, number), self._parts
+        )
         self._marker(frame, view, number)
         write(frame, words, self._ink)
         return frame
 
     def landing_spots(self) -> Spots:
-        """Where the shot before was taken, for as long as it is on the map."""
+        """Where the shot before was taken, for as long as it is on the map. A camera that starts
+        close by doesn't see that place: the shot then goes to the marker, which sets off there."""
         seconds = min(LANDING_SPAN[1] / JOIN_RATE, self.ride.moment.seconds)
         frames = min(math.ceil(seconds * self.ride.fps) + 1, len(self))
-        return self._spots(self.ride.moment.starts, range(frames))
+        starts, comes = float(self.ride.along[0]), self.ride.moment.comes
+        spots = self._spots(starts if comes is None else comes, range(frames))
+        seen = all(0 < share < 1 for spot in spots for share in spot)
+        return spots if seen else self._spots(starts, range(frames))
 
     def opening_spots(self) -> Spots:
         """Where the next shot was taken, while it opens."""
@@ -149,6 +209,19 @@ class Painter:
             # A place far outside would fling the shot across the film.
             spots.append((min(max(x / wide, -0.25), 1.25), min(max(y / high, -0.25), 1.25)))
         return spots
+
+    def _ground(self, number: int) -> tuple[View, Pixels]:
+        """The country on a frame. Where the camera stands still it is drawn once."""
+        for view, ground in self._stands:
+            if self.ride.poses[number] == view.pose:
+                return view, ground.copy()
+        view = self._view(number)
+        return view, view.ground()
+
+    @property
+    def chip(self) -> Chip | None:
+        """What draws the ground with kernels; from straight above, one warp does."""
+        return self._terrain.chip if self._tilted else None
 
     def _view(self, number: int) -> View:
         pose = self.ride.poses[number]
@@ -176,69 +249,152 @@ class Painter:
         view: View,
         since: float,
         until: float,
-        *,
-        marked: bool = False,
+        look: Look | None = None,
     ) -> None:
-        """A part of the way, thinner where it is further off."""
+        """A part of the way, thinner where it is further off, or what marks a part of it."""
+        if look is Look.STONES:
+            self._beads(frame, view, since, until, look)
+            return
         course, pose = self.ride.course, view.pose
         step = max(8.0, 3 * pose.distance / pose.focal)
-        for x, y in _in_steps(course, since, until, step):
+        buckets = None if look else self._buckets
+        for along in _in_steps(course, since, until, step):
+            x, y = course.at(along)
             z = self._terrain.height_at(x, y) + _LIFT_M
             at, away = view.place(x, y, z)
-            thick = _LINE_PX * self._unit
-            wide = thick * (pose.distance / np.maximum(away, 50)) ** 0.8
-            wide = np.clip(wide, 0.35 * thick, 2.2 * thick)
-            wide[away < 80] = 0
-            seen = view.seen(x, y, z)
-            # A single point in the shade of a crest isn't a hill.
-            seen = seen | np.roll(seen, 1) | np.roll(seen, -1)
-            ribbon(
-                frame,
-                at,
-                wide,
-                seen,
-                self._unit,
-                self._ink,
-                marked=marked,
+            line, wide, seen = up_to_the_hills(
+                np.column_stack([at, along]), self._wide(pose, away), view.clear(x, y, z)
             )
+            at, along = line[:, :2], line[:, 2]
+            steps = [buckets.at(along) == step for step in range(STEPS)] if buckets else ()
+            ribbon(
+                frame, at, wide, seen, self._unit, self._ink,
+                marked=look is not None, steps=steps, chip=self.chip,
+            )  # fmt: skip
+        if look is Look.LOOSE:
+            self._beads(frame, view, since, until, look)
+
+    def _wide(self, pose: Pose, away: Floats) -> Floats:
+        """How wide the way is on a frame where it is so far away."""
+        thick = _LINE_PX * self._unit
+        wide = thick * (pose.distance / np.maximum(away, 50)) ** 0.8
+        return np.where(away < 80, 0.0, np.clip(wide, 0.35 * thick, 2.2 * thick))
+
+    def _beads(self, frame: Pixels, view: View, since: float, until: float, look: Look) -> None:
+        """The beads of a part of the way, as far apart on the ground as they look right on the
+        map at rest."""
+        rest, pose = self._rest[0].pose, view.pose
+        far = rest.distance / rest.focal
+        every = EVERY * _LINE_PX * self._unit * far
+        along, sizes = spread(since, until, every, far / (pose.distance / pose.focal))
+        if not len(along):
+            return
+        x, y = self.ride.course.at(along)
+        z = self._terrain.height_at(x, y) + _LIFT_M
+        at, away = view.place(x, y, z)
+        seen = view.clear(x, y, z) >= 0
+        draw_beads(frame, at, self._wide(pose, away) * sizes * seen, look, self._ink)
 
     def _at_rest(self) -> int:
         return min(int(self.ride.arrives * self.ride.fps), len(self) - 1)
 
-    def _worked_out(self) -> tuple[MapInk, Pixels]:
-        """The ink for the ground the way crosses, where the map comes to rest, and that ground."""
-        view = self._view(self._at_rest())
-        ground = view.ground()
+    def _worked_out(self) -> MapInk:
+        """The ink for the ground the way crosses, where the map comes to rest."""
+        view, ground = self._rest
         at, _ = self._placed(view, np.linspace(0, self.ride.course.length, 900))
         inside = np.all((at > 1) & (at < np.array(self.size) - 2), axis=1)
         spots = at[inside].astype(int)
-        return ink_on(ground[spots[:, 1], spots[:, 0]], BLUE), ground
+        return ink_on(ground[spots[:, 1], spots[:, 0]], BLUE)
 
     def _places_with_room(self) -> tuple[list[Pin], dict[str, Place]]:
         """The places that have room for a name where the map comes to rest."""
-        said = self._said.places
-        if not said:
+        if not self._said.places:
             return [], {}
-        places = [said[number] for number in by_weight(len(said))]
+        ranked = self._said.first()
+        places = [each for place in ranked for each in (place, *place.others)]
+        whose = [number for number, place in enumerate(ranked) for _ in (place, *place.others)]
+        named: dict[int, Place] = {}
         pins = [Pin(0.0, 0.0, place.name, letters=CLEAR) for place in places]
         rest = self._lens(self._at_rest())
         at = self._standing(rest, places)
         # Here the marker brings the places up, not the camera, so the map at rest is the only view.
         views = [(1.0, [(float(x), float(y)) for x, y in at])]
         way, _ = self._placed(rest, np.linspace(0, self.ride.course.length, 600))
-        words = [*self._lines(self._said.totals), *self._credit_lines()]
-        taken = [Box(*line.box) for line in words if line.words]
+        taken = [Box(*line.box) for line in self._credit_lines()]
+        if (block := self._block.box) is not None:
+            taken.append(block)
         moves_clear = self._clear_on_the_way(places)
 
+        near = _NEAR_PX * self._unit
+
         def clear(pin: Pin, which: int) -> bool:
+            if whose[which] in named:
+                return False
+            if not places[which].part and (
+                sum(not place.part for place in named.values()) >= _TOWNS
+                or np.hypot(*(way - at[which]).T).min() > near
+            ):
+                return False
             # A name pushed in from the edge would hardly show (`_places`): no room on that side.
             spot = spot_of(pin, views[0][1][which], self.size)
             if spot is None or spot.pushed > 0 or outside(spot, self.size):
                 return False
-            return moves_clear(pin, which)
+            if moves_clear(pin, which):
+                named[whose[which]] = places[which]
+                return True
+            return False
 
         kept = with_room(pins, views, taken, self.size, way, clear)
-        return kept, {place.name: place for place in places}
+        return kept, {place.name: place for place in named.values()}
+
+    def _fit_prints(self) -> tuple[list[Print], list[Print], list[Wait]]:
+        """Fit each picture once. The encoder adds HDR prints after it lifts the map to 16 bits."""
+        ordinary, hdr, missed = [], [], []
+        for wait, since in self.ride.waits:
+            if wait.picture is None:
+                continue
+            shown = self._with_room(wait.picture, since)
+            if shown is None:
+                missed.append(wait)
+            elif shown.pixels.dtype == np.int16:
+                hdr.append(shown)
+            else:
+                ordinary.append(shown)
+        return ordinary, hdr, missed
+
+    def _with_room(self, picture: Photo, since: float) -> Print | None:
+        """The picture beside its place, where the marker waits for it from that second on; None
+        without room."""
+        number = self._waiting_at(since, WAIT_SECONDS)
+        lens, here = self._lens(number), float(self.ride.along[number])
+        way, away = self._placed(lens, np.linspace(0.0, here, 600))
+        inside = (away > 0) & np.all((way > 0) & (way < self.size), axis=1)
+        [spot], _ = self._placed(lens, np.array([here]))
+        x, y = spot.tolist()
+        marker = _MARKER_PX * self._unit
+        keeps_off = [Box(x - marker, y - marker, x + marker, y + marker)]
+        keeps_off += [Box(*line.box) for line in self._credit_lines()]
+        if (block := self._block.box) is not None:
+            keeps_off.append(block)
+        for pin in self._pins:
+            place = self._named[pin.name or ""]
+            [at] = self._standing(lens, [place]).tolist()
+            name = spot_of(pin, (at[0], at[1]), self.size)
+            if name is not None and self._visibility(place, number) > 0:
+                keeps_off.append(name.letters)
+        return Print.beside(
+            picture,
+            since,
+            (x, y),
+            self.size,
+            way=way[inside],
+            keeps_off=keeps_off,
+            seed=f"{self.ride.moment.seed}|{number}",
+        )
+
+    def _waiting_at(self, since: float, lasts: float) -> int:
+        """A frame in the middle of a wait, when everything stands."""
+        return min(round((since + lasts / 2) * self.ride.fps), len(self) - 1)
 
     def _clear_on_the_way(self, places: Sequence[Place]) -> Callable[[Pin, int], bool]:
         """Whether a name never lies on the way or the marker while the camera still moves, from
@@ -246,6 +402,8 @@ class Painter:
         ride = self.ride
         moving = []
         for number in range(0, self._at_rest(), max(1, round(_LOOKED_AT * ride.fps))):
+            if ride.poses[number] == ride.poses[self._at_rest()]:
+                continue
             lens, here = self._lens(number), float(ride.along[number])
             way, _ = self._placed(lens, np.linspace(0, here, 600))
             moving.append((number, self._standing(lens, places), way))
@@ -257,7 +415,7 @@ class Painter:
                 # A name that the edge pushes onto its place is on its way out.
                 if spot is None or spot.pushed > 0:
                     continue
-                if self._come(places[which].comes, number) > 0 and covers(
+                if self._visibility(places[which], number) > 0 and covers(
                     pin, at=at, size=self.size, way=way
                 ):
                     return False
@@ -274,7 +432,7 @@ class Painter:
             at = self._standing(lens, [place])
             where = float(at[0][0]), float(at[0][1])
             spot = spot_of(pin, where, self.size)
-            shows = stays * self._come(place.comes, number)
+            shows = stays * self._visibility(place, number)
             # A name goes before the edge pushes it onto its place, and while it passes under words.
             if spot is not None and shows > 0:
                 shows *= max(0.0, 1 - spot.pushed / (_PUSHED_OUT * self._unit))
@@ -283,6 +441,22 @@ class Painter:
                     shows *= 1 - there * (1 - clear)
             spots.append((spot, shows))
         return draw_spots(frame, spots, self._ink)
+
+    def _visibility(self, place: Place, number: int) -> float:
+        """A town stays on the map. The effort label belongs to its stretch alone."""
+        part = place.part
+        if not part or part.what not in SENSORS.values():
+            return self._come(place.comes, number)
+        ride = self.ride
+        if ride.along[0] >= part.until or ride.along[-1] <= part.since:
+            return 0.0
+        # The marker can stop to let the viewer read, just past the last measured point.
+        first, last = np.searchsorted(ride.along, [part.since, part.until]) / ride.fps
+        for wait, start in ride.waits:
+            if wait.tells and wait.metre == part.until:
+                last = max(last, start + wait.seconds)
+        now = number / ride.fps
+        return _step(1 + min(now - first, last - now) / _ARRIVES_IN)
 
     def _come(self, metre: float, number: int) -> float:
         """How much of a place shows: nothing before the marker is there."""
@@ -303,43 +477,38 @@ class Painter:
         """The words of a frame, each line with how much of it shows."""
         seconds, ride = number / self.ride.fps, self.ride
         stays = 1 - _step((seconds - ride.arrives) / _GONE_IN)
-        told = _step((seconds - ride.rests) / _TOTALS_IN) * stays
+        told = 0.0 if self._said.goes_on else _step((seconds - ride.rests) / _TOTALS_IN) * stays
         named = _step((seconds - _CREDIT_FROM) / (_CREDIT_BY - _CREDIT_FROM)) * stays
-        words = [(line, told) for line in self._lines(self._said.totals)]
+        words = [(line, told) for line in self._block.totals() if line.words]
         words += [(line, named) for line in self._credit_lines()]
-        slot = int(seconds / _TOLD_EVERY)
-        if slot < len(self._going) and self._going[slot]:
-            comes = _step((seconds - FLIGHT_SECONDS) / _TOTALS_IN)
-            goes = _step((ride.rests - seconds) / _TOTALS_IN)
-            # Where the first of the totals will stand.
-            lines = self._lines((self._going[slot], *self._said.totals[1:]))
-            words.append((lines[0], min(comes, goes)))
+        comes, goes = self._going_shows(seconds)
+        if comes * goes > 0:
+            # Read anew every so often: nobody can read a figure that is new on every frame.
+            since = int(seconds / _TOLD_EVERY) * _TOLD_EVERY
+            along = float(ride.along[min(round(since * ride.fps), len(self) - 1)])
+            shows = min(comes, goes) * stays
+            words += [(line, shows) for line in self._block.told(along) if line.words]
         return words
 
-    def _told_on_the_way(self) -> list[str]:
-        """The one figure that goes with the marker, anew every so often: not on every frame,
-        where nobody could read it."""
-        going, ride = self._said.going, self.ride
-        if going is None:
-            return []
-        told: list[str] = []
-        for slot in range(math.ceil(ride.rests / _TOLD_EVERY)):
-            ends = [min(round((slot + n) * _TOLD_EVERY * ride.fps), len(self) - 1) for n in (0, 1)]
-            since, until = (float(ride.along[end]) for end in ends)
-            told.append(going(since, until) if until > since else told[-1] if told else "")
-        return told
+    def _going_shows(self, seconds: float) -> tuple[float, float]:
+        """How much of what goes with the marker has come, and how much hasn't gone."""
+        return (
+            _step((seconds - FLIGHT_SECONDS) / _TOTALS_IN),
+            1.0 if self._said.goes_on else _step((self.ride.rests - seconds) / _TOTALS_IN),
+        )
 
-    def _lines(self, words: Sequence[str]) -> list[Text]:
-        return in_corner(words, self.size, self._corner)
+    def _graph_shows(self, row: Row, number: int) -> float:
+        seconds = number / self.ride.fps
+        comes, goes = self._going_shows(seconds)
+        stays = 1 - _step((seconds - self.ride.arrives) / _GONE_IN)
+        return comes * stays * (1.0 if row.stays else goes)
 
     def _credit_lines(self) -> list[Text]:
-        return credit_lines(self._said.credit, self.size, self._corner)
+        return credit_lines(self._said.credit, self.size, self.ride.corner)
 
 
-def _in_steps(
-    course: Course, since: float, until: float, step: float
-) -> list[tuple[Floats, Floats]]:
-    """A part of the course, a row of places for each of its pieces, `step` metres apart:
+def _in_steps(course: Course, since: float, until: float, step: float) -> list[Floats]:
+    """A part of the course, a row of places along it for each of its pieces, `step` metres apart:
     the same places on every frame, so that nothing crawls."""
     pieces = []
     for first, after in zip(course.starts, [*course.starts[1:], len(course.along)], strict=True):
@@ -349,8 +518,7 @@ def _in_steps(
             continue
         inside = np.arange(math.floor(begins / step) + 1, math.ceil(ends / step)) * step
         inside = inside[(inside > begins) & (inside < ends)]
-        x, y = course.at(np.concatenate(([begins], inside, [ends])))
-        pieces.append((x, y))
+        pieces.append(np.concatenate(([begins], inside, [ends])))
     return pieces
 
 

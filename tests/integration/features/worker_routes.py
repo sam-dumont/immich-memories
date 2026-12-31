@@ -11,7 +11,6 @@ from tests.integration.features.film_slice import make_film, slice_library
 from tests.integration.features.hdr_films import HDR_OUTPUT
 from tests.integration.features.recordings import (
     CAPTIONED,
-    CHOSEN_FOR,
     GROUND_FROM_HERE,
     race_files,
 )
@@ -50,10 +49,10 @@ def assert_route_alike(
         with_uuids(named) as server,
     ):
         made = make_film(
-            tmp_path / "film", server, *_DAY, "--duration", "120",
-            effects=CAPTIONED + _BY_UUID + KNOWS_UUIDS + GROUND_FROM_HERE + ONLY_A_MAP
-            + CHOSEN_FOR.format(level="HEAVY"),
-            env=tiles | HDR_OUTPUT, prepare=recorded_by_the_owner(race_files()),
+            tmp_path / "film", server, *_DAY,
+            effects=CAPTIONED + _BY_UUID + KNOWS_UUIDS + GROUND_FROM_HERE + ONLY_A_MAP,
+            env=tiles | HDR_OUTPUT | {"IMMICH_MEMORIES_EFFECTS__LEVEL": "heavy"},
+            prepare=recorded_by_the_owner(race_files(sensors=True)),
         )  # fmt: skip
         there = by_a_worker(made, before=GROUND_FROM_HERE, env=tiles)
 
@@ -62,5 +61,6 @@ def assert_route_alike(
     # Neither the file nor a place of it is in what the worker wrote down.
     log = (made.home.root.with_name("worker") / "worker.log").read_text()
     assert "race.gpx" not in log
+    assert '"powers":' not in log and '"hearts":' not in log
     places = {f"{p.place.latitude:.3f}" for p in pictures if p.place}
     assert places and not [place for place in places if place in log]

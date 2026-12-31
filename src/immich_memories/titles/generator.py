@@ -107,6 +107,7 @@ class TitleScreenConfig:
 
     # Immutable codec/HDR/container contract shared with final assembly.
     encoding_plan: EncodingPlan = field(default_factory=standalone_title_encoding_plan)
+    cpu_title_motion: bool = True
 
     @property
     def hdr(self) -> bool:
@@ -529,19 +530,12 @@ class TitleScreenGenerator:
         output_path = self.output_dir / f"ending_screen{self.config.output_suffix}"
         width, height = self.config.output_resolution
 
-        if content_clip_path and self.config.over_pictures:
+        if content_clip_path and (
+            self.config.over_pictures
+            or self.config.encoding_plan.hdr
+            or not self._rendering.use_gpu
+        ):
             self._ending_over_its_picture(content_clip_path, output_path)
-        elif content_clip_path and (self.config.encoding_plan.hdr or not self._rendering.use_gpu):
-            self._ending.create_from_clip(
-                clip_path=content_clip_path,
-                output_path=output_path,
-                fade_color=self.config.fade_color,
-                width=width,
-                height=height,
-                duration=self.config.ending_duration,
-                fps=self.config.fps,
-                encoding_plan=self.config.encoding_plan,
-            )
         elif content_clip_path:
             self._rendering.create_title_video(
                 title="",

@@ -98,6 +98,9 @@ def settled_cut(
         ),
         walks=walks,
         allowed_seconds=timeline.shots_on_screen,
+        title_seconds=timeline.title_duration,
+        divider_seconds=timeline.divider_duration,
+        ending_seconds=timeline.ending_duration,
         action=cache(action),
         photo=lambda asset_id: (
             None if played[asset_id][1].render_mode == "motion" else photo_of(assets[asset_id])

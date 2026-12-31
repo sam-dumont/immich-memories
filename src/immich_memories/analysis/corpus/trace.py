@@ -95,6 +95,8 @@ class Trace:
     # New editorial passes sit beside the legacy stage adapter until Task 14.
     editorial_passes: list[PassTrace] = field(default_factory=list)
     requests: list[RequestTrace] = field(default_factory=list)
+    # Each picture somebody asked for by name -> the file that stands for it in this run.
+    asked_for: dict[str, str] = field(default_factory=dict)
 
     def record_request(self, request_trace: RequestTrace) -> None:
         """Record one planned visual request and every wire outcome it caused."""
@@ -321,6 +323,7 @@ class Trace:
         trace = cls()
         trace.warnings = list(data.get("warnings") or [])
         trace.clips = dict(data.get("clips") or {})
+        trace.asked_for = dict(data.get("asked_for") or {})
         trace.stages = [_stage_from(raw) for raw in data.get("stages") or ()]
         for raw in data.get("editorial_passes") or ():
             provenance = raw.get("provenance") or {}
@@ -376,6 +379,7 @@ class Trace:
             ],
             "requests": [_request_dict(request) for request in self.requests],
             "clips": self.clips,
+            "asked_for": self.asked_for,
         }
 
 

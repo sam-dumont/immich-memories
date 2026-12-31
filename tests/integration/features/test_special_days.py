@@ -186,3 +186,45 @@ def test_an_edited_export_replaces_the_catalogue(
     assert _days(after) == {"2025-07-02": "Kit learns to ride", _BIRTHDAY: "Kit turns five"}
     assert _due(home, "2026-06-29") == ["2025-07-02 Kit learns to ride"]
     assert _due(home, "2026-07-08") == [f"{_BIRTHDAY} Kit turns five"]
+
+
+@pytest.mark.feature("special-days.discover")
+@pytest.mark.fake_immich_only("a synthetic loop and its pictures")
+def test_discover_days_revisits_a_year_with_a_recorded_outing(tmp_path, fake_immich, outbound_trap):
+    from dataclasses import replace
+
+    from tests.integration.features.real_editor import library_with_held
+    from tests.integration.features.recordings import lay, race_pictures
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import LAT, LON, START, gpx
+
+    trail = loop(24, kmh=5)
+    pictures = tuple(
+        replace(
+            picture,
+            taken_at=fix.time.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+            place=replace(picture.place, latitude=fix.lat, longitude=fix.lon),
+            zone="UTC",
+        )
+        for picture, fix in zip(race_pictures(), trail[12::23], strict=False)
+    )
+    with library_with_held(tmp_path, fake_immich, pictures) as server:
+        home = UserHome(tmp_path / "home", extra_env=tuple(outbound_trap.env().items()))
+        config = basic_config(server.base_url, server.api_key, home)
+        config["trips"] |= {"homebase_latitude": LAT, "homebase_longitude": LON}
+        home.write_config(config)
+        scan = ("discover-days", "--since", "2024", "--until", "2024")
+        _ok(home, *scan)
+        assert _days(_export(home)) == {}
+        lay(home, {"loop.gpx": gpx(trail, sport="hiking")})
+        _ok(home, *scan)
+        [outing] = [row for row in _export(home) if "day" in row]
+        assert outing["day"] == START.date().isoformat()
+        assert outing["window"] == [START.isoformat(), trail[-1].time.isoformat()]
+        assert "already scanned" in _ok(home, *scan)
+        edited = tmp_path / "edited.json"
+        event = {"day": outing["day"], "title": "End of term", "subtitle": "", "what": "by hand"}
+        edited.write_text(json.dumps([event]))
+        _ok(home, "days-import", "--from", str(edited))
+        _ok(home, *scan, "--replace")
+        assert _days(_export(home)) == {event["day"]: event["title"]}

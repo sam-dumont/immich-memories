@@ -33,6 +33,7 @@ from immich_memories.cli._helpers import (
 from immich_memories.cli._run_inputs import ResolvedRunInputs
 from immich_memories.cli._run_summary import render_run_summary
 from immich_memories.cli._run_timeline import configure_timeline, final_timeline
+from immich_memories.cli.asked_for import warn_of_missing_asked_for
 from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.empty_cut import stop_for_empty_cut
@@ -212,6 +213,7 @@ def _finish_without_rendering(
     if cut_album is not None:
         album_after_generate(config, client, run_id, cut_album)
     print_cut_ending(_attempt_dir_of(pipeline_result), run_id)
+    warn_of_missing_asked_for(_attempt_dir_of(pipeline_result))
     return output_path, should_upload, album_name
 
 
@@ -781,6 +783,7 @@ def run_pipeline_and_generate(
     )
     _album_after_film(config, client, attempt_dir, cut_album)
     warn_of_lost_shots(config, attempt_dir)
+    warn_of_missing_asked_for(attempt_dir, gen_params.asked_left_out_for_duration)
 
     _send_notification(
         config,

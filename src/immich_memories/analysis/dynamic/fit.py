@@ -30,6 +30,7 @@ from immich_memories.analysis.dynamic.rules import (
 )
 from immich_memories.analysis.dynamic.timing import planned_seconds
 from immich_memories.analysis.dynamic.units import (
+    ABOUT_OUTING,
     AFTER,
     BEFORE,
     ENDING,
@@ -155,6 +156,7 @@ class _Fit:
                 whole_map=planned_seconds(group.need.least, self.beat)
                 if group.unit.options.get("whole")
                 else 0.0,
+                about=float(group.unit.options.get(ABOUT_OUTING, 0.0)),
             )
             for key, group in self.groups.items()
         }
@@ -236,8 +238,12 @@ class _Fit:
     def add_passage(self, unit: Unit):
         """Let in something of its own length between two shots that follow each other."""
         fixed = (unit.seconds, unit.speed, unit.leaves, unit.at, unit.anchor)
-        if unit.pictures or len(unit.beside) != 2 or any(value is not None for value in fixed):
-            raise ValueError("A passage has two neighbours and a length in beats, nothing else")
+        if unit.chosen or len(unit.beside) != 2 or any(value is not None for value in fixed):
+            raise ValueError("A passage has two neighbours, a length in beats and extra pictures")
+        planned = unit
+        unit = self._with_what_is_left(unit)
+        if unit.pictures:
+            self._check_pictures(unit)
         need = need_of(unit, self.beat)
         place = self._place_between(*unit.beside)
         self._check_free(place)
@@ -247,13 +253,16 @@ class _Fit:
         # It cuts from the one and into the other, so a fade between them plays no more.
         freed = -shots[place - 1].overlap_after if 0 < place < len(shots) else 0.0
         near = shots[max(0, place - 1)].asset_id
-        most = _most(unit, need)
+        # A stored length was settled for all the pictures; with fewer the need decides again.
+        most = _most(unit, need) if unit is planned else need.comfortable
         self.groups[unit.key] = _Group(unit, need, freed, need.least, most, place, place, near)
         self.between[place] = unit.key
+        self.extra.update(unit.extra)
 
         def undo() -> None:
             del self.groups[unit.key]
             del self.between[place]
+            self.extra.difference_update(unit.extra)
 
         return undo
 
@@ -428,6 +437,25 @@ def _refused(unit: Unit, error: Exception) -> list[Refused]:
     return [(unit, str(error))]
 
 
+def _broken_routes(fit: _Fit) -> list[Unit]:
+    """The pieces of a map have to run from start to finish, in screen order. A lost
+    stop would leave a jump in the line, even if all the remaining pieces fit."""
+    routes: dict[tuple[str, int], list[_Group]] = {}
+    for group in fit.groups.values():
+        options = group.unit.options
+        if group.unit.kind == PASSAGE and "piece" in options:
+            routes.setdefault((options["day"], options["seed"]), []).append(group)
+    broken = []
+    for groups in routes.values():
+        units = [group.unit for group in sorted(groups, key=lambda group: group.start)]
+        pieces = [unit.options["piece"] for unit in units]
+        starts = [piece["since"] for piece in pieces]
+        ends = [piece["until"] for piece in pieces]
+        if [None, *ends] != [*starts, None]:
+            broken.extend(units)
+    return broken
+
+
 def fit_units(
     cut: SettledCut,
     units: Sequence[Unit],
@@ -451,6 +479,17 @@ def fit_units(
         fit = _Fit(cut, beat_seconds, departed)
         refused = fit.admit(units)
     refused += fit.admit(proposed)
+    if broken := _broken_routes(fit):
+        gaps = {unit.beside for unit in broken}
+
+        def stays(unit: Unit) -> bool:
+            return unit.beside not in gaps or "piece" not in unit.options
+
+        remaining = list(filter(stays, units))
+        offered = list(filter(stays, proposed))
+        whole = fit_units(cut, remaining, beat_seconds, departed, None, offered, lasts)
+        lost = [(unit, "Another piece of this map is missing") for unit in broken]
+        return replace(whole, refused=(*whole.refused, *lost))
     # Joins last: whether one still stands depends on what moved into a group.
     for unit in (unit for unit in (*units, *proposed) if unit.kind == JOIN):
         try:

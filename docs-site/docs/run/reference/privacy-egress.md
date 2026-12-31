@@ -15,6 +15,7 @@ gets the prompts.
 | Destination | When | What leaves your network | Default |
 |---|---|---|---|
 | Your Immich server | always | metadata, previews and source media; with upload on, the film, its description (title and story summary), its tags and its album | upload off |
+| `personal.connectapi.garmin.com`, `intervals.icu` | making a cut with [track downloads](../../make/track-files.md#download-recordings-for-a-film) on | each service gets its own credentials, dates of the film and activity IDs | off until you give that service a key |
 | `llm.base_url` (reader) | an enabled model reads a period | text only: your memory brief/owner sentence, candidate annotations, capture dates/times, places, people and their relationships, and Immich album names holding those pictures. Never a picture | `llm.enabled: false`: no call; blank URL with `openai-compatible` or `ollama` runs locally |
 | `llm.base_url` (titles) | a special day's opening title, with an enabled reader; trips only with `--llm-title`. Period, people, birthday, holiday and "on this day" titles never call it | text only: first names, birth dates and ages, recorded relationships, the date span, places by day (up to 30), and the album/occasion name. A special day's prompt adds the cut's story names and its summary; a trip's adds up to 10 clip captions | `--no-llm-title` or `--title` |
 | `llm.base_url` (music, special days) | music selection and special-day scans, with a model | text only: the cut's story labels and captions; for an event day, its picture count and hours, near home or away, its towns, what the activity heads saw and four captions. No names | disabled reader: no call |
@@ -141,8 +142,11 @@ Nominatim and the requests go there instead; the switch still has to be on.
 **`map_tiles`** fetches satellite pictures, heights and land cover for the trip fly-over, the static trip
 map and the map moves between places: hundreds of satellite tiles for a fly-over. Off, a trip
 opens on the ordinary title card and location cards keep their text on the style's background.
-It also fetches [the ground under a route](../../make/track-files.md#the-ground-under-it) from a track
-file you uploaded. Off, that route is drawn on plain paper.
+The same switch controls [the ground under a route](../../make/track-files.md#the-ground-under-it),
+whether you uploaded the recording, put it in a folder or connected Garmin or Intervals.icu.
+The app asks for missing tiles. The tile providers can tell which area the route crosses.
+They never get the recording or your photos. Turn the switch off to draw the line on plain paper.
+You can still [download recordings](../../make/track-files.md#download-recordings-for-a-film).
 
 Privacy mode stops the cut's places from being asked about, but not the trip names: with
 `geocoding: true` a trip's real centre has been asked about before the fake city is picked.

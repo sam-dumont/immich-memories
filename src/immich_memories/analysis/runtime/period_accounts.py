@@ -186,7 +186,9 @@ def _screen_documents(
     if not readable:
         return exclusions
     lines = _annotations(preliminary, config).lines_for(readable)
-    return exclusions | screen_document_rejections(lines, ocr_text_of=document_ocr_port(client))
+    return exclusions | screen_document_rejections(
+        lines, ocr_text_of=document_ocr_port(client), starred=preliminary.starred_ids
+    )
 
 
 def _annotations(prepared: PreparedEditorialSource, config: Config):

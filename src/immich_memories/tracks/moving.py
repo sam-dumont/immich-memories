@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 
 from immich_memories.tracks.line import Floats, Line, metres_between
-from immich_memories.tracks.measuring import calm_line, holes_in
+from immich_memories.tracks.measuring import FASTEST_M_S, calm_line, holes_in
 from immich_memories.tracks.rules import SportFamily
 
-__all__ = ["moving_clock", "moving_seconds", "top_speed"]
+__all__ = ["device_timer", "moving_clock", "moving_seconds", "top_speed"]
 
 # Slower than this, in metres a second, is standing.
 _STANDING = 0.6
@@ -25,13 +25,22 @@ _HELD = 3
 _TIMER_OVER, _TIMER_UNDER = 1.01, 0.9
 
 
+def device_timer(line: Line, sport: SportFamily, timer: float | None) -> float | None:
+    """Check the timer before using it to decide the sport, even on a short recording."""
+    if not timer or timer > _TIMER_OVER * line.seconds or timer * FASTEST_M_S < line.metres:
+        return None
+    if sport not in _CANT_BE_TOLD and timer <= _TIMER_UNDER * moving_clock(line, sport)[1][-1]:
+        return None
+    return timer
+
+
 def moving_seconds(line: Line, sport: SportFamily, timer: float | None = None) -> float | None:
     """The seconds on the way without the stops, by the device's `timer` when it fits."""
     if sport in _CANT_BE_TOLD:
         return None
+    if (known := device_timer(line, sport, timer)) is not None:
+        return known
     moved = float(moving_clock(line, sport)[1][-1])
-    if timer and _TIMER_UNDER * moved < timer <= _TIMER_OVER * line.seconds:
-        return timer
     steps = line.steps()
     missing = float(steps[holes_in(line)].sum()) / max(float(steps.sum()), 1.0)
     return None if missing > _MISSING else moved

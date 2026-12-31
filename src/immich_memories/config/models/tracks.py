@@ -1,16 +1,68 @@
-"""Which folders of GPX, TCX and FIT files are read besides the app's own, and how often."""
+"""Where to look for recordings when making a film and on the folder timer."""
 
 from __future__ import annotations
 
 import os
+from datetime import date, timedelta
 from pathlib import Path
+from typing import ClassVar
 
 from pydantic import BaseModel, Field, field_validator
+
+
+class GarminConfig(BaseModel):
+    """The owner's Garmin Connect Personal API key."""
+
+    ENV_REFERENCE_FIELDS: ClassVar[frozenset[str]] = frozenset({"api_key"})
+    api_key: str = Field(
+        "",
+        repr=False,
+        exclude=True,
+        description="Garmin Connect Personal API key for your own recordings",
+    )
+
+    expires_on: str = Field(
+        "",
+        description="Date the personal key expires (YYYY-MM-DD), for a reminder in the last week",
+    )
+
+    @field_validator("expires_on", mode="before")
+    @classmethod
+    def _expiry(cls, value: object) -> str:
+        # YAML reads an unquoted ISO date as a date, env and Settings supply a string.
+        if isinstance(value, date):
+            return value.isoformat()
+        if value:
+            try:
+                return date.fromisoformat(str(value)).isoformat()
+            except ValueError:
+                raise ValueError("use YYYY-MM-DD for the key expiry date") from None
+        return ""
+
+    @property
+    def expires_soon(self) -> bool:
+        """Garmin reports its key expiry on the creation screen, separately from access tokens."""
+        next_week = date.today() + timedelta(days=7)
+        return bool(self.expires_on) and date.fromisoformat(self.expires_on) <= next_week
+
+
+class IntervalsConfig(BaseModel):
+    """The owner's Intervals.icu key."""
+
+    ENV_REFERENCE_FIELDS: ClassVar[frozenset[str]] = frozenset({"api_key"})
+    api_key: str = Field(
+        "",
+        repr=False,
+        exclude=True,
+        description="Intervals.icu personal API key for your own recordings",
+    )
 
 
 class TracksConfig(BaseModel):
     """Recordings of a watch, a bike computer or a phone."""
 
+    garmin: GarminConfig = Field(default_factory=GarminConfig)
+    intervals: IntervalsConfig = Field(default_factory=IntervalsConfig)
     folders: list[str] = Field(
         default_factory=list,
         description=(

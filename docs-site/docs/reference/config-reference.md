@@ -395,6 +395,10 @@ next to the largest in the photo, and by how much of the film its person is in. 
 behind doesn't stop a photo filling the screen, and a baby beside a face close to the lens does. An
 edge of a head can still go.
 
+Two more things decide where the crop lies. Up and down, people go on to the waist, so what they wear
+or hold stays in where there is room; that never adds bands by itself. And whatever the photo was taken of
+counts, a tower as well as a dog, the less the more of it is the people themselves.
+
 Immich misses faces in helmets, from behind or far away. The app looks for those heads itself, on
 your machine, with the encoder preparation already uses (`advanced.triage.encoder`): it learns what
 a head looks like from up to 15 photos of the film whose faces Immich did find. It needs five of
@@ -495,7 +499,9 @@ configured generator still comes first. The `immich-memories music` commands rea
 [Your own music folder](../make/titles-maps-music.md#your-own-music-folder) has the layout.
 
 `audio.soundtrack: recordings` plays the music recorded in a film's own videos, for every film with
-enough of it. `auto` and `song` give it a song. `--music` goes first for one film.
+enough of it. With `auto`, the app uses the recordings when a performance takes up more than half
+the film and distinct recorded music covers at least three quarters of it. Otherwise it picks
+a song. `song` always picks a song. Use `--music` to choose for one film.
 [The music recorded in your videos](../make/titles-maps-music.md#the-music-recorded-in-your-videos)
 says when the recordings can carry a film.
 
@@ -869,9 +875,9 @@ effects:
 |---|---|
 | `off` | No effects. This is the default |
 | `light` | What needs nothing but the pictures and draws fast on any processor |
-| `medium` | Also what needs the app's own small models, or clearly more drawing. Fine on an ordinary processor |
+| `medium` | Also what needs the app's own small models, or clearly more drawing |
 | `heavy` | Also what takes very long on a small processor |
-| `auto` | What the machine that renders does well: `heavy` with a graphics chip, `medium` without one. A [`tier`](#tier) you chose decides instead: `medium` on `basic`, `heavy` on `gpu` and `full` |
+| `auto` | Locally, up to one extra minute per finished minute, [estimated](../better/measured.md#effect-times). The [tier and render worker](../get-started/choose-your-setup.md#effects-by-machine) can limit the choice |
 
 A level is the most a film may have, and each one holds those before it. An effect above it takes its
 lighter form, or its shots play plainly. No level needs a language model. A level you choose counts on any
@@ -939,12 +945,20 @@ for each switch you turn on, naming the host it will contact.
 tracks:
   folders: []             # more folders with GPX, TCX or FIT files, only read
   scan_minutes: 10        # 0 to 1440; 0 = no timer
+  garmin:
+    api_key: ""
+    expires_on: ""
+  intervals:
+    api_key: ""
 ```
 
 | Key | What it does |
 |---|---|
 | `folders` | Full paths, read besides the app's own `tracks` folder, subfolders included. Nothing is written there. A path inside another one of the list, the app's own data folder and `/` are refused |
 | `scan_minutes` | How long the web app waits between two looks for new, changed and deleted files. Each look can wake a sleeping disk |
+| `garmin.api_key` | [Download recordings](../make/track-files.md#download-recordings-for-a-film) from your own Garmin Connect account when making a cut. Empty turns this off |
+| `garmin.expires_on` | Optional expiry date of the key, YYYY-MM-DD. A cut warns you in the last week |
+| `intervals.api_key` | Download your own Intervals.icu recordings for the film's dates. Empty turns this off |
 
 In the environment, `IMMICH_MEMORIES_TRACKS__FOLDERS` takes a JSON list: `'["/tracks"]'`.
 [Track files](../make/track-files.md#use-a-folder-you-already-have) has the mounts.

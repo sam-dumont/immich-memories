@@ -527,6 +527,22 @@ def test_an_effect_this_version_cannot_draw_leaves_the_shots_as_they_are(cut, mo
     assert extra == 0
 
 
+def test_a_heavy_effect_on_the_processor_makes_no_promise_about_speed(
+    cut, drawer, monkeypatch, caplog
+):
+    params, _ = cut
+    params.config.hardware.enabled = False
+    # WHY: use the test drawer for a heavy effect without drawing a 4K wall.
+    monkeypatch.setitem(cost.LEVELS, "wall", (Level.HEAVY, Level.HEAVY))
+    _planned(params, Maker(wall(5, 6)))
+
+    _, made, _ = _shown(params)
+
+    assert any(clip.cells for clip in made)
+    assert "Drawing heavy effects on the processor" in caplog.text
+    assert "it takes long" not in caplog.text
+
+
 @pytest.mark.parametrize(
     ("level", "left"),
     [

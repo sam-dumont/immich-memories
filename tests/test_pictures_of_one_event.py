@@ -24,7 +24,16 @@ from immich_memories.analysis.structure.pictures_shown import PicturesShown
 from immich_memories.api.models import Person
 from immich_memories.planning.one_event import is_one_event
 from tests.editorial_film_fixtures import Day
-from tests.test_extra_pictures import GROUP_MATERIAL, beside, film, film_source, library
+from tests.test_extra_pictures import (
+    GROUP_MATERIAL,
+    _all_alike,
+    beside,
+    film,
+    film_source,
+    library,
+    shots,
+    usable,
+)
 
 _NOON = datetime(2030, 5, 4, 12)
 
@@ -196,3 +205,35 @@ def test_strangers_come_after_all_others_and_still_come():
     found = _picked([*strangers, *others, star], 6)
     assert {row.asset_id for row in found[:3]} == {"extra-10", "extra-11", "extra-20"}
     assert len(found) == 6
+
+
+@pytest.mark.parametrize(
+    ("gap", "similarity", "repeat"), [(1, 0.72, True), (1, 0.4, False), (60, 0.72, False)]
+)
+def test_a_frame_from_an_event_burst_still_competes_with_the_shot_it_repeats(
+    tmp_path, gap, similarity, repeat
+):
+    source = library(tmp_path, days=1, pictures=8, product="special_day")
+    cut = film(source)
+    picture, shot = usable(cut)[1], shots(cut)[0][0]
+    source.assets[picture].file_created_at = source.assets[shot].file_created_at + timedelta(
+        seconds=gap
+    )
+    scene = _all_alike(source, 0.75, {picture: (shot, similarity)})
+    found = beside(source, cut.plan["carriers"], scene_print=scene)
+
+    assert (picture in found["refused"].get("repeat", ())) is repeat
+    assert (picture in {row["asset_id"] for row in found["extras"]}) is not repeat
+
+
+def test_two_shots_of_one_burst_do_not_raise_the_limit_for_the_whole_event(tmp_path):
+    source = library(tmp_path, days=1, pictures=8, product="special_day")
+    cut = film(source)
+    chosen = [key for key, _ in shots(cut)]
+    picture = usable(cut)[1]
+    scene = _all_alike(source, 0.4, {chosen[1]: (chosen[0], 0.89), picture: (chosen[0], 0.8)})
+    source.assets[chosen[1]].file_created_at = source.assets[chosen[0]].file_created_at
+
+    found = beside(source, cut.plan["carriers"], scene_print=scene)
+
+    assert picture in found["refused"]["repeat"]

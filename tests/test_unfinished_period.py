@@ -181,16 +181,18 @@ class TestTheCommandLine:
 
 
 class TestAutomation:
-    def test_last_month_waits_for_its_settle_days(self):
-        assets = {"2026-11": 40}
+    @pytest.mark.parametrize("end", [date(2026, 11, 30), date(2026, 12, 31)])
+    def test_last_month_waits_for_its_settle_days(self, end):
+        assets = {end.strftime("%Y-%m"): 40}
         # WHY: the detector reads nothing from the config it is handed.
         config = MagicMock()
 
-        on_the_2nd = MonthlyDetector().detect(assets, [], set(), config, date(2026, 12, 2))
-        on_the_3rd = MonthlyDetector().detect(assets, [], set(), config, date(2026, 12, 3))
+        def after(days):
+            return MonthlyDetector().detect(assets, [], set(), config, end + timedelta(days=days))
 
-        assert on_the_2nd == []
-        assert [c.date_range_end for c in on_the_3rd] == [date(2026, 11, 30)]
+        assert after(1) == []
+        assert after(2) == []
+        assert [c.date_range_end for c in after(3)] == [end]
 
     def test_a_birthday_waits_for_its_settle_days(self):
         # WHY: a person row from Immich, only its name, id and birth date are read.

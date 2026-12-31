@@ -43,6 +43,8 @@ _ASKED = (
     'way["railway"="rail"]["tunnel"!="yes"]["service"!~"."]',
 )
 # Metres a street of each rank is wide on the map, how much lighter than the paper, how plainly.
+# Nothing is printed further from its middle than this.
+_REACH_M = 40.0
 _RANKS = {1: (7, 1.055, 0.60), 2: (13, 1.065, 0.85), 3: (20, 1.07, 0.95)}
 
 
@@ -59,18 +61,31 @@ class Town:
 
     def __init__(self, shapes: Sequence[_Shape]) -> None:
         self._shapes = list(shapes)
+        self._on: tuple[Plane, list[tuple[_Shape, Floats, Floats]]] | None = None
 
     def __bool__(self) -> bool:
         return bool(self._shapes)
 
+    def _placed(self, plane: Plane) -> list[tuple[_Shape, Floats, Floats]]:
+        """The shapes in metres, worked out once: the ground is printed on a part at a time."""
+        if self._on is None or self._on[0] != plane:
+            shapes = ((one, *plane.metres(one.latitudes, one.longitudes)) for one in self._shapes)
+            self._on = plane, list(shapes)
+        return self._on[1]
+
     def print_on(
-        self, picture: Mask, grid: Grid, plane: Plane, look: Look, water: NDArray[np.bool_]
+        self, picture: Mask, grid: Grid, water: NDArray[np.bool_], *, plane: Plane, look: Look
     ) -> None:
-        """In place, one mask at a time: a picture of the whole ground is large enough."""
+        """In place, one mask at a time: a picture of the whole ground is large enough. `water` is
+        where on the grid it is."""
+        left, top = grid.x0 - _REACH_M, grid.y0 - _REACH_M
+        right = grid.x0 + grid.columns * grid.cell + _REACH_M
+        bottom = grid.y0 + grid.rows * grid.cell + _REACH_M
         paper = np.array(look.paper, np.float32)
         by_kind: dict[str, list[tuple[NDArray[np.int32], bool]]] = {}
-        for shape in self._shapes:
-            x, y = plane.metres(shape.latitudes, shape.longitudes)
+        for shape, x, y in self._placed(plane):
+            if x.max() < left or x.min() > right or y.max() < top or y.min() > bottom:
+                continue
             at = np.stack([(x - grid.x0) / grid.cell, (y - grid.y0) / grid.cell], axis=1) - 0.5
             corners = np.round(np.clip(at, -9999, 40_000) * 16).astype(np.int32)
             by_kind.setdefault(shape.kind, []).append((corners.reshape(-1, 1, 2), shape.bridge))

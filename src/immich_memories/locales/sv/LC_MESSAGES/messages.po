@@ -95,6 +95,18 @@ msgstr "{distance} grus"
 msgid "surface.sand"
 msgstr "{distance} sand"
 
+msgid "part.climb"
+msgstr "Stigning"
+
+msgid "part.descent"
+msgstr "Nedförsbacke"
+
+msgid "part.speed"
+msgstr "Snabbaste delen"
+
+msgid "part.power"
+msgstr "Tuffaste delen"
+
 msgid "figure.average_speed"
 msgstr "{speed} i snitt"
 

@@ -29,12 +29,18 @@ SENTINELS = {
     "trigger": "SENTINEL-TRIGGER-TOKEN-0009-padded-to-32-chars",
     "worker": "SENTINEL-WORKER-TOKEN-0010",
     "caption": "SENTINEL-CAPTION-KEY-0011",
+    "garmin": "SENTINEL-GARMIN-KEY-0012",
+    "intervals": "SENTINEL-INTERVALS-KEY-0013",
 }
 
 
 def _secret_config() -> dict:
     return {
         "tier": "gpu",
+        "tracks": {
+            "garmin": {"api_key": SENTINELS["garmin"]},
+            "intervals": {"api_key": SENTINELS["intervals"]},
+        },
         "immich": {
             "url": "http://immich.invalid:2283",
             "api_key": SENTINELS["immich"],

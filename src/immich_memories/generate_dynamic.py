@@ -72,6 +72,7 @@ if TYPE_CHECKING:
         TitleScreenSettings,
     )
     from immich_memories.processing.beat_cuts import StillLengths
+    from immich_memories.route_map.country import Country
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,8 @@ class Studio:
     pictures: Mapping[str, PictureFile]
     # What the place of each of the film's shots is called, where anybody knows.
     names: Mapping[str, str] = field(default_factory=dict, repr=False)
+    # The ground of the map that comes back, one at the most, from its first piece to its last.
+    ground: dict[str, Country] = field(default_factory=dict, repr=False)
 
 
 class SourceMissing(Exception):
@@ -634,9 +637,7 @@ def with_dynamic_units(
         drawings = directory / DRAWINGS_DIR
         drawings.mkdir(parents=True, exist_ok=True)
         if draws_slowly(params.config, _canvas(params), {unit.effect for unit in plan.units}):
-            logger.warning(
-                "This film has heavy effects and no graphics chip to draw them: it takes long"
-            )
+            logger.warning("Drawing heavy effects on the processor can add time to this film")
         extras = [key for unit in plan.units for key in unit.extra]
         pictures = picture_files(params, extras, directory)
         gone = {key for key in extras if key not in pictures}
@@ -648,6 +649,7 @@ def with_dynamic_units(
         }
         lengths = UnitLengths(Studio(params, settings, drawings, pictures, names), _DRAWERS)
         film, extra, refused, drawn = _drawn(params, plan, clips, lengths, stills, gone)
+        lengths.studio.ground.clear()
     except Exception as error:  # WHY: an effect that can't be read costs only itself
         logger.warning(
             "The cut's effects could not be used; it renders without them: %s", _why(error)

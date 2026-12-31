@@ -6,8 +6,8 @@ day since the wedding, ten since the race — and that needs the days found in
 advance, not while a video is waiting to render.
 
 A day is proposed only when the library knows what it was the occasion of
-(`special_days.occasion`): a close family birth or birthday, or an event its
-pictures show. Every day inside a trip belongs to the trip film, and every holiday to the
+(`special_days.occasion`), a close family birth or birthday, an event its
+pictures show or a standout recorded outing. Every day inside a trip belongs to the trip film, and every holiday to the
 holiday film.
 """
 
@@ -39,7 +39,6 @@ from immich_memories.analysis.special_days.event_title import (
 )
 from immich_memories.analysis.special_days.occasion import (
     MIN_FILM_SECONDS,
-    NAMED_BY_THE_APP,
     Born,
     Occasion,
     extent,
@@ -59,11 +58,12 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
     from immich_memories.db import Store
+    from immich_memories.tracks.film import RecordedOutings
 
 logger = logging.getLogger(__name__)
 
 # Stamped onto every catalogue row, so a day judged by an older scan reads as stale.
-SCAN_VERSION = f"special-day-occasion-first-v1+{EVENT_TITLE_VERSION}"
+SCAN_VERSION = f"special-day-occasion-first-v2+{EVENT_TITLE_VERSION}"
 
 
 @dataclass(frozen=True)
@@ -188,7 +188,7 @@ def _shot_here(assets: list, analysis_config: Any) -> list:
 
 
 # On the no-model tier, the order a year's few days are kept in.
-_STRONGEST_FIRST = ("birth", "birthday")
+_STRONGEST_FIRST = ("birth", "birthday", "outing")
 
 
 def scan_year(
@@ -210,6 +210,7 @@ def scan_year(
     activities: Mapping[str, str] | None = None,
     household_holidays: Iterable[str] = (),
     first_names: bool = True,
+    tracks: RecordedOutings | None = None,
 ) -> list[DiscoveredDay]:
     """The days of one year's assets that were an occasion, each titled in `locale`'s language.
 
@@ -224,7 +225,7 @@ def scan_year(
     cannot name is not kept, and one it could not be asked about is recorded unjudged.
 
     With `reader="rules"` (no model configured) nothing is asked: events have no one to name
-    them, and the year keeps its `per_year` births and birthdays, births first. `births`
+    them. The year keeps its `per_year` births, birthdays and outings in that order. `births`
     are the days close family were born on (`occasion.close_family_births`); `activities` maps
     asset ids to the activity head's label, a fact an event's title is written from.
 
@@ -249,6 +250,7 @@ def scan_year(
         away_km=trips.min_distance_km,
         filmable=filmable,
         app_named_only=reader == "rules",
+        outings=tracks.in_year(year, assets, captions or {}) if tracks else {},
     )
     logger.info(
         "%d: %d occasions; %d dates are trips', %d the holiday film's",
@@ -266,7 +268,7 @@ def scan_year(
     )
     named = iter_reader_jobs(
         None,
-        lambda _reader, entry: _named(entry, name_event, locale, first_names, filmable),
+        lambda _reader, entry: _named(entry, name_event, locale, first_names, filmable, judgments),
         proposed,
         limit=reader_concurrency(llm_config) if name_event is not None else 1,
     )
@@ -279,6 +281,7 @@ class _Proposed(NamedTuple):
     day: date
     items: list
     occasion: Occasion
+    outing: Occasion | None = None
 
 
 @dataclass(frozen=True)
@@ -321,23 +324,37 @@ def _proposed(
     away_km: float,
     filmable: _Filmable,
     app_named_only: bool,
+    outings: Mapping[date, tuple[datetime, datetime]],
 ) -> list[_Proposed]:
     """The runs that were an occasion a film can be cut from."""
     proposed: list[_Proposed] = []
     for day, items in runs.items():
         occasion = occasion_of(day, items, births=births, home=home, away_km=away_km)
-        if occasion is None or (app_named_only and occasion.kind not in NAMED_BY_THE_APP):
+        if occasion is None or occasion.kind == "event":
+            outing = _filmable_outing(outings.get(day), items, filmable)
+            if occasion and not app_named_only:
+                proposed.append(_Proposed(day, items, occasion, outing))
+            elif outing:
+                proposed.append(_Proposed(day, items, outing))
             continue
-        # An event's floor is checked stretch by stretch, when it is named.
-        if occasion.kind in NAMED_BY_THE_APP and not filmable(pictures_of(occasion, items)):
+        if not filmable(pictures_of(occasion, items)):
             logger.info("%s, a %s, dropped for want of material to film", day, occasion.kind)
             continue
         proposed.append(_Proposed(day, items, occasion))
     return proposed
 
 
+def _filmable_outing(
+    window: tuple[datetime, datetime] | None, items: list, filmable: _Filmable
+) -> Occasion | None:
+    if window is None:
+        return None
+    outing = Occasion("outing", window=window)
+    return outing if filmable(pictures_of(outing, items)) else None
+
+
 def _strongest(proposed: list[_Proposed], per_year: int) -> list[_Proposed]:
-    """The year's `per_year` strongest days: births, then birthdays, the most pictures first
+    """The year's `per_year` strongest days: births, birthdays, outings, the most pictures first
     within each."""
     ranked = sorted(
         proposed,
@@ -352,12 +369,37 @@ def _named(
     locale: str,
     first_names: bool,
     filmable: _Filmable,
+    judgments: Store | None,
 ) -> DiscoveredDay | None:
     """The day's catalogue row with its title, or None when nothing can name it."""
-    day, items, occasion = entry
-    if occasion.kind in NAMED_BY_THE_APP:
-        title = occasion_title(occasion, locale=locale, first_names=first_names)
+    day, items, occasion, outing = entry
+    if occasion.kind == "event":
+        event = _named_event(day, items, occasion, name_event, locale, filmable)
+        if outing is None or (event and event.judged):
+            return event
+        occasion = outing
+    if occasion.kind == "outing":
+        from immich_memories.analysis.events.film import event_in_store
+        from immich_memories.i18n import written_day
+
+        title = written_day(day, locale, year=True)
+        if judgments is not None:
+            shown = {a.id: capture_clock(a).date() for a in pictures_of(occasion, items)}
+            _, known = event_in_store(shown, judgments)
+            title = known or title
         return _day_from(day, items, occasion, title, locale)
+    title = occasion_title(occasion, locale=locale, first_names=first_names)
+    return _day_from(day, items, occasion, title, locale)
+
+
+def _named_event(
+    day: date,
+    items: list,
+    occasion: Occasion,
+    name_event: EventTitle | None,
+    locale: str,
+    filmable: _Filmable,
+) -> DiscoveredDay | None:
     if name_event is None:
         return None
     try:

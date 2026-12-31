@@ -24,13 +24,12 @@ from tests.integration.features.recordings import (
     stones_on_the_course,
 )
 from tests.integration.features.route_films import (
-    MOVES,
+    AT_EITHER_END,
     RACE,
     RaceFilm,
     assert_a_whole_map,
     draws_what_it_says,
     frame_of,
-    letters_on,
     maps_of,
     race_films,
     shots_of,
@@ -38,11 +37,10 @@ from tests.integration.features.route_films import (
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own, with a recording")
 
-# With a second star half-way, the film has more photos of the way, and so more than one place
-# for a map.
-_TWO_PARTS = tuple(
+# Photos through halfway give the map several stops and a long final stretch to ride.
+_TO_HALFWAY = tuple(
     replace(picture, is_favorite=picture.is_favorite or picture.asset_id == "race-07")
-    for picture in RACE
+    for picture in RACE[:13]
 )
 _MARK_COLOUR = ON_PAPER.marked
 
@@ -54,8 +52,12 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
 
 @pytest.mark.feature("tracks.route-map")
 def test_a_film_whose_ground_may_not_be_asked_for_or_does_not_come_has_its_map_on_paper(make):
-    off, _, _ = make(race_files(), name="off", again=False, tiles=False, ground=False)
-    refused, _, _ = make(race_files(), name="refused", again=False, ground=False)
+    off, _, _ = make(
+        race_files(), name="off", again=False, tiles=False, ground=False, pictures=AT_EITHER_END
+    )
+    refused, _, _ = make(
+        race_files(), name="refused", again=False, ground=False, pictures=AT_EITHER_END
+    )
 
     # Whoever turned the ground off is told nothing, whoever wanted it why there is none.
     assert "plain paper" not in off.result.output
@@ -98,11 +100,21 @@ def road_server():
 
 
 def _marked(film: FilmSlice, unit: Unit) -> int:
-    """How much of the way has a light heart, which marks a stretch, when the map stands still."""
+    """How many light dots are on the line, which mark a stretch of it, when the map stands still."""
     frame = frame_of(film, film.starts_at(unit) + film.seconds_of(unit) - 1.8)
-    light = (np.abs(frame - _MARK_COLOUR).max(axis=2) < 40).astype(np.uint8)
-    # The rims of the way and of letters are as light, but thinner.
-    return int(cv2.erode(light, np.ones((5, 5), np.uint8)).sum())
+    light = (np.abs(frame - _MARK_COLOUR).max(axis=2) < 60).astype(np.uint8)
+    line = np.abs(frame - ON_PAPER.line).max(axis=2) < 60
+    count, piece, stats, _ = cv2.connectedComponentsWithStats(light, connectivity=8)
+    dots = [n for n in range(1, count) if 3 <= stats[n, cv2.CC_STAT_AREA] <= 60]
+    around = np.ones((7, 7), np.uint8)
+    # The rims of the way and of letters are as light, but have the ground on one side.
+    return sum(
+        bool(
+            line[(cv2.dilate((piece == n).astype(np.uint8), around) > 0) & (light == 0)].mean()
+            > 0.5
+        )
+        for n in dots
+    )
 
 
 @pytest.mark.feature("tracks.route-map")
@@ -113,21 +125,12 @@ def test_a_named_server_adds_the_surface_and_a_failing_one_nothing(make, road_se
         "IMMICH_MEMORIES_NETWORK__OVERPASS_URL": address + ("/roads" if answers else "/ill"),
     }
 
-    film, _, _ = make(race_files(), again=False, env=named, pictures=_TWO_PARTS)
+    film, _, _ = make(race_files(), again=False, env=named, pictures=_TO_HALFWAY)
 
-    whole = [unit for unit in maps_of(film) if unit.options["whole"]]
-    between = [unit for unit in maps_of(film) if not unit.options["whole"]]
-    assert len(whole) == 1 and len(between) == (1 if answers else 0)
-    for unit in maps_of(film):
-        assert (_marked(film, unit) > 300) is answers
-    for unit in between:
-        # It rides, stands still, and has its words for as long as it does.
-        starts, ends = film.starts_at(unit), film.starts_at(unit) + film.seconds_of(unit)
-        riding = [frame_of(film, starts + at) for at in (2.4, 3.4)]
-        assert np.abs(riding[0] - riding[1]).mean() > MOVES
-        standing = [frame_of(film, at) for at in (ends - 2.6, ends - 1.8)]
-        assert np.abs(standing[0] - standing[1]).mean() < MOVES / 2
-        assert letters_on(film, ends - 1.8) >= 3
+    *_, unit = maps_of(film)
+    assert_a_whole_map(film, unit)
+    # The 5 km of stones have some thirty, of which the graph of the way has six.
+    assert _marked(film, unit) > 20 if answers else _marked(film, unit) == 0
     # The film still ends on its last picture.
     order = shots_of(film)
     assert all(unit.beside[1] in order for unit in maps_of(film))

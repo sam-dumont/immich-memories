@@ -20,7 +20,9 @@ from immich_memories.tracks.line import Floats, Line, metres_between
 _MIDDLE_OF = 5
 _EVERY_S = 5.0
 # The way between two points this far apart in time and place wasn't recorded.
-_HOLE_S, _HOLE_M = 30.0, 60.0
+_HOLE_S, _HOLE_M = 30.0, 100.0
+# Even the general case includes flights. Keep room for those up to the speed of sound.
+FASTEST_M_S = 350.0
 # A line may be this much shorter or longer than the device's total, holes aside.
 _SHORTER, _LONGER = 0.04, 0.05
 # Without a total: how much may be missing, and how far the two measurements may differ.
@@ -63,12 +65,20 @@ def way_of(line: Line, *, walked: bool, total: float | None = None) -> Way:
     """How long a line is. `total` is what the device says."""
     steps = line.steps()
     every_step = float(steps.sum())
+    # A jump can survive smoothing and be counted by the device too.
+    if np.any(steps > FASTEST_M_S * np.diff(line.times)):
+        return Way(every_step, Source.DOUBTFUL)
     _, latitudes, longitudes = calm_line(line)
     calm = float(
         metres_between(latitudes[:-1], longitudes[:-1], latitudes[1:], longitudes[1:]).sum()
     )
     missing = float(steps[holes_in(line)].sum()) / max(every_step, 1.0)
-    if total and -_SHORTER - missing <= calm / total - 1 <= _LONGER:
+    # The true way is between the two, and a device may have counted a hole or not.
+    least, most = sorted((calm, every_step))
+    # Allow for holes against what the line measured. A sparse line can be all holes,
+    # so subtracting that share of the device total would let any number through.
+    fits = total and most * (1 + missing) >= (1 - _SHORTER) * total
+    if total and fits and least * (1 - missing) <= (1 + _LONGER) * total:
         return Way(total, Source.DEVICE)
     metres = calm if walked else every_step
     differs = abs(every_step - calm) / max(calm, 1.0)

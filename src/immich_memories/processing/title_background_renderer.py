@@ -5,11 +5,16 @@ from __future__ import annotations
 import logging
 import math
 import subprocess
+from collections import deque
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import TypeVar
 
+import cv2
+import numpy as np
+
+from immich_memories.ending_timing import BORROWED_SECONDS, CLOSING_SECONDS, smooth
 from immich_memories.processing.assembly_config import AssemblyClip, AssemblySettings
 from immich_memories.processing.encoding_plan import (
     EncodingPlan,
@@ -21,6 +26,7 @@ from immich_memories.processing.ffmpeg_runner import AssemblyContext, write_fram
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.hdr_utilities import get_colorspace_filter
+from immich_memories.processing.join_canvas import Canvas, small_rgb
 from immich_memories.processing.join_spares import Spare
 from immich_memories.processing.software_fallback import encoding_in_software_on_failure
 
@@ -263,38 +269,108 @@ class TitleBackgroundRenderer:
         plan = self.settings.encoding_plan
         output_path = output_dir / f"last_clip_processed.{plan.container}"
 
-        decoder = make_decoder(
-            clip,
-            len(clips) - 1,
-            target_w,
-            target_h,
-            fps,
-            ctx,
-            privacy_mode=self.settings.privacy_mode,
-            scale_mode=self.settings.scale_mode or "blur",
-            hdr_type=hdr_type,
-            from_seconds=min(start, latest),
-            spare=Spare(after=after),
-        )
+        def decoded(index: int, skip: float, spare: int = 0) -> Iterator[np.ndarray]:
+            return iter(
+                make_decoder(
+                    clips[index],
+                    index,
+                    target_w,
+                    target_h,
+                    fps,
+                    ctx,
+                    privacy_mode=self.settings.privacy_mode,
+                    scale_mode=self.settings.scale_mode or "blur",
+                    hdr_type=hdr_type,
+                    from_seconds=skip,
+                    spare=Spare(after=spare),
+                )
+            )
 
+        def nearby_frame(index: int) -> np.ndarray | None:
+            skip = max(0.0, self.decoded_seconds(clips[index]) - _LAST_PICTURE_SECONDS)
+            try:
+                return next(decoded(index, skip), None)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return None
+
+        frames = decoded(len(clips) - 1, min(start, latest), after)
+        if only_last:
+            frames = iter(deque(frames, maxlen=1))
+        canvas = Canvas(target_w, target_h, fps, transfer=hdr_type)
         cmd = self._encode_cmd(output_path, target_w, target_h, fps, hdr_type, used)
-
-        def _frames() -> Iterator[memoryview | bytes]:
-            # One frame is held at a time: a second of 4K film is over a gigabyte.
-            last: bytes | None = None
-            written = 0
-            for frame in decoder:
-                if only_last:
-                    last = bytes(frame.data)
-                elif written < wanted:
-                    yield frame.data
-                    written += 1
-            if last is not None:
-                yield last
-
-        _encode(cmd, _frames(), output_path)
+        drawn = _ending_frames(frames, clips, canvas, nearby_frame, seconds, wanted)
+        _encode(cmd, (frame.data for frame in drawn), output_path)
         logger.info(f"Pre-rendered last clip for ending: {output_path}")
         return output_path
+
+
+def _light(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
+    from immich_memories.processing.film_light import as_video
+
+    rgb = as_video(np.clip(small_rgb(frame, canvas), 0, 1), canvas.transfer)
+    return cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY) * 255
+
+
+def _nearby_picture(
+    first: np.ndarray,
+    clips: list[AssemblyClip],
+    canvas: Canvas,
+    read: Callable[[int], np.ndarray | None],
+) -> np.ndarray | None:
+    from immich_memories.analysis.reading.annotation_lines import DARK_BRIGHTNESS
+    from immich_memories.processing.card_joins import LIGHTEST
+
+    last = clips[-1]
+    if not last.is_photo or last.cells or last.moments or last.extra:
+        return None
+    # Keep a night scene with a lit subject. Only look back when even the lightest
+    # tenth of the picture starts below the editor's DARK level.
+    if np.percentile(_light(first, canvas), LIGHTEST) >= DARK_BRIGHTNESS:
+        return None
+    ago = last.duration
+    for index in reversed(range(len(clips) - 1)):
+        clip = clips[index]
+        if ago > CLOSING_SECONDS or clip.is_title_screen:
+            break
+        ago += clip.duration
+        if clip.extra or clip.moments or clip.cells:
+            continue
+        picture = read(index)
+        if picture is not None and _light(picture, canvas).mean() >= DARK_BRIGHTNESS:
+            return picture
+    return None
+
+
+def _ending_frames(
+    frames: Iterator[np.ndarray],
+    clips: list[AssemblyClip],
+    canvas: Canvas,
+    read: Callable[[int], np.ndarray | None],
+    seconds: float,
+    wanted: int,
+) -> Iterator[np.ndarray]:
+    """A starred or requested still belongs in the cut even when too dark to hold.
+    Play its tail as usual, dissolving into a nearby picture for the hold and fade.
+    """
+    from itertools import chain, islice
+
+    from immich_memories.processing.picture_mix import mix
+
+    first = next(frames, None)
+    if first is None:
+        return
+    nearby = _nearby_picture(first, clips, canvas, read)
+    tail = islice(chain([first], frames), wanted)
+    if nearby is None:
+        yield from tail
+        return
+    count = max(2, round((seconds or BORROWED_SECONDS) * canvas.fps))
+    out = np.empty_like(first)
+    frame = first
+    for index in range(count):
+        frame = next(tail, frame)
+        mix(frame, nearby, smooth(index / (count - 1)), out, canvas)
+        yield out
 
 
 def _encode(cmd: list[str], frames: Iterator[memoryview | bytes], output_path: Path) -> None:

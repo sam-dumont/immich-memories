@@ -77,10 +77,10 @@ same cut again and its titles look the same.
 `style_mode: random` picks a named style for each render. Set `title_screens.style_mode: elegant_minimal` to choose one
 explicitly; all five names in the table are accepted. In the web UI, use **Render → Title style**.
 
-The renderer is picked for you: GPU kernels where Metal, CUDA or Vulkan start. On a CPU or a NAS, Pillow
-draws the background and text once, and FFmpeg slides, scales and fades the text at the film's frame
-rate. Font, layout and palette stay the same. Bokeh, moving gradients and animated deblur need a GPU;
-hardware video encoding still works on the NAS. See [Hardware encoding](../run/hardware.md#title-kernels).
+The app uses GPU kernels when Metal, CUDA or Vulkan starts. On a CPU or a NAS, Pillow draws the
+letters once and FFmpeg moves them over the background. The gradient turns and the opening
+picture comes into focus on either renderer. Bokeh needs a GPU. A NAS can still use
+[hardware encoding](../run/hardware.md#title-kernels).
 
 Preview a title card without selecting a film:
 
@@ -401,7 +401,7 @@ flowchart TD
     nomusic -- yes --> silent["No music"]
     nomusic -- no --> file{"A track you chose?<br/>--music FILE, or an upload"}
     file -- yes --> yours["Your file, as you made it"]
-    file -- no --> stage{"Recordings asked for, and enough<br/>music in the videos?"}
+    file -- no --> stage{"Recordings requested or a performance<br/>in auto, with enough music?"}
     stage -- yes --> recorded["The recordings, all through"]
     stage -- no --> mood["A mood for the cut"]
     mood --> gen{"A music generator<br/>enabled?"}
@@ -416,6 +416,9 @@ flowchart TD
     yours --> duck
 ```
 
+With `audio.soundtrack: auto`, a performance must fill more than half the cut for the app to use
+the recordings. Music in the chosen passages must cover at least three quarters of the film
+without counting repeats. The app needs the original sound turned on.
 With `--music recordings` or `audio.soundtrack: recordings`, a film plays its recordings when the music heard in
 its videos covers the film with at most a quarter of it repeated.
 Up to 24 videos are listened to: the film's own first, then others of its days, nearest in time to

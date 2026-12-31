@@ -2,7 +2,7 @@
   "base": {
     "services": {
       "immich-memories": {
-        "image": "ghcr.io/sam-dumont/immich-memories:${IMMICH_MEMORIES_VERSION:-1.2.0}",
+        "image": "ghcr.io/sam-dumont/immich-memories:${IMMICH_MEMORIES_VERSION:-1.2.1}",
         "container_name": "immich-memories",
         "ports": [
           "${UI_BIND_ADDRESS:-127.0.0.1}:22830:8080"
@@ -15,7 +15,7 @@
           "IMMICH_URL": "${IMMICH_URL:-http://immich-server:2283}",
           "IMMICH_API_KEY": "${IMMICH_API_KEY:-}",
           "TZ": "${TZ:-Etc/UTC}",
-          "IMAGE_TAG": "${IMMICH_MEMORIES_VERSION:-1.2.0}",
+          "IMAGE_TAG": "${IMMICH_MEMORIES_VERSION:-1.2.1}",
           "IMMICH_MEMORIES_AUTH_USERNAME": "${IMMICH_MEMORIES_AUTH_USERNAME:-}",
           "IMMICH_MEMORIES_AUTH_PASSWORD": "${IMMICH_MEMORIES_AUTH_PASSWORD:-}",
           "IMMICH_MEMORIES_SERVER__TRIGGER_TOKEN": "${IMMICH_MEMORIES_SERVER__TRIGGER_TOKEN:-}",
@@ -65,7 +65,7 @@
         }
       },
       "immich-memories-inference": {
-        "image": "ghcr.io/sam-dumont/immich-memories/inference:${IMMICH_MEMORIES_VERSION:-1.2.0}",
+        "image": "ghcr.io/sam-dumont/immich-memories/inference:${IMMICH_MEMORIES_VERSION:-1.2.1}",
         "container_name": "immich-memories-inference",
         "ports": [
           "127.0.0.1:8092:8092"
@@ -195,7 +195,7 @@
   "cuda": {
     "services": {
       "immich-memories-inference": {
-        "image": "ghcr.io/sam-dumont/immich-memories/inference:${IMMICH_MEMORIES_VERSION:-1.2.0}-cuda",
+        "image": "ghcr.io/sam-dumont/immich-memories/inference:${IMMICH_MEMORIES_VERSION:-1.2.1}-cuda",
         "deploy": {
           "resources": {
             "reservations": {
@@ -241,7 +241,7 @@
   "worker": {
     "services": {
       "gpu-worker": {
-        "image": "ghcr.io/sam-dumont/immich-memories/inference:${IMMICH_MEMORIES_VERSION:-1.2.0}-cuda",
+        "image": "ghcr.io/sam-dumont/immich-memories/inference:${IMMICH_MEMORIES_VERSION:-1.2.1}-cuda",
         "command": [
           "python",
           "-m",

@@ -97,6 +97,18 @@ msgstr "{distance} po szutrze"
 msgid "surface.sand"
 msgstr "{distance} po piasku"
 
+msgid "part.climb"
+msgstr "Wzniesienie"
+
+msgid "part.descent"
+msgstr "Spadek"
+
+msgid "part.speed"
+msgstr "Najszybszy odcinek"
+
+msgid "part.power"
+msgstr "Najcięższy odcinek"
+
 msgid "figure.average_speed"
 msgstr "średnio {speed}"
 

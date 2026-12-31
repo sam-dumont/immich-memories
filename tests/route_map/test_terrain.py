@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
-from immich_memories.route_map import terrain
+from immich_memories.route_map import side_by_side, terrain
 from immich_memories.route_map.plane import Grid
 from immich_memories.route_map.terrain import PLAINS, Surface, Terrain, Tone, style_for
 from immich_memories.titles.map_look import BLUE
@@ -49,3 +49,19 @@ def test_bands_leave_no_seam(style, monkeypatch):
     # Rounding alone, never a row of its own.
     assert (apart.max(axis=2).mean(axis=1) < 0.05).all()
     assert np.ptp(whole.copies[0]) > 60
+
+
+def test_parallel_and_serial_bands_produce_identical_ground(monkeypatch):
+    # WHY: use the same band boundaries and force both scheduling paths on every machine.
+    monkeypatch.setattr(terrain, "_BAND_CELLS", GRID.columns * 64)
+    tone = Tone.of(surface().heights)
+    style = style_for(tone, BLUE)
+
+    def painted(workers):
+        monkeypatch.setattr(side_by_side, "at_once", lambda *_: workers)
+        return Terrain.painted(GRID, surface(), style, tone)
+
+    serial, parallel = painted(1), painted(4)
+    np.testing.assert_array_equal(serial.heights, parallel.heights)
+    for before, after in zip(serial.copies, parallel.copies, strict=True):
+        np.testing.assert_array_equal(before, after)

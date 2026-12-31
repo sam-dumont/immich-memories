@@ -51,7 +51,7 @@ from immich_memories.tracks.pictures import (
 from immich_memories.tracks.reading import TrackUnreadable
 from immich_memories.tracks.routes import FilmRoutes, Role, RouteDay, RoutePiece, UsedTrack, lay_out
 from immich_memories.tracks.rules import SportFamily
-from immich_memories.tracks.standing_out import History, Standing, rank_among
+from immich_memories.tracks.standing_out import History, Standing, are_alike, rank_among
 
 # An outing nobody photographed is part of a trip when it comes this near to its pictures.
 _TRIP_REACH_M = 50_000.0
@@ -143,11 +143,6 @@ class Film:
         """How many pictures each day has."""
         return Counter(_day_of(fix) for fix in self.pictures.fixes)
 
-    def part_of(self, day: date) -> int:
-        """Which part of the film a day is in (`rules.PARTS`)."""
-        first, last = min(self.taken_on), max(self.taken_on)
-        return (day - first).days * rules.PARTS // ((last - first).days + 1)
-
     def trip_days(self, recorded: Iterable[date]) -> int:
         """How long the trip was, by the days that hold it: some pictures, or a recording.
 
@@ -206,12 +201,37 @@ def match_tracks(
     recorded = outings_in(listing.tracks)
     history = History(outing.span for outing in recorded)
     left_out: Counter[NotUsed] = Counter()
-    outings = _one_at_a_time(_found(library, recorded, film, left_out), left_out)
-    seen = [_with_pictures(outing, film) for outing in outings]
+    seen = _matched(library, recorded, film, left_out)
     role, chosen = _choose(seen, film, history, left_out)
     routes = _routes(role, chosen, film, history)
     unknown = sum(1 for outing in seen if not outing.event_checked)
     return routes, replace(_tally(listing, routes, chosen, left_out), event_unknown=unknown)
+
+
+def _matched(
+    library: TrackLibrary, recorded: Sequence[Recorded], film: Film, left_out: Counter[NotUsed]
+) -> list[_Outing]:
+    outings = _one_at_a_time(_found(library, recorded, film, left_out), left_out)
+    return [_with_pictures(outing, film) for outing in outings]
+
+
+def standout_windows(
+    library: TrackLibrary, recorded: Sequence[Recorded], film: Film
+) -> dict[date, tuple[datetime, datetime]]:
+    """One proposal per day, each held to the bar for a film's first map.
+
+    A year's films don't compete for the three map slots of a single film. They still
+    compare with all the same recordings and all the year's photographed days.
+    """
+    history = History(outing.span for outing in recorded)
+    seen = _matched(library, recorded, film, Counter())
+    windows = {}
+    for day, group in groupby(seen, key=lambda outing: outing.day):
+        photographed = [outing for outing in group if count_on_the_way(outing.pictures)]
+        for outing in _stood_out(photographed, film, history, Counter()):
+            start, end = film._local(outing.line.start, outing.line.end)
+            windows[day] = start, end
+    return windows
 
 
 def _tally(
@@ -380,27 +400,41 @@ def _travel(outings: Sequence[_Outing]) -> Iterable[DayTravel]:
 def _stood_out(
     outings: Sequence[_Outing], film: Film, history: History, left_out: Counter[NotUsed]
 ) -> list[_Outing]:
-    """The one a film of one event is about; of a longer film every event, and the best outing of
-    each part of it that clears the bar. None is as good an answer as any."""
+    """The one a film of one event is about. Of a longer film every event, and up to three
+    outings in all: the best one that clears the bar, then those that stood out and add something
+    to it. None is as good an answer as any."""
     stands = {id(outing): _standing(outing, film, history) for outing in outings}
     chosen: list[_Outing] = []
     for outing in sorted(outings, key=lambda o: _best_first(o, stands[id(o)])):
-        is_event = outing.event is not None
-        if not (is_event or film.is_one_event) and stands[id(outing)].score < rules.BAR:
-            left_out[_weakest(stands[id(outing)])] += 1
-        elif any(_shares_a_map(outing, other, film) for other in chosen):
+        stand, is_event = stands[id(outing)], outing.event is not None
+        enough = stand.score >= rules.BAR or (
+            bool(chosen) and _is_no_ordinary(outing, stand, outings)
+        )
+        if not (is_event or film.is_one_event or enough):
+            left_out[_weakest(stand)] += 1
+        elif not _adds_to(chosen, outing, film):
             left_out[NotUsed.OTHERS_STOOD_OUT] += 1
         else:
             chosen.append(outing)
     return sorted(chosen, key=lambda o: o.line.start)
 
 
-def _shares_a_map(outing: _Outing, better: _Outing, film: Film) -> bool:
-    """Whether a better outing leaves no room for this one: on the same day, or in the same part of
-    the film unless this one is an event."""
-    if film.is_one_event or set(outing.days) & set(better.days):
-        return True
-    return outing.event is None and film.part_of(outing.day) == film.part_of(better.day)
+def _is_no_ordinary(outing: _Outing, stand: Standing, outings: Sequence[_Outing]) -> bool:
+    """Whether one more outing of a film was no getting around, however little of its day it took: a
+    run never fills one, and few take pictures on it."""
+    alike = sum(1 for other in outings if are_alike(outing.span, other.span))
+    return min(stand.long, stand.new, 1 / alike) >= rules.ORDINARY
+
+
+def _adds_to(chosen: Sequence[_Outing], outing: _Outing, film: Film) -> bool:
+    """Whether the better ones leave room for this one: on another day, and unless it is an event,
+    of another kind or in another landscape than each of them."""
+    if any(film.is_one_event or set(outing.days) & set(better.days) for better in chosen):
+        return False
+    return outing.event is not None or (
+        len(chosen) < rules.STOOD_OUT_MOST
+        and not any(are_alike(outing.span, better.span) for better in chosen)
+    )
 
 
 def _best_first(outing: _Outing, standing: Standing) -> tuple[bool, float, float, str]:
@@ -413,7 +447,7 @@ def _standing(outing: _Outing, film: Film, history: History) -> Standing:
     mine = count_on_the_way(outing.pictures)
     others = [count for day, count in taken.items() if day not in outing.days]
     return Standing(
-        long=history.length_rank(outing.span),
+        long=min(history.length_rank(outing.span), history.hours_rank(outing.span)),
         photographed=rank_among(mine, others),
         of_its_day=min(
             1.0, mine / max(1, sum(taken[day] for day in outing.days)), _hours(outing, film)
@@ -449,7 +483,9 @@ def _routes(role: Role, chosen: Sequence[_Outing], film: Film, history: History)
     for day, group in groupby(chosen, key=lambda o: o.day):
         if drawn := tuple(piece for piece in pieces if piece.day == day):
             days.append(_route_day(day, list(group), drawn, film, history))
-    return FilmRoutes(role, _compared(days)) if days else FilmRoutes()
+    if not days:
+        return FilmRoutes()
+    return FilmRoutes(role, _compared(days), one_event=film.is_one_event)
 
 
 def _route_day(

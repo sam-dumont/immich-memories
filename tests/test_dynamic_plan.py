@@ -253,3 +253,11 @@ def test_only_a_length_the_app_chose_may_grow_and_never_past_ten_minutes(
     )
 
     assert film.may_grow == may_grow
+
+
+@pytest.mark.parametrize("moving", [True, False])
+def test_the_film_keeps_the_auto_title_decision(moving: bool):
+    planned = replace(PLAN, animated_title_background=moving)
+    assert plan_from(json.loads(json.dumps(plan_record(planned)))) == planned
+    assert "animated_title_background" not in plan_record(PLAN)
+    assert plan_from(plan_record(PLAN)).animated_title_background is None

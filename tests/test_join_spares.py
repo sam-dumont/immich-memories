@@ -350,6 +350,45 @@ def test_a_join_changes_only_the_frames_it_plays_over(tmp_path):
     assert np.array_equal(*sounds)
 
 
+def test_a_photo_redrawn_in_hlg_for_a_join_is_not_converted_to_hlg_twice(tmp_path):
+    from immich_memories.processing.encoding_plan import (
+        EncodingRequest,
+        HdrMode,
+        OutputCodec,
+        resolve_encoding_plan,
+    )
+    from immich_memories.processing.hardware import HWAccelCapabilities
+    from tests.integration.features.hdr_films import frame_at, record_hdr
+
+    sdr = _counting(tmp_path / "short.mov", 2)
+    hlg = tmp_path / "long.mp4"
+    record_hdr(hlg, "color=green:size=320x180:rate=30:duration=3")
+
+    # WHY: the extra frames for a join are drawn once the film's transfer is known.
+    # Give the photo the same HLG drawing as the next shot, so the two must match.
+    class InFilm(_Stills):
+        def __call__(self, clip):
+            return replace(clip, path=hlg)
+
+    first = replace(_clips(2, 2)[0], path=sdr)
+    second = AssemblyClip(hlg, 2.0, asset_id="shot-1")
+    plan = resolve_encoding_plan(
+        EncodingRequest(OutputCodec.H265, HdrMode.HDR, False, "fast", 10, "mp4"),
+        HWAccelCapabilities(),
+        input_transfer=HdrTransfer.HLG,
+    )
+    settings = AssemblySettings(
+        encoding_plan=plan,
+        auto_resolution=False,
+        target_resolution=SIZE,
+        transition=TransitionType.CUT,
+        still_lengths=InFilm(),
+    )
+    film = VideoAssembler(settings).assemble([first, second], tmp_path / "film.mp4")
+
+    assert np.abs(frame_at(film, 1) - frame_at(film, 3)).max() <= 2
+
+
 # --- captions --------------------------------------------------------------------------------
 
 

@@ -96,6 +96,18 @@ msgstr "{distance} po štěrku"
 msgid "surface.sand"
 msgstr "{distance} po písku"
 
+msgid "part.climb"
+msgstr "Stoupání"
+
+msgid "part.descent"
+msgstr "Klesání"
+
+msgid "part.speed"
+msgstr "Nejrychlejší úsek"
+
+msgid "part.power"
+msgstr "Nejtěžší úsek"
+
 msgid "figure.average_speed"
 msgstr "průměr {speed}"
 

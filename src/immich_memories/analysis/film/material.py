@@ -18,7 +18,6 @@ from immich_memories.analysis.audience.exposure_chains import ExposureChains, ch
 from immich_memories.analysis.clips.budget import (
     EDITED_EXPORT_HOLD_SECONDS,
     MIN_CARRIER_SECONDS,
-    MIN_MOTION_SECONDS,
     MOTION_CAP_SECONDS,
     NOMINAL_STILL_SECONDS,
     RESIDUAL_MIN,
@@ -34,8 +33,12 @@ from immich_memories.analysis.corpus.collages import collage_exclusions
 from immich_memories.analysis.corpus.forwarded_fallback import is_forwarded_copy, refused_in_words
 from immich_memories.analysis.corpus.name_filter import edited_export_suspect
 from immich_memories.analysis.facts.carrier_eligibility import excluded_carrier_sources
+from immich_memories.analysis.facts.clearest_face import no_faces
 from immich_memories.analysis.facts.clip_frames import clips_miss_subject
-from immich_memories.analysis.facts.standing_facts import face_evidence
+from immich_memories.analysis.facts.standing_facts import (
+    disqualifies_as_lone_carrier,
+    face_evidence,
+)
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
     StructurePlanningInput,
@@ -45,6 +48,7 @@ from immich_memories.analysis.film.lines import (
     UnitLines,
     metadata_life,
 )
+from immich_memories.analysis.preparation.subject_sharpness import FACE_SHARP
 from immich_memories.analysis.reading import wall_rows
 from immich_memories.analysis.reading.episode_documents import (
     anchor_observations,
@@ -56,8 +60,9 @@ from immich_memories.analysis.reading.person_period_facts import (
     PersonPeriodProjection,
     render_person_period_facts,
 )
-from immich_memories.api.models import AssetType
+from immich_memories.api.models import Asset, AssetType
 from immich_memories.photos.burst_dedup import PhotoCandidate, drop_burst_duplicates
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 from immich_memories.speech.cuts import set_duration
 
 STILL_SECONDS = NOMINAL_STILL_SECONDS
@@ -223,6 +228,9 @@ class UnitBuilder:
         self._speech = source.speech_regions
         self._speech_buffer = speech_buffer(source.config)
         self._pixel_facts = source.pixel_facts
+        self._lines = source.annotations
+        self._subject_reading = getattr(ports, "subject_reading", None)
+        self._sharp_portraits: set[str] = set()
         self._event_assets = wall.event_assets
         self._moment_of_asset = wall.moment_of_asset
         self._renderings = renderings
@@ -236,6 +244,7 @@ class UnitBuilder:
         self._window = source.config.photos.burst_window_seconds
         self._nominal_still = source.config.photos.duration
         self._threshold = source.config.photos.burst_hash_threshold
+        self._faces = getattr(ports, "face_view", no_faces)
         self._never_auto = never_auto
         self._document_sources = document_sources
         self._rules_reader = ports.rules is not None
@@ -250,6 +259,32 @@ class UnitBuilder:
             return -1.0
         sharp, bright = self._pixel_facts.get(asset_id, (0.0, 118.0))
         return sharp * max(0.0, 1.0 - abs(bright - 118.0) / 92.0)
+
+    def _compare_portraits(self, units: list[dict]) -> None:
+        """Only compare sharp faces where the moment already has an eligible picture."""
+        if self._subject_reading is None:
+            return
+        offered = {u["moment"] for u in units if not self.pixel_disqualified(u["asset_id"])}
+        for unit in units:
+            asset_id = unit["asset_id"]
+            if not unit["moment"] or unit["moment"] not in offered:
+                continue
+            if not self.pixel_disqualified(asset_id) or "DARK" in self._lines[asset_id]:
+                continue
+            if (
+                self._faces(asset_id).anyone
+                and self._subject_reading(self._assets[asset_id]) == FACE_SHARP
+            ):
+                self._sharp_portraits.add(asset_id)
+
+    def pixel_disqualified(self, asset_id: str) -> bool:
+        """Use the same warning for burst duplicates and for the moment they compete for."""
+        return asset_id not in self._sharp_portraits and disqualifies_as_lone_carrier(
+            self._lines.get(asset_id, "")
+        )
+
+    def _merit(self, asset_id: str) -> float:
+        return -1.0 if self.pixel_disqualified(asset_id) else self.quality(asset_id)
 
     def _still_hold(self, asset_ids: Sequence[str]) -> float:
         """A model film holds every still for the configured photo duration; a rules film varies it."""
@@ -538,14 +573,18 @@ class UnitBuilder:
                 key=u["asset_id"],
                 taken_at=datetime.fromisoformat(u["taken"]),
                 thumbnail_hash=None if u["kind"] == "video" else self._thumb_hash(u["asset_id"]),
-                score=self.quality(u["asset_id"]),
+                score=self._merit(u["asset_id"]),
                 is_favorite=bool(u["favourite"]),
             )
             for u in units
         ]
         kept = set(
             self._deduplicate_photos(
-                cands, window_seconds=self._window, hash_threshold=self._threshold, report=report
+                cands,
+                window_seconds=self._window,
+                hash_threshold=self._threshold,
+                report=report,
+                faces=self._faces,
             )
         )
         # A real duplicate has already been removed. Time alone cannot distinguish
@@ -565,6 +604,7 @@ class UnitBuilder:
         scene_units, documents = _share.partition_units(shareable, set(self._document_sources))
         if documents:
             self.document_excluded[f] = [u["asset_id"] for u in documents]
+        self._compare_portraits(scene_units)
         distinct = self._distinct(scene_units)
         self.evidence_pictures[f] = (
             len(self._distinct(units, report=False)) if excluded or documents else len(distinct)
@@ -658,6 +698,11 @@ def _renderer(source: StructurePlanningInput, probe):
     return measure
 
 
+def starred_of(assets: Mapping[str, Asset]) -> frozenset[str]:
+    """The pictures that carry a star."""
+    return frozenset(asset_id for asset_id, asset in assets.items() if asset.is_favorite)
+
+
 def source_exclusions(
     source: StructurePlanningInput, ports: StructurePlannerPorts, lines: Mapping[str, str]
 ) -> dict[str, str]:
@@ -665,8 +710,8 @@ def source_exclusions(
     corroborates a personal document (#2062).
 
     Only an explicit owner pin (`owner_required_asset_ids`) is exempt from the
-    personal-document check: a favourite star is not the owner choosing to ship a readable
-    document.
+    whole check: a star says a picture of a screen or a document is wanted, not that a
+    personal paper may be shown.
     """
     heads_of = {
         asset_id: dict(record.heads)
@@ -678,6 +723,7 @@ def source_exclusions(
         heads_of=heads_of,
         ocr_text_of=ports.document_ocr_text,
         protected=source.owner_required_asset_ids,
+        starred=starred_of(source.assets),
     )
     # A forwarded copy standing in for a gap whose caption says it was made, not taken (a
     # collage, a composite): no picture of this life, whoever is on it.

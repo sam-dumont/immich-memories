@@ -10,29 +10,57 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import partial
 from typing import NamedTuple, Protocol
 
 import cv2
 import numpy as np
+from numpy.typing import NDArray
 
+from immich_memories.processing.memory_budget import available_cpus
+from immich_memories.route_map.gpu_view import Scene
 from immich_memories.route_map.ink import Pixels
 from immich_memories.route_map.plane import Floats32, Grid
+from immich_memories.route_map.sight import (
+    ACROSS,
+    Sight,
+    highest_before,
+    meets,
+    on_ground,
+    smooth_edges,
+)
 from immich_memories.route_map.terrain import Style, Terrain
 from immich_memories.tracks.line import Floats
 
-__all__ = ["EDGE_SHARE", "Above", "Lens", "Pose", "Spots", "Tilted", "View", "visible_ground"]
+__all__ = [
+    "EDGE_SHARE",
+    "Above",
+    "Lens",
+    "Pose",
+    "Spots",
+    "Tilted",
+    "View",
+    "up_to_the_hills",
+    "visible_ground",
+]
 
 # Rows and columns of the screen the angles are worked out for; what lies between is even.
 _EVERY = 16
-_STEPS = 500
-# How many rows are worked on at once, a multiple of `_EVERY`.
-_ROWS = 128
-# Drawn a little coarser than the screen and scaled up: the ground is soft anyway.
-_DENSITY = 0.77
-_EARTH_BENDS = 1.27e7
+# How many rows and columns are worked on at once, multiples of `_EVERY`. What lies so close together
+# is about as far away, so it is read from a few copies of the ground, not from all of them. In
+# smaller tiles the threads spend their time waiting for each other.
+_ROWS, _COLUMNS = 256, 512
+# How often the ground is read for one pixel: seen at a slant, it covers more of it from front to back
+# than from side to side.
+_READ = ACROSS
+# From how many times as deep as it is wide on it counts as slanted.
+_SLANTED = 2.0
+# Tiles of one frame drawn side by side: with more of them each waits for the memory.
+_AT_ONCE = 4
 # A copy of the ground is chosen a little coarser than a pixel is, so nothing shimmers.
-_CALMER = 1.25
+CALMER = 1.25
 
 
 @dataclass(frozen=True)
@@ -65,21 +93,10 @@ class View(Protocol):
         """Where places are on the screen, one row each, and how many metres away."""
         ...
 
-    def seen(self, x: Floats, y: Floats, z: Floats) -> np.ndarray:
-        """Which of the places no hill hides."""
+    def clear(self, x: Floats, y: Floats, z: Floats) -> Floats:
+        """By how many rows of the frame each place stands clear of the hills before it, less than
+        none where one hides it."""
         ...
-
-
-class _Seen(NamedTuple):
-    """How far the ground is in every direction the frame shows: a row for each angle, from the
-    lowest up, a column for each direction."""
-
-    away: Floats32
-    directions: tuple[float, float]
-    angles: tuple[float, float]
-    rows: Floats32
-    columns: Floats32
-    sky: np.ndarray
 
 
 class Lens:
@@ -123,66 +140,64 @@ class Lens:
         return np.arctan2(aside, forward), way[..., 2] / np.hypot(way[..., 0], way[..., 1])
 
 
-def _look_out(lens: Lens, heights: Floats32, grid: Grid, far: float, density: float) -> _Seen:
-    """March over the heights once for every direction: what each angle of the frame meets."""
-    pose = lens.pose
+def _sight(
+    lens: Lens,
+    between: tuple[float, float],
+    grid: Grid,
+    far: float,
+    density: float = 1.0,
+    across: int = ACROSS,
+) -> tuple[Sight, Floats32, Floats32]:
+    """What a pose looks over, and the row and the column of what every sixteenth pixel looks at."""
     aside, slope = lens.angles()
-    first, last = float(aside.min()), float(aside.max())
-    lowest, highest = float(slope.min()), min(float(slope.max()), 0.35)
-    start, end = math.atan(lowest), math.atan(highest)
-    columns = max(64, int((last - first) * pose.focal * 1.05 * density))
-    # Rows are even in angle, so near and far keep the same sharpness.
-    rows = max(64, int((end - start) * pose.focal * 1.12 * density))
-    clear = (lens.eye[2] - float(heights.max())) / max(-lowest, 0.05) * 0.9
-    furthest = 5.5 * far
-    nearest = min(max(60.0, clear), furthest / 2)
-    steps = nearest * np.exp(np.linspace(0, math.log(furthest / nearest), _STEPS))
-    steps = steps.astype(np.float32)
-    turns = lens.turn + first + (np.arange(columns) + 0.5) / columns * (last - first)
-    x = lens.eye[0] + steps[:, None] * np.sin(turns)[None]
-    y = lens.eye[1] - steps[:, None] * np.cos(turns)[None]
-    high = cv2.remap(
-        heights,
-        ((x - grid.x0) / grid.cell - 0.5).astype(np.float32),
-        ((y - grid.y0) / grid.cell - 0.5).astype(np.float32),
-        cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REPLICATE,
+    sight = Sight.over(
+        lens.eye,
+        lens.turn,
+        (float(aside.min()), float(aside.max())),
+        (float(slope.min()), min(float(slope.max()), _STEEPEST)),
+        lens.pose.focal * density,
+        grid,
+        between,
+        5.5 * far,
+        across,
     )
-    away = steps[:, None]
-    angle = np.arctan((high - away**2 / _EARTH_BENDS - lens.eye[2]) / away)
-    # What is lower than something nearer is behind it.
-    row = (np.maximum.accumulate(angle, axis=0) - start) / (end - start) * rows - 0.5
-    met = np.clip(np.ceil(row), 0, rows).astype(np.int32)
-    first_step = np.full((rows + 1, columns), _STEPS, np.int16)
-    every = np.broadcast_to(np.arange(columns), (_STEPS, columns))
-    counted = np.broadcast_to(np.arange(_STEPS - 1, -1, -1)[:, None], (_STEPS, columns))
-    first_step[met[::-1], every[::-1]] = counted
-    first_step = np.minimum.accumulate(first_step[::-1], axis=0)[::-1][:rows]
-    sky = first_step >= _STEPS
-    every_column = np.arange(columns)[None]
-    seen = np.empty((rows, columns), np.float32)
-    for part in _parts(rows):
-        there = np.clip(first_step[part], 1, _STEPS - 1)
-        before, after = row[there - 1, every_column], row[there, every_column]
-        lines = np.arange(part.start, part.stop)[:, None]
-        share = np.clip((lines - before) / np.maximum(after - before, 1e-6), 0, 1)
-        seen[part] = steps[there - 1] * (1 - share) + steps[there] * share
-    seen[sky] = furthest
-    return _Seen(
-        seen,
-        (first, last),
-        (start, end),
-        ((np.arctan(slope) - start) / (end - start) * rows - 0.5).astype(np.float32),
-        ((aside - first) / (last - first) * columns - 0.5).astype(np.float32),
-        sky,
-    )
+    first, last = sight.directions
+    # Of a picture that has one column for the `across` that a pixel is made of.
+    columns = (aside - first) / (last - first) * (sight.columns / across) - 0.5
+    return sight, sight.row_of(slope).astype(np.float32), columns.astype(np.float32)
 
 
-def _parts(rows: int) -> Iterator[slice]:
-    """A frame's rows, some at a time: working on all of them at once takes several times the
-    memory the frame does, and a few frames are drawn side by side."""
-    for start in range(0, rows, _ROWS):
-        yield slice(start, min(start + _ROWS, rows))
+def in_sight(
+    rows: Floats32, columns: Floats32, parts: tuple[int, int], size: tuple[int, int]
+) -> NDArray[np.bool_]:
+    """Which parts of a picture, `size` cells each, are read by a frame that takes these rows and
+    columns of it at the corners of its patches."""
+    corners = [
+        np.stack([at[:-1, :-1], at[:-1, 1:], at[1:, :-1], at[1:, 1:]]) for at in (rows, columns)
+    ]
+    (top, left), (bottom, right) = (
+        [
+            np.clip((of(at, axis=0) + beside) // cells, 0, count - 1).astype(int)
+            for at, count, cells in zip(corners, parts, size, strict=True)
+        ]
+        # One more to each side is read between two cells, and one more at a hill's edge.
+        for of, beside in ((np.min, -2), (np.max, 2))
+    )
+    # Each patch adds itself where it begins and takes itself away where it ends.
+    count = np.zeros((parts[0] + 1, parts[1] + 1), int)
+    for row, column, by in (
+        (top, left, 1),
+        (bottom + 1, right + 1, 1),
+        (top, right + 1, -1),
+        (bottom + 1, left, -1),
+    ):
+        np.add.at(count, (row, column), by)
+    return np.asarray(count.cumsum(axis=0).cumsum(axis=1)[:-1, :-1] > 0)
+
+
+def _parts(count: int, some: int) -> Iterator[slice]:
+    for start in range(0, count, some):
+        yield slice(start, min(start + some, count))
 
 
 class _Ground(NamedTuple):
@@ -192,38 +207,46 @@ class _Ground(NamedTuple):
     haze: Floats32
 
 
-def _ground_under(lens: Lens, seen: _Seen, grid: Grid, style: Style) -> _Ground:
-    """Where on the plane each direction and angle ends."""
-    count = seen.away.shape[1]
-    first, last = seen.directions
-    turns = lens.turn + first + (np.arange(count) + 0.5) / count * (last - first)
-    x = (lens.eye[0] + seen.away * np.sin(turns)[None]).astype(np.float32)
-    y = (lens.eye[1] - seen.away * np.cos(turns)[None]).astype(np.float32)
-    distance = lens.pose.distance
-    past = np.maximum(seen.away - distance * 1.3, 0) / _reach_of(style, distance)
-    haze = 1 - np.exp(-(past**1.35))
-    haze[seen.sky] = 1
+def _ground_under(sight: Sight, turns: Floats, away: Floats32, air: Air, grid: Grid) -> _Ground:
+    """Where on the plane each direction, one of the `turns` for a column, and angle ends."""
+    x = (sight.eye[0] + away * np.sin(turns)[None]).astype(np.float32)
+    y = (sight.eye[1] - away * np.cos(turns)[None]).astype(np.float32)
+    haze = np.zeros(away.shape, np.float32)
+    if away.max() > air.clear:
+        past = np.maximum(away - air.clear, 0) / air.reach
+        haze = 1 - np.exp(-(past ** np.float32(THICKENS)))
+    haze[away >= sight.steps[-1]] = 1
     inside = np.minimum(
         np.minimum(x - grid.x0, grid.x0 + grid.columns * grid.cell - x),
         np.minimum(y - grid.y0, grid.y0 + grid.rows * grid.cell - y),
     )
-    edge = (
-        1
-        - np.clip(
-            inside / min(style.edge, EDGE_SHARE * grid.cell * min(grid.columns, grid.rows)), 0, 1
-        )
-        ** 0.7
-    )
-    return _Ground(x, y, np.maximum(haze, edge).astype(np.float32))
+    if inside.min() < air.edge:
+        haze = np.maximum(haze, 1 - np.clip(inside / air.edge, 0, 1) ** np.float32(ENDS))
+    return _Ground(x, y, haze.astype(np.float32))
+
+
+class Air(NamedTuple):
+    """The metres one sees clearly, how far the air then lets one see, and over how many the ground
+    fades at its own edge."""
+
+    clear: float
+    reach: float
+    edge: float
+
+    @classmethod
+    def over(cls, style: Style, grid: Grid, distance: float) -> Air:
+        most = EDGE_SHARE * grid.cell * min(grid.columns, grid.rows)
+        return cls(distance * 1.3, _reach_of(style, distance), min(style.edge, most))
 
 
 def _reach_of(style: Style, distance: float) -> float:
-    """How far the air lets one see. It is thinner from higher up: what the camera looks at is
-    never lost in it."""
+    """It is thinner from higher up: what the camera looks at is never lost in it."""
     return max(style.far, _THINNER * distance)
 
 
 _THINNER = 1.2
+# How the haze grows with the way through it, and the ground's edge with the way to it.
+THICKENS, ENDS = 1.35, 0.7
 # The most of a map's own size that may fade at its edges.
 EDGE_SHARE = 0.06
 
@@ -236,24 +259,57 @@ class Tilted:
         self._terrain = terrain
         self._lens = Lens(pose)
         far = _reach_of(terrain.style, pose.distance)
-        self._seen = _look_out(self._lens, terrain.heights, terrain.grid, far, _DENSITY)
+        self._sight, self._rows, self._columns = _sight(
+            self._lens, terrain.between, terrain.grid, far
+        )
+        self._air = Air.over(terrain.style, terrain.grid, pose.distance)
 
     def place(self, x: Floats, y: Floats, z: Floats) -> tuple[Floats, Floats]:
         return self._lens.place(x, y, z)
 
     def ground(self) -> Pixels:
-        shown = np.empty((*self._seen.away.shape, 3), np.uint8)
-        for rows in _parts(len(shown)):
-            shown[rows] = self._by_angle(rows)
+        land = self._terrain.style.land
+        scene = Scene(self._sight, self.pose, self._air, land.haze, land.sky)
+        drawn = self._terrain.chip.ground(scene)
+        return self._on_the_processor() if drawn is None else drawn
+
+    def _on_the_processor(self, across: int = 1) -> Pixels:
+        """With one column to a pixel that reads the ground twice: a second march costs too much."""
+        terrain, far = self._terrain, _reach_of(self._terrain.style, self.pose.distance)
+        sight, _, _ = _sight(self._lens, terrain.between, terrain.grid, far, across=across)
+        shown = np.zeros((sight.rows, sight.columns // across, 3), np.uint8)
+        parts = math.ceil(sight.rows / _ROWS), math.ceil(sight.columns / _COLUMNS)
+        seen = in_sight(self._rows, self._columns, parts, (_ROWS, _COLUMNS // across))
+        with ThreadPoolExecutor(
+            min(_AT_ONCE, available_cpus()), thread_name_prefix="ground"
+        ) as pool:
+            for _ in pool.map(
+                partial(self._draw, sight, across, seen, shown), _parts(sight.columns, _COLUMNS)
+            ):
+                pass
         frame = np.empty((self.pose.height, self.pose.width, 3), np.uint8)
-        for rows in _parts(len(frame)):
-            across, down = (
-                self._finer(each, rows) for each in (self._seen.columns, self._seen.rows)
-            )
+        for rows in _parts(len(frame), _ROWS):
+            aside, down = (self._finer(each, rows) for each in (self._columns, self._rows))
             frame[rows] = cv2.remap(
-                shown, across, down, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
+                shown, aside, down, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE
             )
         return frame
+
+    def _draw(
+        self, sight: Sight, across: int, seen: NDArray[np.bool_], shown: Pixels, columns: slice
+    ) -> None:
+        """Some directions of the picture by angles."""
+        wanted = seen[:, columns.start // _COLUMNS]
+        if not wanted.any():
+            return
+        met = meets(sight, self._terrain.heights, self._terrain.grid, columns)
+        drawn = np.zeros((*met.away.shape, 3), np.float32)
+        for rows, show in zip(_parts(len(drawn), _ROWS), wanted, strict=True):
+            if show:
+                drawn[rows] = self._by_angle(sight, across, met.away, rows, columns)
+        smooth_edges(drawn, met.edge)
+        own = drawn if across == 1 else drawn.reshape(len(drawn), -1, across, 3).mean(axis=2)
+        shown[:, columns.start // across : columns.stop // across] = np.rint(own)
 
     def _finer(self, angles: Floats32, rows: slice) -> Floats32:
         """What is known for every sixteenth pixel, for each pixel of these rows."""
@@ -267,60 +323,105 @@ class Tilted:
         )
         return np.asarray(whole, np.float32)
 
-    def _by_angle(self, rows: slice) -> Pixels:
-        """The ground under its air, for some rows of angles."""
-        seen = self._seen._replace(away=self._seen.away[rows], sky=self._seen.sky[rows])
-        under = _ground_under(self._lens, seen, self._terrain.grid, self._terrain.style)
-        view = self._country(under, seen.away)
-        view += (self._air(rows) - view) * under.haze[..., None]
-        return np.clip(view, 0, 255).astype(np.uint8)
+    def _by_angle(
+        self, sight: Sight, across: int, all_away: Floats32, rows: slice, columns: slice
+    ) -> Floats32:
+        """The ground under its air, for some rows of angles and some directions."""
+        grid = self._terrain.grid
+        away, turns = all_away[rows], sight.turns()[columns]
+        under = _ground_under(sight, turns, away, self._air, grid)
+        deep = _deep(all_away, rows)
+        covers = np.maximum(away / np.float32(self.pose.focal), deep / _READ) * np.float32(CALMER)
+        view = np.zeros((*away.shape, 3), np.float32)
+        # The columns that make a pixel share its reads. One by itself does them all, or a single one
+        # in the middle where it sees the ground hardly slanted.
+        slanted = across > 1 or np.median(deep / away) * self.pose.focal > _SLANTED
+        reads = _READ // across if slanted else 1
+        for read in range(reads):
+            part = (np.arange(columns.start, columns.stop) % across + read + 0.5) / (
+                reads * across
+            ) - 0.5
+            sin, cos = (np.asarray(of(turns) * part, np.float32) for of in (np.sin, np.cos))
+            view += self._country(under.x + deep * sin, under.y - deep * cos, covers)
+        view /= np.float32(reads)
+        if under.haze.any():
+            sky = away >= sight.steps[-1]
+            view += (self._air_there(sight, rows, sky) - view) * under.haze[..., None]
+        return view
 
-    def _country(self, under: _Ground, away: Floats32) -> Floats32:
-        """The painted ground without any air, each part from the copy that suits its distance."""
-        grid, copies = self._terrain.grid, self._terrain.copies
-        covers = away / self.pose.focal / grid.cell * _CALMER
-        level = np.clip(np.log2(np.maximum(covers, 1)), 0, len(copies) - 1)
+    def _country(self, x: Floats32, y: Floats32, covers: Floats32) -> Floats32:
+        """The painted ground without any air, each part from the copy that suits how many metres
+        of it a pixel `covers`."""
+        grid, copies, close = self._terrain.grid, self._terrain.copies, self._terrain.close
+        across, down = (x - np.float32(grid.x0)) / grid.cell, (y - np.float32(grid.y0)) / grid.cell
+        level = np.log2(covers / np.float32(grid.cell))
+        if close is None:
+            np.maximum(level, 0, out=level)
+        else:
+            block = close.block_at(across, down)
+            np.maximum(level, close.finest.take(block), out=level)
+        np.minimum(level, len(copies) - 1, out=level)
         view = np.zeros((*covers.shape, 3), np.float32)
-        for number in range(int(level.min()), math.ceil(float(level.max())) + 1):
-            share = np.clip(1 - np.abs(level - number), 0, 1).astype(np.float32)
+        for number in range(math.floor(level.min()), math.ceil(float(level.max())) + 1):
+            share = np.maximum(1 - np.abs(level - number), 0)
             rows = np.flatnonzero(share.max(axis=1) > 0)
             if not len(rows):
                 continue
             part = slice(int(rows[0]), int(rows[-1]) + 1)
-            cell = grid.cell * 2**number
-            drawn = cv2.remap(
-                copies[number],
-                (under.x[part] - grid.x0) / np.float32(cell) - np.float32(0.5),
-                (under.y[part] - grid.y0) / np.float32(cell) - np.float32(0.5),
-                cv2.INTER_LINEAR,
-                borderMode=cv2.BORDER_REPLICATE,
-            )
-            view[part] += drawn * share[part, :, None]
+            if close is not None and number < 0:
+                drawn = close.colours(-number, across[part], down[part], block[part])
+            else:
+                scale, half = np.float32(2.0**-number), np.float32(0.5)
+                drawn = np.asarray(
+                    cv2.remap(
+                        copies[number],
+                        across[part] * scale - half,
+                        down[part] * scale - half,
+                        cv2.INTER_LINEAR,
+                        borderMode=cv2.BORDER_REPLICATE,
+                    ),
+                    np.uint8,
+                )
+            _add(view[part], drawn, share[part])
         return view
 
-    def _air(self, part: slice) -> Floats32:
+    def _air_there(self, sight: Sight, rows: slice, sky: np.ndarray) -> Floats32:
         """The haze over the ground, and the sky above the horizon."""
         style = self._terrain.style
-        start, end = self._seen.angles
-        rows, _ = self._seen.away.shape
-        angles = start + (np.arange(part.start, part.stop) + 0.5) / rows * (end - start)
-        above = np.clip(angles / 0.22, 0, 1)
-        haze, sky = np.array(style.land.haze, np.float32), np.array(style.land.sky, np.float32)
-        lifted = haze + (sky - haze) * above[:, None, None].astype(np.float32)
-        return np.where(self._seen.sky[part, :, None], lifted, haze)
+        start, end = sight.angles
+        angles = start + (np.arange(rows.start, rows.stop) + 0.5) / sight.rows * (end - start)
+        above = np.clip(angles / SKY_AT, 0, 1)
+        haze, blue = np.array(style.land.haze, np.float32), np.array(style.land.sky, np.float32)
+        lifted = haze + (blue - haze) * above[:, None, None].astype(np.float32)
+        return np.where(sky[..., None], lifted, haze)
 
-    def seen(self, x: Floats, y: Floats, z: Floats) -> np.ndarray:
-        aside, forward = x - self._lens.eye[0], y - self._lens.eye[1]
-        away = np.hypot(aside, forward)
-        turn = (np.arctan2(aside, -forward) - self._lens.turn + math.pi) % (2 * math.pi) - math.pi
-        angle = np.arctan((z - self._lens.eye[2]) / np.maximum(away, 1))
-        rows, columns = self._seen.away.shape
-        (first, last), (start, end) = self._seen.directions, self._seen.angles
-        column = np.clip((turn - first) / (last - first) * columns, 0, columns - 1).astype(int)
-        row = np.clip((angle - start) / (end - start) * rows, 0, rows - 1).astype(int)
-        # A little slack: what stands on the ground is never hidden by its own cell.
-        reach = self._seen.away[np.minimum(row + 2, rows - 1), column] * 1.012 + 25
-        return np.asarray(away <= reach)
+    def clear(self, x: Floats, y: Floats, z: Floats) -> Floats:
+        sight, terrain = self._sight, self._terrain
+        places = on_ground(sight, x, y, z)
+        highest = terrain.chip.highest_before(sight, places.turns, places.away)
+        if highest is None:
+            highest = highest_before(sight, terrain.heights, terrain.grid, places)
+        return np.asarray(places.row - highest, float)
+
+
+# The angle at which the sky is as blue as it gets, and the steepest a frame looks up.
+SKY_AT, _STEEPEST = 0.22, 0.35
+
+
+def _add(view: Floats32, drawn: np.ndarray, share: Floats32) -> None:
+    """Add so much of a picture to another, for each pixel."""
+    # OpenCV: with three colours at the end of it NumPy takes several times as long.
+    every = cv2.merge((share, share, share))
+    cv2.add(view, cv2.multiply(drawn, every, dtype=cv2.CV_32F), dst=view)
+
+
+def _deep(away: Floats32, rows: slice) -> Floats32:
+    """The metres of ground a row of angles covers from front to back."""
+    here = np.arange(rows.start, rows.stop)
+    above = away[np.minimum(here + 1, len(away) - 1)] - away[rows]
+    below = away[rows] - away[np.maximum(here - 1, 0)]
+    # At a crest the next row is on the hill behind: the one before says it.
+    return np.asarray(np.minimum(np.abs(above), np.abs(below)), np.float32)
 
 
 class Above:
@@ -368,8 +469,29 @@ class Above:
             np.uint8,
         )
 
-    def seen(self, x: Floats, y: Floats, z: Floats) -> np.ndarray:
-        return np.ones(len(x), bool)
+    def clear(self, x: Floats, y: Floats, z: Floats) -> Floats:
+        return np.full(len(x), np.inf)
+
+
+def up_to_the_hills(
+    at: Floats, wide: Floats, clear: Floats
+) -> tuple[Floats, Floats, NDArray[np.bool_]]:
+    """A line's points on the frame, with whatever else is known of each, how wide it is there, and
+    which are seen, with a point more wherever it goes behind a hill or comes out: it ends at the
+    hill's edge, not at a point."""
+    seen = clear >= 0
+    # A single point in the shade of a crest isn't a hill.
+    seen[1:-1] |= seen[:-2] & seen[2:]
+    before = np.flatnonzero(seen[1:] != seen[:-1])
+    one, two = clear[before], clear[before + 1]
+    # One of the two may be such a point.
+    share = np.clip(one / np.where(one == two, 1, one - two), 0, 1)
+    # Each belongs to the piece that ends there: the next one begins with the point before it.
+    return (
+        np.insert(at, before + 1, at[before] + (at[before + 1] - at[before]) * share[:, None], 0),
+        np.insert(wide, before + 1, wide[before] + (wide[before + 1] - wide[before]) * share),
+        np.insert(seen, before + 1, seen[before]),
+    )
 
 
 class Spots(NamedTuple):
@@ -396,10 +518,12 @@ def visible_ground(
     if not tilted:
         return _from_above(pose)
     lens = Lens(pose)
-    seen = _look_out(lens, heights, grid, _reach_of(style, pose.distance), _COARSE)
-    under = _ground_under(lens, seen, grid, style)
+    far = _reach_of(style, pose.distance)
+    sight, _, _ = _sight(lens, (float(heights.min()), float(heights.max())), grid, far, _COARSE, 1)
+    away = meets(sight, heights, grid, slice(0, sight.columns)).away
+    under = _ground_under(sight, sight.turns(), away, Air.over(style, grid, pose.distance), grid)
     shown = under.haze < _LOST
-    covers = seen.away[shown] / pose.focal * _CALMER
+    covers = away[shown] / pose.focal * CALMER
     return Spots(
         under.x[shown].astype(float),
         under.y[shown].astype(float),

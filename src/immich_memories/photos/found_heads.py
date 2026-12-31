@@ -60,15 +60,14 @@ class Seen(NamedTuple):
     heads: tuple[Head, ...] | None = ()
     outline: Outline | None = None
     surroundings: Surroundings = Surroundings()
-    # Its faces and heads with the hair or hat above them, and with none of them the thing it was
-    # taken of.
+    # Its faces and heads with the hair or hat above them, and the thing it was taken of.
     whole_heads: tuple[Box, ...] = ()
     thing: Box | None = None
 
 
 # Part of what saved heads were found with: change it whenever the finder would see something else on
 # the same photo, and every saved one is looked for again.
-FINDER = "6"
+FINDER = "7"
 
 _PATCH = CROP_SIZE // PATCH_GRID
 # Photos to learn from. Three already find nine heads in ten, five as many as twenty do.
@@ -292,7 +291,11 @@ def _seen(
     others = [box for box in boxes if box != main]
     features = readings[0].features
     return Seen(
-        heads, main_outline(features, main, others), around, whole_heads(features, [*boxes])
+        heads,
+        main_outline(features, main, others),
+        around,
+        whole_heads(features, [*boxes]),
+        main_thing(features, [*boxes]),
     )
 
 
@@ -430,9 +433,8 @@ class HeadFinder:
             # Not kept: the next film with this photo may well know what a head is.
             features = afar.features
             around = surroundings(features)
-            if faces:
-                return Seen(None, None, around, whole_heads(features, faces))
-            return Seen(None, surroundings=around, thing=main_thing(features))
+            crowned = whole_heads(features, faces) if faces else ()
+            return Seen(None, None, around, crowned, main_thing(features, faces))
         seen = _seen(self._looks, [afar, *self._closer(pixels)], faces)
         return seen if frame else self._keep(asset_id, digest, seen)
 

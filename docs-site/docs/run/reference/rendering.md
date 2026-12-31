@@ -78,6 +78,6 @@ Each GPU backend is tested in a child process first; a failed backend is skipped
 log. Kernels are cached in `~/.immich-memories/cache/kernels`.
 
 Without a GPU backend (`IMMICH_FORCE_CPU=1`, a CPU-only kernel backend, no compatible Quadrants
-wheel, or a CPU without AVX), titles are drawn once with Pillow and FFmpeg slides, scales and fades
-them over a still background: same text and timing, no animated effects. Photo moves fall back to
+wheel, or a CPU without AVX), Pillow draws the letters and FFmpeg moves them over the background.
+The picture still moves behind the words. Photo moves fall back to
 OpenCV on the CPU, frame for frame. Preflight names the renderer your machine picked.

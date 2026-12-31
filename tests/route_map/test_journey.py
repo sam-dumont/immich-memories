@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from itertools import pairwise
 
 import numpy as np
 import pytest
 
 from immich_memories.route_map.journey import Moment, Ride
-from immich_memories.route_map.pace import CLOSEST_M, MAP_SECONDS, SHORTEST_SECONDS
+from immich_memories.route_map.pace import MAP_SECONDS
 from immich_memories.route_map.plane import Grid
 from immich_memories.route_map.terrain import PLAINS, Terrain, Tone, style_for
 from immich_memories.route_map.view import Above, Lens, Pose, Tilted
 from immich_memories.titles.map_look import BLUE
-from tests.route_map.scenes import course
+from immich_memories.titles.map_pins import Box
+from tests.route_map.scenes import across, course, loop, shaky
 
 COURSE = course(40)
 # How a country with high and low in it is drawn.
@@ -34,10 +36,11 @@ def ride(
     style=PLAINS,
     height_at=flat,
     closest=(),
+    room_for=lambda _corner: None,
     **more,
 ):
     moment = Moment(starts * on.length, ends * on.length, **({"seconds": MAP_SECONDS} | more))
-    return Ride(on, moment, style, size, 30, height_at, *closest)
+    return Ride(on, moment, style, size, 30, height_at, *closest, room_for=room_for)
 
 
 def seen(one, number, along):
@@ -50,17 +53,17 @@ def seen(one, number, along):
 def test_the_marker_rides_between_the_two_flights_and_never_goes_back():
     one = ride()
 
-    # A second and a half in, three of riding, five of standing, a second and a half out.
-    assert (one.rests, one.arrives, one.frames) == (4.5, 12.5, 420)
+    # A second and a half in, seven and a half of riding, four and a half of standing, and out.
+    assert (one.rests, one.arrives, one.frames) == (9.0, 13.5, 450)
     assert np.all(np.diff(one.along) >= 0)
     assert np.ptp(one.along[:46]) < 1
     assert one.along[0] == pytest.approx(0.5 * COURSE.length)
-    assert one.along[135:] == pytest.approx(0.9 * COURSE.length)
+    assert one.along[270:] == pytest.approx(0.9 * COURSE.length)
 
 
 def test_from_its_rest_on_nothing_moves():
     one = ride()
-    assert len({one.poses[number] for number in range(135, 420)}) == 1
+    assert len({one.poses[number] for number in range(270, 420)}) == 1
     assert len({one.poses[number] for number in range(46)}) == 1
 
 
@@ -72,23 +75,6 @@ def test_a_map_has_the_frames_the_beat_asks_for(frames):
 
 
 @pytest.mark.parametrize("size", SIZES)
-def test_it_starts_so_close_that_the_marker_crosses_half_a_width_a_second(size):
-    one = ride(0.5, 0.9, size=size)
-    first = one.poses[0]
-
-    in_view = size[0] * first.distance / first.focal
-    assert 0.4 * COURSE.length == pytest.approx(in_view * 0.5 * 3)
-
-
-def test_it_never_starts_closer_than_the_ground_is_worth_nor_further_than_the_whole():
-    near, all_of_it = ride(0.5, 0.52), ride(0.0, 1.0)
-
-    first = near.poses[0]
-    assert 1920 * first.distance / first.focal == pytest.approx(CLOSEST_M)
-    assert all_of_it.poses[0].distance <= all_of_it.poses[-1].distance
-
-
-@pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("style", [PLAINS, HILLS])
 @pytest.mark.parametrize("tilted", [True, False])
 @pytest.mark.parametrize("km", [3, 40, 250])
@@ -97,13 +83,11 @@ def test_all_of_the_way_is_on_the_frame_in_the_end(size, style, tilted, km):
     at = seen(one, -1, np.linspace(0, one.course.length, 500))
     low, high = at.min(axis=0), at.max(axis=0)
 
-    wide = size[0] > size[1]
-    assert np.all(low > ((0.39, 0.09) if wide else (0.09, 0.17)))
-    assert np.all(high < ((0.95, 0.89) if wide else (0.91, 0.79)))
+    edge = 96 / np.array(size)
+    assert np.all(low > edge - 0.01) and np.all(high < 1 - edge + 0.01)
     # As large as it can be, but for a way so short that the ground would blur.
     if km > 3:
-        room = np.array([0.54, 0.78] if wide else [0.8, 0.6])
-        assert ((high - low) / room).max() > 0.97
+        assert ((high - low) / (1 - 2 * edge)).max() > 0.97
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -111,16 +95,16 @@ def test_a_short_way_is_as_large_as_the_ground_stays_sharp_for(size):
     """A circuit of less than a kilometre fills its part of the frame like any other way; one so small that
     the ground would blur stands in the closest look there is."""
     circuit, yard = course(0.8), course(0.2)
-    room = np.array([0.54, 0.78] if size[0] > size[1] else [0.8, 0.6])
+    room = 1 - 2 * 96 / np.array(size)
 
     def fills(one):
         at = seen(one, -1, np.linspace(0, one.course.length, 500))
         return (np.ptp(at, axis=0) / room).max()
 
     assert fills(ride(on=circuit, size=size)) < 0.6
-    near = ride(on=circuit, size=size, closest=(300.0,))
+    near = ride(on=circuit, size=size, closest=(150.0,))
     assert fills(near) > 0.97
-    assert near.narrowest > 300
+    assert near.narrowest > 150
     for frame in range(near.frames):
         at = seen(near, frame, np.linspace(0, circuit.length, 200))
         assert (at > 0).all()
@@ -129,24 +113,127 @@ def test_a_short_way_is_as_large_as_the_ground_stays_sharp_for(size):
 
 
 @pytest.mark.parametrize("size", SIZES)
-@pytest.mark.parametrize("stretch", [(0.0, 1.0), (0.1, 0.3), (0.5, 0.9), (0.85, 1.0)])
-def test_the_marker_is_well_inside_every_frame_and_the_place_it_left_in_the_end(size, stretch):
-    one = ride(*stretch, size=size)
+def test_a_camera_that_stands_still_moves_in_no_frame(size):
+    one = ride(0.3, 0.7, size=size)
 
+    assert not one.follows
+    assert len(set(one.poses)) == 1
+    for number in range(0, one.frames, 10):
+        at = seen(one, number, [one.along[number]])
+        assert np.all(at > 0.04) and np.all(at < 0.96)
+
+
+WORDS = (430.0, 560.0)
+
+
+def beside(size):
+    """Room for words of this size in each corner."""
+
+    def room(corner):
+        unit = min(size) / 1080
+        wide, high = (each * unit for each in WORDS)
+        left = size[0] - 96 * unit - wide if corner[0] else 96 * unit
+        top = 64 * unit if corner[1] else size[1] - 80 * unit - high
+        return Box(left, top, left + wide, top + high)
+
+    return room
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("tilted", [True, False])
+@pytest.mark.parametrize("on", [COURSE, course(12), loop(), across()])
+def test_the_way_keeps_off_the_words_and_fills_what_they_leave(size, tilted, on):
+    room = beside(size)
+    one = ride(0.0, 1.0, on=on, size=size, tilted=tilted, room_for=room)
+    at = seen(one, -1, np.linspace(0, on.length, 4000)) * size
+    words = room(one.corner)
+
+    outside = np.maximum(at - words[2:], np.array(words[:2]) - at).max(axis=1)
+    assert outside.min() > 20 * min(size) / 1080
+    # Without the words it would hardly be larger than twice this.
+    alone = ride(0.0, 1.0, on=on, size=size, tilted=tilted)
+    assert one.poses[0].distance < 2.2 * alone.poses[0].distance
+
+
+def test_a_long_way_lies_along_the_frame():
+    """From west to east on an upright film, and from south to north on a wide one."""
+    for on, size in ((across(), (1080, 1920)), (course(40), (1920, 1080))):
+        one = ride(0.0, 1.0, on=on, size=size)
+        at = seen(one, -1, np.linspace(0, on.length, 500)) * size
+        wide, high = np.ptp(at, axis=0)
+        assert (high > wide) == (size[1] > size[0])
+
+
+def followed(on=None, size=(1920, 1080), **more):
+    return ride(0.0, 1.0, on=on or course(40), size=size, follows=True, **more)
+
+
+def turns_back(values, least):
+    """How often something goes the other way by less than a viewer takes for a move."""
+    back, since, going = 0, values[0], 0.0
+    for one, two in pairwise(values):
+        step = two - one
+        if step * going < 0:
+            back += abs(one - since) < least
+            since = one
+        if step:
+            going = step
+    return back
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("style", [PLAINS, HILLS])
+@pytest.mark.parametrize("tilted", [True, False])
+def test_a_camera_that_follows_goes_one_calm_way_whatever_the_way_and_the_ground_do(
+    size, style, tilted
+):
+    def bumps(x, y):
+        return 60 * np.sin(np.atleast_1d(x) / 300) * np.cos(np.atleast_1d(y) / 200)
+
+    one = followed(shaky(), size=size, style=style, tilted=tilted, height_at=bumps)
+    assert one.follows
+    poses = one.poses
+    wide = np.array([pose.distance * size[0] / pose.focal for pose in poses])
+    x, y, z = (np.array([getattr(pose, axis) for pose in poses]) for axis in "xyz")
+    heading = np.array([pose.heading for pose in poses])
+
+    # It turns one way, and only ever goes further off.
+    assert np.all(np.diff(wide) >= -1e-6)
+    assert np.all(np.diff(heading) >= -1e-9) or np.all(np.diff(heading) <= 1e-9)
+    assert np.abs(np.diff(heading)).max() * 30 < 60
+    for values in (x, y, z):
+        assert turns_back(values, 0.05 * wide.min()) == 0
+    # Hardly another speed from one frame to the next, and the marker never dashes over the frame.
+    steps = np.hypot(np.diff(x), np.diff(y)) / wide[1:]
+    assert np.abs(np.diff(steps)).max() < 0.003
+    at = np.array([seen(one, number, [one.along[number]])[0] for number in range(one.frames)])
+    assert np.hypot(*np.diff(at, axis=0).T).max() * 30 < 0.5
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_it_follows_from_close_by_and_then_shows_the_whole_way(size):
+    one, still = followed(size=size), ride(0.0, 1.0, on=course(40), size=size)
+    assert one.follows
+    low, high = one.poses[60], one.poses[-1]
+
+    assert low.distance < 0.5 * high.distance
+    assert low.pitch <= high.pitch
+    assert high.distance < 1.35 * still.poses[-1].distance
+    # The marker comes in where the way ends, and all of that has been behind it.
+    assert one.along[0] > 0 and one.along[-1] == pytest.approx(one.course.length)
+    # What stands still in the end does so as long as ever.
+    assert len(set(one.poses[270:])) == 1
     for number in range(0, one.frames, 5):
         at = seen(one, number, [one.along[number]])
-        assert np.all(at > 0.09) and np.all(at < 0.91), number
-    left = seen(one, -1, [one.moment.starts])
-    assert np.all(left > 0) and np.all(left < 1)
+        assert np.all(at > 0.05) and np.all(at < 0.95), number
 
 
-def test_the_camera_moves_without_a_jerk():
-    one = ride(0.3, 0.6)
-    distance = np.log([pose.distance for pose in one.poses])
-    x = np.array([pose.x for pose in one.poses]) / np.exp(distance)
+@pytest.mark.parametrize("km", [0.5, 2])
+def test_a_way_too_short_to_go_closer_to_is_seen_whole(km):
+    one = followed(course(km))
 
-    for values, most in ((distance, 0.007), (x, 0.01)):
-        assert np.abs(np.diff(values, 2)).max() < most
+    assert not one.follows
+    assert len(set(one.poses)) == 1
 
 
 def test_the_seed_gives_the_angle():
@@ -208,8 +295,8 @@ def test_a_hill_hides_what_lies_behind_it():
     view = Tilted(_terrain(heights), pose)
 
     behind, before = np.array([0.0]), np.array([4_500.0])
-    assert not view.seen(np.zeros(1), behind, np.zeros(1))[0]
-    assert view.seen(np.zeros(1), before, np.zeros(1))[0]
+    assert view.clear(np.zeros(1), behind, np.zeros(1))[0] < 0
+    assert view.clear(np.zeros(1), before, np.zeros(1))[0] > 0
 
 
 def test_the_sky_has_no_ground_and_the_ground_no_hole():
@@ -218,26 +305,3 @@ def test_the_sky_has_no_ground_and_the_ground_no_hole():
 
     assert np.abs(frame[0].astype(int) - PLAINS.land.sky).max() < 60
     assert frame.min() > 20
-
-
-@pytest.mark.parametrize("size", SIZES)
-def test_a_map_in_between_goes_with_the_marker_and_stays_as_close(size):
-    one = ride(0.3, 0.7, size=size, whole=False, seconds=SHORTEST_SECONDS)
-
-    assert len({pose.distance for pose in one.poses}) == 1
-    for number in range(0, one.frames, 10):
-        across, down = seen(one, number, one.along[number])[0]
-        assert 0.2 < across < 0.8 and 0.15 < down < 0.85
-    # It rides for three seconds and stands still for two and a half.
-    assert (one.rests, one.arrives) == (4.5, 7.0)
-    assert len({one.poses[number] for number in range(135, one.frames)}) == 1
-
-
-def test_a_camera_with_the_marker_does_not_jump():
-    poses = ride(0.3, 0.7, whole=False, seconds=SHORTEST_SECONDS).poses
-    metres = poses[0].distance / poses[0].focal
-    steps = np.hypot(np.diff([p.x for p in poses]), np.diff([p.y for p in poses])) / metres
-
-    # Pixels a frame, and how much that changes from one frame to the next.
-    assert steps.max() < 0.03 * 1920
-    assert np.abs(np.diff(steps)).max() < 4

@@ -26,6 +26,8 @@ def _rows(body: dict) -> dict:
 
 def test_every_setting_shows_where_it_comes_from_and_secrets_stay_masked(tmp_path, monkeypatch):
     monkeypatch.setenv("IMMICH_MEMORIES_OUTPUT__RESOLUTION", "720p")
+    monkeypatch.setenv("IMMICH_MEMORIES_TRACKS__GARMIN__API_KEY", "garmin-private")
+    monkeypatch.setenv("IMMICH_MEMORIES_TRACKS__INTERVALS__API_KEY", "intervals-private")
     client, _ = _settings_client(
         tmp_path,
         monkeypatch,
@@ -37,6 +39,10 @@ def test_every_setting_shows_where_it_comes_from_and_secrets_stay_masked(tmp_pat
 
     assert rows["immich.api_key"]["value"] == "***"
     assert "a-very-secret-key" not in str(body)
+    for source in ("garmin", "intervals"):
+        row = rows[f"tracks.{source}.api_key"]
+        assert row["value"] == "***" and row["input"]["kind"] == "secret"
+        assert f"{source}-private" not in str(body)
     assert (rows["llm.model"]["source"], rows["llm.model"]["editable"]) == ("file", False)
     assert rows["output.resolution"]["override"] == "IMMICH_MEMORIES_OUTPUT__RESOLUTION"
     assert rows["defaults.transition_duration"]["source"] == "default"

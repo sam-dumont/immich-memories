@@ -506,6 +506,7 @@ features:
     covers: ["cli:discover-days", "cli:discover-days --since", "cli:discover-days --until", "cli:discover-days --also-skip", "cli:discover-days --replace"]
     tests:
       - tests/integration/features/test_special_days.py::test_discover_days_catalogues_named_occasions_resumes_and_replaces_one_year
+      - tests/integration/features/test_special_days.py::test_discover_days_revisits_a_year_with_a_recorded_outing
   - id: special-days.rescan-with-reader
     promise: "discover-days --rescan rechecks catalogue entries with the text reader."
     doc: reference/film-types.mdx#with-a-model
@@ -1708,6 +1709,9 @@ features:
     doc: make/track-files.md#the-route-in-a-film
     tests:
       - tests/integration/features/test_route_passages.py::test_a_race_rides_its_route_between_two_photos
+      - tests/integration/features/test_route_passages.py::test_the_map_comes_back_between_the_photos_and_goes_on_from_where_it_was
+      - tests/integration/features/test_route_passages.py::test_a_film_of_an_asked_length_has_a_map_when_there_is_time_for_one
+      - tests/integration/features/test_route_passages.py::test_the_marker_stops_for_photos_the_film_left_out
       - tests/integration/features/test_route_lines.py::test_the_line_is_as_long_as_its_figure_however_the_photos_end
       - tests/integration/features/test_route_passages.py::test_the_map_changes_no_shot_and_a_broken_file_or_privacy_mode_has_none
       - tests/integration/features/test_route_hosts.py::test_a_film_whose_ground_may_not_be_asked_for_or_does_not_come_has_its_map_on_paper

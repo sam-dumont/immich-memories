@@ -78,7 +78,7 @@ and files you named with `--output` are shown as they are.
 
 Choose **Opening and closing fade** under **Render**: **Blur of the pictures**, white, black, or **As configured**. This changes how this film goes in and out of its title, its cards and its ending. Title screens must be enabled.
 
-**Blur of the pictures** is the default. The title lies over the first picture, which comes into focus as the words go. A month, year or place card lies over the shots on either side of it: the one before goes out of focus while the words come up, and the one after comes into focus as they go. A photo keeps moving at its own speed behind the card. The words stand still, in the heaviest weight of the title font. All the months of a film have letters of one size, the largest its longest month fits in: if you post an upright film on Reels, Shorts or TikTok, their buttons can cover the end of a name like "September 2025". The last picture plays on, sharp for a moment, then goes out of focus and a little darker until the film ends. No white, no black. It is one of the film's effects, which are off unless you set `effects.enabled: true`. Without them, for a cut made without them, and on a [render worker](../better/gpu-render.md#effects) from before 1.3.0, the film fades to white instead.
+**Blur of the pictures** is the default. The title lies over the first picture, which comes into focus as the words go. A month, year or place card lies over the shots on either side of it: the one before goes out of focus while the words come up, and the one after comes into focus as they go. A photo keeps moving at its own speed behind the card. The words stand still, in the heaviest weight of the title font. All the months of a film have letters of one size, the largest its longest month fits in: if you post an upright film on Reels, Shorts or TikTok, their buttons can cover the end of a name like "September 2025". The last picture plays on, sharp for a moment, then goes out of focus and a little darker until the film ends. No white, no black. With effects off, a cut made without effects or a [render worker](../better/gpu-render.md#effects) that can't draw them, the film fades to white instead. The same goes for a still title when `auto` leaves out the motion or you turn off `title_screens.animated_background`.
 
 Set the default in **Settings → title screens → fade_color**, or in your configuration:
 
@@ -217,10 +217,11 @@ The host file is `./output/title-test.mp4`.
 
 The [style and font reference](../reference/output-rendering.md#styles) lists the palettes and supported alphabets. Docker includes the fonts; native installs may need `immich-memories titles fonts --install`.
 
-On a CPU or NAS, title cards keep the font, layout and palette. FFmpeg slides, scales and fades
-the text over a still background; the text is drawn once. Moving backgrounds, bokeh, animated
-deblur and separate title/subtitle timing still need a rendering GPU. With effects on, titles and
-cards over the blur of the pictures look the same on every machine.
+On a CPU, the opening title and month cards have still backgrounds with effects off.
+With `auto`, moving them counts against the time allowed for effects. Light, medium and
+heavy let them move. Set `title_screens.animated_background` to `false` to keep them still.
+An unreadable clip also gives a still. The last picture plays on into the ending either way.
+Bokeh and separate timing for the title and subtitle need a rendering GPU.
 
 ## Date and place captions
 
@@ -303,13 +304,15 @@ For the same choice on the CLI, add `--no-original-audio` to `generate` or `runs
 immich-memories runs render RUN_ID --no-original-audio --music ~/Music/track.mp3
 ```
 
-Automatic uses a bundled track by default: 79 AI-generated tracks (49 of about 90 seconds, 30 of about 4 minutes) in five moods (calm, tender, nostalgic, happy, energetic) and styles from piano and lo-fi to downtempo, neo-soul, trip-hop, post-rock, funk, city pop and drum and bass. They were made with ACE Music V1 Flash and ship under MIT-style terms with one extra condition: you may not use them to train or improve an AI model. The archive carries its own `LICENSE-MUSIC`. The Docker image has them built in; on a pip install, `immich-memories models fetch` downloads them once (200 MB, checked against a pinned SHA-256), and a film never downloads music. A film of up to about 83 seconds plays one of the short tracks, a longer one a long track. Without them a film plays the smaller set of 28 shorter tracks that ships with the `music` extra. `models fetch` skips the download when `audio.no_music` is on. A configured [music generator](../better/music.md) makes an original track instead (ACE Music V1 Flash where the host can run it) and enables **Preview a track** so you can listen first. **Automatic** makes a new track when the film renders, so press **Use this track** to get the one you heard; the line under the player says which music the film will play. A generator that fails, or a host that can run no music model, falls back to a bundled track and leaves a warning.
+**Automatic** can keep [a performance you recorded](#the-music-recorded-in-your-videos). When it picks a song, the default library has 79 AI-generated tracks (49 of about 90 seconds, 30 of about 4 minutes) in five moods (calm, tender, nostalgic, happy, energetic) and styles from piano and lo-fi to downtempo, neo-soul, trip-hop, post-rock, funk, city pop and drum and bass. They were made with ACE Music V1 Flash and ship under MIT-style terms with one extra condition: you may not use them to train or improve an AI model. The archive carries its own `LICENSE-MUSIC`. The Docker image has them built in; on a pip install, `immich-memories models fetch` downloads them once (200 MB, checked against a pinned SHA-256), and a film never downloads music. A film of up to about 83 seconds plays one of the short tracks, a longer one a long track. Without them a film plays the smaller set of 28 shorter tracks that ships with the `music` extra. `models fetch` skips the download when `audio.no_music` is on. A configured [music generator](../better/music.md) makes an original track instead (ACE Music V1 Flash where the host can run it) and enables **Preview a track** so you can listen first. When **Automatic** uses the generator, it makes a new track at render time, so press **Use this track** to get the one you heard; the line under the player says which music the film will play. A generator that fails, or a host that can run no music model, falls back to a bundled track and leaves a warning.
 
 ### The music recorded in your videos
 
 A film can play the music you recorded, from start to end, in place of a song: a concert, a parade, a school recital, a party with a band. Each video keeps its own sound, in step with the picture. Its recording plays on under the photos after it, and photos taken far from it get the recording closest to them in time, also from videos of that day the film doesn't show. The recordings are brought to one loudness and cross for a moment where they change.
 
-Pick **Recorded in the videos** in **Render**, or ask for it on the CLI:
+**Automatic** keeps the recordings when the app recognises a performance for more than half the film and hears enough music. For a minute of film, it needs at least 45 seconds of music. Applause and a second play of the same passage don’t count towards those 45 seconds. With no performance identified, the app picks a song.
+
+To use the recordings even when the app didn’t spot a performance, pick **Recorded in the videos** in **Render** or ask on the CLI.
 
 ```bash
 immich-memories generate --year 2025 --month 7 --music recordings

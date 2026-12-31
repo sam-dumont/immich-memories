@@ -57,7 +57,7 @@ class MotionRendering:
         """Whether this clip, stitched or single, lasts long enough to carry a moment.
 
         Duration alone, and deliberately: the floor (`live_photo_min_clip_seconds`, default
-        `MIN_LIVE_MOTION_SECONDS`) applies the same way to a stitch of nearby Live Photos and to
+        `MIN_MOTION_SECONDS`) applies the same way to a stitch of nearby Live Photos and to
         one Live Photo's own clip (#2453). A ~1.2 s clip is half a sentence.
 
         Motion magnitude is NOT part of this. Measured on 64 real bursts it

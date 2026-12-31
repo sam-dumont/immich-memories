@@ -78,10 +78,17 @@ your machine, `light`, `medium` and `heavy` are yours to choose.
 | Faces through time | The face detector that comes with the app | medium | medium | No run |
 | [Speed ramps](../make/titles-maps-music.md#speed-ramps) | The same face detector | medium | heavy | The video at its own speed |
 
-`auto` takes everything with a graphics chip, and stops at medium without one. If you chose a tier
-yourself, **Basic** stops at medium, and **GPU** and **Full** take everything. With a
-[render worker](../better/gpu-render.md#effects), its graphics chip counts instead of the app's. One from
-before 1.3.0 draws none.
+On the machine running the app, `auto` allows up to **one extra minute per minute of film**.
+For a 30-second clip, that leaves 30 seconds for effects, including moving title backgrounds
+drawn on the processor. A tilted map for 15 seconds fits that on a small NAS. Ten seconds of
+faces through time cost nearly 47 seconds. The app [estimates the time](../better/measured.md#effect-times)
+before it picks the effects.
+
+If you chose **Basic**, `auto` also stops at medium. With **GPU** or **Full** it can pick from
+all three levels. If you left the tier on automatic, 4K without a graphics chip stops at medium.
+A [render worker](../better/gpu-render.md#effects) reports its graphics chip but no processor
+count, so the app uses the level alone there. With the tier on automatic that's heavy with a
+graphics chip, medium without one. A worker from before 1.3.0 draws none.
 
 This is the processor time for one second of film, in seconds, for a group drawn once. The film
 usually draws a group twice, once to know its length and once on the beat of the song, so in a film
@@ -105,11 +112,13 @@ Basic makes films up to 1080p, so a plain NAS never draws one at 4K.
 A film only gets groups when there is memory to draw them beside the rest of the app: about 2.6 GB in
 all at 1080p, and 5.3 GB at 4K. With less, its photos play on their own.
 
-These numbers come from an M2 Pro Mac with its graphics chip left out. With the chip the drawing takes as
-long: it only helps to encode. **They are not a small NAS:** its
-processor can be several times slower, for the photos as well as for the groups. Which effects are
-light or medium is provisional until they are measured on one. Run `make effects-bench` in a clone of the
-repository to measure your own machine.
+The effect levels are provisional. The table counts processor time on an M2 Pro
+with its graphics chip switched off.
+For [how much longer a whole film takes](../better/measured.md#effect-times), a wall of
+12 pictures added 25.84 seconds on a small NAS and 3.38 seconds on an M5 Max.
+Run `make effects-bench` in a clone of the repository to measure your own machine.
+For joins, `extra clock s` compares the whole sample film with plain cuts of the same length.
+The benchmark times groups, maps and speed ramps separately.
 
 ## Change services later
 

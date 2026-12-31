@@ -7,11 +7,12 @@ import math
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from immich_memories.generate_clips import MIN_CLIP_DURATION
 from immich_memories.operational_warnings import coded
 from immich_memories.processing.output_contract import check_output
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from immich_memories.generate import GenerationParams
@@ -87,21 +88,6 @@ def validate_final_duration(
             over=f"{actual_duration - budget:.1f}",
         )
     return None
-
-
-def _sample_for_minimum_duration(
-    clips: list[AssemblyClip],
-    budget: float,
-) -> list[AssemblyClip]:
-    """Evenly sample a long selection so clips do not become unusably short."""
-    max_clip_count = max(1, int(budget // MIN_CLIP_DURATION))
-    if len(clips) <= max_clip_count:
-        return clips
-    if max_clip_count == 1:
-        return [clips[len(clips) // 2]]
-    last_index = len(clips) - 1
-    indices = [round(i * last_index / (max_clip_count - 1)) for i in range(max_clip_count)]
-    return [clips[index] for index in indices]
 
 
 def _assert_bound_membership(
@@ -219,62 +205,113 @@ def _slot_room(params: GenerationParams) -> float:
     return sum(seconds - slot.seconds for slot, seconds in lengths.items())
 
 
-def _trim_around_certified(
-    params: GenerationParams,
-    clips: list[AssemblyClip],
-    certified: set[str],
-    budget: float,
+def _squeezed(
+    params: GenerationParams, clips: list[AssemblyClip], certified: set[str], budget: float
 ) -> list[AssemblyClip]:
-    """Fit the content to its budget by shortening only the shots that hold no certified
-    Live interval: each by the same share, none below `MIN_CLIP_DURATION`.
+    """Fit the content to its budget by shortening every shot that may be, by one share.
 
-    A certified interval plays exactly as certified, so the time it cannot give goes to the
-    stills and plain videos around it. Selection counts the cut within its budget, so this
-    only takes up what the render shows differently, a fraction of a second; a cut it
-    cannot fit fails with the seconds it is over.
+    A certified Live interval plays exactly as certified and no other shot goes below
+    `MIN_MOTION_SECONDS`. Selection counts the cut within its budget, so this only takes up
+    what the render shows differently, a fraction of a second. Where that isn't enough, shots
+    are left out: a film is made with fewer of them rather than not at all.
     """
 
-    def shortened(share: float) -> list[AssemblyClip]:
+    def shortened(shots: list[AssemblyClip], share: float) -> list[AssemblyClip]:
         return [
             clip
-            if clip.asset_id in certified or clip.duration <= MIN_CLIP_DURATION
-            else replace(clip, duration=max(MIN_CLIP_DURATION, clip.duration * share))
-            for clip in clips
+            if clip.asset_id in certified or clip.duration <= MIN_MOTION_SECONDS
+            else replace(clip, duration=max(MIN_MOTION_SECONDS, clip.duration * share))
+            for clip in shots
         ]
 
-    shortest = _screen_seconds(params, shortened(0.0))
-    if shortest > budget:
-        over = _screen_seconds(params, clips) - budget
-        raise ValueError(
-            "Final timeline budget contradicts certified editorial Live intervals: the "
-            f"content is {over:.2f}s over its {budget:.2f}s budget, and shortening every "
-            f"other shot to {MIN_CLIP_DURATION:.1f}s still leaves it "
-            f"{shortest - budget:.2f}s over"
-        )
+    def fits(shots: list[AssemblyClip], share: float = 0.0) -> bool:
+        return _screen_seconds(params, shortened(shots, share)) <= budget
+
+    kept = clips if fits(clips) else _with_shots_left_out(params, clips, certified, fits)
     # The longest share that fits: the time on screen grows with it.
     low, high = 0.0, 1.0
+    if fits(kept, high):
+        low = high
     for _ in range(40):
         middle = (low + high) / 2
-        if _screen_seconds(params, shortened(middle)) <= budget:
+        if fits(kept, middle):
             low = middle
         else:
             high = middle
     logger.info(
-        "Shortening the shots around certified Live intervals to %.0f%% to fit %.1fs of content",
-        low * 100,
+        "Fitting the content to %.1fs: %d of %d shots, those that may shorten at %.0f%%",
         budget,
+        len(kept),
+        len(clips),
+        low * 100,
     )
-    return shortened(low)
+    return shortened(kept, low)
+
+
+def _spread_out(places: list[int], count: int) -> set[int]:
+    """`count` of these, evenly, with the first and the last among them."""
+    if count < 2:
+        return {places[len(places) // 2]} if count else set()
+    return {places[round(n * (len(places) - 1) / (count - 1))] for n in range(count)}
+
+
+def _asked_for_by_shot(params: GenerationParams) -> dict[str, set[str]]:
+    """The requested pictures each shot carries, including folded copies and Live bursts."""
+    from immich_memories.operations.candidate_fates import read_trace
+
+    if params.editorial_attempt_dir is None:
+        return {}
+    trace = read_trace(params.editorial_attempt_dir)
+    if not trace or not trace.asked_for:
+        return {}
+    asked = set(trace.asked_for.values())
+    requests = {}
+    for clip in params.clips:
+        pictures = {clip.asset.id, *(clip.live_burst_still_ids or ())}
+        if wanted := pictures & asked:
+            requests[clip.asset.id] = wanted
+    return requests
+
+
+def _with_shots_left_out(
+    params: GenerationParams,
+    clips: list[AssemblyClip],
+    certified: set[str],
+    fits: Callable[[list[AssemblyClip]], bool],
+) -> list[AssemblyClip]:
+    """Leave out ordinary shots first, then stars, and requested pictures last."""
+    requested = _asked_for_by_shot(params)
+    starred = {clip.asset.id for clip in params.clips if clip.asset.is_favorite}
+    order: dict[tuple[bool, bool, bool, bool], list[int]] = {}
+    for at, clip in enumerate(clips):
+        key = clip.asset_id
+        # Even the last requested shot must fit on its own at its shortest length.
+        priority = (fits([clip]), key in requested, key in starred, key in certified)
+        order.setdefault(priority, []).append(at)
+    kept = clips
+    for count in range(1, len(clips)):
+        gone: set[int] = set()
+        for _, places in sorted(order.items()):
+            stay = max(0, len(places) - (count - len(gone)))
+            gone.update(set(places) - _spread_out(places, stay))
+        kept = [clip for at, clip in enumerate(clips) if at not in gone]
+        if fits(kept):
+            break
+    omitted = {clip.asset_id for clip in clips} - {clip.asset_id for clip in kept}
+    for key in omitted & requested.keys():
+        params.asked_left_out_for_duration.update(requested[key])
+    return kept
 
 
 def apply_final_content_budget(
     params: GenerationParams,
     assembly_clips: list[AssemblyClip],
 ) -> list[AssemblyClip]:
-    """Resolve a timeline when needed and trim the clips proportionally to the content budget.
+    """Resolve a timeline when needed and fit the clips to its content budget.
 
     A certified Live interval keeps its exact length; the other shots absorb the trim.
     """
+    params.asked_left_out_for_duration.clear()
     certified = validate_certified_content(params, assembly_clips)
     if params.target_duration_seconds is None or not assembly_clips:
         return assembly_clips
@@ -297,19 +334,7 @@ def apply_final_content_budget(
     total = _screen_seconds(params, assembly_clips)
     if total <= budget or total <= 0.0:
         return assembly_clips
-    if certified:
-        return _trim_around_certified(params, assembly_clips, certified, budget)
-
-    assembly_clips = _sample_for_minimum_duration(assembly_clips, budget)
-    total = _screen_seconds(params, assembly_clips)
-    ratio = budget / total
-    logger.info(
-        "Trimming selected content from %.1fs to %.1fs across %d clips",
-        total,
-        budget,
-        len(assembly_clips),
-    )
-    return [replace(clip, duration=clip.duration * ratio) for clip in assembly_clips]
+    return _squeezed(params, assembly_clips, certified, budget)
 
 
 def check_rendered_film(

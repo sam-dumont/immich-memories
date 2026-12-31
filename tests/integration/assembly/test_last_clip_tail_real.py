@@ -77,3 +77,55 @@ def test_the_tail_is_the_whole_decodes_tail(tmp_path, rate, fps, jitter, hlg, pr
     # Every frame the trimmed decode gives is one the whole decode gave, in place.
     assert tail == whole[-len(tail) :]
     assert len(tail) <= round(1.5 * fps) + 1
+
+
+def test_a_nearly_black_still_keeps_its_place_but_the_ending_has_a_picture(tmp_path):
+    """The selected still plays in order and the reprise costs no extra time."""
+    import numpy as np
+
+    from immich_memories.processing.assembly_config import (
+        AssemblyClip,
+        AssemblySettings,
+        TitleScreenSettings,
+        TransitionType,
+        standalone_assembly_encoding_plan,
+    )
+    from immich_memories.processing.video_assembler import VideoAssembler
+
+    shots = []
+    for name, colour in (("lit", "gray"), ("dim", "0x090909")):
+        path = tmp_path / f"{name}.mp4"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+             f"color={colour}:size=320x180:rate=20:duration=3", str(path)],
+            check=True, timeout=30,
+        )  # fmt: skip
+        shots.append(AssemblyClip(path, 3.0, asset_id=name, is_photo=True))
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(),
+        title_screens=TitleScreenSettings(
+            divider_mode="none",
+            title_override="Yesterday",
+            fade_color="blur",
+            title_duration=2.5,
+            ending_duration=2.5,
+        ),
+        certified_content_intervals={shot.asset_id: (0.0, 3.0) for shot in shots},
+        transition=TransitionType.CUT,
+        auto_resolution=False,
+        target_resolution=(320, 180),
+        frame_rate=20,
+    )
+    film = VideoAssembler(settings).assemble_with_titles(shots, tmp_path / "film.mp4")
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(film), "-vf", "scale=2:2",
+         "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1"],
+        check=True, capture_output=True, timeout=30,
+    ).stdout  # fmt: skip
+    levels = np.frombuffer(raw, np.uint8).reshape(-1, 4).mean(axis=1)
+    # 2.5 s title, 2.5 s of the first still, 2 s of the second, 2.5 s ending.
+    assert len(levels) == 190
+    assert levels[80] > 100
+    assert levels[110:141].max() < 20
+    assert levels[-1] > 70
+    assert np.abs(np.diff(levels[139:])).max() < 30
