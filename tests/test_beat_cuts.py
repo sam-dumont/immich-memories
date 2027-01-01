@@ -587,3 +587,61 @@ def test_with_no_peak_every_film_keeps_the_frames_it_had(seed: int) -> None:
     plain = _sung(clips, kinds, SongCues(bars=bars))
     assert _sung(clips, kinds, SongCues(bars=bars, moment="a2")) == plain
     assert _sung(clips, kinds, SongCues(bars=bars, peak=30.0)) == plain
+
+
+def test_three_place_cards_arrive_on_section_starts() -> None:
+    clips = _photos(60)
+    # The joins into the cards fall at 46.5, 95 and 143.5 seconds.
+    chapters = (("a15", 48.5), ("a30", 94.0), ("a45", 145.0))
+    for index in (15, 31, 47):
+        clips.insert(index, _clip(2.0, is_title_screen=True, asset_id=f"location_{index}"))
+    kinds = ["cut"] * (len(clips) - 1)
+    beats = _beats(seconds=200)
+
+    after = on_the_beat(clips, kinds, FPS, FADE, beats, PERIOD, cues=SongCues(chapters=chapters))
+
+    frames = [int(clip.duration * FPS) for clip in after]
+    joins = join_frames(frames, kinds, FADE)
+    for index, (_, start) in zip((15, 31, 47), chapters, strict=True):
+        assert abs(joins[index - 1] - start * FPS) <= 1
+        assert after[index] is clips[index]
+    assert _on(frames, kinds, beats) >= 0.9 * len(joins)
+    assert abs(sum(frames) - _length(clips)) <= PERIOD * FPS
+    assert all(
+        n >= 93 - PERIOD * FPS for n, clip in zip(frames, clips, strict=True) if clip.is_photo
+    )
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_a_chapter_without_a_card_starts_on_its_first_shot_or_slot(shared: bool) -> None:
+    clips = _photos()
+    if shared:
+        clips[20] = _slot(clips[20], _clip(3.1, is_photo=True, asset_id="paired"))
+    kinds = ["cut"] * 39
+    cues = SongCues(chapters=(("a20", 64.12),))
+
+    after = _sung(clips, kinds, cues)
+
+    assert _moment_join(after, kinds) == pytest.approx(64.12, abs=1 / FPS)
+
+
+def test_a_section_twenty_seconds_away_leaves_the_other_joins_alone(caplog) -> None:
+    clips = _photos()
+    kinds = ["cut"] * 39
+    cues = SongCues(peak=64.12, moment="a20")
+    distant = replace(cues, chapters=(("a10", 51.0),))
+
+    with caplog.at_level("INFO"):
+        assert _sung(clips, kinds, distant) == _sung(clips, kinds, cues)
+    assert "chapter" in caplog.text
+
+
+def test_a_conflicting_chapter_leaves_the_peak_and_other_chapters_in_place() -> None:
+    clips = _photos()
+    kinds = ["cut"] * 39
+    cues = SongCues(peak=64.12, moment="a20", chapters=(("a10", 33.62), ("a20", 60.12)))
+
+    after = _sung(clips, kinds, cues)
+
+    assert _moment_join(after, kinds, 10) == pytest.approx(33.62, abs=1 / FPS)
+    assert _moment_join(after, kinds, 20) == pytest.approx(64.12, abs=1 / FPS)

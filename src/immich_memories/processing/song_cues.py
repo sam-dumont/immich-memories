@@ -17,3 +17,5 @@ class SongCues:
     # The song's peak, and the shot that opens the film's biggest moment. Both or neither.
     peak: float | None = None
     moment: str | None = None
+    # Each chapter's first shot and the second a section of the song starts.
+    chapters: tuple[tuple[str, float], ...] = ()

@@ -17,11 +17,10 @@ once, so the most joins land on a beat; a film without a beat is left as it is.
 Where the song has confirmed bar lines (#3136), lengths that land as many joins on a
 beat prefer those that land more of them on a bar line.
 
-Where the song has a peak and the film a biggest moment (#3136), the join into that
-moment goes on the peak's beat, if that is within 4 s of it. The photos before it take
-or give the difference and the photos after it give it back, each at most a beat, along
-a drift that grows towards the moment and closes by the end. A peak the film can't reach
-changes nothing: there is no partial shift.
+The biggest moment gets first pick of the song's peak (#3136). Chapters then try
+to open on section starts, in film order. The shots between take or give the
+difference, each at most a beat. A join more than 4 s away, or one the shots
+can't reach, leaves the others as they were.
 """
 
 from __future__ import annotations
@@ -34,7 +33,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
-from immich_memories.processing.join_policy import CUT, edge_frames, overlap_frames
+from immich_memories.processing.join_policy import CHAPTER_CARDS, CUT, edge_frames, overlap_frames
 from immich_memories.processing.song_cues import SongCues
 
 if TYPE_CHECKING:
@@ -69,7 +68,7 @@ class DrawnUnits(StillLengths, Protocol):
 
 # How far a video's join may move: later only, into the footage past its window.
 VIDEO_REACH_SECONDS = 0.15
-# The farthest the biggest moment is moved to meet the song's peak.
+# The farthest a join can move to meet the peak or a section start.
 _PEAK_REACH_SECONDS = 4.0
 # A photo keeps at least this much of itself outside its fades.
 _PHOTO_OWN_SECONDS = 1.0
@@ -96,7 +95,7 @@ def join_frames(frames: Sequence[int], transitions: Sequence[str], fade_frames: 
 
 @dataclass(frozen=True)
 class Peak:
-    """The join into the film's biggest moment, and the second of the song's peak."""
+    """A join into the biggest moment or a chapter, and the second it aims for."""
 
     join: int
     seconds: float
@@ -104,10 +103,10 @@ class Peak:
 
 @dataclass(frozen=True)
 class _Course:
-    """The drift each join is chosen around, and a join held on one frame of the film."""
+    """The drift each join is chosen around, and the frame of each held join."""
 
     drifts: list[int]
-    held: tuple[int, float] | None = None
+    held: dict[int, float]
 
 
 def beat_frames(
@@ -143,6 +142,7 @@ def _fit(
     period: float,
     bars: Sequence[float],
     peak: Peak | None,
+    chapters: Sequence[Peak] = (),
 ) -> tuple[list[int], str | None]:
     """``beat_frames``, and why the peak was left alone when it was."""
     frames = [shot.frames for shot in shots]
@@ -153,17 +153,30 @@ def _fit(
     budget = int(period * fps)
     joins = join_frames(frames, transitions, fade_frames)
     refused = None
-    if peak is not None:
-        course = _to_the_peak(shots, joins, targets, peak, fps, budget)
-        if isinstance(course, str):
+    held: list[Peak] = []
+    moves = None
+    priorities = [peak, *chapters] if peak is not None else chapters
+    for cue in priorities:
+        trial = sorted([*held, cue], key=lambda p: p.join)
+        course = _to_the_peak(shots, joins, targets, trial, fps, budget)
+        if not isinstance(course, str):
+            candidate = _search(shots, joins, targets, bar_lines, budget, course)
+            if candidate is not None:
+                held, moves = trial, candidate
+                continue
+            course = "the shots around it cannot move it there"
+        if cue is peak:
             refused = course
-        elif moves := _search(shots, joins, targets, bar_lines, budget, course):
-            return [length + move for length, move in zip(frames, moves, strict=False)] + frames[
-                len(moves) :
-            ], None
         else:
-            refused = "the shots around it cannot move it there"
-    moves = _search(shots, joins, targets, bar_lines, budget, _Course([0] * len(joins))) or []
+            logger.info(
+                "The chapter at %s misses its section start: %s",
+                _clock(joins[cue.join] / fps),
+                course,
+            )
+    if moves is None:
+        moves = (
+            _search(shots, joins, targets, bar_lines, budget, _Course([0] * len(joins), {})) or []
+        )
     for index, move in enumerate(moves):
         frames[index] += move
     return frames, refused
@@ -173,33 +186,42 @@ def _to_the_peak(
     shots: Sequence[Shot],
     joins: Sequence[float],
     targets: np.ndarray,
-    peak: Peak,
+    peaks: Sequence[Peak],
     fps: float,
     budget: int,
 ) -> _Course | str:
-    """The course that carries the peak's join to the peak's beat, or why there is none.
-
-    The drift it is chosen around grows with what the shots before can give, and falls
-    with what the shots after can give back, so the change is spread over all of them.
-    """
-    wanted = peak.seconds * fps
-    beat = float(targets[np.argmin(np.abs(targets - wanted))])
-    if abs(beat - wanted) > budget:
-        return "the song has no clear beat at its peak"
-    shift = beat - joins[peak.join]
-    if abs(shift) > _PEAK_REACH_SECONDS * fps:
-        return f"the song's peak is {abs(shift) / fps:.1f} s from it"
-    later = shift > 0
-    before = [s.grow if later else s.shrink for s in shots[: peak.join + 1]]
-    after = [s.shrink if later else s.grow for s in shots[peak.join + 1 : len(joins)]]
-    if sum(before) < abs(shift) - 1:
-        return "the shots before it cannot move it that far"
-    if sum(after) < abs(shift) - budget:
+    """Share each change in drift among the shots since the last held join, in film order."""
+    held: dict[int, float] = {}
+    drifts: list[int] = []
+    previous = 0.0
+    for peak in peaks:
+        wanted = peak.seconds * fps
+        beat = float(targets[np.argmin(np.abs(targets - wanted))])
+        if abs(beat - wanted) > budget:
+            return "the song has no clear beat there"
+        shift = beat - joins[peak.join]
+        if abs(shift) > _PEAK_REACH_SECONDS * fps:
+            return f"the beat is {abs(shift) / fps:.1f} s from it"
+        if peak.join in held and held[peak.join] != beat:
+            return "the join is already held on another beat"
+        change = shift - previous
+        room = _room(shots[len(drifts) : peak.join + 1], change)
+        if sum(room) < abs(change) - 1:
+            return "the shots before it cannot move it that far"
+        shares = np.cumsum(room) / max(1, sum(room))
+        drifts.extend(round(previous + change * float(share)) for share in shares)
+        held[peak.join] = beat
+        previous = shift
+    after = _room(shots[len(drifts) : len(joins)], -previous)
+    if sum(after) < abs(previous) - budget:
         return "the shots after it cannot give the time back"
-    rise = np.cumsum(before) / max(1, sum(before))
     fall = 1 - np.cumsum(after) / max(1, sum(after))
-    drifts = [round(shift * float(share)) for share in (*rise, *fall)]
-    return _Course(drifts, (peak.join, beat))
+    drifts.extend(round(previous * float(share)) for share in fall)
+    return _Course(drifts, held)
+
+
+def _room(shots: Sequence[Shot], change: float) -> list[int]:
+    return [s.grow if change > 0 else s.shrink for s in shots]
 
 
 Score = tuple[int, int, float, float, int]
@@ -224,11 +246,11 @@ def _search(
             after: _off_the_beat(targets, join + after)
             for after in range(centre - budget, centre + budget + 1)
         }
-        if course.held and course.held[0] == index:
-            frame = course.held[1]
+        if index in course.held:
+            frame = course.held[index]
             misses = {a: m for a, m in misses.items() if abs(join + a - frame) <= 1.0}
         barred = {after for after in misses if _off_the_beat(bar_lines, join + after) <= 1.0}
-        # Only a film going to a peak is held to its course: any other keeps the frames it had.
+        # With nothing held, keep the same frames as a film without cues.
         strays = {a: ((a - centre) / budget) ** 2 if course.held else 0.0 for a in misses}
         best, step = _next_drifts(best, shots[index], misses, barred, strays)
         steps.append(step)
@@ -350,7 +372,7 @@ def on_the_beat(
     peak = _peak_of(clips, cues)
     drawn = [shot.frames for shot in shots]
     frames, refused = _fit(
-        shots, transitions, fade_frames, fps, beats, period, bars=cues.bars, peak=peak
+        shots, transitions, fade_frames, fps, beats, period, cues.bars, peak, _chapters(clips, cues)
     )
     if refused:
         logger.info("The biggest moment stays off the song's peak: %s", refused)
@@ -369,10 +391,31 @@ def _peak_of(clips: Sequence[AssemblyClip], cues: SongCues) -> Peak | None:
     """The join into the biggest moment's shot, or the shared slot that holds it."""
     if cues.peak is None or cues.moment is None:
         return None
-    for index, clip in enumerate(clips):
-        if index and cues.moment in (clip.asset_id, *(cell.asset_id for cell in clip.cells)):
-            return Peak(index - 1, cues.peak)
+    if (join := _join_of(clips, cues.moment)) is not None:
+        return Peak(join, cues.peak)
     logger.info("The biggest moment has no join to put on the song's peak")
+    return None
+
+
+def _chapters(clips: Sequence[AssemblyClip], cues: SongCues) -> list[Peak]:
+    chapters = []
+    for asset_id, start in cues.chapters:
+        join = _join_of(clips, asset_id, chapter=True)
+        if join is None:
+            logger.info("The chapter has no join to put on the section start at %s", _clock(start))
+        else:
+            chapters.append(Peak(join, start))
+    return sorted(chapters, key=lambda p: p.join)
+
+
+def _join_of(clips: Sequence[AssemblyClip], asset_id: str, *, chapter: bool = False) -> int | None:
+    for join, clip in enumerate(clips[1:]):
+        if asset_id not in (clip.asset_id, *(cell.asset_id for cell in clip.cells)):
+            continue
+        card = clips[join]
+        if chapter and card.is_title_screen and card.asset_id.startswith(CHAPTER_CARDS):
+            return join - 1 if join else None
+        return join
     return None
 
 
