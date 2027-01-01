@@ -82,7 +82,7 @@ def test_course_and_laps_name_the_activity_offline(circuit):
         ("Run|Oakford Stadium|Circuit of Oakford", ""),
     ],
 )
-def test_one_complete_venue_sign_never_copies_booking_details(tmp_path, sign, expected):
+def test_independent_venue_pictures_never_copy_booking_details(tmp_path, sign, expected):
     from immich_memories.db import open_store
     from tests.store.test_event_names import immich_with, race, title
 
@@ -90,7 +90,7 @@ def test_one_complete_venue_sign_never_copies_booking_details(tmp_path, sign, ex
     cfg.title_screens.locale = "en"
     cfg.database.url = f"sqlite:///{tmp_path / 'test.db'}"
     store = open_store(cfg)
-    client = immich_with({"race-00": sign.replace("|", "\n")})
+    client = immich_with({key: sign.replace("|", "\n") for key in ("race-00", "race-04")})
     for _ in range(2):
         assert (title(store, cfg, client, race()) or "") == expected
 
@@ -142,3 +142,17 @@ def test_device_activity_keeps_the_specific_sport(sport, expected):
     from immich_memories.analysis.events.recording import device_sport
 
     assert device_sport(sport) == expected
+
+
+def test_a_passing_sign_does_not_locate_a_whole_ride():
+    from immich_memories.analysis.events.venues import signed_venue
+    from tests.test_cross_reference import group
+
+    assert not signed_venue(group("CIRCUIT OF OAKFORD", sport="cycling", metres=30000))
+    assert not signed_venue(group("RUN|OAKFORD STADIUM"))
+    assert not signed_venue(
+        group("OAKFORD STADIUM", "OAKFORD STADIUM", sport="running", metres=18000)
+    )
+    assert (
+        signed_venue(group("RUN|OAKFORD STADIUM", "OAKFORD STADIUM"))["site"] == "Oakford Stadium"
+    )

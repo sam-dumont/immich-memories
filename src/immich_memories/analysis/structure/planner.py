@@ -371,7 +371,7 @@ def _plan_structure(
             audit_dir / "shared-partners.private.json", json.dumps(joined, separators=(",", ":"))
         )
         # A shared screen moves whole. Only now are its partners known.
-        run.carriers[:] = play_order(run.carriers)
+        run.carriers[:] = play_order(run.carriers, source=source)
     outcome.timing_binding = _timing_binding(source, run)
     write_for_cut(source, run.carriers, outcome.share_log.get("verdicts", {}))
     facts = PlanFacts(
@@ -658,7 +658,6 @@ def _select(
             ports,
             material,
             selection,
-            era_of=era_of,
             gates=gates,
             partition_of=partition_of_taken,
             limit=partition_limit,

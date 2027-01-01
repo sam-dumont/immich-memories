@@ -50,11 +50,17 @@ def dates_on(text: str, day: date) -> list[int]:
         rf"(?<!\d)(?P<year>{y})-{m:02d}-{d:02d}(?!\d)",
     ]
     found = []
-    page_has_year = str(y) in text
+
+    def edition_before(at: int) -> bool:
+        # A heading may introduce an undated calendar row. A year after the
+        # row (often the site's copyright notice) cannot assign it an edition.
+        years = re.findall(r"\b20\d{2}\b", text[max(0, at - _NEAR) : at])
+        return bool(years and years[-1] == str(y))
+
     for pattern in whole:
         for match in re.finditer(pattern, text):
             said = match.group("year")
-            if said in {str(y), str(y)[2:]} or (said is None and page_has_year):
+            if said in {str(y), str(y)[2:]} or (said is None and edition_before(match.start())):
                 found.append(match.start())
     spans = re.finditer(
         rf"(?<!\d)(\d\d?)\s*(?:-|–|au|tot|t/m|bis|to|en|et|and|&)\s*(\d\d?)\s+{month}\b\.?{year}",
@@ -62,7 +68,7 @@ def dates_on(text: str, day: date) -> list[int]:
     )
     for match in spans:
         inside = int(match.group(1)) <= d <= int(match.group(2)) <= int(match.group(1)) + 14
-        if inside and (match.group("year") or (page_has_year and str(y))) == str(y):
+        if inside and (match.group("year") or (edition_before(match.start()) and str(y))) == str(y):
             found.append(match.start())
     return sorted(set(found))
 

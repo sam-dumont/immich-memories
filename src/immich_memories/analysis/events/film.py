@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
@@ -152,7 +153,9 @@ def event_of_film(
         logger.warning("The film's event was not worked out: %s", type(error).__name__)
         return None
     by_owner, title = event_in_store(
-        {asset.id: asset.local_taken_at.date() for asset in shown}, store
+        {asset.id: asset.local_taken_at.date() for asset in shown},
+        store,
+        locale=resolve_film_locale(config.title_screens.locale),
     )
     if not title and not by_owner and len(days) == 1:
         title = venue_fallback(
@@ -171,7 +174,9 @@ def is_one_outing(days: Collection[date]) -> bool:
     return bool(days) and (max(days) - min(days)).days < _DAYS_IN_AN_OUTING
 
 
-def event_in_store(shown: Mapping[str, date], store: Store) -> tuple[bool, str | None]:
+def event_in_store(
+    shown: Mapping[str, date], store: Store, *, locale: str = "en"
+) -> tuple[bool, str | None]:
     """Whether the owner has named or cleared the event of these pictures, each with its day, and
     the title it now gives: one name, on every day and on most of the pictures."""
     known = events_by_picture(store, shown)
@@ -186,7 +191,16 @@ def event_in_store(shown: Mapping[str, date], store: Store) -> tuple[bool, str |
     )
     if not one_event:
         return by_owner, None
-    return by_owner, event_title(next(iter(named.values())), {day.year for day in days})
+    name = next(iter(named.values()))
+    if (
+        len(days) == 1
+        and not by_owner
+        and any(known[key].asked_about.get("multiple_dates") for key in named)
+    ):
+        from immich_memories.i18n import written_day
+
+        return False, f"{event_title(name, ())} · {written_day(min(days), locale, year=True)}"
+    return by_owner, event_title(name, {day.year for day in days})
 
 
 def _work_out(
@@ -322,6 +336,7 @@ class _Signs:
             proves=bool(text) and own,
             shows=event_shot(self.captions.get(asset.id, "")) if own else None,
             captioned=bool(self.captions.get(asset.id)),
+            crowd_at=_crowd_at(self.captions.get(asset.id, "")) if own else None,
         )
 
     def along(self, assets: Sequence[Asset]) -> tuple[SignPicture, ...]:
@@ -433,6 +448,19 @@ def _public_sign_places(
     return tuple(name for name in start.places if home.may_be_named(name, signs.places[name]))
 
 
+_CROWD = re.compile(r"\b(?:crowd|group|pack|peloton)\b", re.IGNORECASE)
+
+
+def _crowd_at(caption: str) -> str | None:
+    return event_kind(caption) if _CROWD.search(caption) else None
+
+
+def participant_crowd(sport: str, captions: Iterable[str]) -> bool:
+    """Several pictures of a group doing the recorded sport can corroborate an annual event."""
+    groups = (c for c in captions if _CROWD.search(c))
+    return bool(sport) and sport_shown(groups) == sport
+
+
 def _group(
     assets: Sequence[Asset], signs: _Signs, home: _Home | None, recording: Recording | None = None
 ) -> Group:
@@ -468,6 +496,20 @@ def _group(
         endpoints=ends,
         sport=track.sport if track else "",
         metres=track.metres if track else 0.0,
+        participant_crowd=_crowd(track, signs, assets),
+    )
+
+
+def _crowd(track: Recording | None, signs: _Signs, assets: Sequence[Asset]) -> bool:
+    if track is None:
+        return False
+    return participant_crowd(
+        track.sport,
+        (
+            signs.captions.get(a.id, "")
+            for a in assets
+            if a.id in track.pictures and signs.is_the_households(a)
+        ),
     )
 
 
@@ -612,6 +654,9 @@ def _lookup_for(config: Config, store: Store, unasked: list[str]) -> Lookup | No
         until = until or time.monotonic() + _LOOKUP_SECONDS
         try:
             return _find(outing, config, until)
+        except _ReaderUnavailable as error:
+            unasked.append(str(error))
+            raise
         except SearchUnavailable as error:
             pause(store, provider, now_db() + error.pause)
             unasked.append(str(error))
@@ -653,6 +698,10 @@ def _left(until: float) -> float:
     return left
 
 
+class _ReaderUnavailable(SearchUnavailable):
+    """The local picker failed without a refusal from the web service."""
+
+
 def ask_the_reader(config: Config, prompt: str, seconds: float) -> str:
     """The reader's answer, its retries included in `seconds`."""
     from immich_memories.analysis.llm.query import query_llm
@@ -672,4 +721,4 @@ def ask_the_reader(config: Config, prompt: str, seconds: float) -> str:
             )
         )
     except Exception as error:  # noqa: BLE001 - WHY: no reader is no answer, whatever broke
-        raise SearchUnavailable(f"the reader gave no answer ({type(error).__name__})") from error
+        raise _ReaderUnavailable(f"the reader gave no answer ({type(error).__name__})") from error

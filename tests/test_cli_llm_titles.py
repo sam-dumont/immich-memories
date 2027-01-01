@@ -18,6 +18,7 @@ from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_title import resolve_film_title
 from immich_memories.titles.llm_titles import memory_title_facts
 from tests.conftest import make_clip
+from tests.test_catalogue_translation import Reader
 from tests.test_film_subtitle import FakeJudge
 
 
@@ -92,7 +93,7 @@ def test_model_titles_are_off_until_asked_for_even_with_a_reader() -> None:
 
 
 def test_llm_title_asks_the_model_for_one_run_with_the_setting_off() -> None:
-    reader = FakeJudge('{"title":"Bowling night","subtitle":""}')
+    reader = Reader("Bowling night", "", back_title="Soirée au bowling", back_subtitle="")
 
     title, _subtitle, source = resolve_film_title(
         enabled=True,
@@ -234,7 +235,9 @@ def _config_with_llm_locale(locale: str) -> Config:
 
 
 def test_a_special_day_can_translate_the_existing_card() -> None:
-    reader = FakeJudge('{"title":"Une journée au bowling","subtitle":""}')
+    reader = Reader(
+        "Une journée au bowling", "", back_title="A day at the bowling alley", back_subtitle=""
+    )
 
     title, subtitle, source = resolve_film_title(
         enabled=None,
@@ -254,7 +257,8 @@ def test_a_special_day_can_translate_the_existing_card() -> None:
 
     assert (title, subtitle) == ("Une journée au bowling", None)
     assert source is not None and source.value == "model"
-    [prompt] = reader.prompts
+    prompt, check = reader.prompts
+    assert "English" in check and "Someone's first strike" not in check
     assert "French" in prompt
     assert "A day at the bowling alley" in prompt
     assert "Someone's first strike" in prompt
@@ -525,7 +529,9 @@ def test_private_clip_descriptions_are_not_a_prompt_for_a_trip() -> None:
 
 
 def _translate(config: Config) -> str:
-    reader = FakeJudge('{"title":"Une journée au bowling","subtitle":""}')
+    reader = Reader(
+        "Une journée au bowling", "", back_title="A day at the bowling alley", back_subtitle=""
+    )
     title, _, source = resolve_film_title(
         enabled=True,
         title_override=None,
@@ -538,8 +544,8 @@ def _translate(config: Config) -> str:
         subtitle_reader=lambda: reader,
     )
     assert (title, source) == ("Une journée au bowling", "model")
-    [prompt] = reader.prompts
-    assert "Ada" not in prompt
+    prompt, check = reader.prompts
+    assert "Ada" not in prompt and "Ada" not in check
     return prompt
 
 

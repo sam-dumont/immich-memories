@@ -559,17 +559,18 @@ class TestTheFilmTitle:
         assert title == "Kit turns three"
 
     def test_an_event_translation_hears_of_nobody_from_the_pictures(self) -> None:
-        from tests.test_film_subtitle import FakeJudge
+        from tests.test_catalogue_translation import Reader
 
-        # WHY: collect the real translation prompt at its one external boundary.
-        reader = FakeJudge('{"title": "Cycling race"}')
+        # WHY: collect both translation prompts at the model boundary.
+        reader = Reader("Cycling race", "", back_title="Course cycliste", back_subtitle="")
         guest = SimpleNamespace(asset=SimpleNamespace(people=[_PAT], exif_info=None))
         params = {"title": "Course cycliste", "title_locale": "fr", "occasion": {"kind": "event"}}
         title, _, source = self._title("en", params, clips=[guest], translator=lambda: reader)
         assert (title, source) == ("Cycling race", "model")
-        [prompt] = reader.prompts
+        prompt, check = reader.prompts
         assert "Course cycliste" in prompt
-        assert "Pat" not in prompt
+        assert "Cycling race" in check
+        assert "Pat" not in prompt and "Pat" not in check
 
     def test_an_event_without_a_translation_keeps_its_town_and_date(self) -> None:
         clip = SimpleNamespace(

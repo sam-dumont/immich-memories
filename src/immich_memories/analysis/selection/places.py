@@ -54,15 +54,6 @@ class PlaceShares:
         bound = self._bounds.get(key)
         return bound is not None and self._held[key] >= bound
 
-    def room_in_cut(self, place_of, offer, cut) -> bool:
-        """Apply the original, possibly widened share to what survived review."""
-        key = self._key(offer["story_episode"], place_of(offer["asset_id"]))
-        bound = self._bounds.get(key)
-        if bound is None:
-            return True
-        held = sum(self._key(row["story_episode"], place_of(row["asset_id"])) == key for row in cut)
-        return held < bound
-
     def widen(self, story_key: str, allowance: int) -> None:
         """Size this story's places for an allowance it now spends: a film still short hands its
         free slots to the moments a story already shows, and a bound sized from the story's

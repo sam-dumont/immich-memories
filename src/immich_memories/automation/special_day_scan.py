@@ -387,7 +387,7 @@ def _named(
         title = written_day(day, locale, year=True)
         if judgments is not None:
             shown = {a.id: capture_clock(a).date() for a in pictures_of(occasion, items)}
-            _, known = event_in_store(shown, judgments)
+            _, known = event_in_store(shown, judgments, locale=locale)
             title = known or title
         return _day_from(day, items, occasion, title, locale)
     title = occasion_title(occasion, locale=locale, first_names=first_names)

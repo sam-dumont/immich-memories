@@ -38,6 +38,7 @@ def special_day_sources(
     memory_preset_params: dict | None,
     config: Config,
     dry_run: bool = False,
+    owner_required_asset_ids: tuple[str, ...] = (),
 ) -> tuple[list, list | None, dict | None]:
     """Settle what the day was about before sizing, choosing favourites or grouping extras."""
     from immich_memories.automation.catalogue import SCOPE_UNCATALOGUED
@@ -71,11 +72,16 @@ def special_day_sources(
     if not outing:
         if kind == "event" and params.get("window") and config.trips.home:
             return _visit(
-                assets, photo_assets, params, config.trips.home, config.trips.min_distance_km
+                assets,
+                photo_assets,
+                params,
+                config.trips.home,
+                config.trips.min_distance_km,
+                owner_required_asset_ids,
             )
         return unchanged
     return (
-        *_members(assets, photo_assets, tuple(outing.members)),
+        *_members(assets, photo_assets, (*outing.members, *owner_required_asset_ids)),
         {
             **params,
             "occasion": {"kind": "outing"},
@@ -87,7 +93,12 @@ def special_day_sources(
 
 
 def _visit(
-    assets: list, photos: list | None, params: dict, home: tuple[float, float], away_km: float
+    assets: list,
+    photos: list | None,
+    params: dict,
+    home: tuple[float, float],
+    away_km: float,
+    required: tuple[str, ...],
 ) -> tuple[list, list | None, dict]:
     """The event's own stretch, minus another camera's pictures taken back home."""
     from immich_memories.analysis.special_days.occasion import away_from_home
@@ -99,7 +110,7 @@ def _visit(
             return False
         return away_from_home(asset, home, away_km) is not False
 
-    members = tuple(a.id for a in (*assets, *(photos or [])) if belongs(a))
+    members = tuple(a.id for a in (*assets, *(photos or [])) if a.id in required or belongs(a))
     return (
         *_members(assets, photos, members),
         params | {"window_origin": "the event away from home shown by the day's pictures"},

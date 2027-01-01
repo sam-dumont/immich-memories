@@ -347,6 +347,9 @@ The recording has to show a climb before the map looks for its name. With
 [the road lookup](#the-surface-of-the-way) on, the app checks OpenStreetMap for a pass or saddle at
 the top. Next comes a summit, only if you reached it at its height. Otherwise you can see the name of
 the road you followed for most of the climb. Two roads beside each other can leave it unnamed.
+A summit marker can sit a few metres off the path. The app allows more room when there's
+only one possible summit. It can correct a watch that reads too high or too low when two
+other markers on that stretch show the same error.
 The map uses the film's language where it can, then the local spelling.
 
 If the lookup is off or has no answer, the app checks the list of passes, mountains, ski resorts and
@@ -465,7 +468,7 @@ their own. The wiki explains
 
 The app asks about the surface of the roads on the longest outing the pictures are from and on
 each route it maps. It can ask for names along a climb or a cobbled stretch, and on skis for resorts
-and summits. A close view can also ask for streets, parks and railways. A request names the kinds of
+and summits. The app groups lookups across mapped days and reuses squares it already has. A close view can also ask for streets, parks and railways. A request names the kinds of
 places to look for and the squares of a tenth of a degree the route passes,
 about 11 km from south to north. The server also sees your internet address and the time. It never
 gets the route, its times, your photos or names. The answers stay in the `route-ground` folder, so the

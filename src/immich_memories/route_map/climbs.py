@@ -13,7 +13,15 @@ from immich_memories.route_map.course import Course
 from immich_memories.route_map.named_ways import ON_IT, Passed
 from immich_memories.route_map.stretches import NEAR_M
 
-__all__ = ["Climb", "detected_climbs", "fallback_climbs", "named_climbs", "piece_at", "reached_top"]
+__all__ = [
+    "Climb",
+    "detected_climbs",
+    "fallback_climbs",
+    "named_climbs",
+    "piece_at",
+    "reached_top",
+    "top_height",
+]
 
 # A way that rises less than this for a metre isn't climbing, nor is one that rises less in all.
 _CLIMBS, _LEAST_M = 0.03, 20.0
@@ -24,6 +32,8 @@ _AT_THE_TOP, _CLIMBS_ON = 400.0, 0.15
 _AS_HIGH = 60.0
 # The same height, for a place whose point is not on the way itself, or for the end of two climbs.
 _THE_SAME = 30.0
+# GPS and the mapped marker can each miss by a few metres. Only an isolated top gets this room.
+_ISOLATED_M = 15.0
 # Coming down by this share of what it climbs after ends the climb before.
 _COMES_DOWN = 0.25
 # Of two names for one climb the first is right when the other is this many metres further off.
@@ -72,15 +82,72 @@ def piece_at(course: Course, along: float) -> slice:
     return slice(course.starts[index], end)
 
 
-def reached_top(course: Course, along: float, point: Passed) -> bool:
+def reached_top(course: Course, along: float, point: Passed, places: Sequence[Passed] = ()) -> bool:
     """The recording must reach the mapped height at the point itself and at the top."""
-    if course.altitudes is None or point.away > NEAR_M or abs(along - point.along) > ON_IT:
+    if course.altitudes is None or point.away > _ISOLATED_M or abs(along - point.along) > ON_IT:
+        return False
+    if point.away > NEAR_M and (point.rough or _another_top(point, places)):
         return False
     if point.height is None and "mountain" in point.kinds:
         return False
+    if piece_at(course, along) != piece_at(course, point.along):
+        return False
     top, there = np.interp([along, point.along], course.along, course.altitudes)
-    levels = [top, there] if point.height is None else [top, there, point.height]
+    levels = [float(top), float(there)]
+    if point.height is not None:
+        levels.append(point.height + _height_offset(course, point, places))
     return bool(np.ptp(levels) <= _THE_SAME)
+
+
+def top_height(point: Passed, measured: float) -> float:
+    """A pass can precede the crest. Prefer the measured crest unless it needed calibration."""
+    if point.height is None or not point.kinds & {"mountain", "pass"}:
+        return measured
+    if "mountain" in point.kinds or abs(measured - point.height) > _THE_SAME:
+        return point.height
+    return measured
+
+
+def _height_offset(course: Course, point: Passed, places: Sequence[Passed]) -> float:
+    """Only independent survey heights on this piece can establish a sensor offset."""
+    if course.altitudes is None:
+        return 0.0
+    piece = piece_at(course, point.along)
+    along = course.along[piece]
+    anchors: dict[str, tuple[float, float]] = {}
+    for other in places:
+        if not _reference(point, other) or other.height is None:
+            continue
+        if along[0] <= other.along <= along[-1]:
+            high = np.interp(other.along, along, course.altitudes[piece])
+            anchors[other.name] = (other.along, float(high - other.height))
+    if len(anchors) < 2:
+        return 0.0
+    offset = float(np.median([delta for _, delta in anchors.values()]))
+    agree = [at for at, delta in anchors.values() if abs(delta - offset) <= 5.0]
+    if len(agree) * 2 <= len(anchors) or max(agree) - min(agree) <= ON_IT:
+        return 0.0
+    return offset if abs(offset) <= _AS_HIGH else 0.0
+
+
+def _reference(point: Passed, other: Passed) -> bool:
+    return bool(
+        other.kinds & {"mountain", "pass"}
+        and not other.rough
+        and other.away <= NEAR_M
+        and other.name != point.name
+        and abs(point.along - other.along) > ON_IT
+    )
+
+
+def _another_top(point: Passed, places: Sequence[Passed]) -> bool:
+    return any(
+        other.name != point.name
+        and other.kinds & {"mountain", "pass"}
+        and other.away <= _ISOLATED_M
+        and abs(point.along - other.along) <= ON_IT
+        for other in places
+    )
 
 
 def fallback_climbs(
@@ -111,7 +178,7 @@ def named_climbs(
         piece = piece_at(course, each.along)
         candidate = _climb(course.along[piece], heights[piece], each)
         if candidate and detected is not None:
-            candidate = _on_ascent(course, detected, candidate, each)
+            candidate = _on_ascent(course, detected, candidate, each, passed)
         if candidate:
             found.append((each, candidate))
     named = [
@@ -128,7 +195,7 @@ def named_climbs(
 
 
 def _on_ascent(
-    course: Course, detected: Sequence[Climb], climb: Climb, point: Passed
+    course: Course, detected: Sequence[Climb], climb: Climb, point: Passed, passed: Sequence[Passed]
 ) -> Climb | None:
     if "resort" in point.kinds or point.away > ON_IT:
         return None
@@ -136,9 +203,9 @@ def _on_ascent(
     if len(matches) != 1:
         return None
     [rise] = matches
-    if point.kinds & {"mountain", "pass"} and not reached_top(course, rise.until, point):
+    if point.kinds & {"mountain", "pass"} and not reached_top(course, rise.until, point, passed):
         return None
-    top = point.height if climb.kind == "mountain" and point.height is not None else rise.top
+    top = top_height(point, rise.top)
     return rise._replace(name=point.name, links=point.links, kind=climb.kind, top=top)
 
 

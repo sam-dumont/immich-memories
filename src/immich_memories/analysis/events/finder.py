@@ -15,7 +15,10 @@ from urllib.parse import urlsplit
 
 from babel.dates import format_date
 
+from immich_memories.analysis.events.advertised_courses import advertised_courses
+from immich_memories.analysis.events.course_distance import CourseMatch, closest_course
 from immich_memories.analysis.events.cross_reference import course_names
+from immich_memories.analysis.events.event_dates import multiple_dates, sessions
 from immich_memories.analysis.events.proof import proves
 from immich_memories.analysis.events.search import Result, SearchProvider
 from immich_memories.analysis.events.words import (
@@ -33,9 +36,8 @@ PAGES = 4
 _NAME_CHARS = 60
 # The watch may start a few minutes late and measure a slightly different course.
 _START_MINUTES = 10
-_LENGTH_SHARE = 0.05
 _CLOCK = re.compile(r"\b([01]?\d|2[0-3])\s*[:h]\s*([0-5]\d)\b(?!\s*[ap]m)")
-_KM = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:km|kilomet(?:re|er)s?)\b")
+
 
 # What was done, as somebody in that country would search for it.
 _KIND = {
@@ -110,6 +112,9 @@ class Finding:
     page: str | None = None
     searches: list[str] = field(default_factory=list)
     pages: list[str] = field(default_factory=list)
+    course_metres: tuple[float, ...] = ()
+    course_match: CourseMatch | None = None
+    multiple_dates: bool = False
 
 
 def find_event(
@@ -126,6 +131,8 @@ def find_event(
     results: list[Result] = []
     names: list[str] = []
     hosts: dict[str, str] = {}
+    pages: dict[str, str] = {}
+
     for language, query in _questions(outing):
         finding.searches.append(query)
         found = search.search(query, f"{outing.region}-{language}")
@@ -136,7 +143,7 @@ def find_event(
             if not names:
                 continue
             finding.name = names[0] if not outing.venue and len(names) == 1 else None
-        settled = _prove(finding, names, results, outing, read, hosts)
+        settled = _prove(finding, names, results, outing, read, hosts, pages)
         if settled or (len(finding.pages) >= PAGES and not hosts):
             break
     return finding
@@ -242,6 +249,7 @@ def _prove(
     outing: Outing,
     read: Callable[[str], str | None],
     hosts: dict[str, str],
+    pages: dict[str, str],
 ) -> bool:
     """A search settles the question only after checking all the suggested names."""
     proven = _confirmed(outing, hosts, results)
@@ -259,16 +267,22 @@ def _prove(
         page = read(result.url)
         if not page:
             continue
+        pages[result.url] = plain(page)
         _host_page(outing, names, result.url, page, hosts)
         candidates = _calendar_candidates(outing, names, result.url, results)
-        for name, entry in _entries(page, candidates, outing):
+        for name, entry in _entries(page, candidates, outing, result.title):
             proven.setdefault(name, (result.url, entry))
     proven.update(_confirmed(outing, hosts, results))
     if not proven:
         return False
-    finding.name = _recorded(outing, proven)
+    courses = {name: advertised_courses(entry, outing.sport) for name, (_, entry) in proven.items()}
+    finding.name = _recorded(outing, proven, courses)
     if finding.name:
         finding.page = proven[finding.name][0]
+        finding.course_metres = courses[finding.name]
+        finding.course_match = closest_course(outing.metres, finding.course_metres)
+        entries = _programme(outing, finding.name, hosts, pages, results)
+        finding.multiple_dates = multiple_dates(outing.start.date(), entries)
     return True
 
 
@@ -337,6 +351,36 @@ def _confirmed(
     return confirmed
 
 
+def _programme(
+    outing: Outing,
+    name: str,
+    hosts: dict[str, str],
+    pages: dict[str, str],
+    results: Sequence[Result],
+) -> Iterable[str]:
+    """Only entries about this event at this site can make it a series."""
+    label = " ".join(words_of(name))
+    sites = (outing.venue,) if outing.venue else outing.towns
+    places = {" ".join(words_of(site)) for site in sites}
+    if name in hosts:
+        places.add(" ".join(words_of(_domain(hosts[name]).split(".")[0])))
+
+    def matches(text: str) -> bool:
+        words = " " + " ".join(words_of(text)) + " "
+        return f" {label} " in words and any(f" {site} " in words for site in places)
+
+    lines = (line for page in pages.values() for line in page.splitlines())
+    for line in lines:
+        if matches(line) and (not outing.sport or _has_sport(line, outing)):
+            yield line
+    for result in results:
+        if not matches(result.title):
+            continue
+        text = plain(f"{result.title} {result.snippet}")
+        if not outing.sport or _has_sport(text, outing):
+            yield text
+
+
 def _venue_day(entry: str, outing: Outing) -> bool:
     day = outing.start.date()
     languages = set(outing.languages) | set(LANGUAGES)
@@ -365,36 +409,81 @@ def _venue_entries(page: str, names: Sequence[str], outing: Outing) -> Iterable[
                 yield name, entry
 
 
-def _entries(page: str, names: Sequence[str], outing: Outing) -> Iterable[tuple[str, str]]:
+def _right_sport(entry: str, name: str, outing: Outing, heading: str) -> bool:
+    """Only the entry naming this event can say what sport it was."""
+    if not outing.sport:
+        return True
+    label = plain(name)
+    for line in re.split(r"[\n;!?]|[.]\s+", entry):
+        if label in line and _has_sport(line, outing):
+            return True
+    # A ride between two endpoints read on signs can be advertised as such in the heading.
+    return bool(
+        outing.course_pairs
+        and outing.sport == "cycling"
+        and label in plain(heading)
+        and "ride" in words_of(heading)
+    )
+
+
+_COURSES = re.compile(
+    r"^(?:courses?|distances?|routes?|parcours|afstanden|strecken)\b|^\d+(?:[.,]\d+)?\s*k(?:m)?\b"
+)
+
+
+def _details(entry: str, name: str) -> str:
+    """Take a programme's distance list only directly under its own event."""
+    keep: list[str] = []
+    following = False
+    for line in entry.splitlines():
+        following = plain(name) in line or (following and bool(_COURSES.match(line)))
+        if following:
+            keep.append(line)
+    return "\n".join(keep)
+
+
+def _calendar_rows(text: str, names: Sequence[str]) -> Iterable[tuple[str, Sequence[str]]]:
+    """Dates of other meetings and past editions cannot prove this one."""
+    lines = text.splitlines()
+    dated = sum(any(sessions(line)) for line in lines)
+    if dated < 2 and sum(plain(name) in text for name in names) <= 1:
+        yield text, names
+        return
+    for i, line in enumerate(lines):
+        candidates = [n for n in names if plain(n) in line]
+        if len(candidates) != 1:
+            continue
+        end = i + 1
+        while end < len(lines) and _COURSES.match(lines[end]) and not any(sessions(lines[end])):
+            end += 1
+        yield "\n".join(lines[i:end]), candidates
+
+
+def _entries(
+    page: str, names: Sequence[str], outing: Outing, heading: str
+) -> Iterable[tuple[str, str]]:
     """On a calendar listing competing events, each row has to prove its own day and place."""
     text = plain(page)
     if outing.venue:
         yield from _venue_entries(text, names, outing)
         return
-    calendar = sum(plain(name) in text for name in names) > 1
-    for entry in text.splitlines() if calendar else [text]:
-        candidates = [n for n in names if plain(n) in entry] if calendar else names
-        if calendar and len(candidates) != 1:
-            continue
+    for entry, candidates in _calendar_rows(text, names):
         for name in candidates:
-            if proves(entry, name=name, day=outing.start.date(), places=outing.towns):
-                yield name, entry
+            if _right_sport(entry, name, outing, heading) and proves(
+                entry, name=name, day=outing.start.date(), places=outing.towns
+            ):
+                yield name, _details(entry, name)
 
 
-def _recorded(outing: Outing, proven: dict[str, tuple[str, str]]) -> str | None:
+def _recorded(
+    outing: Outing, proven: dict[str, tuple[str, str]], courses: dict[str, tuple[float, ...]]
+) -> str | None:
     """Compare only facts each event lists beside its own name, never a neighbour's row."""
     if not outing.venue and len(proven) == 1:
         return next(iter(proven))
     clocks: dict[str, set[int]] = {}
-    lengths: dict[str, set[float]] = {}
-    for name, (_, page) in proven.items():
-        text = (
-            page
-            if outing.venue
-            else " ".join(line for line in page.splitlines() if plain(name) in line)
-        )
-        clocks[name] = {int(hour) * 60 + int(minute) for hour, minute in _CLOCK.findall(text)}
-        lengths[name] = {float(km.replace(",", ".")) * 1000 for km in _KM.findall(text)}
+    for name, (_, entry) in proven.items():
+        clocks[name] = {int(hour) * 60 + int(minute) for hour, minute in _CLOCK.findall(entry)}
 
     possible = set(proven)
     if outing.local_start is not None and all(clocks.values()):
@@ -404,11 +493,10 @@ def _recorded(outing: Outing, proven: dict[str, tuple[str, str]]) -> str | None:
             for name, times in clocks.items()
             if any(abs(t - start) <= _START_MINUTES for t in times)
         }
-    if outing.metres is not None and all(lengths.values()):
-        distance = outing.metres
+    if outing.metres is not None and all(courses.values()):
         possible &= {
             name
-            for name, courses in lengths.items()
-            if any(abs(m - distance) <= m * _LENGTH_SHARE for m in courses)
+            for name, offered in courses.items()
+            if (match := closest_course(outing.metres, offered)) and match.confidence != "low"
         }
     return possible.pop() if len(possible) == 1 else None

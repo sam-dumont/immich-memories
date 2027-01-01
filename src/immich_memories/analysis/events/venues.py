@@ -105,20 +105,27 @@ def signed_venue(group: Group) -> dict[str, str]:
     """Record only a single unambiguous venue with an identifiable activity."""
     kinds, labels = _labels()
     lines = {s.strip() for pic in group.signs if pic.proves for s in pic.lines}
-    sites = {site for s in lines if (site := _site(s, group.towns, kinds))}
-    if len(sites) != 1:
+    # Recorded venues are established by the lap matcher. A sign beside an
+    # unrelated route cannot override it, even when photographed twice.
+    if group.sport or group.metres:
         return {}
+    site = _repeated_site(group, kinds)
+    if not site:
+        return {}
+    if site.isupper():
+        site = " ".join(
+            word.lower() if plain(word) in SMALL_WORDS else word.capitalize()
+            for word in site.split()
+        )
     activities = {
         key
         for line in lines
         for label, key in labels.items()
         if plain(line) == label or (len(label.split()) > 1 and plain(line).startswith(label + " "))
     }
-    if activity := _activity(group.sport):
-        activities = {f"outing.{activity}"}
     if len(activities) != 1:
         return {}
-    return {"site": sites.pop(), "activity": activities.pop()}
+    return {"site": site, "activity": activities.pop()}
 
 
 def venue_fallback(events: Iterable[Event], locale: str) -> str | None:
@@ -140,3 +147,18 @@ def venue_fallback(events: Iterable[Event], locale: str) -> str | None:
         ) * 2 > len(events):
             cards.add(f"{film_text(key, locale)} · {site}, {event.starts_at.year}")
     return cards.pop() if len(cards) == 1 else None
+
+
+def _repeated_site(group: Group, kinds: set[str]) -> str | None:
+    evidence: dict[str, set[str]] = {}
+    sites = {}
+    for picture in group.signs:
+        if not picture.proves:
+            continue
+        for line in picture.lines:
+            if site := _site(line.strip(), group.towns, kinds):
+                evidence.setdefault(plain(site), set()).add(picture.asset_id)
+                sites[plain(site)] = site
+    if len(evidence) != 1 or len(next(iter(evidence.values()))) < 2:
+        return None
+    return next(iter(sites.values()))

@@ -35,13 +35,19 @@ from immich_memories.route_map.country import (
     on_plain_paper,
 )
 from immich_memories.route_map.course import Course
-from immich_memories.route_map.facts import ground_folder, town_of
+from immich_memories.route_map.facts import ground_folder, map_server, town_of
 from immich_memories.route_map.grounds import Mark, look_of
 from immich_memories.route_map.highlights import Highlight
 from immich_memories.route_map.journey import HeightAt, Moment, Photo, Ride, Wait, eased
+from immich_memories.route_map.lookup import cache_features
 from immich_memories.route_map.named_ways import Passed, hardest_of, passed_on
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
-from immich_memories.route_map.names_on_route import Names, features_on, names_on_route
+from immich_memories.route_map.names_on_route import (
+    Names,
+    feature_questions,
+    features_on,
+    names_on_route,
+)
 from immich_memories.route_map.pace import (
     ALL_OF_IT_SECONDS,
     FOLLOWED,
@@ -130,6 +136,8 @@ def with_ground_for_all(asked: Sequence[UnitToDraw], studio: Studio) -> Studio:
     }.values()
     if not maps or params.privacy_mode or not params.config.network.map_tiles:
         return studio
+    if len(maps) > 1 and (server := map_server(params.config)):
+        _cache_names(maps, params, server)
     journeys = []
     for each in maps:
         # One that has no way to show is left out when it is drawn, and says why.
@@ -140,6 +148,22 @@ def with_ground_for_all(asked: Sequence[UnitToDraw], studio: Studio) -> Studio:
     if not journeys or ground_for_all(journeys, ground_folder(params.config), BLUE):
         return studio
     return replace(studio, params=_asking_nobody(params))
+
+
+def _cache_names(maps: Collection[UnitToDraw], params: GenerationParams, server: str) -> None:
+    locale = resolve_film_locale(params.config.title_screens.locale)
+    requests = []
+    for each in maps:
+        # A missing track drops just this map, as when building the journeys.
+        with suppress(Exception):
+            day = _day_of(params, each.unit.options["day"])
+            lines = [piece.line for piece in day.pieces]
+            course = Course.of(lines, Plane.around(lines))
+            grounds = _grounds(day, course, each.unit.options, locale)
+            requests.append(
+                feature_questions(day, course, passed_on(course, lines, locale), grounds)
+            )
+    cache_features(server, ground_folder(params.config), requests)
 
 
 def _asking_nobody(params: GenerationParams) -> GenerationParams:
@@ -413,16 +437,11 @@ def _places(day: RouteDay, plane: Plane, course: Course, names: Mapping[str, str
     return sorted(named.values(), key=lambda place: place.comes)
 
 
-def _said(
-    day: RouteDay,
-    course: Course,
-    options: Mapping[str, Any],
-    locale: str,
-    config: Config | None = None,
-) -> Said:
-    """All the words of a map but the ground's credit, and the parts of the way they are about."""
+def _grounds(
+    day: RouteDay, course: Course, options: Mapping[str, Any], locale: str
+) -> list[Ground]:
     # A mark is only drawn with the words that say what it is.
-    grounds = [
+    return [
         Ground(
             known["word"],
             known["share"],
@@ -434,6 +453,17 @@ def _said(
         for known in (options.get("surface"), options.get("second_surface"))
         if known and surface_of(day, known["word"], known["share"], locale)
     ]
+
+
+def _said(
+    day: RouteDay,
+    course: Course,
+    options: Mapping[str, Any],
+    locale: str,
+    config: Config | None = None,
+) -> Said:
+    """All the words of a map but the ground's credit, and the parts of the way they are about."""
+    grounds = _grounds(day, course, options, locale)
     marked = [mark for ground in grounds for mark in ground.marks]
     passed = passed_on(course, [piece.line for piece in day.pieces], locale)
     elements = features_on(day, course, passed, grounds, config)

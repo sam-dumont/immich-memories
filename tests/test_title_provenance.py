@@ -138,7 +138,9 @@ def test_a_special_days_catalogue_title_is_never_shown_as_a_ready_override_in_fr
 
 
 def test_a_translated_catalogue_title_records_the_translator():
-    from tests.test_film_subtitle import FakeJudge
+    from tests.test_catalogue_translation import Reader
+
+    reader = Reader("A summer by the sea", "", back_title="Un été à la mer", back_subtitle="")
 
     config = Config(
         tier="full",
@@ -151,10 +153,11 @@ def test_a_translated_catalogue_title_records_the_translator():
         config=config,
         preset_params={"title": "Un été à la mer", "title_locale": "fr"},
         # WHY: use the configured reader boundary without a model call.
-        translator=lambda: FakeJudge('{"title": "A summer by the sea"}'),
+        translator=lambda: reader,
     )
 
     assert (title, source) == ("A summer by the sea", "model")
+    assert len(reader.prompts) == 2
 
 
 def test_a_typed_film_is_titled_by_the_app_and_says_so():

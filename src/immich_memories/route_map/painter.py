@@ -87,6 +87,11 @@ class Place(NamedTuple):
     others: Sequence[Place] = ()
     quiet: bool = False
 
+    @property
+    def on_route(self) -> bool:
+        """A measured part or a named stretch with alternative points along it."""
+        return bool(self.part or self.others)
+
 
 def label_of(place: Place, size: tuple[int, int]) -> Label:
     """What the name of a place takes on a frame this large, above or below it."""
@@ -113,9 +118,9 @@ class Said:
     def first(self) -> list[Place]:
         """The places, the one that matters most first: what a part of the way was like is told
         before a town is named."""
-        towns = [place for place in self.places if not place.part]
+        towns = [place for place in self.places if not place.on_route]
         ranked = [towns[number] for number in by_weight(len(towns))]
-        return [*(place for place in self.places if place.part), *ranked]
+        return [*(place for place in self.places if place.on_route), *ranked]
 
 
 class Painter:
@@ -352,12 +357,20 @@ class Painter:
         ranked = [place for place in self._said.first() if self._passes(place)]
         if not ranked:
             return [], {}
-        places = [each for place in ranked for each in (place, *place.others)]
-        whose = [number for number, place in enumerate(ranked) for _ in (place, *place.others)]
+        best = self._fit_order(ranked)
+        # A first choice can take the only free side of the next bend. Give that
+        # bend first pick only if every name already placed still fits.
+        for i, place in enumerate(ranked):
+            if not i or not place.on_route or place.name in best[1]:
+                continue
+            other = self._fit_order([place, *ranked[:i], *ranked[i + 1 :]])
+            if other[1].keys() > best[1].keys():
+                best = other
+        return best
+
+    def _fit_order(self, ranked: Sequence[Place]) -> tuple[list[Pin], dict[str, Place]]:
+        places, whose, pins = _choices(ranked, self._unit)
         named: dict[int, Place] = {}
-        pins = [
-            Pin(0.0, 0.0, place.name, letters=QUIET if place.quiet else CLEAR) for place in places
-        ]
         rest = self._lens(self._at_rest())
         at = self._standing(rest, places)
         # Here the marker brings the places up, not the camera, so the map at rest is the only view.
@@ -373,14 +386,19 @@ class Painter:
         def clear(pin: Pin, which: int) -> bool:
             if whose[which] in named:
                 return False
-            if not places[which].part and (
-                sum(not place.part for place in named.values()) >= _TOWNS
+            if not ranked[whose[which]].on_route and (
+                sum(not ranked[i].on_route for i in named) >= _TOWNS
                 or np.hypot(*(way - at[which]).T).min() > near
             ):
                 return False
             # A name pushed in from the edge would hardly show (`_places`): no room on that side.
             spot = spot_of(pin, views[0][1][which], self.size)
-            if spot is None or spot.pushed > 0 or outside(spot, self.size):
+            if (
+                spot is None
+                or spot.pushed > 0
+                or outside(spot, self.size)
+                or spot.letters.bottom > self.size[1] * 0.98
+            ):
                 return False
             if moves_clear(pin, which):
                 named[whose[which]] = places[which]
@@ -569,6 +587,27 @@ class Painter:
 
     def _credit_lines(self) -> list[Text]:
         return credit_lines(self._said.credit, self.size, self.ride.corner)
+
+
+def _choices(ranked: Sequence[Place], unit: float) -> tuple[list[Place], list[int], list[Pin]]:
+    """Try a wider gap, up to one letter high, before giving up a named stretch."""
+    places, whose, pins = [], [], []
+    for number, place in enumerate(ranked):
+        gaps = (0, 0.5, 1) if place.on_route else (0,)
+        for gap in gaps:
+            for each in (place, *place.others):
+                places.append(each)
+                whose.append(number)
+                pins.append(
+                    Pin(
+                        0.0,
+                        0.0,
+                        each.name,
+                        letters=QUIET if each.quiet else CLEAR,
+                        gap=gap * CLEAR.share * 1080 * unit,
+                    )
+                )
+    return places, whose, pins
 
 
 def _in_steps(course: Course, since: float, until: float, step: float) -> list[Floats]:

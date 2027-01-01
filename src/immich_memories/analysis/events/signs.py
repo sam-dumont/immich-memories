@@ -63,6 +63,7 @@ class SignPicture:
     proves: bool = True
     shows: EventShot | None = None
     captioned: bool = False
+    crowd_at: str | None = None
 
     @property
     def is_of_an_event(self) -> bool:

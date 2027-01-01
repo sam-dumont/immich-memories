@@ -283,6 +283,49 @@ def test_the_reader_only_points_and_a_page_decides():
     assert search.asked == ["event Oakford Sunday 12 May 2024"]
 
 
+@pytest.mark.parametrize(
+    ("name", "description", "shown"),
+    [
+        ("Oakford Classic Car Rally", "Vintage cars", None),
+        ("Oakford Classic", "Running race", None),
+        ("Oakford Classic", "Race", None),
+        ("Oakford Classic", "Car rally\nRiver Cup, cycling", None),
+        ("Oakford Classic", "Cycling", "Oakford Classic"),
+    ],
+)
+def test_a_shared_sign_word_cannot_prove_an_event_in_another_sport(
+    tmp_path, name, description, shown
+):
+    from immich_memories.analysis.events.recognise import Group, Lookup, recognise
+
+    config = Config()
+    config.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    signs = tuple(_signs("CLASSIC", "", ""))
+    outing = replace(OUTING, sport="cycling", signs=())
+    group = Group(
+        tuple(s.asset_id for s in signs),
+        (NOON, NOON + timedelta(hours=3)),
+        signs,
+        outing.towns,
+        outing=outing,
+        sport=outing.sport,
+    )
+    search = _Search(Result(name, "https://calendar.example", ""))
+    page = f"{name}, 12 May 2024, Oakford, {description}"
+
+    def find(request):
+        return find_event(
+            request,
+            search=search,
+            read=lambda _: page,
+            ask=lambda _: f'{{"events": ["{name}"]}}',
+        )
+
+    event = recognise(open_store(config), group, None, Lookup("test", find))
+    assert search.asked
+    assert event.shown == shown
+
+
 def test_only_the_sport_day_and_two_checked_places_leave_the_house():
     outing = replace(
         OUTING,
@@ -300,7 +343,10 @@ def test_only_the_sport_day_and_two_checked_places_leave_the_house():
         return '{"events": ["Spring Ride"]}'
 
     finding = find_event(
-        outing, search=search, read=lambda _url: "Spring Ride, 12 May 2023, Oakford", ask=ask
+        outing,
+        search=search,
+        read=lambda _url: "Spring Ride, cycling, 12 May 2023, Oakford",
+        ask=ask,
     )
 
     assert finding.page is None
@@ -332,8 +378,8 @@ def test_a_retry_can_prove_the_name_without_searching_for_it():
 
     search = _Two()
     pages = {
-        "https://1.example": "Spring Ride, 12 May 2024, Farhampton",
-        "https://2.example": "Spring Ride, 12 May 2024, Millbrook",
+        "https://1.example": "Spring Ride, cycling, 12 May 2024, Farhampton",
+        "https://2.example": "Spring Ride, cycling, 12 May 2024, Millbrook",
     }
     finding = find_event(
         replace(OUTING, towns=("Oakford", "Millbrook"), sport="cycling"),
@@ -428,8 +474,8 @@ def test_a_recording_can_settle_two_events_on_a_calendar_without_leaving_home(
         metres=metres,
     )
     calendar = (
-        "Forest Race, 12 May 2024, Oakford, 10 km, 10:00\n"
-        "River Race, 12 May 2024, Oakford, 21,1 km, 12h30"
+        "Forest Race, 12 May 2024, Oakford, running, 10 km, 10:00\n"
+        "River Race, 12 May 2024, Oakford, running, 21,1 km, 12h30"
     )
     url = "https://calendar.example"
     search = _Search(Result("Forest Race and River Race", url, ""))
@@ -464,7 +510,7 @@ def test_the_second_question_shows_the_reader_only_what_it_found():
     finding = find_event(
         replace(OUTING, sport="running"),
         search=_Two(),
-        read=lambda _url: "Oakford Trail, 12 May 2024, Oakford",
+        read=lambda _url: "Oakford Trail, 12 May 2024, Oakford, running",
         ask=ask,
     )
 

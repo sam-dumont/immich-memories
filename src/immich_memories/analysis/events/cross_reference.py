@@ -6,6 +6,8 @@ import re
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from immich_memories.analysis.events.course_distance import closest_course
+from immich_memories.analysis.events.proof import dates_on
 from immich_memories.analysis.events.signs import is_a_sign
 from immich_memories.analysis.events.words import (
     FULL,
@@ -13,6 +15,7 @@ from immich_memories.analysis.events.words import (
     MARATHON,
     SMALL_WORDS,
     YEAR,
+    is_number,
     is_town,
     plain,
     town_spellings,
@@ -41,7 +44,7 @@ _AMBIGUOUS = frozenset(
         "チャレンジ 챌린지 挑战"
     ).split()
 )
-_COURSE = frozenset(
+COURSE_WORDS = frozenset(
     [
         "start",
         "finish",
@@ -57,7 +60,17 @@ _COURSE = frozenset(
     ]
 )
 _EVENT = _EVENT_WORDS | MARATHON | _AMBIGUOUS
+_LINKS = SMALL_WORDS | {"for"}
 _GENERIC = _EVENT | SMALL_WORDS | HALF | FULL | {"km"}
+
+
+def event_word(word: str) -> bool:
+    return word in _EVENT
+
+
+def distinctive(word: str) -> bool:
+    """A name needs more than an event kind, distance or a start marker."""
+    return word.isalpha() and len(word) >= 3 and word not in _GENERIC | COURSE_WORDS
 
 
 def _letters(group: Group) -> list[tuple[str, ...]]:
@@ -76,9 +89,15 @@ def _heading(line: str) -> str:
 
 
 def _case(word: str, i: int) -> str:
-    if plain(word) == "km" or (i and plain(word) in SMALL_WORDS | {"for"}):
+    if plain(word) == "km" or (i and plain(word) in _LINKS):
         return word.lower()
-    if len(word) == 3 and word.isupper() and plain(word) not in _GENERIC:
+    if (
+        len(word) == 3
+        and i == 0
+        and word.isupper()
+        and not re.search("[AEIOU]", word[1:])
+        and plain(word) not in _GENERIC
+    ):
         return word
     return word.capitalize()
 
@@ -118,19 +137,34 @@ def _forms(lines: tuple[str, ...], people: set[str], towns: frozenset[str]):
             words = _printed(part)
             if not _event(words) or len(words) > 7 or len(set(words)) != len(words):
                 continue
-            if (people | _COURSE).isdisjoint(words) and _joined(part, words, towns):
+            if (people | COURSE_WORDS).isdisjoint(words) and _joined(part, words, towns):
                 yield _heading(" ".join(part))
 
 
 def _candidates(lines: tuple[str, ...], group: Group, people: set[str], towns: frozenset[str]):
-    for label in _forms(lines, people, towns):
-        rest = set(words_of(label)) - _GENERIC
-        if len(rest) == 1 or _on_route(label, towns) or "km" in words_of(label):
-            yield label
+    yield from _forms(lines, people, towns)
     for line in lines:
         words = words_of(line)
-        if group.sport in words and not people.intersection(words) and len(words) > 1:
+        if not words or people.intersection(words) or COURSE_WORDS.intersection(words):
+            continue
+        if (
+            group.sport in words
+            and len(words) > 1
+            or _standalone(line, lines)
+            and not set(words) <= _GENERIC | towns
+        ):
             yield _heading(line)
+
+
+def _standalone(line: str, lines: tuple[str, ...]) -> bool:
+    """An unclassified heading must stand alone, apart from timing or course markings."""
+    words = words_of(line)
+    return (
+        len(words) <= 7
+        and len(line) > 3
+        and all(w.isalpha() for w in words)
+        and all(other == line or set(words_of(other)) <= COURSE_WORDS for other in lines)
+    )
 
 
 def _on_route(line: str, towns: frozenset[str]) -> bool:
@@ -170,14 +204,42 @@ def _separate(group: Group, pictures: list[tuple[str, ...]], votes: Counter[str]
     }
 
 
-def _fits(words: tuple[str, ...], group: Group) -> bool:
-    """Only choose a distance when the missing part of the name is ambiguous."""
-    if not set(words) & MARATHON:
+def _split_distance(words: tuple[str, ...]) -> tuple[str, ...]:
+    """Recognise a distance joined to the place in scripts written without spaces."""
+    if len(words) == 1 and not words[0].isascii() and words[0] not in MARATHON:
+        for unit in sorted(MARATHON, key=len, reverse=True):
+            if words[0].endswith(unit):
+                return words[0].removesuffix(unit), unit
+    return words
+
+
+def recorded_distance_fits(
+    words: tuple[str, ...], sport: str, metres: float | None, *, courses: tuple[float, ...] = ()
+) -> bool:
+    """Reject explicit distances that disagree with the activity, even on repeated signs."""
+    if not metres:
         return True
-    if not group.metres or group.sport != "running":
-        return False
-    nearest = min((10000, 21097.5, 42195), key=lambda d: abs(group.metres - d))
-    return nearest == (21097.5 if set(words) & HALF else 42195)
+    targets = [
+        float(n.replace(",", ".")) * 1000
+        for n, unit in _adjacent(words)
+        if unit in {"k", "km"} and is_number(n)
+    ]
+    words = _split_distance(words)
+    if not MARATHON.isdisjoint(words):
+        if sport != "running":
+            return False
+        # An unqualified meeting name may cover several races. An explicit
+        # half, full or numeric course still has to fit on its own.
+        if not targets and (FULL | HALF).isdisjoint(words):
+            targets.extend(courses)
+        if not targets:
+            targets.append(21097.5 if not HALF.isdisjoint(words) else 42195)
+    match = closest_course(metres, targets)
+    return not targets or (match is not None and match.confidence != "low")
+
+
+def _fits(words: tuple[str, ...], group: Group) -> bool:
+    return bool(group.metres) and recorded_distance_fits(words, group.sport, group.metres)
 
 
 def _independent(
@@ -186,7 +248,7 @@ def _independent(
     """A heading seen separately from the qualifier, not two lines on one repeated bib."""
     if (
         votes[word] < 2
-        or word in people | _GENERIC | _COURSE
+        or word in people | _GENERIC | COURSE_WORDS
         or not word.isalpha()
         or len(word) <= 3
     ):
@@ -268,22 +330,86 @@ def _confirmed(
     return names
 
 
+def _result_card(group: Group, words: set[str], towns: frozenset[str]) -> bool:
+    """A dated finish result can prove a meeting’s name independently of its shorter race."""
+    if words.isdisjoint(MARATHON) or words & (HALF | FULL | {"km"}) or group.sport != "running":
+        return False
+    match = closest_course(group.metres, (21097.5, 42195.0))
+    if not match or match.confidence == "low" or words.isdisjoint(towns):
+        return False
+    day = group.span[0].date()
+    for lines in _letters(group):
+        text = plain(" ".join(lines))
+        if (
+            words <= set(words_of(text))
+            and dates_on(text, day)
+            and re.search(r"\b\d{1,2}:\d{2}:\d{2}\b", text)
+        ):
+            return True
+    return False
+
+
+def _matching_pictures(group: Group, words: set[str]) -> tuple[set[str], bool]:
+    """Pictures carrying the name, and whether one also shows course or date evidence."""
+    matches = set()
+    for picture in group.signs:
+        if not picture.proves or not is_a_sign(picture.lines):
+            continue
+        printed = set(words_of(" ".join(picture.lines)))
+        if not words <= printed:
+            continue
+        matches.add(picture.asset_id)
+        if picture.shows in {EventShot.START, EventShot.FINISH} or printed & COURSE_WORDS:
+            return matches, True
+        if picture.crowd_at in words or str(group.span[0].year) in printed:
+            return matches, True
+    return matches, False
+
+
 def _corroborated(name: str, group: Group, towns: frozenset[str]) -> bool:
     """A shop can carry the same words on every picture of a ride."""
     words = set(words_of(name))
     if words <= _GENERIC | {group.sport}:
         return False
-    if words.isdisjoint(_AMBIGUOUS) or _on_route(name, towns):
+    if not recorded_distance_fits(words_of(name), group.sport, group.metres):
+        return _result_card(group, words, towns)
+    if group.metres and set(_split_distance(words_of(name))) & (MARATHON | {"km", "k"}):
         return True
-    for picture in group.signs:
-        if not picture.proves or not is_a_sign(picture.lines):
-            continue
-        printed = set(words_of(" ".join(picture.lines)))
-        if picture.shows in {EventShot.START, EventShot.FINISH} or printed & _COURSE:
-            return True
-        if str(group.span[0].year) in printed and words <= printed:
-            return True
-    return False
+    matches, marked = _matching_pictures(group, words)
+    if marked:
+        return True
+    if _on_route(name, towns) and any(words > set(pair) for pair in course_pairs(group)):
+        return True
+    if len(matches) >= 2 and words & _EVENT and _on_route(name, towns):
+        return True
+    return _independent_heading(group, name, matches)
+
+
+def _slogan(words: tuple[str, ...], sport: str) -> bool:
+    return any(
+        a == sport and b in _LINKS and distinctive(c)
+        for a, b, c in zip(words, words[1:], words[2:], strict=False)
+    )
+
+
+def _independent_heading(group: Group, name: str, matches: set[str]) -> bool:
+    """A separately printed heading can tie an event line to a second photograph."""
+    words = set(words_of(name))
+    distinct = words - _GENERIC
+    # A slogan links a recorded sport to a cause. The sport alone
+    # could just be on a shop front.
+    if len(matches) >= 3 and _slogan(words_of(name), group.sport):
+        return True
+    return bool(
+        words & _EVENT
+        and matches
+        and any(
+            p.asset_id not in matches
+            and p.proves
+            and any(set(words_of(line)) == {word} for word in distinct for line in p.lines)
+            for p in group.signs
+        )
+    )
 
 
 def _current(lines: tuple[str, ...], group: Group) -> bool:
@@ -307,9 +433,21 @@ def cross_reference(group: Group) -> str | None:
     if separate and not any(_on_route(n, towns) for n in names):
         names = separate
     longer = _headings(pictures, votes, people)
-    if not names or any(set(words_of(n)) < set(words_of(long)) for n in names for long in longer):
-        names = longer
-    return _one({_spelled(n, group, pairs) for n in names if _corroborated(n, group, towns)})
+    best = _complete_name(group, towns, names, longer)
+    return _one({_spelled(n, group, pairs) for n in best})
+
+
+def _complete_name(
+    group: Group, towns: frozenset[str], names: set[str], longer: set[str]
+) -> set[str]:
+    """Only supported readings compete with a more complete name."""
+    names = {n for n in names if _corroborated(n, group, towns)}
+    longer = {n for n in longer if _corroborated(n, group, towns)}
+    if not names or any(
+        all(set(words_of(n)) < set(words_of(long)) for n in names) for long in longer
+    ):
+        return longer
+    return names
 
 
 def _pairs(group: Group, pictures: list[tuple[str, ...]]) -> set[tuple[str, str]]:
@@ -323,7 +461,7 @@ def _pairs(group: Group, pictures: list[tuple[str, ...]]) -> set[tuple[str, str]
         and a.isalpha()
         and len(a) > 3
         and a != b
-        and a not in people | _GENERIC | _COURSE
+        and a not in people | _GENERIC | COURSE_WORDS
     }
 
 

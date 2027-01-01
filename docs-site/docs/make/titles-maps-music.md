@@ -258,17 +258,21 @@ event words such as “marathon” and “festival” in several languages. It c
 against the day and place. They can come from different pictures. No search or language
 model is needed.
 
-Two pictures can show the same name. One sign can be enough when the recording
-confirms the town. For an annual outing the app can reuse a name it proved in another
-year. It compares the sport, start, time of year and distance. If the distances differ,
-the pictures have to show the same course.
+An annual race gets the year. If the programme shows several sessions in one year,
+the title gives the full date. You can tell your June ride from the one in September.
+
+A race can have a 10 km, a half and a full marathon on the same day. The app compares
+your recording with the distances on the signs or in the programme. It does this on
+your machine. If two courses fit about as well, it leaves the distance out.
+
+You can ride the same route every Sunday. To reuse a name from another year, the app
+also needs a clue from that day, such as a race number or a group of riders at the start.
 A sponsor alone can't name the race. A band's name on stage doesn't name the festival.
-A word like “tour” on a shop sign needs another clue, such as a finish line.
 
 If the event stays unnamed, the title can say what you did and where. A recording
 that follows several laps of a known circuit can name it even with search off. The
-app checks the length of the laps, just as it does on the map. A ticket can give the
-activity and the full venue name when the pictures confirm the place. A printed
+app checks the length of the laps, just as it does on the map. Without a recording, the
+app needs the venue name on two pictures and a clue about what you did there. A printed
 booking number or the name on a voucher stays out of the title.
 In a longer film the event name takes the town's place in the caption of its pictures.
 Trips, albums, people and calendar periods keep their own titles.

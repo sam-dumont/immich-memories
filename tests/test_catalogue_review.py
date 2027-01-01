@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
@@ -15,6 +14,7 @@ from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_stories import FilmStories, FilmStory, film_stories_from_plan
 from immich_memories.titles.film_title import resolve_film_title
 from immich_memories.titles.title_source import TitleSource
+from tests.test_catalogue_translation import Reader
 
 SPAN = DateRange(datetime(2025, 6, 24), datetime(2025, 7, 5))
 TRIP = {
@@ -129,15 +129,6 @@ def test_a_trip_subtitle_can_span_the_route_but_cannot_single_out_one_episode() 
         )
 
 
-# WHY: the translator's structured reply is the only external input.
-class Translator:
-    def __init__(self, title: str, subtitle: str):
-        self.answer = json.dumps({"title": title, "subtitle": subtitle})
-
-    def ask(self, stage: str, prompt: str, **kwargs: Any) -> str:
-        return self.answer
-
-
 @pytest.mark.parametrize(
     "heading", ["A moment in the garden", "Family time at home", "Action on the water"]
 )
@@ -147,7 +138,12 @@ def test_a_stock_phrase_cannot_pass_as_a_translation(heading: str) -> None:
         "special_day",
         params=params,
         title_override=params["title"],
-        subtitle_reader=lambda: Translator(heading, "The thrill of the day"),
+        subtitle_reader=lambda: Reader(
+            heading,
+            "The thrill of the day",
+            back_title="Le déménagement",
+            back_subtitle="La dernière caisse",
+        ),
     ) == ("24 June 2025", None, TitleSource.FALLBACK)
 
 
@@ -157,7 +153,9 @@ def test_rejecting_a_stock_subtitle_preserves_a_good_translation() -> None:
         "special_day",
         params=params,
         title_override=params["title"],
-        subtitle_reader=lambda: Translator("Moving house", "Time in the garden"),
+        subtitle_reader=lambda: Reader(
+            "Moving house", "Time in the garden", back_title="Le déménagement", back_subtitle=""
+        ),
     ) == ("Moving house", None, TitleSource.MODEL)
 
 

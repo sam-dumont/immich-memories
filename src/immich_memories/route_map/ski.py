@@ -83,6 +83,6 @@ def _offline_top(course: Course, along: float, passed: Sequence[Passed]) -> Pass
     peaks = {
         point.name: point
         for point in passed
-        if "mountain" in point.kinds and reached_top(course, along, point)
+        if "mountain" in point.kinds and reached_top(course, along, point, passed)
     }
     return next(iter(peaks.values())) if len(peaks) == 1 else None

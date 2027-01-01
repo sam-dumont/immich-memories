@@ -11,6 +11,7 @@ two names on one outing. The owner's word outlasts all of this.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 from collections import Counter
@@ -19,15 +20,21 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from itertools import chain
 
+from immich_memories.analysis.events.advertised_courses import advertised_courses
+from immich_memories.analysis.events.course_distance import CourseMatch, closest_course
 from immich_memories.analysis.events.cross_reference import (
+    COURSE_WORDS,
     course_pairs,
     cross_reference,
+    distinctive,
+    recorded_distance_fits,
     same_course,
 )
 from immich_memories.analysis.events.finder import Finding, Outing
 from immich_memories.analysis.events.records import Event, join, keep_event, named_events
 from immich_memories.analysis.events.search import SearchUnavailable
 from immich_memories.analysis.events.signs import (
+    SignName,
     SignPicture,
     is_a_sign,
     length_stands,
@@ -84,6 +91,7 @@ class Group:
     sport: str = ""
     metres: float = 0.0
     endpoints: tuple[str, ...] = ()
+    participant_crowd: bool = False
 
     @property
     def evidence(self) -> int:
@@ -100,10 +108,8 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
     )
     found = replace(found, place=group.place)
     if group.sport:
-        found = replace(
-            found, asked_about={**found.asked_about, "sport": group.sport, "metres": group.metres}
-        )
-    read = name_on_signs(group.signs, group.towns, group.people)
+        found = replace(found, asked_about=_recording_facts(found, group, seen))
+    read = _sign_name(group)
     if read:
         found = replace(
             found,
@@ -116,8 +122,9 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
         found = replace(found, source="signs", status="question", choices=(" ".join(group.places),))
     if found.status != "proven" and (name := cross_reference(group)):
         found = replace(found, name=name, source="signs", status="proven", choices=())
-    if found.status != "proven" and (name := _known_event(store, group, seen)):
+    if found.status != "proven" and (name := _known_event(store, group, seen, found)):
         found = replace(found, name=name, source="another_year", status="proven", choices=())
+    found = _with_course(found, _local_course(group, found.shown))
     if lookup and group.outing and _needs_proof(group, found):
         banners = read.names if read else repeated_banners(group.signs, group.towns, group.people)
         outing = replace(group.outing, banner_names=banners, course_pairs=course_pairs(group))
@@ -130,10 +137,52 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
     return join(store, keep_event(store, found), group.asset_ids, group.span)
 
 
+def _sign_name(group: Group) -> SignName | None:
+    read = name_on_signs(group.signs, group.towns, group.people)
+    if (
+        read
+        and read.sure
+        and not recorded_distance_fits(words_of(read.name), group.sport, group.metres)
+    ):
+        read = replace(read, sure=False)
+    return read
+
+
+def _local_course(group: Group, name: str | None) -> CourseMatch | None:
+    if not name or not group.metres:
+        return None
+    words = set(words_of(name))
+    return closest_course(
+        group.metres,
+        (
+            distance
+            for sign in group.signs
+            if sign.proves and is_a_sign(sign.lines)
+            if words <= set(words_of(" ".join(sign.lines)))
+            for distance in advertised_courses(" ".join(sign.lines), group.sport)
+        ),
+    )
+
+
+def _with_course(event: Event, match: CourseMatch | None) -> Event:
+    if match is None:
+        return event
+    facts = dict(event.asked_about)
+    facts["course_confidence"] = match.confidence
+    facts.pop("course_metres", None)
+    if match.confidence != "low":
+        facts["course_metres"] = match.metres
+    return replace(event, asked_about=facts)
+
+
 def _needs_proof(group: Group, found: Event) -> bool:
     """A place and a sport alone do not turn an ordinary outing into a public event."""
     if found.status == "proven":
-        return False
+        return (
+            found.source == "signs"
+            and "course_confidence" in found.asked_about
+            and not found.searches
+        )
     if group.evidence or found.choices or (group.outing and group.outing.venue):
         return True
     # Without captions, a single legible banner may be the only lead.
@@ -161,7 +210,8 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
         "towns": [outing.venue] if outing.venue else list(outing.towns),
         "signs": [*outing.signs, *outing.places],
     }
-    if not before.owes_a_search(about, now_db()):
+    confirming = before.shown is not None and before.source == "signs" and not before.searches
+    if not confirming and not before.owes_a_search(about, now_db()):
         return before
     try:
         finding = lookup.find(outing)
@@ -179,6 +229,8 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
     )
     if finding.name is None or finding.page is None:
         return asked
+    if confirming and (not before.name or plain(finding.name) != plain(before.name)):
+        return asked
     towns = town_words(outing.towns)
     on_signs = before.choices if before.source == "signs" else ()
     said_there = (
@@ -186,9 +238,11 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
         if on_signs
         else any(seen[word] for word in _besides(towns, words_of(finding.name)) if len(word) > 3)
     )
-    if (said_there or outing.venue) and length_stands(words_of(finding.name), seen):
+    if confirming or _supported(finding, outing, said_there, seen):
+        asked = _with_course(asked, finding.course_match)
         return replace(
             asked,
+            asked_about={**asked.asked_about, "multiple_dates": finding.multiple_dates},
             name=finding.name,
             source="search",
             status="proven",
@@ -197,6 +251,19 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
         )
     choices = tuple(dict.fromkeys((finding.name, *before.choices)))
     return replace(asked, source="search", status="question", page=finding.page, choices=choices)
+
+
+def _supported(finding: Finding, outing: Outing, said_there: bool, seen: Counter[str]) -> bool:
+    if not finding.name or not (said_there or outing.venue):
+        return False
+    words = words_of(finding.name)
+    if not recorded_distance_fits(
+        words, outing.sport, outing.metres, courses=finding.course_metres
+    ):
+        return False
+    return length_stands(words, seen) or bool(
+        outing.metres and finding.course_match and finding.course_match.confidence != "low"
+    )
 
 
 def _says(found: str, on_signs: str, towns: frozenset[str]) -> bool:
@@ -212,6 +279,27 @@ def _besides(towns: frozenset[str], words: Iterable[str]) -> list[str]:
     return [word for word in words if not is_town(word, towns)]
 
 
+def _word_key(outing: Event, word: str) -> str:
+    """Compare a later name locally without keeping the picture text in the finding."""
+    return hashlib.sha256(f"{outing.id}:{word}".encode()).hexdigest()
+
+
+def _recording_facts(outing: Event, group: Group, seen: Counter[str]) -> dict[str, object]:
+    towns = town_words((*group.towns, *group.endpoints, *group.people))
+    witnessed = any(p.shows is not None for p in group.signs) or not COURSE_WORDS.isdisjoint(seen)
+    return {
+        **outing.asked_about,
+        "sport": group.sport,
+        "metres": group.metres,
+        "event_seen": group.participant_crowd or witnessed,
+        "sign_keys": [
+            _word_key(outing, w)
+            for w in seen
+            if len(w) > 3 and distinctive(w) and not is_town(w, towns)
+        ],
+    }
+
+
 def revisit_recording(store: Store, known: Event | None) -> Event | None:
     """An earlier miss may now have a matching edition. Consult only saved facts."""
     if not known or known.status != "nothing" or known.source == "owner":
@@ -222,7 +310,7 @@ def revisit_recording(store: Store, known: Event | None) -> Event | None:
     recorded = Group(
         (), (known.starts_at, known.ends_at), (), (), place=known.place, sport=sport, metres=length
     )
-    name = _known_event(store, recorded, Counter())
+    name = _known_event(store, recorded, Counter(), known)
     if not name:
         return known
     return keep_event(
@@ -231,7 +319,7 @@ def revisit_recording(store: Store, known: Event | None) -> Event | None:
     )
 
 
-def _known_event(store: Store, group: Group, seen: Counter[str]) -> str | None:
+def _known_event(store: Store, group: Group, seen: Counter[str], outing: Event) -> str | None:
     """The name of an event known from another time, whose words these signs carry too."""
     towns = town_words(group.towns)
     matches = set()
@@ -240,7 +328,7 @@ def _known_event(store: Store, group: Group, seen: Counter[str]) -> str | None:
             continue
         name = words_of(event.name)
         if _both_recorded(group, event):
-            if _same_recorded_course(event, group, name):
+            if _same_recorded_course(event, group, name, outing):
                 matches.add(event.name)
             continue
         own = [w for w in name if w not in SMALL_WORDS and w != "km" and not is_town(w, towns)]
@@ -256,9 +344,11 @@ def _both_recorded(group: Group, event: Event) -> bool:
     return bool(group.sport and event.asked_about.get("sport"))
 
 
-def _same_recorded_course(event: Event, group: Group, name: tuple[str, ...]) -> bool:
+def _same_recorded_course(event: Event, group: Group, name: tuple[str, ...], outing: Event) -> bool:
     """Two editions can have different course lengths if the same name is visible."""
     if not event.place or not group.place or group.sport != event.asked_about.get("sport"):
+        return False
+    if not recorded_distance_fits(name, group.sport, group.metres):
         return False
     if metres_between(*event.place, *group.place) >= 4000:
         return False
@@ -267,7 +357,12 @@ def _same_recorded_course(event: Event, group: Group, name: tuple[str, ...]) -> 
     if isinstance(length, (int, float)) and abs(length - group.metres) < 0.27 * max(
         length, group.metres
     ):
-        return True
+        if outing.asked_about.get("event_seen") is True:
+            return True
+        keys = outing.asked_about.get("sign_keys")
+        return isinstance(keys, list) and any(
+            _word_key(outing, word) in keys for word in name if distinctive(word)
+        )
     return same_course(group, name)
 
 

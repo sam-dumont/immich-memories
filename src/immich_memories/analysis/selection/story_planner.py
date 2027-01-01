@@ -87,8 +87,6 @@ class StorySelection:
     standing_refused: list[str] = field(default_factory=list)
     # The same leftovers of the glimpse stories, offered only to keep a promised partition's voice.
     glimpse_pool: list[str] = field(default_factory=list)
-    # Finishing can give time back after the planner has paid for a full cut.
-    place_allows: Callable[[dict, Sequence[dict]], bool] = lambda _offer, _cut: True
 
     def story_of(self, moment_of_asset: Mapping[str, str]) -> dict[str, str]:
         """The story a group of pictures can share, by asset id.
@@ -819,7 +817,6 @@ def select_story_first(
         unused_by_the_plan(admission, gate, stories, story_units, choices_of),
         *_quiet_and_refused(parts, admission, gate, choices_of, slots),
         glimpse_pool=unfunded_pool(stories, waiting, admission.chosen_by_story, ("glimpse",)),
-        place_allows=partial(places.room_in_cut, place_of),
     )
     record("story-selection", _selection_record(selection, admission, gate))
     return selection

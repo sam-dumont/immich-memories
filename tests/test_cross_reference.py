@@ -164,9 +164,9 @@ def test_public_heading_can_complete_an_amateur_ride_but_not_rename_it_as_the_pr
 @pytest.mark.parametrize(
     "phrase,expected",
     [
-        ("SKYLINE TRAIL", "Skyline Trail"),
+        ("SKYLINE TRAIL|START", "Skyline Trail"),
         ("LUNE TOUR|FINISH", "Lune Tour"),
-        ("ABC CRIT", "ABC Crit"),
+        ("ABC CRIT|FINISH", "ABC Crit"),
         ("10 KM VALDEORO", "10 km Valdeoro"),
     ],
 )
@@ -228,7 +228,7 @@ def test_an_earlier_unnamed_film_can_learn_from_a_later_edition(store):
 
     earlier = group("START", "FINISH", sport="rowing", metres=17200)
     assert name(store, earlier) is None
-    known = group("LAGO REGATTA", "LAGO REGATTA", sport="rowing", metres=17000, year=2032)
+    known = group("LAGO REGATTA", "LAGO REGATTA|FINISH", sport="rowing", metres=17000, year=2032)
     assert name(store, known) == "Lago Regatta"
     clips = [
         SimpleNamespace(asset=picture(p.asset_id, i * 10, start=DAY, at=POINT))
@@ -281,7 +281,7 @@ def test_a_distance_alone_needs_its_recorded_town_on_a_sign(store, half, full):
 def test_a_repeated_shop_sign_still_needs_evidence_of_an_event(store, line):
     outing = group(line, line, line, sport="cycling")
     assert name(store, outing) is None
-    assert name(store, group(line, line, "START", sport="cycling")) == line.title()
+    assert name(store, group(line, line + "|START", sport="cycling")) == line.title()
 
 
 def test_a_current_date_or_course_sign_can_confirm_an_ambiguous_heading(store):
@@ -289,7 +289,10 @@ def test_a_current_date_or_course_sign_can_confirm_an_ambiguous_heading(store):
     assert name(store, group(sign, sign + " 2028", sport="cycling")) is None
     for extra in (" 2031", "|FINISH|2028"):
         assert name(store, group(sign, sign + extra, sport="cycling")) == "West Classic"
-    assert name(store, group("OAKFORD CLASSIC", sport="cycling")) == "Oakford Classic"
+    assert (
+        name(store, group("OAKFORD CLASSIC", "OAKFORD CLASSIC", sport="cycling"))
+        == "Oakford Classic"
+    )
 
 
 def test_a_line_break_cannot_turn_a_half_into_a_full_marathon(store):
@@ -310,3 +313,157 @@ def test_a_distance_can_join_the_local_spelling_of_the_recorded_town(store):
 def test_a_sport_word_and_a_qualifier_still_lack_a_name(store, line):
     day = group(*([line] * 3), "FINISH", sport="triathlon")
     assert name(store, day) is None
+
+
+@pytest.mark.parametrize("line", ["GRAVEL BIKES", "TRAIL STORE", "FESTIVAL CAFE", "CLASSIC BIKES"])
+def test_a_separate_start_sign_does_not_confirm_a_repeated_shop(store, line):
+    g = group(line, line, line, "START", sport="cycling")
+    assert name(store, g) is None
+
+
+def test_a_single_town_sign_does_not_mean_a_race(store):
+    assert name(store, group("CYCLO OAKFORD", sport="cycling")) is None
+
+
+@pytest.mark.parametrize("label", ["OAKFORD MARATHON", "OAKFORD HALF MARATHON", "21 KM OAKFORD"])
+def test_written_distance_has_to_fit_a_short_recording(store, label):
+    assert name(store, group(label, label, label, sport="running", metres=8000)) is None
+
+
+@pytest.mark.parametrize(
+    ("heading", "expected"),
+    [
+        ("ULTRA TRAIL MONTE AZUL", "Ultra Trail Monte Azul"),
+        ("RONDE VAN WOLKENLAND CYCLO", "Ronde van Wolkenland Cyclo"),
+        ("MORNING VALLEY FESTIVAL", "Morning Valley Festival"),
+        ("FAR WEST RUN", "Far West Run"),
+        ("MOONVALE", "Moonvale"),
+    ],
+)
+def test_a_repeated_whole_heading_with_independent_finish_evidence(store, heading, expected):
+    g = group(heading + "|FINISH", heading, heading, heading, sport="running", metres=20000)
+    assert name(store, g) == expected
+
+
+def test_a_local_marathon_suffix_does_not_need_spaces(store):
+    day = group(*(["空野マラソン"] * 3), sport="running", town="空野", metres=42400)
+    assert name(store, day) == "空野マラソン"
+    assert name(store, replace(day, metres=8100)) is None
+
+
+def test_a_dated_result_card_can_name_the_series_without_claiming_the_full_course(store):
+    day = group(
+        "OAKFORD|EVENING|MARATHON|8 June 2031|1:49:29", "OAKFORD", sport="running", metres=22200
+    )
+    assert name(store, day) == "Oakford Evening Marathon"
+    assert name(store, replace(day, metres=8000)) is None
+
+
+def test_a_series_gets_the_local_day_but_an_annual_event_keeps_its_year(store):
+    from immich_memories.analysis.events.film import event_in_store
+    from immich_memories.analysis.events.records import Event, join, keep_event
+
+    for series, expected in [(False, "Paper Chase · 2031"), (True, "Paper Chase · 8 juin 2031")]:
+        title = Event(
+            DAY,
+            DAY,
+            name="Paper Chase",
+            source="search",
+            status="proven",
+            asked_about={"multiple_dates": series},
+        )
+        key = str(series)
+        join(store, keep_event(store, title), [key], (DAY, DAY))
+        assert event_in_store({key: DAY.date()}, store, locale="fr") == (False, expected)
+
+
+def test_multi_course_signs_get_a_local_distance_and_search_can_confirm_it(store):
+    from immich_memories.analysis.events.course_distance import closest_course
+    from immich_memories.analysis.events.finder import Finding, Outing
+    from immich_memories.analysis.events.recognise import Lookup
+
+    g = group("OAKFORD GRAVEL|40 / 80 / 120 km", "OAKFORD GRAVEL", sport="cycling", metres=83000)
+    local = recognise(store, g, None, None)
+    assert local.shown == "Oakford Gravel"
+    assert local.asked_about["course_metres"] == 80000
+    assert local.asked_about["course_confidence"] == "high"
+
+    def confirmed(outing):
+        return Finding(
+            name="Oakford Gravel",
+            page="https://race.example",
+            course_match=closest_course(83000, [40000, 82000]),
+            multiple_dates=True,
+        )
+
+    public = Outing(DAY, ("Oakford",), "gb", ("en",), sport="cycling", metres=83000)
+    result = recognise(store, replace(g, outing=public), local, Lookup("test", confirmed))
+    assert result.shown == local.shown
+    assert result.asked_about["course_metres"] == 82000
+    assert result.asked_about["multiple_dates"] is True
+
+
+def test_unconfirmed_sponsor_cannot_hide_a_longer_supported_heading(store):
+    day = group("STARFIELD|Jazz Festival", "STARFIELD", "STARFIELD", *(["BLUE SHOES"] * 3))
+    assert name(store, day) == "Starfield Jazz Festival"
+
+
+def test_repeated_full_distance_signs_must_agree_with_the_recording(store):
+    day = group(*(["OAKFORD FULL MARATHON"] * 4), sport="running", metres=8100)
+    assert name(store, day) is None
+
+
+def test_a_marathon_meeting_can_also_offer_a_shorter_race(store):
+    from immich_memories.analysis.events.course_distance import closest_course
+    from immich_memories.analysis.events.finder import Finding, Outing
+    from immich_memories.analysis.events.recognise import Lookup
+
+    day = group(*(["OAKFORD MARATHON"] * 3), sport="running", metres=10080)
+    outing = Outing(DAY, ("Oakford",), "gb", ("en",), sport="running", metres=day.metres)
+
+    def lookup(query):
+        lengths = (10000, 42195)
+        return Finding(
+            name="Oakford Marathon",
+            page="https://run.example",
+            course_metres=lengths,
+            course_match=closest_course(query.metres, lengths),
+        )
+
+    result = recognise(store, replace(day, outing=outing), None, Lookup("test", lookup))
+    assert result.shown == "Oakford Marathon"
+    assert result.asked_about["course_metres"] == 10000
+
+
+@pytest.mark.parametrize(
+    "line,sport",
+    [
+        ("GRAVEL BIKES", ""),
+        ("TRAIL STORE", ""),
+        ("FESTIVAL CAFE", ""),
+        ("OAKFORD CYCLING SHOP", "cycling"),
+    ],
+)
+def test_generic_captions_or_the_sport_cannot_confirm_a_shop(store, line, sport):
+    assert name(store, group(line, line, line, sport=sport)) is None
+
+
+def test_a_generic_kind_cannot_identify_a_new_edition(store):
+    known = group("DUNE TRAIL", "DUNE TRAIL|START", sport="running", metres=10000)
+    assert name(store, known) == "Dune Trail"
+    jog = group("TRAIL STORE", year=2032, sport="running", metres=10000)
+    no_captions = tuple(replace(p, captioned=False, shows=None) for p in jog.signs)
+    assert name(store, replace(jog, signs=no_captions)) is None
+
+
+def test_a_compact_distance_is_still_a_claim_about_the_race(store):
+    from immich_memories.analysis.events.finder import Finding, Outing
+    from immich_memories.analysis.events.recognise import Lookup
+
+    day = group("RIVER", sport="running", metres=8000)
+    outing = Outing(DAY, ("Oakford",), "gb", ("en",), sport=day.sport, metres=day.metres)
+    event = Finding(name="River 10K", page="https://race.example")
+    assert (
+        recognise(store, replace(day, outing=outing), None, Lookup("test", lambda _: event)).shown
+        is None
+    )

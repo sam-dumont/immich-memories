@@ -30,7 +30,10 @@ def test_one_banner_is_still_one_picture_when_both_readers_see_it():
         asked.append(key)
         return ("OAKFORD", "RIDGE CLASSIC")
 
-    signs = read_banners(photos(26), read)
+    from dataclasses import replace
+
+    source = photos(26)
+    signs = read_banners((replace(source[0], lines=("RIDGE", "CLASSIC")), *source[1:]), read)
     assert len(asked) == len(set(asked)) == 14
     assert "25" in asked
     assert len(signs) == 26
@@ -170,3 +173,63 @@ def test_disabling_model_titles_skips_the_picture_model_for_this_film(tmp_path, 
     assert reader and reader() == "Oakford Trail · 2024"
     assert not any(calls)
     assert cfg.title_screens.llm_titles
+
+
+def test_a_repeated_transcription_without_any_independent_words_is_not_proof():
+    from dataclasses import replace
+
+    from immich_memories.analysis.events.signs import name_on_signs
+
+    pictures = tuple(
+        replace(p, lines=(), proves=False, taken=p.taken + timedelta(minutes=10 * i))
+        for i, p in enumerate(photos(5))
+    )
+    signs = read_banners(
+        pictures, lambda key: ("OAKFORD STARLIGHT MARCH 2032",) if int(key) < 3 else ()
+    )
+    result = name_on_signs(signs, ("Oakford",))
+    assert result is None or not result.sure
+
+
+def test_two_split_readings_can_complete_a_course_printed_on_another_sign():
+    from dataclasses import replace
+
+    a, b, finish = photos(3)
+    source = (
+        replace(a, lines=("START",)),
+        replace(b, lines=("START",)),
+        replace(finish, lines=("OAKFORD", "BAYFIELD")),
+    )
+    signs = read_banners(
+        source, lambda key: ("OAKFORD", "BAYFIELO", "CLASSIC") if key != finish.asset_id else ()
+    )
+    assert {"oakford", "bayfield", "classic"} <= words_by_picture(signs)[a.asset_id]
+
+
+def test_generic_ocr_words_cannot_confirm_a_model_only_name():
+    from dataclasses import replace
+
+    pictures = tuple(replace(p, lines=("START", "CLASSIC")) for p in photos(4))
+    assert read_banners(pictures, lambda _: ("OAKFORD CLASSIC 2032",)) == pictures
+
+
+def test_a_repeated_word_on_one_banner_cannot_complete_a_split_heading():
+    from dataclasses import replace
+
+    a, b = photos(2)
+    pictures = (a, replace(b, lines=("OAKFORD", "BAYFIELD")))
+    signs = read_banners(
+        pictures, lambda key: ("OAKFORD", "BAYFIELD", "CLASSIC") * 2 if key == a.asset_id else ()
+    )
+    assert "classic" not in words_by_picture(signs)[a.asset_id]
+
+
+def test_a_town_on_a_sign_cannot_confirm_an_invented_event_name():
+    pictures = photos(4)
+    signs = read_banners(pictures, lambda _: ("OAKFORD STARLIGHT MARCH 2032",))
+    assert signs == pictures
+
+
+def test_a_town_does_not_confirm_a_model_only_event_kind_or_year():
+    source = photos(4)
+    assert read_banners(source, lambda _: ("OAKFORD CLASSIC 2032",)) == source

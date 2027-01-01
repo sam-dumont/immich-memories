@@ -158,3 +158,168 @@ def test_one_venue_candidate_must_still_fit_the_recording(details, expected):
     page = f"12 mai 2024 · Roues Libres · vélo · {VENUE} · {details}"
     found = find_event(ride, search=search, read={"https://events.example": page}.get, ask=None)
     assert found.name == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "sport", "metres"),
+    [
+        ("12/05/2024 · bib 147 · 10 / 25 / 50 km", "running", (10000, 25000, 50000)),
+        ("Distances: 9,5 km, 21.1km, 9.5 KM", "running", (9500, 21100)),
+        ("10/20/40 km", "cycling", (10000, 20000, 40000)),
+        ("Half marathon 21,1 km", "running", (21100,)),
+        ("Course 10, 20 and 30K", "running", (10000, 20000, 30000)),
+        ("21K • 10 kilometres • 5 km", "running", (5000, 10000, 21000)),
+        ("GRAVEL 60 - 90 - 120 km", "cycling", (60000, 90000, 120000)),
+        ("09:30 - 25 km · bib 42 - 12 km", "running", (12000, 25000)),
+        ("12/05/2024, 09:00 · Bib 1007 · 35 km/h", "cycling", ()),
+        ("2024 - 20 km · D+ 1350 m", "hiking", (20000,)),
+        ("Full marathon / half marathon / 10k", "running", (10000, 21097.5, 42195)),
+        ("Semi-marathon", "running", (21097.5,)),
+        ("Bike marathon 35 / 70 km", "cycling", (35000, 70000)),
+    ],
+)
+def test_advertised_courses_keep_the_unit_and_ignore_unrelated_numbers(text, sport, metres):
+    from immich_memories.analysis.events.advertised_courses import advertised_courses
+
+    assert advertised_courses(text, sport) == metres
+
+
+@pytest.mark.parametrize(
+    ("measured", "matched", "low"),
+    [(24950, 25000, False), (17000, None, True), (50000, None, True)],
+)
+def test_the_recording_picks_a_course_without_renaming_the_event(measured, matched, low):
+    from dataclasses import replace
+
+    ride = replace(_ride(), venue="", metres=measured, banner_names=("River Classic",))
+    url = "https://events.example/ride"
+    search = _Search(Result("River Classic", url, ""))
+    page = (
+        "River Classic · cycling · Oakford · 12 May 2024\n"
+        "Courses: 10 / 25 / 40 km\n"
+        "Lake Race · cycling · Oakford · 12 May 2024 · 17 km and 50 km"
+    )
+
+    found = find_event(ride, search=search, read=lambda _: page, ask=None)
+
+    assert (found.name, found.page) == ("River Classic", url)
+    assert found.course_metres == (10000, 25000, 40000)
+    assert found.course_match is not None
+    assert (found.course_match.confidence == "low") is low
+    if matched is not None:
+        assert found.course_match.metres == matched
+    assert all(str(measured) not in query for query in search.asked)
+
+
+def test_an_event_page_can_list_courses_without_a_recording():
+    from dataclasses import replace
+
+    outing = replace(_ride(), venue="", sport="running", banner_names=("Forest Trail",))
+    url = "https://events.example/trail"
+    search = _Search(Result("Forest Trail", url, ""))
+    page = "Forest Trail · running · Oakford · 12 May 2024 · 10 km, 21,1 km"
+    found = find_event(outing, search=search, read=lambda _: page, ask=None)
+    assert found.course_metres == (10000, 21100)
+    assert found.course_match is None
+
+
+@pytest.mark.parametrize(
+    ("other", "series"),
+    [
+        (f"19 mai 2024 · Roues Libres · vélo · {VENUE}", True),
+        (f"12 mai 2024 · Roues Libres · vélo · {VENUE}", False),
+        (f"19 mai 2024 · Roues Neuves · vélo · {VENUE}", False),
+        (f"19 mai 2024 · Roues Libres · running · {VENUE}", False),
+        ("19 mai 2024 · Roues Libres · vélo · Vélodrome de Montbois", False),
+        (f"19 mai 2025 · Roues Libres · vélo · {VENUE}", False),
+        (f"19 au 21 mai 2025 · Roues Libres · vélo · {VENUE}", False),
+        (f"19 mai 2025 - 21 mai 2025 · Roues Libres · vélo · {VENUE}", False),
+        (f"19 mai 2025 et 21 mai 2025 · Roues Libres · vélo · {VENUE}", True),
+        (
+            f"2025-05-04 · Roues Libres · vélo · {VENUE}\n"
+            f"2025-06-08 · Roues Libres · vélo · {VENUE}",
+            True,
+        ),
+    ],
+)
+def test_only_separate_sessions_of_the_same_event_make_a_series(other, series):
+    search = _Search(
+        Result(f"Roues Libres | {VENUE}", "https://race.example", "Cyclisme"),
+        Result(f"Calendrier | {VENUE}", "https://events.example", "Roues Libres"),
+    )
+    page = f"12 mai 2024 · Roues Libres · vélo · {VENUE}\n{other}"
+    found = find_event(_ride(), search=search, read={"https://events.example": page}.get, ask=None)
+    assert found.name == "Roues Libres"
+    assert found.multiple_dates is series
+
+
+@pytest.mark.parametrize(
+    ("heading", "detail", "series"),
+    [
+        ("Cycling at Clairbois for Roues Libres", "2026. Five Tuesday evenings.", True),
+        ("Cycling at Clairbois for Roues Libres", "A weekly event.", True),
+        ("Cycling at Clairbois for Roues Libres", "Three consecutive evenings.", False),
+        ("Cycling at Clairbois for Roues Libres", "Annual ride, 2025 and 2026.", False),
+        ("Cycling at Montbois for Roues Libres", "2026. Five Tuesday evenings.", False),
+        ("Cycling at Clairbois for Roues Neuves", "2026. Five Tuesday evenings.", False),
+    ],
+)
+def test_a_programme_can_show_a_series_but_cannot_date_this_session(heading, detail, series):
+    primary = Result(f"Roues Libres: vélo au {VENUE}", "https://clairbois.example", "")
+    programme = Result(heading, "https://calendar.example", detail)
+    dated = Result("Roues Libres Clairbois 2024-05-12", "https://press.example", "Cycling")
+    page = f"{primary.title}\nRoues Libres\nPortes ouvertes au {VENUE}"
+    for dated_results in [(), (dated,)]:
+        found = find_event(
+            _ride(),
+            search=_Search(primary, programme, *dated_results),
+            read={primary.url: page}.get,
+            ask=None,
+        )
+        assert found.page == (primary.url if dated_results else None)
+        assert found.multiple_dates is bool(series and dated_results)
+
+
+def test_another_race_cannot_supply_a_missing_date_even_when_only_one_name_was_suggested():
+    from dataclasses import replace
+
+    ride = replace(_ride(), venue="", banner_names=("River Classic",))
+    page = "River Classic · cycling · Oakford · 19 May 2024\nLake Race · cycling · Oakford · 12 May 2024"
+    found = find_event(
+        ride,
+        search=_Search(Result("River Classic", "https://events.example/ride", "")),
+        read=lambda _: page,
+        ask=None,
+    )
+    assert found.page is None
+
+
+def test_a_previous_edition_cannot_supply_a_course():
+    from dataclasses import replace
+
+    ride = replace(_ride(), venue="", metres=80000, banner_names=("River Classic",))
+    page = "River Classic · cycling · Oakford · 12 May 2024 · 40 km\nRiver Classic · cycling · Oakford · 14 May 2023 · 80 km"
+    found = find_event(
+        ride,
+        search=_Search(Result("River Classic", "https://events.example/ride", "")),
+        read=lambda _: page,
+        ask=None,
+    )
+    assert found.course_metres == (40000,)
+    assert found.course_match and found.course_match.confidence == "low"
+    assert not found.multiple_dates
+
+
+def test_a_multi_day_race_in_one_year_is_still_one_edition():
+    from dataclasses import replace
+
+    ride = replace(_ride(), venue="", banner_names=("River Classic",))
+    page = "River Classic · cycling · Oakford · 10-13 May 2024"
+    found = find_event(
+        ride,
+        search=_Search(Result("River Classic", "https://events.example/ride", "")),
+        read=lambda _: page,
+        ask=None,
+    )
+    assert found.page
+    assert not found.multiple_dates

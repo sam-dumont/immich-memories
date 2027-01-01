@@ -1,27 +1,32 @@
-"""Keep a breath of scenery between people without turning a trip into a slide show of views."""
+"""Frame the ends within their own days without removing any selected screen."""
 
 from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Callable, Sequence
-from itertools import chain, groupby, zip_longest
+from collections.abc import Sequence
+from itertools import chain, groupby
 from operator import itemgetter
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.facts.clearest_face import no_faces
+from immich_memories.analysis.facts.standing_facts import names_an_animal
+from immich_memories.analysis.film.straight_cuts import seconds_on_screen, shot_facts, without_fades
+
+if TYPE_CHECKING:
+    from immich_memories.analysis.film.contract import StructurePlanningInput
 
 Row = dict[str, Any]
 Screen = list[Row]
 _PEOPLE = re.compile(r"\bpeople=([\w-]+)")
-# Three screens can establish the place, show it up close and leave it.
-_VIEWS = 3
 
 
 def _presence(row: Row) -> bool | None:
     line = row.get("line") or ""
     # A distant performance can fill the frame without a single detectable face.
-    if "activity=performing" in line:
+    if "activity=performing" in line or "activity=animal-nature" in line:
+        return True
+    if names_an_animal(line.partition(" | at ")[0]):
         return True
     if row.get("scenic_view"):
         return False
@@ -61,40 +66,26 @@ def _framed(screens: list[Screen]) -> list[Screen]:
     return result
 
 
-def play_order(rows: Sequence[Row]) -> list[Row]:
+def play_order(rows: Sequence[Row], *, source: StructurePlanningInput | None = None) -> list[Row]:
     """From the capture-ordered selection and its frozen shared screens, derive play order."""
     screens = [
         list(group) for _, group in groupby(rows, lambda r: r.get("slot") or [r["asset_id"]])
     ]
-    return list(chain.from_iterable(_framed(screens)))
+    framed = list(chain.from_iterable(_framed(screens)))
+    if source is None or source.render_timing is None or framed == list(rows):
+        return framed
 
+    # A new neighbour can turn a straight cut into a fade. Count shared
+    # screens and protected speech the same way the finished film does.
+    timing = source.render_timing.for_selection()
+    facts = {row["asset_id"]: shot_facts(source.assets[row["asset_id"]]) for row in rows}
 
-def _keep(screen, protected):
-    return any(row.get("favourite") or row["asset_id"] in protected for row in screen)
+    def seconds(order: Sequence[Row]) -> float:
+        return seconds_on_screen(
+            without_fades(order, facts, timing.transition, timing.transition_duration)
+        )
 
-
-def _outside(screens: list[Screen], protected) -> list[Row]:
-    """Give up a day of unprotected views rather than move people across midnight."""
-    first = next((i for i, screen in enumerate(screens) if _people(screen)), None)
-    if first is None:
-        return []
-    lost = []
-    for i, screen in enumerate(screens[:first]):
-        if not _view(screen) or _keep(screen, protected) or _same_day(screens[i : first + 1]):
-            break
-        lost.extend(screen)
-    return lost
-
-
-def _spare_views(screens, protected, quality):
-    def rank(screen):
-        return _keep(screen, protected), max(quality(row["asset_id"]) for row in screen)
-
-    for views, group in groupby(screens, _view):
-        if views:
-            for screen in sorted(group, key=rank, reverse=True)[_VIEWS:]:
-                if not _keep(screen, protected):
-                    yield from screen
+    return list(rows) if seconds(framed) + 1e-6 < seconds(rows) else framed
 
 
 def needs_people(cut: Sequence[Row]) -> bool:
@@ -116,32 +107,17 @@ def _unshown(room, shown):
     return sorted(offers, key=lambda row: -room.quality(row["asset_id"]))
 
 
-def _in_turn(offers, held, room, share_time):
-    """Offer each story its own turns first, then share any left across eligible stories."""
-    waiting: dict[str, list[Row]] = {}
-    for offer in offers:
-        story = offer["story_episode"]
-        if held[story] < room.cap_of(story):
-            yield offer
-        elif story in share_time:
-            waiting.setdefault(story, []).append(offer)
-    for turn in zip_longest(*waiting.values()):
-        yield from (row for row in turn if row is not None)
-
-
-def offer_people(
-    cut: list[Row], room, *, wanted=needs_people, priority=None, share_time=()
-) -> list[Row]:
-    """Offer unused people moments for the ends or for time freed by a run of views."""
-    if not wanted(cut):
+def offer_people(cut: list[Row], room) -> list[Row]:
+    """Offer unused subject moments only in time already available to their story."""
+    if not needs_people(cut):
         return cut
     shown = {row["moment"] for row in cut}
     seated = cut.copy()
-    offers = _unshown(room, shown)
-    if priority is not None:
-        offers.sort(key=priority)
     held = Counter(row["story_episode"] for row in seated)
-    for offer in _in_turn(offers, held, room, share_time):
+    for offer in _unshown(room, shown):
+        story = offer["story_episode"]
+        if held[story] >= room.cap_of(story):
+            continue
         if offer["moment"] in shown:
             continue
         if not room.admits(offer, seated):
@@ -155,21 +131,9 @@ def offer_people(
         seated = proposed
         shown.add(shot["moment"])
         held[shot["story_episode"]] += 1
-        if not wanted(seated):
+        if not needs_people(seated):
             break
     return seated
-
-
-def _protected(source, carriers, era_of):
-    protected = set(source.owner_required_asset_ids)
-    if era_of:
-        # Keep a voice from each promised period, even when it only has scenery.
-        years: dict[str, str] = {}
-        for row in carriers:
-            if year := era_of(row["taken"]):
-                years.setdefault(year, row["asset_id"])
-        protected.update(years.values())
-    return protected
 
 
 def mark_known_people(row: Row, source, face_view=no_faces) -> None:
@@ -188,50 +152,3 @@ def mark_known_people(row: Row, source, face_view=no_faces) -> None:
         row["scenic_view"] = True
     elif _presence(row) is False and any(person.name for person in asset.people):
         row["known_people"] = True
-
-
-def limit_views(
-    run, source, quality: Callable[[str], float], era_of, *, face_view=no_faces
-) -> None:
-    """Limit runs in screen time. With no people, the place is the subject."""
-    for row in run.carriers:
-        mark_known_people(row, source, face_view)
-    if not any(_presence(row) is False for row in run.carriers):
-        return
-    if not any(_presence(row) for row in run.carriers):
-        return
-
-    protected = _protected(source, run.carriers, era_of)
-    # A shorter cut can no longer afford a shared page. Recount after each
-    # reduction so its pictures, now shown alone, each count as a view.
-    while spare := _excess_views(run, protected, quality):
-        gone = {row["asset_id"] for row in spare}
-        kept = [row for row in run.carriers if row["asset_id"] not in gone]
-        if source.render_timing is not None:
-            seconds = run.screen.seconds(kept)
-            timing = source.render_timing.resolve(kept, source.assets, seconds)
-            if seconds > timing.content_budget:
-                return
-            run.render_timeline = timing
-            run.final_content_cap = timing.content_budget
-        run.carriers = kept
-        run.cut_carriers.extend(
-            row | {"reason": "A run of views without people", "review_stage": "views"}
-            for row in spare
-        )
-
-
-def _excess_views(run, protected, quality) -> list[Row]:
-    layout = run.screen.layout(run.carriers)
-
-    def slot(row):
-        key = row["asset_id"]
-        share = layout.slot_of(key) if layout else None
-        return share.asset_ids if share else (key,)
-
-    screens = [list(group) for _, group in groupby(run.carriers, slot)]
-    edges = _outside(screens, protected)
-    # A lone people moment opens once. Retain the views it introduces.
-    if sum(map(_people, screens)) > 1:
-        edges.extend(_outside(screens[::-1], protected))
-    return edges or list(_spare_views(_framed(screens), protected, quality))

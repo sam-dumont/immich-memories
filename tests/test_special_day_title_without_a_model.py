@@ -8,7 +8,6 @@ description and notification, and a render of a cut that kept no title.
 
 from __future__ import annotations
 
-import json
 from datetime import date, datetime
 
 import pytest
@@ -20,7 +19,7 @@ from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_stories import FilmStories
 from immich_memories.titles.film_title import resolve_film_title, special_day_title, template_title
 from immich_memories.titles.title_suggestion import TitleSuggestion
-from tests.test_film_subtitle import FakeJudge
+from tests.test_catalogue_translation import Reader
 
 _CHRISTMAS = date(2021, 12, 25)
 _PLAIN = date(2021, 6, 24)
@@ -112,7 +111,9 @@ def _titled(
         person_names=[],
         memory_preset_params=params,
         # WHY: the title reader is a model call, the one boundary a title crosses.
-        subtitle_reader=lambda: FakeJudge(json.dumps({"title": reply})),
+        subtitle_reader=lambda: Reader(
+            reply, "", back_title="Family dinner 2021", back_subtitle=""
+        ),
     )
 
 

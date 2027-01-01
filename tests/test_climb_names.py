@@ -225,3 +225,73 @@ def test_a_ski_peak_always_needs_its_own_height_even_when_tagged_as_a_pass():
     course, plane = _route()
     mixed = _point("Unverified", natural="peak", **{"mountain_pass": "yes"})
     assert reached_peak(course, plane, [mixed], "en") is None
+
+
+def test_a_ten_metre_position_error_needs_an_isolated_top():
+    summit = _point("Stone", natural="peak", ele="200", lon=10 / 111200)
+    rival = _point("Rock", natural="peak", ele="200", lon=-11 / 111200)
+    assert [climb.name for climb in _matched(summit)] == ["Stone"]
+    assert not _matched(summit, rival)
+
+    course, plane = _route()
+    peak = reached_peak(course, plane, [summit], "en")
+    assert peak and peak.name == "Stone"
+    assert reached_peak(course, plane, [summit, rival], "en") is None
+    [rise] = detected_climbs(course)
+    point = Passed(frozenset({"mountain"}), "Stone", rise.until, 200, away=10)
+    assert [climb.name for climb in fallback_climbs(course, [point])] == ["Stone"]
+    assert not fallback_climbs(course, [point, point._replace(name="Rock", away=11)])
+
+
+@pytest.mark.parametrize("drift", [35, -35])
+def test_two_other_mapped_heights_can_confirm_a_constant_altimeter_error(drift):
+    from immich_memories.route_map.ski import ski_stops
+
+    course, plane = _route(tuple(h + drift for h in (100, 200, 100)))
+    climbs = detected_climbs(course)
+    [rise] = climbs
+    summit = _point("Stone", natural="peak", ele="200")
+    west = _point("West", lat=0.005, natural="saddle", ele="150")
+    east = _point("East", lat=0.015, natural="saddle", ele="150")
+    assert not matched_climbs(course, plane, climbs, [summit], "en")
+    assert not matched_climbs(course, plane, climbs, [summit, west, west], "en")
+    nodes = [summit, west, east]
+    [hit] = matched_climbs(course, plane, climbs, nodes, "en")
+    assert (hit.name, hit.top, hit.rise) == ("Stone", 200, rise.rise)
+    peak = reached_peak(course, plane, nodes, "en")
+    assert peak and peak.name == "Stone"
+
+    summit = Passed(frozenset({"mountain"}), "Stone", rise.until, 200)
+    anchors = [
+        Passed(frozenset({"pass"}), name, course.length * share, 150)
+        for name, share in (("West", 0.25), ("East", 0.75))
+    ]
+    assert not fallback_climbs(course, [summit])
+    assert not fallback_climbs(course, [summit, anchors[0], anchors[1]._replace(height=100)])
+    [hit] = fallback_climbs(course, [summit, *anchors])
+    assert (hit.name, hit.top, hit.rise) == ("Stone", 200, rise.rise)
+    [ski] = ski_stops(course, plane, [summit, *anchors], [], "en")
+    assert ski.name.startswith("Stone")
+
+
+def test_a_calibrated_pass_shows_the_mapped_height_without_changing_the_ascent():
+    course, plane = _route((135, 235, 135))
+    [rise] = detected_climbs(course)
+    nodes = [
+        _point("Gap", natural="saddle", ele="200"),
+        _point("West", lat=0.005, natural="saddle", ele="150"),
+        _point("East", lat=0.015, natural="saddle", ele="150"),
+    ]
+    [mapped] = matched_climbs(course, plane, [rise], nodes, "en")
+    assert (mapped.kind, mapped.top, mapped.rise) == ("pass", 200, rise.rise)
+    passed = [
+        Passed(
+            frozenset({"pass"}),
+            node["tags"]["name"],
+            course.length * node["lat"] / 0.02,
+            float(node["tags"]["ele"]),
+        )
+        for node in nodes
+    ]
+    [bundled] = fallback_climbs(course, passed)
+    assert (bundled.kind, bundled.top, bundled.rise) == ("pass", 200, rise.rise)

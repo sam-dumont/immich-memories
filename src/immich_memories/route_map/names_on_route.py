@@ -11,7 +11,7 @@ from immich_memories.route_map.course import Course, Plane
 from immich_memories.route_map.facts import ground_folder, map_server
 from immich_memories.route_map.grounds import Mark
 from immich_memories.route_map.laps import circuits_on
-from immich_memories.route_map.lookup import mapped_features, questions
+from immich_memories.route_map.lookup import Wants, mapped_features, questions
 from immich_memories.route_map.named_ways import ON_IT, Passed, sectors_on
 from immich_memories.route_map.roads import roads
 from immich_memories.route_map.sector_names import named_sectors
@@ -40,8 +40,18 @@ def features_on(
     config: Config | None,
 ) -> list[dict[str, Any]]:
     """One optional map answer, shared by all the names on this day."""
-    if config is None or not (server := map_server(config)) or day.sport is SportFamily.OTHER:
+    if config is None or not (server := map_server(config)):
         return []
+    wanted = feature_questions(day, course, passed, grounds)
+    return mapped_features(server, ground_folder(config), wanted)
+
+
+def feature_questions(
+    day: RouteDay, course: Course, passed: list[Passed], grounds: Sequence[Ground]
+) -> Wants:
+    """The same squares and filters whether preparing a whole film or drawing one day."""
+    if day.sport is SportFamily.OTHER:
+        return {}
     line = Line.joined([piece.line for piece in day.pieces])
     climbs = detected_climbs(course) if day.sport is not SportFamily.SKI else []
     cobbles = [mark for ground in grounds if ground.word == "cobbles" for mark in ground.marks]
@@ -49,8 +59,7 @@ def features_on(
         for sector in sectors_on(passed):
             half = max(ON_IT, sector.metres / 2)
             cobbles.append(Mark(sector.along - half, sector.along + half))
-    wanted = questions(line, course, day.sport, climbs, cobbles)
-    return mapped_features(server, ground_folder(config), wanted)
+    return questions(line, course, day.sport, climbs, cobbles)
 
 
 def _with_stones(

@@ -59,6 +59,8 @@ class Pin:
     side: str = "above"
     since: float | None = None
     letters: Lettering = QUIET
+    # Extra pixels between this pin and its lettering on a crowded route.
+    gap: float = 0.0
 
     def share(self, progress: float) -> float:
         """How much of it shows at a point of the flight, whole when the camera lands."""
@@ -148,6 +150,8 @@ def spot_of(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot
         "below right": (sx + ring * 0.8, sy + ring * 0.6),
         "below left": (sx - ring * 0.8 - wide, sy + ring * 0.6),
     }[pin.side]
+    x += pin.gap * (("right" in pin.side) - ("left" in pin.side))
+    y += pin.gap * (("below" in pin.side) - ("above" in pin.side))
     inside = max(aside, min(w - aside - wide, x)), max(top, y)
     pushed = inside[1] - y + (abs(inside[0] - x) if pin.side in {"left", "right"} else 0)
     x, y = inside

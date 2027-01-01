@@ -394,6 +394,7 @@ def run_pipeline_and_generate(
     from immich_memories.tracking.models import normalize_memory_people
 
     assets, photo_assets, memory_preset_params = special_day_sources(
+        owner_required_asset_ids=owner_required_asset_ids,
         config=config,
         dry_run=dry_run,
         memory_type=memory_type,

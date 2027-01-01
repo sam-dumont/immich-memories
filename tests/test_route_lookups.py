@@ -237,3 +237,171 @@ def test_named_climb_can_use_the_compact_label_without_retiming():
     [first] = generate_route_map._named_parts(day, course, "en", 1, [], Names([], [climb], []))
     assert any(p.quiet and "405" in p.name for p in first.others)
     assert all(p.comes == first.comes for p in first.others)
+
+
+def test_a_film_groups_only_missing_squares_and_saves_each_days_answer(tmp_path, monkeypatch):
+    import json
+
+    from immich_memories.route_map import roads
+    from immich_memories.route_map.lookup import cache_features
+
+    address = "https://test.invalid"
+    peak = 'node["natural"="peak"]["name"]'
+    street = 'way["highway"]'
+    first = {(20, 10): {peak}}
+    second = {(20, 10): {street}, (21, 10): {peak}}
+    third = {(22, 10): {peak}}
+    cached = {(23, 10): {peak}}
+    top = {"type": "node", "lat": 2.01, "lon": 1.01, "tags": {"natural": "peak", "name": "Oak"}}
+    road = {"type": "way", "geometry": [{"lat": 2.05, "lon": 1.08}], "tags": {"highway": "path"}}
+    asked = []
+
+    def answer(_, query, client):
+        asked.append(query)
+        return json.dumps({"elements": [] if len(asked) == 1 else [top, road]}).encode()
+
+    # WHY: capture the complete Overpass request without contacting a server.
+    monkeypatch.setattr(roads, "_asked", answer)
+    assert mapped_features(address, tmp_path, cached) == []
+    days = [second, first, third, first, cached]
+    cache_features(address, tmp_path, days)
+    assert mapped_features(address, tmp_path, first) == [top]
+    assert mapped_features(address, tmp_path, second) == [road]
+    assert mapped_features(address, tmp_path, third) == []
+    cache_features(address, tmp_path, days[::-1])
+    assert len(asked) == 2
+    assert asked[1] == (
+        f"[out:json][timeout:25];({peak}(2.0,1.0,2.1,1.1);{street}(2.0,1.0,2.1,1.1);"
+        f"{peak}(2.1,1.0,2.2,1.1);{peak}(2.2,1.0,2.3,1.1););out tags geom;"
+    )
+
+
+def test_ground_preparation_batches_only_maps_actually_drawn(tmp_path, monkeypatch):
+    from datetime import timedelta
+
+    from immich_memories.analysis.dynamic.units import Unit
+    from immich_memories.generate import GenerationParams
+    from immich_memories.generate_dynamic import Studio, UnitToDraw
+    from immich_memories.generate_film_effects import FilmEffects
+    from immich_memories.processing.assembly_config import (
+        AssemblySettings,
+        standalone_assembly_encoding_plan,
+    )
+    from immich_memories.route_map import roads
+    from immich_memories.route_map.names import ROUTE_ABOVE
+    from immich_memories.tracks.routes import FilmRoutes
+
+    day, _ = day_on(SportFamily.FOOT)
+    piece = day.pieces[0]
+    days = [
+        replace(
+            day,
+            day=day.day + timedelta(days=i),
+            pieces=(
+                replace(piece, line=replace(piece.line, longitudes=piece.line.longitudes + i)),
+            ),
+        )
+        for i in range(3)
+    ]
+    maps = [
+        UnitToDraw(
+            Unit("passage", (), effect=ROUTE_ABOVE, options={"day": d.day.isoformat(), "seed": 1}),
+            20,
+            (),
+            None,
+        )
+        for d in days[:2]
+    ]
+    cfg = Config()
+    cfg.cache.directory = str(tmp_path)
+    cfg.network.overpass_url = "https://test.invalid"
+    cfg.network.map_tiles = True
+    params = GenerationParams(
+        clips=[],
+        output_path=tmp_path / "film.mp4",
+        config=cfg,
+        privacy_mode=True,
+        photo_fps=24,
+        film_effects=FilmEffects(routes=FilmRoutes(days=tuple(days))),
+    )
+    settings = AssemblySettings(encoding_plan=standalone_assembly_encoding_plan(28))
+    studio = Studio(params, settings, tmp_path, {})
+    queries = []
+
+    def answer(_, query, client):
+        queries.append(query)
+        return b'{"elements":[]}'
+
+    # WHY: capture requests and avoid real map tiles or video setup.
+    monkeypatch.setattr(roads, "_asked", answer)
+    monkeypatch.setattr(generate_route_map, "ground_for_all", lambda *_: True)
+    monkeypatch.setattr(generate_route_map, "detect_photo_resolution", lambda _: (1920, 1080))
+    generate_route_map.with_ground_for_all(maps, studio)
+    assert not queries
+    params.privacy_mode = False
+    generate_route_map.with_ground_for_all(maps, studio)
+    generate_route_map.with_ground_for_all(maps[::-1], studio)
+    [query] = queries
+    assert "110.5" in query and "111.5" in query and "112.5" not in query
+
+
+def test_a_refused_film_stops_then_retries_on_a_later_render(tmp_path, monkeypatch):
+    import os
+    import time
+
+    import httpx
+
+    from immich_memories.route_map import roads
+    from immich_memories.route_map.lookup import cache_features
+
+    address = "https://test.invalid"
+    peak = 'node["natural"="peak"]["name"]'
+    days = [{(a, 1): {peak} for a in range(start, start + 40)} for start in (0, 40, 80)]
+    queries = []
+
+    def answer(_, query, client):
+        queries.append(query)
+        if len(queries) == 1:
+            httpx.Response(429, request=httpx.Request("POST", address)).raise_for_status()
+        return b'{"elements":[]}'
+
+    # WHY: a refusal and a later successful response from the same map service.
+    monkeypatch.setattr(roads, "_asked", answer)
+    cache_features(address, tmp_path, days)
+    cache_features(address, tmp_path, days)
+    assert len(queries) == 1
+    assert not list(tmp_path.glob("*.roads"))
+
+    [failure] = tmp_path.glob("*.failed")
+    earlier = time.time() - 3601
+    os.utime(failure, (earlier, earlier))
+    cache_features(address, tmp_path, days)
+    assert [query.count(peak) for query in queries] == [80, 80, 40]
+    assert all(not mapped_features(address, tmp_path, day) for day in days)
+    assert len(queries) == 3
+
+
+def test_a_combined_answer_keeps_the_ski_area_and_sector_with_their_own_map(tmp_path, monkeypatch):
+    import json
+
+    from immich_memories.route_map import roads
+    from immich_memories.route_map.grounds import Mark
+    from immich_memories.route_map.lookup import cache_features
+
+    line, course = slope()
+    address = "https://test.invalid"
+    ski = questions(line, course, SportFamily.SKI, [], [])
+    ride = questions(line, course, SportFamily.RIDE, [], [Mark(0, course.length)])
+    point = {"lat": float(line.latitudes[0]), "lon": float(line.longitudes[0])}
+    area = {
+        "type": "relation",
+        "members": [{"type": "way", "geometry": [point]}],
+        "tags": {"name": "High Meadows", "landuse": "winter_sports"},
+    }
+    stones = {"type": "way", "geometry": [point], "tags": {"highway": "track", "surface": "sett"}}
+    # WHY: the same public square has two different kinds of mapped features.
+    body = json.dumps({"elements": [area, stones]}).encode()
+    monkeypatch.setattr(roads, "_asked", lambda *_: body)
+    cache_features(address, tmp_path, [ski, ride])
+    assert mapped_features(address, tmp_path, ski) == [area]
+    assert mapped_features(address, tmp_path, ride) == [stones]

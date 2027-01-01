@@ -33,6 +33,8 @@ __all__ = [
     "CREDIT",
     "Road",
     "answer_kept",
+    "answer_file",
+    "keep_elements",
     "boxes",
     "roads_around",
     "squares_of",
@@ -88,6 +90,21 @@ def roads_around(
     )
 
 
+def _query(question: str) -> str:
+    return f"[out:json][timeout:{_SERVER_S}];{question}out tags geom;"
+
+
+def answer_file(address: str, question: str, folder: Path) -> Path:
+    """The same cache key for a day's answer whether asked alone or with other days."""
+    name = hashlib.sha256(f"{address}|{_query(question)}".encode()).hexdigest()
+    return folder / f"{name}.roads"
+
+
+def keep_elements(file: Path, elements: Sequence[dict[str, Any]]) -> None:
+    """Save just one day's part of an already checked reply, including an empty answer."""
+    _keep(file, json.dumps({"elements": elements}, ensure_ascii=False).encode())
+
+
 def answer_kept(
     address: str,
     question: str,
@@ -99,9 +116,7 @@ def answer_kept(
 ) -> list[_Got]:
     """What `parse` makes of the server's answer, kept for the next film. Nothing where nobody can
     say; the log then says `unsaid` and never where."""
-    whole = f"[out:json][timeout:{_SERVER_S}];{question}out tags geom;"
-    name = hashlib.sha256(f"{address}|{whole}".encode()).hexdigest()
-    kept, failed = folder / f"{name}.roads", folder / _failed_name(address)
+    kept, failed = answer_file(address, question, folder), folder / _failed_name(address)
     try:
         folder.mkdir(parents=True, exist_ok=True)
         content = _kept(kept)
@@ -109,7 +124,7 @@ def answer_kept(
             if failed_lately(failed):
                 logger.warning(unsaid, "the server failed less than an hour ago")
                 return []
-            content = _asked(address, whole, client)
+            content = _asked(address, _query(question), client)
             got = parse(_elements(content))
             _keep(kept, content)
             return got

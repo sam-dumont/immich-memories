@@ -709,3 +709,29 @@ def test_a_catalogued_outing_filters_the_other_phone_too(tracks):
     )
     assert selected == photos
     assert narrowed["title"] == "Our walk"
+
+
+def test_explicit_includes_survive_narrowing_to_a_recording(tracks):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from immich_memories.cli.generate_resolution import resolve_special_day
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import LAT, LON, START
+
+    route = loop(24, kmh=5)
+    keep(tracks, "outing", route, "cycling")
+    along = assets(route, 18)
+    at = START + timedelta(hours=1)
+    needed = picture("needed", at, position=(LAT + 1, LON), camera="Phone 2")
+    other = picture("other", at, position=(LAT + 1, LON), camera="Phone 2")
+    video = picture("clip", START - timedelta(minutes=1))
+    videos, photos, params = special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=resolve_special_day(START.date(), "special_day"),
+        assets=[video],
+        photo_assets=[*along, needed, other],
+        config=Config(),
+        owner_required_asset_ids=(needed.id, video.id),
+    )
+    assert params["occasion"]["kind"] == "outing"
+    assert videos == [video]
+    assert photos == [*along, needed]
