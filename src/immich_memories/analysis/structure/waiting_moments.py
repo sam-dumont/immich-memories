@@ -15,10 +15,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import chain
 from typing import Any
 
+from immich_memories.analysis.facts.clearest_face import no_faces
 from immich_memories.analysis.preparation.subject_sharpness import (
     FACE_BLURRED,
     FACE_SHARP,
@@ -28,12 +29,19 @@ from immich_memories.analysis.preparation.subject_sharpness import (
 from immich_memories.analysis.selection.completion import (
     ACCEPTED_SHORTFALL_FRACTION,
     RetainedMotion,
+    refill_order,
+    stories_sharing_time,
 )
 from immich_memories.analysis.stories.rule_quality import SOFT
 from immich_memories.analysis.stories.rule_reader import NO_CLEAN_PICTURE
 from immich_memories.analysis.stories.slots import weight_caps
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
-from immich_memories.analysis.structure.people_and_views import needs_people, offer_people
+from immich_memories.analysis.structure.people_and_views import (
+    limit_views,
+    mark_known_people,
+    needs_people,
+    offer_people,
+)
 from immich_memories.analysis.structure.unvouched_filler import (
     drop_unvouched_filler,
     filler_evidence,
@@ -141,14 +149,34 @@ def _carrier(moment: Sequence[Row], cut: list[Row], room: WaitingRoom) -> Row | 
     return None
 
 
-def fill_free_time(run, source, ports, material, selection, *, row_of, admits, partition_of, limit):
+def fill_free_time(run, source, ports, material, selection, *, era_of, gates, partition_of, limit):
     """Offer the waiting moments to a finished film; returns what was read, for its record.
 
     A film with no room asks nothing. One that grows is timed again on its own title budget; the
     shots it had keep their holds, since the new ones only fit the time nobody used.
     """
-    if ports.subject_reading is None and not needs_people(run.carriers):
-        return {}
+
+    def waiting_room():
+        return _waiting_room(run, source, ports, material, selection, gates, partition_of, limit)
+
+    room = None
+    if ports.subject_reading is not None or needs_people(run.carriers):
+        room = waiting_room()
+        seated = offer_people(run.carriers, room)
+        if ports.subject_reading is not None:
+            seated = seat_waiting_moments(seated, room)
+        _keep_additions(run, source, seated)
+
+    before = run.carriers
+    read_faces = getattr(ports, "face_view", no_faces)
+    limit_views(run, source, material.builder.quality, era_of, face_view=read_faces)
+    if len(run.carriers) < len(before):
+        room = room or waiting_room()
+        _refill_views(run, source, room, before, selection, gates, era_of, read_faces)
+    return room.read if room else {}
+
+
+def _waiting_room(run, source, ports, material, selection, gates, partition_of, limit):
     caps = weight_caps(selection.slots)
     # A quiet week with nothing but refused pictures weighs none: it is worth the one shot it
     # was turned down for.
@@ -176,12 +204,14 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
         part = partition_of(str(row["taken"])) if limit is not None else None
         if part is not None and sum(partition_of(str(c["taken"])) == part for c in cut) >= limit:
             return False
-        return bool(drop_unvouched_filler([row], evidence)[0]) and admits(row, cut)
+        if not drop_unvouched_filler([row], evidence)[0]:
+            return False
+        return gates.admits(row, cut=cut, tier_of={}) is None
 
-    room = WaitingRoom(
+    return WaitingRoom(
         units=list(chain.from_iterable(material.units.values())),
         line_of=lambda asset: source.annotations.get(asset, ""),
-        row_of=row_of,
+        row_of=run.row_of,
         resolved=resolved,
         admits=admitted,
         reading=lambda asset: ports.subject_reading(source.assets[asset]),
@@ -190,9 +220,69 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
         budget_of=budget_of,
         seconds_of=run.screen.seconds,
     )
-    seated = offer_people(run.carriers, room)
-    if ports.subject_reading is not None:
-        seated = seat_waiting_moments(seated, room)
+
+
+def _refill_views(run, source, room, before, selection, gates, era_of, read_faces):
+    if not room.short(run.carriers):
+        return
+    # The story may already have earned extra shots when other stories ran out.
+    # Losing a view should not take away the chance to use that grant for a person.
+    earned = Counter(row["story_episode"] for row in before)
+    # A scenery trim rejected the view, not another picture of the moment. Other
+    # reviews may have rejected the moment itself, so their refusals stand.
+    removed = {row["asset_id"] for row in run.cut_carriers}
+    refused = {row.get("moment") for row in run.cut_carriers if row.get("review_stage") != "views"}
+    days = {row["taken"][:10] for row in before if row["asset_id"] in removed}
+    order = refill_order(selection.left_out)
+    waiting = [
+        unit
+        for unit in room.units
+        if unit["asset_id"] not in removed
+        and unit.get("moment") not in refused
+        and unit["asset_id"] in order
+    ]
+
+    def row_of(asset):
+        row = room.row_of(asset)
+        if row is not None:
+            mark_known_people(row, source, read_faces)
+        return row
+
+    def priority(row):
+        return row["taken"][:10] not in days, order[row["asset_id"]]
+
+    def admits(row, cut):
+        return (
+            selection.place_allows(row, cut)
+            and room.admits(row, cut)
+            and gates.standing.stands_unaided(row["asset_id"])
+        )
+
+    refill = replace(
+        room,
+        units=waiting,
+        row_of=row_of,
+        cap_of=lambda story: max(earned[story], room.cap_of(story)),
+        admits=admits,
+    )
+    seated = offer_people(
+        run.carriers,
+        refill,
+        wanted=lambda cut: len(cut) < len(before) and room.short(cut),
+        priority=priority,
+        share_time=stories_sharing_time(source.intent, before),
+    )
+    if len(seated) > len(run.carriers):
+        held = {row["asset_id"] for row in run.carriers}
+        for row in seated:
+            if row["asset_id"] not in held:
+                selection.left_out.pop(row["asset_id"], None)
+        _keep_additions(run, source, seated)
+        # A new layout can separate two views that once shared a screen.
+        limit_views(run, source, room.quality, era_of, face_view=read_faces)
+
+
+def _keep_additions(run, source, seated):
     if len(seated) > len(run.carriers):
         run.carriers = seated
         if source.render_timing is not None:
@@ -200,4 +290,3 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
                 seated, source.assets, run.screen_seconds()
             )
             run.final_content_cap = run.render_timeline.content_budget
-    return room.read

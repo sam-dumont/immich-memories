@@ -25,6 +25,7 @@ class FaceView(NamedTuple):
 
     known: float = 0.0
     anyone: float = 0.0
+    largest_area: float = 0.0
 
 
 def no_faces(_key: str) -> FaceView:
@@ -57,7 +58,11 @@ def face_view(
         who = box.person_id or f"face {at}"
         if who in subjects if subjects is not None else box.named:
             known[who] = max(known.get(who, 0.0), value)
-    return FaceView(sum(known.values()), max((value for _box, value in clear), default=0.0))
+    return FaceView(
+        sum(known.values()),
+        max((value for _box, value in clear), default=0.0),
+        max((box.area for box in faces), default=0.0),
+    )
 
 
 def among(views: Sequence[FaceView]) -> list[float]:

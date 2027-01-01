@@ -35,6 +35,7 @@ from dataclasses import dataclass, replace
 from itertools import cycle, pairwise
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from immich_memories.analysis.clips.budget import NOMINAL_STILL_SECONDS
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.timing import (
@@ -183,11 +184,14 @@ class RoutePassages:
         longer = self._longer(cut) if core and (self._one_event or self._trip) else 0.0
         about = {ABOUT_OUTING: longer} if longer else {}
         left = (longer or cut.seconds * MAPS_SHARE / (1 - MAPS_SHARE)) + ROUNDING
-        journey = (
-            self._journey(self._days[0], cut, left, about, rng)
-            if core and self._one_event and len(self._days) == 1
-            else []
-        )
+        journey = []
+        if core and self._one_event and len(self._days) == 1:
+            if self._film.automatic_length:
+                # A long clip gives the marker no more places to stop than a photo.
+                # Allow a photo's time per screen, always enough for one whole map.
+                allowance = max(MAP_SECONDS, len(cut.screens()) * NOMINAL_STILL_SECONDS)
+                left = min(left, allowance + ROUNDING)
+            journey = self._journey(self._days[0], cut, left, about, rng)
         yield from journey or self._one_each(cut, left, about, rng, core=core)
 
     def _one_each(

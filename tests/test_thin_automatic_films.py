@@ -39,8 +39,8 @@ def config(tmp_path: Path) -> Config:
 @pytest.mark.parametrize(
     ("memory_type", "sized", "own_length", "floor"),
     [
-        ("special_day", 47.0, 180.0, 20.0),  # sized to its material: the curve is a ceiling
-        ("special_day", 37.0, 180.0, 15.0),  # the smallest special day
+        ("special_day", 47.0, 180.0, 30.0),
+        ("special_day", 37.0, 180.0, 30.0),
         ("on_this_day", 45.0, 45.0, 19.0),
         ("monthly_highlights", 60.0, 60.0, 26.5),
         # A month of three pictures is sized to three pictures: its type still aims for a minute.
@@ -48,9 +48,7 @@ def config(tmp_path: Path) -> Config:
         ("year_in_review", 600.0, 600.0, 30.0),  # a long film that came out shorter is a film
     ],
 )
-def test_the_floor_is_half_of_what_the_type_aims_for_up_to_thirty_seconds(
-    memory_type, sized, own_length, floor
-):
+def test_the_content_floor_for_each_kind_of_automatic_film(memory_type, sized, own_length, floor):
     decision = DurationDecision(sized, "the material", editorial_seconds=own_length)
 
     assert automatic_film_floor(decision, memory_type=memory_type, title_seconds=7.0) == floor
@@ -99,8 +97,15 @@ def test_the_same_cut_is_made_when_a_person_asks(capsys):
     assert "rendering" in _reach_the_cut(_cut(9.0))
 
 
-def test_a_small_day_with_a_decent_cut_is_made(capsys):
-    assert "rendering" in _reach_the_cut(_cut(24.0, shots=6), "--decline-thin-film")
+@pytest.mark.parametrize("seconds", [19.5, 24.0, 29.99])
+def test_an_automatic_special_day_needs_half_a_minute_of_pictures(seconds):
+    cut = _cut(seconds, shots=6)
+    assert "rendering" not in _reach_the_cut(cut, "--decline-thin-film")
+    assert "rendering" in _reach_the_cut(cut)
+
+
+def test_half_a_minute_of_pictures_is_enough_for_an_automatic_special_day():
+    assert "rendering" in _reach_the_cut(_cut(30.0, shots=6), "--decline-thin-film")
 
 
 # ── the night ────────────────────────────────────────────────────────────
@@ -122,7 +127,7 @@ def _candidate(day: int) -> MemoryCandidate:
 
 THIN = (
     "Nothing worth a film in Jun 12, 2016 - Jun 12, 2016: the cut holds 2 shots and 9 s, "
-    "an automatic film like this one needs 20 s"
+    "an automatic film like this one needs 30 s"
 )
 
 

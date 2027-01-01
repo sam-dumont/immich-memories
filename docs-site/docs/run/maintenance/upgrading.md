@@ -376,8 +376,9 @@ its film as before. A film or request you start meanwhile stops it. See
 ### Automation skips a film that comes out too thin
 
 A scheduled run used to make whatever its candidate gave, down to two photos in 16 seconds. It now
-checks the cut before rendering: one that shows less than half of what its film type aims for is
-not made (30 seconds is always enough), and the run tries its next candidate, up to three. If all
+checks the cut before rendering. A special day needs 30 seconds of pictures and video, excluding
+titles and maps. Other films need half their target length after titles, up to 30 seconds.
+If a cut falls short, the run tries its next candidate, up to three in all. If all
 three are too thin, there is no film that day and the run says so. A candidate passed over sits out
 for 7 days. `auto run`, `auto status` and the log give the reason.
 

@@ -221,6 +221,7 @@ class Standout:
 
     window: tuple[datetime, datetime]
     members: frozenset[str] = field(repr=False)
+    activity: str
 
 
 def standout_outings(
@@ -237,16 +238,58 @@ def standout_outings(
     for day, group in groupby(seen, key=lambda outing: outing.day):
         photographed = [outing for outing in group if count_on_the_way(outing.pictures)]
         for outing in _stood_out(photographed, film, history, Counter()):
-            start, end = film._local(outing.line.start, outing.line.end)
-            line = outing.line
-            members = frozenset(
-                fix.asset_id
-                for fix in film.pictures.during(line.start, line.end, margin=0)
-                if fix.position is None
-                or line.metres_from(*fix.position).min() <= rules.OWN_REACH_M
-            )
-            windows[day] = Standout((start, end), members)
+            windows[day] = _standout(outing, film)
     return windows
+
+
+def _standout(outing: _Outing, film: Film) -> Standout:
+    """Keep the recording and extend the scan's fetch window only to pictures that belong."""
+    line = outing.line
+    nearby = film.pictures.during(line.start, line.end, margin=timedelta(days=1).total_seconds())
+    members = [fix for fix in nearby if fix.day in outing.days and _belongs_to_outing(line, fix)]
+    first = min(line.start, members[0].taken) if members else line.start
+    last = max(line.end, members[-1].taken) if members else line.end
+    start, end = film._local(first, last)
+    return Standout((start, end), frozenset(fix.asset_id for fix in members), _activity(outing))
+
+
+def _activity(outing: _Outing) -> str:
+    # A ride on the map includes horses and skates. Only the recording can say bicycle.
+    sport = outing.span.sport
+    family = outing.family
+    if family == SportFamily.RIDE and sport in {"cycling", "e_biking", "biking", "bike"}:
+        return "ride"
+    if family == SportFamily.RUN and sport in {"run", "running"}:
+        return "run"
+    if family == SportFamily.FOOT:
+        return {"walking": "walk", "walk": "walk", "hiking": "hike", "hike": "hike"}.get(
+            sport, "other"
+        )
+    if family != SportFamily.OTHER and sport in {"alpine_skiing", "cross_country_skiing", "skiing"}:
+        return "ski"
+    return "other"
+
+
+def _belongs_to_outing(line: Line, fix: PictureFix) -> bool:
+    during = line.start <= fix.taken <= line.end
+    if fix.position is None:
+        return during
+    distances = line.metres_from(*fix.position)
+    if during:
+        return bool(distances.min() <= rules.OWN_REACH_M)
+    # A photographer's export can be hours off. The same close pass that places a
+    # picture on the map is enough, even on a loop where the exact lap is uncertain.
+    if distances.min() <= rules.OFFICIAL_NEAR_M:
+        return True
+    # Changing and celebrating can take place a little off the course. Time alone
+    # would bring in another camera's pictures from home.
+    if fix.taken < line.start:
+        return line.start - fix.taken <= rules.EVENT_AROUND_S and bool(
+            distances[0] <= rules.EVENT_ENDS_M
+        )
+    return fix.taken - line.end <= rules.EVENT_AROUND_S and bool(
+        distances[-1] <= rules.EVENT_ENDS_M
+    )
 
 
 def _tally(

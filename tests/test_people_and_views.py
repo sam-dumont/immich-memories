@@ -3,19 +3,17 @@
 from tests.test_waiting_moments import _outings, _plan
 
 
-def test_the_film_opens_and_closes_with_people_and_keeps_a_starred_view(tmp_path):
+def test_a_starred_view_keeps_its_day_even_when_it_is_the_only_opening(tmp_path):
     source = _outings(tmp_path, 9, starred=(0,))
     for key in source.assets:
         label = "one" if int(key[1:4]) in (1, 7) else "none"
         source.annotations[key] += f" | people={label}"
     cut = _plan(source)["carriers"]
     days = [int(c["asset_id"][1:4]) for c in cut]
-    assert days[0] == 1
+    assert days[:2] == [0, 1]
     assert days[-1] == 7
-    assert 0 in days[1:-1]
-    assert 1 <= len(days[1:-1]) <= 3
-    assert len(set(days)) == len(days)
-    assert days[1:-1] == sorted(days[1:-1])
+    assert 1 <= len(days[2:-1]) <= 3
+    assert days == sorted(set(days))
 
 
 def test_use_another_view_of_the_moment_when_the_only_people_were_not_picked(tmp_path):
@@ -68,7 +66,12 @@ def test_shared_screens_move_whole_and_have_one_place_in_the_film():
     from immich_memories.analysis.structure.people_and_views import play_order
 
     def shot(key, people, slot):
-        return {"asset_id": key, "line": f"people={people}", "slot": list(slot)}
+        return {
+            "asset_id": key,
+            "line": f"people={people}",
+            "slot": list(slot),
+            "taken": "2030-04-01",
+        }
 
     cut = [
         shot("a", "none", "a"),
@@ -156,3 +159,70 @@ def test_the_trim_keeps_the_shared_page_if_split_views_would_overrun_the_film(tm
     limit_views(run, source, ids.index, era_of=None)
     assert [row["asset_id"] for row in run.carriers] == ids
     assert not run.cut_carriers
+
+
+def test_a_trip_cannot_borrow_its_opening_or_closing_from_a_different_day(tmp_path):
+    source = _outings(tmp_path, 7)
+    for key in source.assets:
+        label = "one" if int(key[1:4]) in (1, 5) else "none"
+        source.annotations[key] += f" | people={label}"
+    cut = _plan(source)["carriers"]
+    days = [int(c["asset_id"][1:4]) for c in cut]
+    assert days == [1, 2, 3, 4, 5]
+
+
+def test_an_upright_pair_cannot_cross_midnight_to_open_a_film():
+    from immich_memories.analysis.structure.people_and_views import play_order
+
+    def shot(key, label, day, slot):
+        return {
+            "asset_id": key,
+            "line": f"people={label}",
+            "taken": f"2030-04-0{day}",
+            "slot": list(slot),
+        }
+
+    rows = [
+        shot("a", "none", 1, "a"),
+        shot("b", "one", 2, "bc"),
+        shot("c", "none", 2, "bc"),
+        shot("d", "two", 3, "d"),
+        shot("e", "none", 4, "e"),
+    ]
+    assert play_order(rows) == rows
+
+
+def test_an_unknown_date_is_not_permission_to_move_a_shared_screen():
+    from immich_memories.analysis.structure.people_and_views import play_order
+
+    rows = [
+        {"asset_id": "view", "line": "people=none"},
+        {"asset_id": "group", "line": "people=two"},
+    ]
+    assert play_order(rows) == rows
+
+
+def test_a_named_person_in_a_wide_view_needs_a_visible_face_to_close(tmp_path):
+    from immich_memories.analysis.facts.clearest_face import face_view
+    from immich_memories.analysis.facts.subject_framing import FaceBox
+    from immich_memories.analysis.structure.people_and_views import limit_views, play_order
+    from immich_memories.api.models import Person
+    from tests.test_extra_pictures import heads
+
+    run, source = _with_a_portrait_pair(tmp_path)
+    run.carriers = run.carriers[:3]
+    first, portrait, wide = run.carriers
+    portrait["line"] = "people=two"
+    wide.update(line="people=one", favourite=True, kind="video")
+    key = wide["asset_id"]
+    source.assets[key].people = [Person(id="known", name="Someone")]
+    heads(source, key, frame_kind="place_or_scenery", people="one")
+
+    def read_at(size):
+        box = FaceBox(0.3, 0.3, 0.3 + size, 0.3 + size, named=True)
+        return lambda _: face_view([box], [1.0])
+
+    limit_views(run, source, lambda _: 1, era_of=None, face_view=read_at(0.2))
+    assert play_order(run.carriers) == [first, portrait, wide]
+    limit_views(run, source, lambda _: 1, era_of=None, face_view=read_at(0.03))
+    assert play_order(run.carriers) == [first, wide, portrait]

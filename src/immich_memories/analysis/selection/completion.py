@@ -2,11 +2,31 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
+
+from immich_memories.analysis.selection.standing import WEIGHED_STORY_WEIGHTS
+from immich_memories.analysis.selection.unused_reasons import CROWDED, SPENT
 
 # The owner accepts a 15–20% shortfall to avoid expensive marginal additions.
 ACCEPTED_SHORTFALL_FRACTION = 0.15
+
+
+def stories_sharing_time(intent, before):
+    # The ordinary depth pass shares spare turns between weighed stories. A film about
+    # a person or the same date through the years keeps each story within its grant.
+    if intent.story_shares or intent.occurrence_is_subject or intent.pool_is_subject:
+        return set()
+    return {row["story_episode"] for row in before if row["story_weight"] in WEIGHED_STORY_WEIGHTS}
+
+
+def refill_order(left_out: Mapping[str, str]) -> dict[str, int]:
+    """Offer shots that ran out of time first, then those that hit a place limit."""
+    return {
+        key: int(reason == CROWDED)
+        for key, reason in left_out.items()
+        if reason in (SPENT, CROWDED)
+    }
 
 
 class RetainedMotion:

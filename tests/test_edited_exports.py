@@ -657,6 +657,10 @@ def test_refinement_still_recognises_a_display_when_it_swaps_out_the_other_views
     )
     assert refined.carriers == [alone, outside]
     assert [c["asset_id"] for c in refined.cut_carriers].count("0") == 1
+    # Keep the evidence for the final cut, including views removed before this pass.
+    assert {
+        c["asset_id"] for c in refined.carriers + refined.cut_carriers if c.get("fixed_display")
+    } == {"0", "1", "2", "3"}
 
 
 def test_a_caption_and_a_station_logo_over_a_moving_picture_are_not_gauges():

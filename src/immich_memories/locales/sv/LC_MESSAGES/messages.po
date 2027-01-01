@@ -384,3 +384,21 @@ msgstr "Fel: {error}"
 
 msgid "notify.body.warning"
 msgstr "Varning: {warning}"
+
+msgid "outing.ride"
+msgstr "Cykeltur"
+
+msgid "outing.run"
+msgstr "Löprunda"
+
+msgid "outing.walk"
+msgstr "Promenad"
+
+msgid "outing.hike"
+msgstr "Vandring"
+
+msgid "outing.ski"
+msgstr "Skidåkning"
+
+msgid "outing.other"
+msgstr "Utflykt"

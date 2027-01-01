@@ -265,9 +265,9 @@ people discovery counts is skipped. It shares the multi-person cap and rotation 
 One action per run, one memory per invocation: retry the oldest pending upload if there is one, otherwise make the top candidate.
 
 A candidate whose cut is too thin is passed over before rendering, and so is one with nothing worth a film.
-The next one is tried, up to 3 in one run. The cut has to show at least half of the type's own length
-once the titles are taken off, capped at 30 seconds. A special day has no length of its own, so half of what
-it was sized to. Each candidate tried is an attempt of its own: the ones passed over end `skipped`
+The next one is tried, up to 3 in one run. A special day needs 30 seconds of pictures and video.
+Titles and maps don't count. Other films need half the type's own length once the titles are taken off,
+capped at 30 seconds. Each candidate gets its own attempt. Those passed over end `skipped`
 with the reason and keep their transcript, and sit out for 7 days. `--candidate KEY` and
 **Run this suggestion** skip this check. A trigger's `attempt_id` is the first candidate's: when it ends
 `skipped` with `nothing worth a film`, the next candidate runs under a new attempt.

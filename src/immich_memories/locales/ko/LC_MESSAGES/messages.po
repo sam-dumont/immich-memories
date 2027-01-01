@@ -378,3 +378,21 @@ msgstr "오류: {error}"
 
 msgid "notify.body.warning"
 msgstr "경고: {warning}"
+
+msgid "outing.ride"
+msgstr "자전거 타기"
+
+msgid "outing.run"
+msgstr "달리기"
+
+msgid "outing.walk"
+msgstr "산책"
+
+msgid "outing.hike"
+msgstr "하이킹"
+
+msgid "outing.ski"
+msgstr "스키"
+
+msgid "outing.other"
+msgstr "나들이"

@@ -392,3 +392,21 @@ msgstr "Chyba: {error}"
 
 msgid "notify.body.warning"
 msgstr "Upozornění: {warning}"
+
+msgid "outing.ride"
+msgstr "Výlet na kole"
+
+msgid "outing.run"
+msgstr "Běh"
+
+msgid "outing.walk"
+msgstr "Procházka"
+
+msgid "outing.hike"
+msgstr "Túra"
+
+msgid "outing.ski"
+msgstr "Lyžování"
+
+msgid "outing.other"
+msgstr "Výlet"

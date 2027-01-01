@@ -69,15 +69,40 @@ def special_day_sources(
         dry_run=dry_run,
     )
     if not outing:
+        if kind == "event" and params.get("window") and config.trips.home:
+            return _visit(
+                assets, photo_assets, params, config.trips.home, config.trips.min_distance_km
+            )
         return unchanged
     return (
         *_members(assets, photo_assets, tuple(outing.members)),
         {
             **params,
             "occasion": {"kind": "outing"},
+            "outing_activity": outing.activity,
             "window": outing.window,
             "window_origin": _SCOPE_FROM_OUTING,
         },
+    )
+
+
+def _visit(
+    assets: list, photos: list | None, params: dict, home: tuple[float, float], away_km: float
+) -> tuple[list, list | None, dict]:
+    """The event's own stretch, minus another camera's pictures taken back home."""
+    from immich_memories.analysis.special_days.occasion import away_from_home
+
+    start, end = params["window"]
+
+    def belongs(asset: Asset) -> bool:
+        if not start <= asset.file_created_at <= end:
+            return False
+        return away_from_home(asset, home, away_km) is not False
+
+    members = tuple(a.id for a in (*assets, *(photos or [])) if belongs(a))
+    return (
+        *_members(assets, photos, members),
+        params | {"window_origin": "the event away from home shown by the day's pictures"},
     )
 
 
@@ -135,6 +160,7 @@ def with_the_days_occasion(
         close_family_births,
         with_its_occasion,
     )
+    from immich_memories.automation.catalogue import SCOPE_UNCATALOGUED
     from immich_memories.people.context import load_people_prompt_context
 
     videos, photos = pools
@@ -144,6 +170,7 @@ def with_the_days_occasion(
         births=close_family_births(load_people_prompt_context()),
         home=config.trips.home,
         away_km=config.trips.min_distance_km,
+        scope_away_event=memory_preset_params.get("window_origin") == SCOPE_UNCATALOGUED,
     )
 
 

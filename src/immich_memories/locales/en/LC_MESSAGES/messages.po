@@ -379,3 +379,21 @@ msgstr "Error: {error}"
 
 msgid "notify.body.warning"
 msgstr "Warning: {warning}"
+
+msgid "outing.ride"
+msgstr "Bike ride"
+
+msgid "outing.run"
+msgstr "Run"
+
+msgid "outing.walk"
+msgstr "Walk"
+
+msgid "outing.hike"
+msgstr "Hike"
+
+msgid "outing.ski"
+msgstr "Skiing"
+
+msgid "outing.other"
+msgstr "Outing"

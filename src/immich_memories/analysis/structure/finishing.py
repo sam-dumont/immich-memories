@@ -13,6 +13,7 @@ import json
 import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from functools import partial
 from itertools import zip_longest
 from operator import itemgetter
@@ -28,6 +29,10 @@ from immich_memories.analysis.audience.verdicts import (
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS
 from immich_memories.analysis.clips.unit_motion import measured_motion
 from immich_memories.analysis.clips.video_windows import grow_holds, within_era_shares
+from immich_memories.analysis.corpus.moment_grouping import (
+    MOMENT_WINDOW_MINUTES,
+    group_by_time_and_place,
+)
 from immich_memories.analysis.corpus.video_displays import videos_with_displays
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
@@ -64,6 +69,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
 )
 from immich_memories.analysis.structure.video_parts import Gave, VideoParts
 from immich_memories.operations.cut_progress import StageUpdate, announce_stage
+from immich_memories.planning.distinct_shots import MIN_BEAT_GAP_SECONDS
 from immich_memories.processing.output_canvas import orientation_of
 from immich_memories.processing.slot_timing import slot_entrances
 from immich_memories.progress_text import Stage
@@ -615,16 +621,36 @@ EDITED_EXPORTS_STAGE = "edited-exports"
 
 
 def _record_display_cut(run: PlanRun, shot: dict, reason: str) -> None:
-    # Refinement can return a draft removal. Report the final reason once.
-    row = shot | {"reason": reason, "review_stage": EDITED_EXPORTS_STAGE}
-    for i, prior in enumerate(run.cut_carriers):
-        if (
-            prior["asset_id"] == shot["asset_id"]
-            and prior.get("review_stage") == EDITED_EXPORTS_STAGE
-        ):
-            run.cut_carriers[i] = row
-            return
-    run.cut_carriers.append(row)
+    run.cut_carriers.append(shot | {"reason": reason, "review_stage": EDITED_EXPORTS_STAGE})
+
+
+def _outside_photo(row: Mapping[str, Any], displays: Collection[str]) -> bool:
+    return (
+        row["kind"] in {"still", "live-still", "live-motion"}
+        and row["asset_id"] not in displays
+        and not any(key in displays for key in row.get("video_ids", ()))
+    )
+
+
+def _covers_recording(shot: dict, photo: Mapping[str, Any], assets: Mapping[str, Any]) -> bool:
+    # A long recording can straddle capture groups. Compare with the whole source,
+    # even when the editor only uses a few seconds near the beginning.
+    if any(not shot.get(k) or shot[k] != photo.get(k) for k in ("event", "story_episode")):
+        return False
+    try:
+        length = float(shot.get("raw_seconds") or 0)
+        gap = datetime.fromisoformat(photo["taken"]) - datetime.fromisoformat(shot["taken"])
+    except (ValueError, TypeError):
+        return False
+    if length <= 0:
+        return False
+    pair = [assets.get(row["asset_id"]) for row in (shot, photo)]
+    if None in pair:
+        return -MIN_BEAT_GAP_SECONDS < gap.total_seconds() < length + MIN_BEAT_GAP_SECONDS
+    # The editor may split one capture group into several pictured moments. Recheck
+    # just this pair, so a chain of intermediate frames cannot bridge distant views.
+    window = MOMENT_WINDOW_MINUTES + (length / 60 if gap.total_seconds() >= 0 else 0)
+    return len(group_by_time_and_place(pair, window)) == 1
 
 
 def _demote_displays(
@@ -633,11 +659,12 @@ def _demote_displays(
     required: Collection[str],
     replacements_for: Callable[[Mapping[str, Any]], Sequence[tuple[str, Mapping[str, Any]]]],
     admits: Admits,
+    assets: Mapping[str, Any],
 ) -> dict[str, dict]:
-    """Only another view of the same moment can stand in for footage with gauges."""
+    """Prefer a photo of the moment or an already chosen view of the same stretch."""
     replaced: dict[str, dict] = {}
-    pictures = {"still", "live-still", "live-motion"}
-    covered = {c["moment"] for c in run.carriers if c.get("moment") and c["kind"] in pictures}
+    outside = [c for c in run.carriers if c.get("moment") and _outside_photo(c, displays)]
+    covered = {c["moment"] for c in outside}
     for shot in run.carriers.copy():
         if (
             not shot.get("moment")
@@ -645,15 +672,17 @@ def _demote_displays(
             or shot["asset_id"] in required
         ):
             continue
-        if shot.get("moment") in covered:
+        if shot["moment"] in covered or any(_covers_recording(shot, c, assets) for c in outside):
             run.carriers.remove(shot)
         else:
             offers = [
                 unit
                 for rung, unit in replacements_for(shot)
-                if rung == "moment"
-                and unit.get("moment") == shot.get("moment")
-                and unit["kind"] in pictures
+                if _outside_photo(unit, displays)
+                and (
+                    (rung == "moment" and unit.get("moment") == shot["moment"])
+                    or _covers_recording(shot, unit, assets)
+                )
             ]
             rest = [c for c in run.carriers if c is not shot]
             row = _footage_for(shot, offers, rest, admits)
@@ -674,14 +703,23 @@ def _displays_in_cut(
     # Refinement can bring a video back and remove all the views that showed its gauges.
     # Keep those views as visual evidence only, near their peers in the bounded comparison.
     videos = [c for c in run.carriers if c["kind"] == "video"]
-    if not videos:
-        return set()
     references = [c for c in run.cut_carriers if c.get("kind") == "video"]
     ordered = sorted([*videos, *references], key=itemgetter("taken"))
     displays = videos_with_displays(
         [c["asset_id"] for c in ordered], ports.cached_preview, motion_residuals
     )
-    return displays.intersection(c["asset_id"] for c in videos)
+    displays.update(row["asset_id"] for row in ordered if row.get("fixed_display"))
+    for row in ordered:
+        if row["asset_id"] in displays:
+            row["fixed_display"] = True
+    selected = displays.intersection(c["asset_id"] for c in videos)
+    # Discard the draft verdict before judging a returned view, even if it stays.
+    run.cut_carriers = [
+        c
+        for c in run.cut_carriers
+        if c.get("review_stage") != EDITED_EXPORTS_STAGE or c["asset_id"] not in selected
+    ]
+    return selected
 
 
 def _drop_repeat_displays(
@@ -708,6 +746,7 @@ def demote_edited_exports(
     pictures_of_era: Callable[[Mapping[str, Any]], Sequence[Mapping[str, Any]]] = lambda _c: (),
     owner_required: Collection[str] = (),
     motion_residuals: Mapping[str, Mapping[str, Any]] | None = None,
+    assets: Mapping[str, Any] | None = None,
 ) -> dict[str, dict]:
     """A suspected edited export keeps its slot only when nothing else can fill it (#2783).
 
@@ -727,7 +766,7 @@ def demote_edited_exports(
     voices: dict[str, dict] = {}
     displays = _displays_in_cut(run, ports, motion_residuals)
     chosen = set(owner_required) | {c["asset_id"] for c in run.carriers if c.get("favourite")}
-    replaced = _demote_displays(run, displays, chosen, replacements_for, admits)
+    replaced = _demote_displays(run, displays, chosen, replacements_for, admits, assets or {})
     # A display without a view from outside keeps its moment, even if its file looks edited.
     owner_required = set(owner_required) | displays
     for carrier in [c for c in run.carriers if _suspect(c, owner_required)]:
@@ -757,7 +796,14 @@ def demote_edited_exports(
         run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=None, restore=displays
     )
     _drop_repeat_displays(run, displays, chosen)
-    shown = {era_of(str(c["taken"])) for c in run.carriers} if era_of else set()
+    return _missing_voices(voices, run.carriers, era_of)
+
+
+def _missing_voices(
+    voices: dict[str, dict], carriers: Sequence[dict], era_of: Callable[[str], str | None] | None
+) -> dict[str, dict]:
+    """An era remains represented if another shot survived the final cut."""
+    shown = {era_of(str(c["taken"])) for c in carriers} if era_of else set()
     return {era: carrier for era, carrier in voices.items() if era not in shown}
 
 

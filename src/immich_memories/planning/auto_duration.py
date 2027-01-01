@@ -240,14 +240,13 @@ def automatic_film_floor(
 ) -> float:
     """The least a film nobody asked for has to show, in seconds of content.
 
-    Half of what its type aims for, titles aside, and never more than
-    `AUTOMATIC_FILM_ENOUGH_SECONDS`: a long film that came out shorter is still a film. The aim is
-    the type's own length, not the one fitted to a handful of pictures, or a month of three
-    pictures would count as full. A special day has no length of its own: its curve is a
-    ceiling, so what the run was sized to is its aim.
+    A special day's target adjusts to its material. Check the pictures left in the cut
+    against the same minimum used for sizing. For other types keep half the intended
+    length, up to 30 seconds, even when only a few pictures survived selection.
     """
-    own_length = 0.0 if memory_type == "special_day" else decision.editorial_seconds
-    aim = max(decision.seconds, own_length) - max(0.0, title_seconds)
+    if memory_type == "special_day":
+        return SPECIAL_DAY_MIN_CONTENT_SECONDS
+    aim = max(decision.seconds, decision.editorial_seconds) - max(0.0, title_seconds)
     return min(AUTOMATIC_FILM_ENOUGH_SECONDS, max(0.0, aim) / 2)
 
 

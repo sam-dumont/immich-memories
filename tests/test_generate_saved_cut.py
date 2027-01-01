@@ -334,3 +334,28 @@ def test_a_saved_cut_asked_for_an_orientation_takes_it(cut, monkeypatch):  # noq
         CutRenderRequest(output_orientation="portrait", llm_title=False),
     )
     assert resolve_generation_canvas(handed).orientation == "portrait"
+
+
+@pytest.mark.parametrize("source", ["event", "occasion"])
+def test_a_private_render_of_a_saved_outing_hides_its_event_and_town(
+    cut,  # noqa: F811
+    monkeypatch,
+    source,
+):
+    from immich_memories.i18n import written_day
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    params, attempt = cut
+    params.config.title_screens.locale = "en"
+    day = RUN.date_range_start
+    write_cut_titles(
+        attempt,
+        title="Hillford Run",
+        subtitle=None,
+        source=source,
+        preset_params={"day": day, "outing_activity": "run", "occasion": {"kind": "outing"}},
+    )
+    run = replace(RUN, memory_type="special_day", date_range_end=day)
+    handed = _render(params, attempt, monkeypatch, CutRenderRequest(privacy_mode=True), run)
+
+    assert (handed.title, handed.subtitle) == (f"Run · {written_day(day, 'en', year=True)}", None)

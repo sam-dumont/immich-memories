@@ -244,15 +244,7 @@ def _apply_request(
     params.upload_enabled = request.upload
     params.upload_album = request.album or config.upload.album_name
     renamed, event = _renamed_event(config, run, cut_clips, saved)
-    # The title `generate` gave the cut stands (a special day's catalogue name, a trip's place)
-    # unless this render names the film itself or asks the model again.
-    if (
-        saved is not None
-        and saved.title
-        and request.title is None is request.llm_title
-        and kept_title_stands(saved.preset_params, memory_type=run.memory_type, source=saved.source)
-        and not renamed
-    ):
+    if saved is not None and not renamed and _keep_title(saved, request, run):
         params.title, params.subtitle, params.title_source = (
             saved.title,
             request.subtitle or saved.subtitle,
@@ -274,8 +266,24 @@ def _apply_request(
         stories=read_film_stories(params.editorial_attempt_dir),
         subtitle_reader=subtitle_reader(config, params.editorial_attempt_dir),
         event=None if request.privacy_mode else lambda: event,
+        privacy_mode=request.privacy_mode,
     )
     params.title_source = source.value if source is not None else None
+
+
+def _keep_title(saved: CutTitles, request: CutRenderRequest, run: RunMetadata) -> bool:
+    """A public cut may have named the town or the event that a private outing must hide."""
+    if (
+        request.privacy_mode
+        and saved.source != "override"
+        and (saved.preset_params.get("occasion") or {}).get("kind") == "outing"
+    ):
+        return False
+    return bool(
+        saved.title
+        and request.title is None is request.llm_title
+        and kept_title_stands(saved.preset_params, memory_type=run.memory_type, source=saved.source)
+    )
 
 
 def _renamed_event(

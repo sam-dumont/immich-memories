@@ -384,3 +384,21 @@ msgstr "Fehler: {error}"
 
 msgid "notify.body.warning"
 msgstr "Warnung: {warning}"
+
+msgid "outing.ride"
+msgstr "Radtour"
+
+msgid "outing.run"
+msgstr "Lauf"
+
+msgid "outing.walk"
+msgstr "Spaziergang"
+
+msgid "outing.hike"
+msgstr "Wanderung"
+
+msgid "outing.ski"
+msgstr "Skifahren"
+
+msgid "outing.other"
+msgstr "Ausflug"

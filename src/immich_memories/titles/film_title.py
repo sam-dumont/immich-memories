@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from immich_memories.titles.film_stories import FilmStories
     from immich_memories.titles.film_subtitle import SubtitleJudge
 
-from immich_memories.i18n import elide_french, film_text, resolve_film_locale
+from immich_memories.i18n import elide_french, film_text, resolve_film_locale, written_day
 from immich_memories.titles.title_routing import PEOPLE_MEMORY_TYPES
 from immich_memories.titles.title_source import TitleSource, override_source
 
@@ -107,6 +107,7 @@ def _title_override_result(
     memory_type: str | None,
     memory_preset_params: dict | None,
     locale: str,
+    privacy_mode: bool,
 ) -> tuple[str, str | None, TitleSource] | None:
     """The (title, subtitle, source) to return for ``title_override``, or ``None``.
 
@@ -119,8 +120,18 @@ def _title_override_result(
     params = memory_preset_params or {}
     source = override_source(title_override, memory_type, params)
     written_in = params.get("title_locale") or "en"
-    if source is TitleSource.OCCASION and memory_type == "special_day" and written_in != locale:
-        return None
+    if source is TitleSource.OCCASION and memory_type == "special_day":
+        if written_in != locale:
+            return None
+        # The scan had only a date. The selected pictures and recording can now name it.
+        if (params.get("occasion") or {}).get("kind") == "outing" and (
+            privacy_mode
+            or (
+                params.get("day")
+                and title_override == written_day(params["day"], written_in, year=True)
+            )
+        ):
+            return None
     return title_override, subtitle_override, source
 
 
@@ -166,15 +177,15 @@ def _named_by_the_app(
     return title, subtitle, TitleSource.OCCASION
 
 
-def _is_a_catalogue_subtitle_in_another_language(
-    subtitle: str | None, memory_type: str | None, params: dict | None, locale: str
+def _hide_catalogue_subtitle(
+    subtitle: str | None, memory_type: str | None, params: dict | None, locale: str, private: bool
 ) -> bool:
     row = params or {}
-    return (
-        memory_type == "special_day"
-        and subtitle == row.get("subtitle")
-        and (row.get("title_locale") or "en") != locale
-    )
+    if memory_type != "special_day" or subtitle != row.get("subtitle"):
+        return False
+    if private and (row.get("occasion") or {}).get("kind") == "outing":
+        return True
+    return (row.get("title_locale") or "en") != locale
 
 
 def _trip_place_title(memory_type: str | None, params: dict | None, locale: str) -> str | None:
@@ -197,7 +208,6 @@ def special_day_title(
     day = (preset_params or {}).get("day") or start
     if memory_type != "special_day" or day is None:
         return None
-    from immich_memories.i18n import written_day
     from immich_memories.memory_types.holiday_params import holiday_name_on
 
     day = day.date() if isinstance(day, datetime) else day
@@ -227,6 +237,23 @@ def occasion_title(occasion: Occasion, *, locale: str, first_names: bool = True)
     return ""
 
 
+def _towns_in(locations: list[str]) -> list[str]:
+    return [
+        place.partition(",")[0]
+        for row in locations
+        for place in row.partition(": ")[2].split(" / ")
+    ]
+
+
+def _title_settings(config: Config) -> tuple[str, bool]:
+    screen = config.title_screens
+    return (
+        (resolve_film_locale(screen.locale), screen.use_first_name_only)
+        if screen
+        else (resolve_film_locale("en"), True)
+    )
+
+
 def _model_suggested_title(
     *,
     ask: Callable[..., Any],
@@ -244,6 +271,7 @@ def _model_suggested_title(
     """Ask the reader for a title; any failure falls back to the template layers."""
     from dataclasses import replace
 
+    from immich_memories.titles.film_subtitle import broken_name_list
     from immich_memories.titles.llm_titles import memory_title_facts
 
     display = (memory_preset_params or {}).get("person_display_names")
@@ -256,15 +284,16 @@ def _model_suggested_title(
     start, end = date_range.start.date(), date_range.end.date()
     # Resolved here, not left to the prompt builder: "auto" must never reach
     # the model, which would otherwise read it literally as "Language: Auto".
-    locale = resolve_film_locale(config.title_screens.locale if config.title_screens else "en")
+    locale, _ = _title_settings(config)
     try:
+        locations = _places_by_day(clips)
         suggestion = ask(
             memory_type=memory_type or "year",
             locale=locale,
             start_date=str(start),
             end_date=str(end),
             duration_days=(end - start).days,
-            daily_locations=_places_by_day(clips) or None,
+            daily_locations=locations or None,
             person_names=person_names or None,
             clip_descriptions=_descriptions(clips) or None,
             facts=facts,
@@ -277,6 +306,10 @@ def _model_suggested_title(
     if not suggestion or not getattr(suggestion, "title", None):
         return None, subtitle_override, None
     title, subtitle = suggestion.title, getattr(suggestion, "subtitle", None)
+    if broken_name_list(
+        title, stories=stories, people=person_names, places=_towns_in(locations), locale=locale
+    ):
+        return None, subtitle_override, None
     if memory_type == "special_day":
         from immich_memories.titles.film_subtitle import checked_day_lines
 
@@ -349,15 +382,35 @@ def _titled_by_its_event(
     return title, subtitle, TitleSource.EVENT
 
 
-def _outing_title(memory_type: str | None, params: dict | None, locale: str) -> str | None:
-    """The scan names an outing by its date unless the film proves an event's own name."""
-    from immich_memories.i18n import written_day
+def _outing_place(clips: list[Any]) -> str | None:
+    """Follow the outing's clock, even when the edit opens on a later picture."""
+    from immich_memories.analysis.places.names import shown_city
+    from immich_memories.analysis.special_days.detection import capture_clock
 
+    photos = [asset for clip in clips if (asset := getattr(clip, "asset", None)) is not None]
+    if not photos:
+        return None
+    photos.sort(key=capture_clock)
+    return shown_city(photos[-1].exif_info) or shown_city(photos[0].exif_info)
+
+
+def _outing_title(
+    memory_type: str | None, params: dict | None, locale: str, clips: list[Any]
+) -> str | None:
+    """Name an outing from the recording and its finish or start."""
     if memory_type != "special_day" or not params or not params.get("day"):
         return None
     if (params.get("occasion") or {}).get("kind") != "outing":
         return None
-    return written_day(params["day"], locale, year=True)
+    place = _outing_place(clips)
+    activity = params.get("outing_activity")
+    if not activity and not place:
+        return written_day(params["day"], locale, year=True)
+    if activity not in {"ride", "run", "walk", "hike", "ski"}:
+        activity = "other"
+    label = film_text(f"outing.{activity}", locale)
+    where_or_when = place or written_day(params["day"], locale, year=True)
+    return f"{label} · {where_or_when}"
 
 
 def _years_in(clips: list[Any]) -> set[int]:
@@ -371,6 +424,7 @@ def _subtitle_from_the_thesis(
     enabled: bool | None,
     config: Config,
     title: str,
+    memory_type: str,
     stories: FilmStories | None,
     reader: Callable[[], SubtitleJudge] | None,
 ) -> str | None:
@@ -392,6 +446,8 @@ def _subtitle_from_the_thesis(
             reader(),
             title=title,
             thesis=thesis,
+            stories=stories.stories if stories is not None else (),
+            memory_type=memory_type,
             summary=stories.summary if stories is not None else None,
             places=stories.places if stories is not None else (),
             locale=resolve_film_locale(config.title_screens.locale),
@@ -425,9 +481,20 @@ def _titled_by_its_kind(
     )
     source = TitleSource.OCCASION if memory_type == "holiday" else TitleSource.FALLBACK
     subtitle = subtitle_override or _subtitle_from_the_thesis(
-        enabled=enabled, config=config, title=title, stories=stories, reader=subtitle_reader
+        enabled=enabled,
+        config=config,
+        title=title,
+        memory_type=memory_type,
+        stories=stories,
+        reader=subtitle_reader,
     )
     return title, subtitle, source
+
+
+def _without_model(
+    own: tuple[str, TitleSource] | None, subtitle: str | None
+) -> tuple[str | None, str | None, TitleSource | None]:
+    return (own[0], subtitle, own[1]) if own else (None, subtitle, None)
 
 
 def resolve_film_title(
@@ -446,6 +513,7 @@ def resolve_film_title(
     ask: Callable[..., Any] = _ask_the_llm,
     subtitle_reader: Callable[[], SubtitleJudge] | None = None,
     event: Callable[[], str | None] | None = None,
+    privacy_mode: bool = False,
 ) -> tuple[str | None, str | None, TitleSource | None]:
     """Return the (title, subtitle, source) the run should use.
 
@@ -470,7 +538,7 @@ def resolve_film_title(
     guards refuse, the day is its holiday or its date in the film's language
     (`special_day_title`), returned like a trip's place so the cut keeps it.
     """
-    locale = resolve_film_locale(config.title_screens.locale if config.title_screens else "en")
+    locale, first_names = _title_settings(config)
 
     if named := _named_by_the_app(
         title_override,
@@ -478,12 +546,12 @@ def resolve_film_title(
         memory_type=memory_type,
         memory_preset_params=memory_preset_params,
         locale=locale,
-        first_names=config.title_screens.use_first_name_only if config.title_screens else True,
+        first_names=first_names,
     ):
         return named
 
     if at_an_event := _titled_by_its_event(
-        event,
+        None if privacy_mode else event,
         title_override,
         subtitle_override,
         memory_type=memory_type,
@@ -491,8 +559,8 @@ def resolve_film_title(
     ):
         return at_an_event
 
-    if _is_a_catalogue_subtitle_in_another_language(
-        subtitle_override, memory_type, memory_preset_params, locale
+    if _hide_catalogue_subtitle(
+        subtitle_override, memory_type, memory_preset_params, locale, privacy_mode
     ):
         subtitle_override = None
 
@@ -503,6 +571,7 @@ def resolve_film_title(
             memory_type=memory_type,
             memory_preset_params=memory_preset_params,
             locale=locale,
+            privacy_mode=privacy_mode,
         )
         if override_result is not None:
             return override_result
@@ -523,7 +592,9 @@ def resolve_film_title(
             subtitle_reader=subtitle_reader,
         )
 
-    if outing := _outing_title(memory_type, memory_preset_params, locale):
+    if outing := _outing_title(
+        memory_type, memory_preset_params, locale, [] if privacy_mode else clips
+    ):
         return outing, subtitle_override, TitleSource.OCCASION
 
     own = special_day_title(config, memory_preset_params, memory_type, date_range.start)
@@ -536,7 +607,19 @@ def resolve_film_title(
         memory_type=memory_type,
         configured=bool(llm_config.enabled and llm_config.model),
     ):
-        return (own[0], subtitle_override, own[1]) if own else (None, subtitle_override, None)
+        return _without_model(own, subtitle_override)
+
+    from immich_memories.titles.catalogue_translation import translated_card
+
+    if card := translated_card(
+        memory_type=memory_type,
+        params=memory_preset_params,
+        locale=locale,
+        reader=None if privacy_mode else subtitle_reader,
+        stories=stories,
+        people=person_names,
+    ):
+        return card.title, subtitle_override or card.subtitle, TitleSource.MODEL
 
     title, subtitle, source = _model_suggested_title(
         ask=ask,
@@ -551,8 +634,8 @@ def resolve_film_title(
         subtitle_override=subtitle_override,
         stories=stories,
     )
-    if title is None and own:
-        return own[0], subtitle, own[1]
+    if title is None:
+        return _without_model(own, subtitle)
     return title, subtitle, source
 
 

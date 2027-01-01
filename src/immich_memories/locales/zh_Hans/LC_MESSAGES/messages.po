@@ -378,3 +378,21 @@ msgstr "错误：{error}"
 
 msgid "notify.body.warning"
 msgstr "警告：{warning}"
+
+msgid "outing.ride"
+msgstr "骑行"
+
+msgid "outing.run"
+msgstr "跑步"
+
+msgid "outing.walk"
+msgstr "散步"
+
+msgid "outing.hike"
+msgstr "徒步"
+
+msgid "outing.ski"
+msgstr "滑雪"
+
+msgid "outing.other"
+msgstr "出游"

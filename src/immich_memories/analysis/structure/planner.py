@@ -111,7 +111,7 @@ from immich_memories.analysis.structure.framing import (
 from immich_memories.analysis.structure.freed_slots import further_frames
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.analysis.structure.owner_required import admit_owner_required
-from immich_memories.analysis.structure.people_and_views import limit_views, play_order
+from immich_memories.analysis.structure.people_and_views import play_order
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
     with_people_condition_exclusion,
@@ -648,7 +648,6 @@ def _select(
         ),
         era_of=era_of,
     )
-    record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
     # A draft waits for the film itself, unless it has no shot: refinement would never see it.
     is_the_film = finished or not run.carriers
@@ -659,16 +658,15 @@ def _select(
             ports,
             material,
             selection,
-            row_of=run.row_of,
-            admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+            era_of=era_of,
+            gates=gates,
             partition_of=partition_of_taken,
             limit=partition_limit,
         )
         if is_the_film
         else {}
     )
-    if is_the_film:
-        limit_views(run, source, material.builder.quality, era_of)
+    record_story("picture-admission", {"checks": gates.decisions})
     check_finished_cut(
         source,
         selection,
@@ -725,6 +723,7 @@ def _demote_saved_clips(run: PlanRun, source, ports, selection, material, wall, 
         era_of=era_of,
         owner_required=source.owner_required_asset_ids,
         motion_residuals=source.motion_residuals,
+        assets=source.assets,
         **of_the_era,
     )
     selection.leave_out(silenced, EXPORT_NO_VOICE)

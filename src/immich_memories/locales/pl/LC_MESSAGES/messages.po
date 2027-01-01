@@ -390,3 +390,21 @@ msgstr "Błąd: {error}"
 
 msgid "notify.body.warning"
 msgstr "Ostrzeżenie: {warning}"
+
+msgid "outing.ride"
+msgstr "Wycieczka rowerowa"
+
+msgid "outing.run"
+msgstr "Bieg"
+
+msgid "outing.walk"
+msgstr "Spacer"
+
+msgid "outing.hike"
+msgstr "Wędrówka"
+
+msgid "outing.ski"
+msgstr "Narty"
+
+msgid "outing.other"
+msgstr "Wycieczka"

@@ -66,7 +66,7 @@ def stop_for_thin_cut(
         return
     shots = len(result.selected_clips)
     reason = (
-        f"the cut holds {shots} {'shot' if shots == 1 else 'shots'} and {shown:.0f} s, "
+        f"the cut holds {shots} {'shot' if shots == 1 else 'shots'} and {int(shown)} s, "
         f"an automatic film like this one needs {floor:.0f} s"
     )
     print_info(nothing_worth_a_film_message(date_range, {"no_selection_reason": reason}))

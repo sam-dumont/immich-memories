@@ -113,6 +113,7 @@ def with_its_occasion(
     births: Mapping[date, tuple[Born, ...]],
     home: tuple[float, float] | None,
     away_km: float,
+    scope_away_event: bool = False,
 ) -> dict[str, Any]:
     """A special day's parameters with what the day was the occasion of.
 
@@ -132,7 +133,16 @@ def with_its_occasion(
     occasion = occasion_of(day, items, births=births, home=home, away_km=away_km)
     if occasion is None:
         return dict(params)
-    return {**params, "occasion": occasion.as_record(), OCCASION_FROM_PICTURES: True}
+    resolved = {**params, "occasion": occasion.as_record(), OCCASION_FROM_PICTURES: True}
+    # A busy stretch at home can name an event but should not swallow the rest of the day.
+    if (
+        scope_away_event
+        and occasion.window
+        and home
+        and spent_away_from_home(pictures_of(occasion, items), home, away_km)
+    ):
+        resolved["window"] = occasion.window
+    return resolved
 
 
 def birthdays_on(day: date, births: Mapping[date, tuple[Born, ...]]) -> tuple[Born, ...]:
@@ -170,16 +180,24 @@ def spent_away_from_home(items: list, home: tuple[float, float], min_km: float) 
     """
     away = at_home = 0
     for asset in items:
-        exif = getattr(asset, "exif_info", None)
-        lat = getattr(exif, "latitude", None) if exif else None
-        lon = getattr(exif, "longitude", None) if exif else None
-        if lat is None or lon is None:
+        far = away_from_home(asset, home, min_km)
+        if far is None:
             continue
-        if haversine_km(lat, lon, *home) >= min_km:
+        if far:
             away += 1
         else:
             at_home += 1
     return away > at_home
+
+
+def away_from_home(asset: Any, home: tuple[float, float], min_km: float) -> bool | None:
+    """Whether this picture was taken away from home, or None without a location."""
+    exif = getattr(asset, "exif_info", None)
+    lat = getattr(exif, "latitude", None)
+    lon = getattr(exif, "longitude", None)
+    if lat is None or lon is None:
+        return None
+    return haversine_km(lat, lon, *home) >= min_km
 
 
 def pictures_of(occasion: Occasion, items: list) -> list:

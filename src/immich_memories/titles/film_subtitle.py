@@ -25,13 +25,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.judgments.strict_json import bounded_model_text, final_json_object
-from immich_memories.i18n import babel_locale
+from immich_memories.i18n import babel_locale, spoken_list
 from immich_memories.titles.relationship_words import name_words
 from immich_memories.titles.title_guards import calendar_words_in, invented_name
+from immich_memories.titles.title_slots import close_empty_slots
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
-    from immich_memories.titles.film_stories import FilmStories
+    from immich_memories.titles.film_stories import FilmStories, FilmStory
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,8 @@ _PROMPT = """A family film is titled "{title}". {version}
 Its period: {thesis}
 
 Give it a subtitle of 2 to 6 words in {language}: the one thing the period was about (its
-occasion, or what they did), with a first name only if the period names one. Never the title
+occasion, or what they did), with a first name only if the period names one. Cover the whole
+film. If only one scene fits, leave it blank. Never the title
 again, never a date or a place. Only these facts. If the period says
 nothing the title does not already say, answer an empty subtitle: a blank line beats filler.
 JSON only: {{"subtitle":"..."}}"""
@@ -128,9 +130,13 @@ def read_subtitle(
     places: Sequence[str],
     locale: str,
     summary: str | None = None,
+    stories: Sequence[FilmStory] = (),
+    memory_type: str | None = None,
 ) -> str | None:
     """The reader's subtitle for this film, or None: an empty answer, an unusable one, or
     one that fails a check."""
+    if memory_type in {"year", "year_in_review"} and len(stories) < 2:
+        return None
     # The first reading covers whole episodes. Only the final summary counts the cut's shots.
     subject = summary or thesis
     prompt = subtitle_prompt(title=title, thesis=subject, language=language_name(locale))
@@ -155,7 +161,26 @@ def read_subtitle(
     if failed := failed_checks(subtitle, title=title, thesis=subject, places=places, locale=locale):
         logger.info("The film's subtitle was not shown: %s", ", ".join(failed))
         return None
+    if len(stories) > 1 and not _covers_stories(subtitle, stories, places, locale):
+        return None
     return subtitle
+
+
+def _covers_stories(
+    subtitle: str, stories: Sequence[FilmStory], places: Sequence[str], locale: str
+) -> bool:
+    """The same person or town in every story cannot turn one scene into a theme."""
+    names = [name for story in stories for name in story.people]
+    subjects = {word for name in (*names, *places) for word in _content(name, locale)}
+    theme = {
+        word
+        for word in _content(subtitle, locale)
+        if word not in subjects and not word.startswith(_FILLER_STEMS)
+    }
+    matches = sum(
+        not theme.isdisjoint(_content(f"{story.name} {story.purpose}", locale)) for story in stories
+    )
+    return matches > len(stories) / 2
 
 
 def failed_checks(
@@ -225,6 +250,37 @@ def _places_named(lowered: str, places: Sequence[str]) -> set[str]:
 def _phrase(text: str) -> str:
     """Whole words only. A model may recase them or append a year."""
     return " ".join(name_words(text.casefold()))
+
+
+def broken_name_list(
+    title: str,
+    *,
+    stories: FilmStories | None,
+    people: Sequence[str],
+    places: Sequence[str],
+    locale: str,
+) -> bool:
+    """A year cannot be the last name in a list. A town and a person alone name no occasion."""
+    join = spoken_list(("A", "B"), locale)[1:-1]
+    year = _YEAR.search(title)
+    if not year or title[year.end() :].strip(" ."):
+        return False
+    before = title[: year.start()]
+    if before.casefold().endswith((join.casefold(), " & ")):
+        return True
+    names = list(people)
+    towns = list(places)
+    if stories:
+        names.extend(name for story in stories.stories for name in story.people)
+        towns.extend(stories.places)
+    stem = close_empty_slots(before, locale, names)
+    parts = {
+        _phrase(part) for part in re.split(rf"{re.escape(join)}|,| & ", stem, flags=re.IGNORECASE)
+    }
+    known = {_phrase(name) for name in names}
+    known.update([name.split()[0] for name in known if name])
+    locations = {_phrase(town) for town in towns}
+    return bool(parts & known and parts & locations and parts <= known | locations)
 
 
 def _copied(line: str, foreign: Sequence[str], names: set[str]) -> bool:

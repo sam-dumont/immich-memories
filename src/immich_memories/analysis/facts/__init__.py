@@ -11,6 +11,7 @@ __all__ = [
     "clearest_face",
     "clip_frames",
     "framing_target",
+    "incidental",
     "line_fields",
     "obstruction",
     "shot_reason",
