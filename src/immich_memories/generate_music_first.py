@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from immich_memories.generate_music import MusicSelection
     from immich_memories.generate_recorded_music import RecordedMusic
     from immich_memories.processing.film_timeline import ShotTimes
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +122,25 @@ def make_film_music(
         peak = song_peak(selection.path, layout.joins[moment])
         if peak is not None:
             cues = replace(cues, peak=peak, moment=moment)
-    return FilmMusic(selection, beats, period, cues)
+    return FilmMusic(selection, beats, period, _with_chapters(selection.path, layout, cues))
+
+
+def _with_chapters(audio: Path, layout: PlannedLayout | None, cues: SongCues) -> SongCues:
+    from immich_memories.audio.song_map import nearest_section, section_starts
+
+    if not layout or not layout.cards:
+        return cues
+    starts = section_starts(audio)
+    used = {cues.peak}
+    chapters = []
+    for asset_id, second in layout.cards.items():
+        if asset_id == cues.moment:
+            continue
+        start = nearest_section((at for at in starts if at not in used), second)
+        if start is not None:
+            chapters.append((asset_id, start))
+            used.add(start)
+    return replace(cues, chapters=tuple(chapters))
 
 
 def _recorded(params: GenerationParams, clips, layout, work_dir: Path) -> FilmMusic | None:

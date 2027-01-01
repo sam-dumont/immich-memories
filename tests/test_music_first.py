@@ -193,7 +193,14 @@ def test_the_song_is_shaped_to_the_films_own_length_not_the_room_left_for_its_be
     assert (asked["video_duration"], asked["planned_seconds"]) == (pytest.approx(63.8), 60.0)
 
 
-def _map_beside(track: Path, *, confirmed: bool, bars: tuple[float, ...], audio: str = "") -> None:
+def _map_beside(
+    track: Path,
+    *,
+    confirmed: bool,
+    bars: tuple[float, ...],
+    audio: str = "",
+    sections: tuple[Section, ...] = (),
+) -> None:
     """The record the music pipeline leaves beside a generated song."""
     mapped = SongMap(
         "score",
@@ -201,22 +208,56 @@ def _map_beside(track: Path, *, confirmed: bool, bars: tuple[float, ...], audio:
         "4/4",
         (0.25, 0.75),
         tuple(Bar(n + 1, at, "4/4") for n, at in enumerate(bars)),
+        sections=sections,
         downbeat_confirmed=confirmed,
     )
     record = {"audio": audio or track.name, "map": asdict(mapped)}
     (track.parent / "song_map_v0.json").write_text(json.dumps(record), encoding="utf-8")
 
 
-def _cues_of(tmp_path: Path, monkeypatch, track: Path) -> SongCues:
+def _cues_of(
+    tmp_path: Path, monkeypatch, track: Path, layout: PlannedLayout | None = None
+) -> SongCues:
     params = _GenerationHarness()._make_params(tmp_path, no_music=False)
     params.music_path = track
+    seconds = layout.seconds if layout else 19.0
     # WHY: laying out the film needs a whole frozen run; the track and its map are read here.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0, None)
+        "immich_memories.generate_music_first.planned_film",
+        lambda *_: ((), seconds + 1, 30.0, seconds, layout),
     )
     music = make_film_music(params, tmp_path)
     assert music is not None
     return music.cues
+
+
+@pytest.mark.parametrize(
+    ("cards", "chapters"),
+    [
+        ({"a": 9.0, "b": 19.0}, (("a", 8.0), ("b", 20.0))),
+        ({"a": 35.0}, ()),
+        ({"a": 1.0, "b": 13.0, "c": 19.0}, (("a", 8.0), ("b", 20.0))),
+    ],
+    ids=["nearby", "too-far", "nearest-unused"],
+)
+def test_chapter_cards_take_the_nearest_unused_section_start(
+    tmp_path, monkeypatch, cards, chapters
+):
+    track = _click_track(tmp_path / "song.wav", seconds=45.0)
+    _map_beside(
+        track,
+        confirmed=False,
+        bars=(),
+        sections=(
+            Section("intro", 0.0, 8.0, confirmed=True),
+            Section("verse", 8.0, 19.0, confirmed=True),
+            Section("break", 19.0, 20.0, confirmed=False),
+            Section("chorus", 20.0, 45.0, confirmed=True),
+        ),
+    )
+    layout = PlannedLayout({}, 0.0, 0.0, 40.0, cards=cards)
+
+    assert _cues_of(tmp_path, monkeypatch, track, layout).chapters == chapters
 
 
 def test_a_song_with_a_confirmed_downbeat_gives_the_film_its_bar_lines(tmp_path, monkeypatch):
@@ -253,27 +294,34 @@ def test_a_song_without_a_trustworthy_bar_map_gives_no_bar_lines(tmp_path, monke
     assert _cues_of(tmp_path, monkeypatch, track) == SongCues()
 
 
-@pytest.mark.parametrize("content", ["not json", '{"audio": "song.wav", "map": null}', "[]"])
+@pytest.mark.parametrize(
+    "content",
+    [
+        "not json",
+        '{"audio": "song.wav", "map": null}',
+        "[]",
+        '{"audio": "song.wav", "map": {"sections": [{"confirmed": true}]}}',
+    ],
+)
 def test_an_unreadable_map_costs_only_the_bar_lines(tmp_path, monkeypatch, content):
     track = _click_track(tmp_path / "song.wav")
     (tmp_path / "song_map_v0.json").write_text(content, encoding="utf-8")
-    assert _cues_of(tmp_path, monkeypatch, track) == SongCues()
+    layout = PlannedLayout({}, 0.0, 0.0, 19.0, cards={"a": 9.0})
+    assert _cues_of(tmp_path, monkeypatch, track, layout) == SongCues()
 
 
 def _record(track: Path, *, sure: bool = True) -> None:
-    mapped = SongMap(
-        "score",
-        120.0,
-        "4/4",
-        (0.25, 0.75),
+    _map_beside(
+        track,
+        confirmed=False,
+        bars=(),
         sections=(
+            Section("verse", 11.0, 14.0, confirmed=sure),
             Section("chorus", 14.0, 20.0, confirmed=False),
             Section("Chorus", 22.0, 30.0, confirmed=sure),
             Section("chorus", 90.0, 99.0, confirmed=True),
         ),
     )
-    body = {"audio": track.name, "map": asdict(mapped)}
-    (track.parent / "song_map_v0.json").write_text(json.dumps(body), encoding="utf-8")
 
 
 def test_the_confirmed_chorus_near_the_plan_is_the_peak(tmp_path):
@@ -302,7 +350,9 @@ def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
     (tmp_path / "plan.private.json").write_text(json.dumps({"carriers": carriers}))
     params = _GenerationHarness()._make_params(tmp_path, no_music=False)
     params.music_path, params.editorial_attempt_dir = track, tmp_path
-    layout = PlannedLayout({f"a{i}": 4.0 * i for i in range(10)}, 0.0, 0.0, 40.0)
+    layout = PlannedLayout(
+        {f"a{i}": 4.0 * i for i in range(10)}, 0.0, 0.0, 40.0, cards={"a5": 18.0, "a6": 22.0}
+    )
     # WHY: laying out the film needs a whole frozen run; the plan, track and its map are read here.
     monkeypatch.setattr(
         "immich_memories.generate_music_first.planned_film",

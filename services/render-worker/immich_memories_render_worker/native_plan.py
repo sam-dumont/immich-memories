@@ -47,7 +47,7 @@ def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
 
 def _song_cues(request) -> SongCues:
     cues = request.plan.song_cues
-    return SongCues(tuple(cues.bars), cues.peak, cues.moment)
+    return SongCues(tuple(cues.bars), cues.peak, cues.moment, tuple(cues.chapters))
 
 
 def generation_params(

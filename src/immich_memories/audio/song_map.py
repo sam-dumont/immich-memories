@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 import logging
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -488,24 +488,33 @@ _CHORUS_NEAR_SECONDS = 8.0
 def song_peak(audio: Path, planned: float) -> float | None:
     """The second ``audio`` reaches its peak: the start of the confirmed chorus nearest the
     ``planned`` moment, or None."""
-    return _nearest_section(audio, planned, chorus_only=True)
+    return nearest_section(_confirmed_starts(audio, chorus_only=True), planned)
 
 
 def section_start(audio: Path, planned: float) -> float | None:
     """The nearest confirmed section start within eight seconds of the plan, if any."""
-    return _nearest_section(audio, planned, chorus_only=False)
+    return nearest_section(_confirmed_starts(audio, chorus_only=False), planned)
 
 
-def _nearest_section(audio: Path, planned: float, *, chorus_only: bool) -> float | None:
+def section_starts(audio: Path) -> tuple[float, ...]:
+    """Confirmed changes of section, excluding the opening of the song."""
+    return tuple(start for start in _confirmed_starts(audio, chorus_only=False) if start > 0)
+
+
+def _confirmed_starts(audio: Path, *, chorus_only: bool) -> tuple[float, ...]:
     try:
         _, record = _record_of(audio)
-        starts = [
+        return tuple(
             float(section["start"])
             for section in (record.get("map") or {}).get("sections") or ()
             if section["confirmed"] and (not chorus_only or "chorus" in section["name"].lower())
-        ]
+        )
     except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
         logger.warning("Unreadable song map; no section is read from it")
-        return None
+        return ()
+
+
+def nearest_section(starts: Iterable[float], planned: float) -> float | None:
+    """The nearest available section start within eight seconds of the plan, if any."""
     near = [start for start in starts if abs(start - planned) <= _CHORUS_NEAR_SECONDS]
     return min(near, key=lambda start: abs(start - planned), default=None)

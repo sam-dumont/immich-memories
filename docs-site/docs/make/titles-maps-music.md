@@ -159,7 +159,9 @@ The music is chosen or made before the film is drawn, so the joins can land on i
 - a photo can hold up to one beat longer or shorter, and always keeps at least a second of its own outside its fades;
 - two or three photos sharing a screen can too, and stay in place at least as long as one of them would alone; with a video among them, they only get up to 0.15 seconds longer;
 - a video can only run longer, by up to 150 ms of footage past the part the cut chose, and only when its file has that footage;
-- title screens, dividers, location cards, maps and Live Photos never move.
+- title screens, dividers, location cards, maps and Live Photos keep their length.
+
+Month and place cards come in at the start of a new section of the song when the cuts around the card can reach that beat.
 
 A fade lands with its middle on the beat. The film's length moves by at most one beat in total, and only the timing moves: a fade stays a fade and a cut stays a cut. The first clip under [How shots join](#how-shots-join) does this on its two cuts and its fade. The render log says how many joins landed:
 
