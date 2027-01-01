@@ -130,6 +130,8 @@ From `effects.level: medium` on, a video where somebody runs, jumps, swings or c
 
 The film's seed picks among the clear moments of all its videos, never the first or last shot, never two ramps in a row, and always with a plain shot between a ramp and the next effect. The app follows the heads in the part of each video the film shows, against the background, so turning the camera doesn't count. It needs no language model and measures each clip once. A processor alone draws ramps at full HD; in 4K they are heavy, so `auto` plans them only with a graphics chip. A clip Immich can't play back, or a machine where OpenCV can't open the bundled face detector, gets no ramp, and the log says so.
 
+If the ramp would make the film too long, the app tries a shorter run-up and less time in slow motion. That can fit a jump into a 2.5-second shot. If neither ramp fits, or if someone speaks anywhere in the shot, the video plays at normal speed.
+
 The video's own sound plays at normal speed only: it fades out for the fast and slow parts. The music takes over in between.
 
 ### Sound at a join

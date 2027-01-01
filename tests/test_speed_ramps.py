@@ -79,7 +79,8 @@ def test_a_clear_action_runs_up_fast_and_goes_by_slowly():
     ids=["half a screen", "fades", "a photo", "too short"],
 )
 def test_a_video_that_must_not_change_speed_does_not(video):
-    assert _ramped(_cut(*_film(video), action=_acts(run=3.0))) == []
+    action = _acts(peaks=1.4, ends=video.seconds, run=3.0)
+    assert _ramped(_cut(*_film(video), action=action)) == []
 
 
 def test_the_film_neither_opens_nor_ends_on_one():
@@ -128,14 +129,67 @@ def test_slow_motion_can_take_more_screen_time_without_using_more_footage():
     keys = ramp.unit.options["keys"]
     assert 0.0 <= keys[0][0] < keys[-1][0] <= 2.5
     assert min(keys, key=lambda key: key[1])[0] == 1.5
+    assert keys[-2][0] == 2.05  # Room to grow keeps the full 0.55 s in slow motion.
     assert ramp.seconds > 2.5
     assert fitted_keys(keys, ramp.seconds, 0.0, 2.5, 30)
     assert not film.lengths
 
 
 def test_a_requested_film_length_leaves_a_short_video_at_one_speed():
-    cut = _cut(*_film(_video("run", seconds=2.5)), action=_acts(peaks=1.5, ends=2.5, run=3.0))
+    cut = _cut(*_film(_video("run", seconds=2.2)), action=_acts(peaks=1.4, ends=2.2, run=3.0))
+    assert _ramped(cut) == ["run"]
     assert _ramped(replace(cut, may_grow=0.0)) == []
+
+
+def _fixed_cut(video):
+    action = _acts(peaks=1.4, ends=video.seconds, run=3.0)
+    return replace(_cut(*_film(video, photos=1), action=action), may_grow=0.0)
+
+
+def test_a_short_shot_can_ramp_without_making_the_film_longer():
+    cut = _fixed_cut(_video("run", seconds=2.5))
+    offers = list(SpeedRamps().offers(cut))
+
+    assert len(offers) == 1
+    unit = offers[0].unit
+    assert unit.effect == "speed-ramp"
+    assert unit.seconds <= 2.5
+    keys = unit.options["keys"]
+    assert [second for second, _ in keys] == [0.3, 0.5, 0.75, 1.15, 1.4, 1.8, 2.05]
+    assert fitted_keys(keys, unit.seconds, 0.0, 2.5, 30)
+    film = fit_units(cut, [unit], beat_seconds=0.5)
+    assert [row.shots for row in film.sequence] == [(shot.asset_id,) for shot in cut.shots]
+    assert not film.lengths
+    assert film.extra == 0.0
+
+
+def test_a_four_second_shot_keeps_the_full_ramp():
+    [offer] = SpeedRamps().offers(_fixed_cut(_video("run", seconds=4.0)))
+
+    assert offer.unit.options["keys"] == [
+        [0.0, 1.0],
+        [0.2, 1.0],
+        [0.45, 2.219],
+        [1.15, 2.219],
+        [1.4, 0.377],
+        [1.95, 0.377],
+        [2.2, 1.0],
+    ]
+
+
+def test_even_speech_before_the_run_up_rules_out_a_short_ramp():
+    video = _video("run", seconds=2.5, facts={"speech_regions": [(0.0, 0.1)]})
+    assert _ramped(_fixed_cut(video)) == []
+
+
+def test_a_two_second_shot_stays_whole_at_normal_speed():
+    cut = _fixed_cut(_video("run", seconds=2.0))
+    units = [offer.unit for offer in SpeedRamps().offers(cut)]
+    assert not units
+    film = fit_units(cut, units, beat_seconds=0.5)
+    assert film.sequence[1].shots == ("run",)
+    assert film.sequence[1].seconds == 2.0
+    assert not film.effects
 
 
 @pytest.mark.parametrize("seconds", [2.5, 5.0])
@@ -166,18 +220,22 @@ def test_a_null_speech_reading_cannot_clear_a_clip_for_a_ramp():
     assert _ramped(_cut(*_film(video), action=_acts(run=3.0))) == []
 
 
-def test_two_slow_shots_share_the_films_remaining_time():
-    shots = _film(_video("run", seconds=2.5), _video("jump", seconds=2.5))
-    cut = _cut(*shots, action=_acts(peaks=1.5, ends=2.5, run=3.0, jump=4.0))
+@pytest.mark.parametrize(("seconds", "peaks", "count"), [(2.2, 1.4, 1), (2.5, 1.5, 2)])
+def test_two_slow_shots_share_the_films_remaining_time(seconds, peaks, count):
+    shots = _film(_video("run", seconds=seconds), _video("jump", seconds=seconds))
+    cut = _cut(*shots, action=_acts(peaks=peaks, ends=seconds, run=3.0, jump=4.0))
     offers = list(SpeedRamps().offers(cut))
     assert len(offers) == 2
 
-    allowance = max(o.unit.seconds - 2.5 for o in offers)
+    allowance = max(o.unit.seconds - seconds for o in offers)
     limited = replace(cut, may_grow=allowance)
     units = [o.unit for o in SpeedRamps().offers(limited)]
     film = fit_units(limited, units, beat_seconds=0.5)
 
-    assert len(film.effects) == 1
+    assert len(film.effects) == count
+    assert film.effects[0].seconds > seconds
+    if count == 2:
+        assert film.effects[1].seconds <= seconds
     assert film.extra <= allowance
     assert not film.lengths
 
@@ -196,8 +254,8 @@ def test_a_sentence_elsewhere_in_the_clip_stays_out_of_the_ramp():
 
 
 def test_a_ramp_does_not_shorten_photos_when_a_group_used_the_spare_time():
-    cut = cut_of(p2={"moving": True, "seconds": 2.5, "facts": {"speech_regions": []}})
-    cut = replace(cut, action=_acts(peaks=1.5, ends=2.5, p2=3.0))
+    cut = cut_of(p2={"moving": True, "seconds": 2.2, "facts": {"speech_regions": []}})
+    cut = replace(cut, action=_acts(peaks=1.4, ends=2.2, p2=3.0))
     wall = Maker(group("p5", "p6", least=24, comfortable=24))
     ramps = ShotEffects((SpeedRamps(),))
 
