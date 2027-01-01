@@ -172,6 +172,11 @@ A break doesn't split an outing: recordings of the same sport count as one when 
 within 2 hours and 500 metres of where the last one stopped. A photo taken during the break counts as
 taken there. An outing over midnight belongs to both days.
 
+If you record a 9 km warm-up and a 40 km race separately, a film of that event can show just
+the 40 km on the map and use that distance to find the race. The app compares speed and distance
+with the longest recording, then average power or heart rate when it has them. A slow climb where
+you worked harder stays in. So do both halves of a hike at the same pace.
+
 Then the app decides what the recordings are to this film:
 
 | The film | What is kept |

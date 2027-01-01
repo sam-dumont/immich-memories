@@ -39,6 +39,7 @@ from immich_memories.tracks.outings import (
     added,
     family_of,
     outings_in,
+    speed_of,
 )
 from immich_memories.tracks.pictures import (
     RoutePicture,
@@ -366,12 +367,46 @@ def _placed(recorded: Recorded, lines: list[Line], film: Film) -> _Outing | NotU
         return NotUsed.NO_PICTURES
     if not along and (refused := _unconfirmed(line, during, film)) is not None:
         return refused
+    if film.is_one_event and len(lines) > 1:
+        recorded, lines = _event_recording(recorded, lines)
+        line = Line.joined(lines).shifted(difference)
     days = film.days_of(line.start, line.end)
     used = tuple(
         UsedTrack(stretch.track.id, own.shifted(difference), difference, days[0])
         for stretch, own in zip(recorded.stretches, lines, strict=True)
     )
     return _Outing(recorded.span, line, used, days, len(along))
+
+
+def _event_recording(recorded: Recorded, lines: list[Line]) -> tuple[Recorded, list[Line]]:
+    """Work in from each end so a slow stretch in the middle never leaves a gap."""
+    stretches = recorded.stretches
+    main = max(range(len(stretches)), key=lambda i: stretches[i].span.metres)
+
+    def easier(i: int) -> bool:
+        return _is_warm_up(stretches[main].span, lines[main], stretches[i].span, lines[i])
+
+    first, last = 0, len(stretches) - 1
+    while first < main and easier(first):
+        first += 1
+    while last > main and easier(last):
+        last -= 1
+    kept = Recorded((stretches[first],), stretches[first].span)
+    for stretch in stretches[first + 1 : last + 1]:
+        kept = kept.with_next(stretch)
+    return kept, lines[first : last + 1]
+
+
+def _is_warm_up(main: Span, race: Line, other: Span, edge: Line) -> bool:
+    if main.metres < rules.RACE_LENGTH_RATIO * other.metres:
+        return False
+    if speed_of(main) < rules.RACE_SPEED_RATIO * speed_of(other):
+        return False
+    for one, two in ((race.powers, edge.powers), (race.hearts, edge.hearts)):
+        harder, easier = one[one > 0], two[two > 0]
+        if min(len(harder), len(easier)) >= rules.EFFORT_READINGS:
+            return bool(harder.mean() >= rules.RACE_EFFORT_RATIO * easier.mean())
+    return other.metres <= main.metres / 2
 
 
 def _unconfirmed(line: Line, during: Sequence[PictureFix], film: Film) -> NotUsed | None:

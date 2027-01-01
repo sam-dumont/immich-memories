@@ -37,6 +37,11 @@ SAME_OUTING_M = 500.0
 SAME_OUTING_OVERLAP_S = 300.0
 # Longer than this is several days, however short the nights.
 SAME_OUTING_MOST_S = 24 * 3600.0
+# How much longer, faster and harder a race has to be to leave out a warm-up or the ride home.
+RACE_LENGTH_RATIO = 1.1
+RACE_SPEED_RATIO = 1.2
+RACE_EFFORT_RATIO = 1.05
+EFFORT_READINGS = 30
 
 # --- The days of a trip ---
 # A first or last day with fewer pictures than this, and no recording, is a stray one's.

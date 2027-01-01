@@ -171,6 +171,71 @@ def test_an_outing_recorded_in_pieces_is_judged_as_one(tracks):
     assert shares[13] < 30 / 55 < shares[14]
 
 
+EASY_RIDE = (9, 16, 110)
+RACE = (40, 34, 228)
+
+
+def record_parts(tracks, *parts, sport="cycling"):
+    """Kilometres, km/h and watts for each recording, with a quarter hour between them."""
+    at_km = hour = 0.0
+    recorded = []
+    for km, kmh, watts in parts:
+        fixes = out(km, kmh=kmh, hour=hour, at_km=at_km)
+        fixes = [replace(f, watts=watts, bpm=0) for f in fixes]
+        data = gpx(fixes, sport=sport, metres=abs(km) * 1000, seconds=km / kmh * 3600)
+        tracks.add(data, f"part-{len(recorded)}.gpx")
+        recorded.append(fixes)
+        at_km += km
+        hour += km / kmh + 0.25
+    return recorded
+
+
+@pytest.mark.parametrize(
+    ("parts", "picture_before", "late"),
+    [
+        pytest.param((EASY_RIDE, RACE), False, 0, id="warm-up"),
+        pytest.param((EASY_RIDE, RACE), True, 0, id="photographed-warm-up"),
+        pytest.param((RACE, EASY_RIDE), False, 0, id="ride-home"),
+        pytest.param((EASY_RIDE, RACE, EASY_RIDE), False, 0, id="warm-up-and-cool-down"),
+        pytest.param((EASY_RIDE, RACE), False, 3600, id="camera-an-hour-ahead"),
+    ],
+)
+def test_only_the_race_counts(tracks, parts, picture_before, late):
+    recorded = record_parts(tracks, *parts)
+    race = recorded[parts.index(RACE)]
+    taken = photos(race, 12, late=late)
+    if picture_before:
+        taken += photos(recorded[0], 1)
+
+    routes, _ = match_tracks(tracks, replace(film(taken), is_one_event=True))
+
+    (day,) = routes.days
+    assert [round(piece.line.metres / 1000) for piece in day.pieces] == [40]
+    assert day.metres == 40_000
+    assert day.pieces[0].line.start == race[0].time.timestamp() + late
+    assert day.pieces[0].part.clock_difference == late
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "sport", "one_event"),
+    [
+        pytest.param((7.5, 5, None), (12, 5.1, None), "hiking", True, id="hike"),
+        pytest.param((142, 20, None), (147, 27.8, None), "cycling", True, id="long-ride"),
+        pytest.param((9, 16, 260), RACE, "cycling", True, id="hard-climb"),
+        pytest.param(EASY_RIDE, (-9, -34, 228), "cycling", True, id="there-and-back"),
+        pytest.param(EASY_RIDE, RACE, "cycling", False, id="longer-film"),
+    ],
+)
+def test_both_parts_stay(tracks, first, second, sport, one_event):
+    _, last = record_parts(tracks, first, second, sport=sport)
+
+    routes, _ = match_tracks(tracks, replace(film(photos(last, 12)), is_one_event=one_event))
+
+    (day,) = routes.days
+    assert len(day.pieces) == 2
+    assert day.metres == (first[0] + abs(second[0])) * 1000
+
+
 @pytest.mark.parametrize(
     ("minutes", "metres", "second_sport"),
     [(125, 0, "cycling"), (60, 900, "cycling"), (60, 0, "hiking")],

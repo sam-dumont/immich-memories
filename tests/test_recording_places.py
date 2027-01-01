@@ -1,12 +1,13 @@
 """Names at the watch's first and last fixes, independent of where the photos were taken."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 
-from immich_memories.analysis.events.recording import cut_recording
+from immich_memories.analysis.events.recording import cut_recording, recording_for
 from immich_memories.analysis.places.geocoder import PlaceGeocoder
 from immich_memories.api.models import ExifInfo
 from immich_memories.config import Config
@@ -14,10 +15,14 @@ from immich_memories.db import open_store
 from immich_memories.tracks.files import Span
 from immich_memories.tracks.index import Read, TrackIndex, Waiting
 from immich_memories.tracks.kept_lines import packed
+from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.line import Line
+from immich_memories.tracks.matching import match_tracks
 from immich_memories.tracks.reading import Recording, TrackKind
 from immich_memories.tracks.routes import ROUTES_FILE
 from tests.conftest import make_asset
+from tests.tracks.outings import film, photos
+from tests.tracks.test_matching import EASY_RIDE, RACE, record_parts
 
 _START = (20.001, 30.001)
 _END = (20.101, 30.101)
@@ -52,6 +57,24 @@ def ride(tmp_path, monkeypatch):
     }
     (tmp_path / ROUTES_FILE).write_text(json.dumps({"days": [day]}))
     return config, [SimpleNamespace(asset=photo)]
+
+
+def test_event_search_gets_the_races_own_recording(tmp_path):
+    tracks = TrackLibrary(tmp_path / "tracks")
+    _, race = record_parts(tracks, EASY_RIDE, RACE)
+    taken = photos(race, 12)
+    routes, _ = match_tracks(tracks, replace(film(taken), is_one_event=True))
+    routes.save(tmp_path)
+    assets = [
+        make_asset(f.asset_id, file_created_at=datetime.fromtimestamp(f.taken, UTC)) for f in taken
+    ]
+
+    found = recording_for(tmp_path, assets, TrackIndex(open_store()))
+
+    assert found is not None
+    assert found.sport == "cycling"
+    assert found.metres == 40_000
+    assert found.local_start == race[0].time.replace(tzinfo=None)
 
 
 def test_the_cached_town_of_each_fix_wins_even_with_a_different_photo_or_none(tmp_path, ride):
