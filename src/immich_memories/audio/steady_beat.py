@@ -15,9 +15,9 @@ two things are left to settle:
   Where claps sound on both eighths the snare band can't tell them apart, and a stomp that
   lands behind its clap is read further after it (`_ask_a_late_kick`).
 
-The beats are the drums' alone. Which of them opens the bar may move by half a bar when the
-song's chords and bass agree that it does (`bar_start`). They are only asked where the song has a
-clear beat.
+The drums place the beats. Where the beat is clear, the chords and bass can move the start of
+the bar by half a bar (`bar_start`). If the snare doesn't mark two and four, they can move it by
+a single beat too.
 
 A song without a steady beat, or whose drums fit two places as well, is told apart, and the
 film's cuts leave it alone (`beat_grid.beats_in`).
@@ -107,7 +107,9 @@ def beat_grid_of(mono: np.ndarray, attacks: np.ndarray) -> BeatGrid:
     downbeat = opening // 4 % 4
     if clear.any():
         # Chords are weighed beat by beat, so only where the beat is heard.
-        downbeat = bar_by_harmony(mono, beats, beat, downbeat)
+        on = snares[opening % 4 :: 4]
+        backbeat = on[(downbeat + 1) % 2 :: 2].mean() > _STANDS_OUT * on[downbeat % 2 :: 2].mean()
+        downbeat = bar_by_harmony(mono, beats, beat, backbeat, downbeat)
     return BeatGrid(beats, beat, downbeat, clear, reason)
 
 

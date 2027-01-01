@@ -1,11 +1,14 @@
-"""Which half of the bar a song's chords open on.
+"""Which beat opens a bar, from the song's chords and bass.
 
 The drums place the beat, but a kick as loud on three as on one says nothing about which of the
 two opens the bar (`steady_beat`). Chords and bass notes mostly change on bar lines, so they are
 asked which of the two they favour. Each clue alone was wrong on about as many real songs as it
 put right: a riff moves inside the bar, and some songs change chord on three as well. So the bar
-only moves when all of them agree, and never by a single beat: chords played a little ahead of
-their bar would drag it back by one.
+only moves when all of them agree.
+
+With the snare on two and four, the choice stays between one and three. A chord played early
+could drag the bar back by one beat. Without that backbeat, any beat can open the bar if all
+six readings put it ahead of the other three.
 
 A song without a clear beat is not asked (`steady_beat.beat_grid_of`): on a solo piano, moving the
 bar made its loop worse to the ear.
@@ -29,9 +32,12 @@ _BAR = 4
 _FEWEST_BARS = 4
 
 
-def bar_by_harmony(mono: np.ndarray, beats: np.ndarray, period: float, downbeat: int) -> int:
-    """``downbeat``, or the beat half a bar from it when chords and bass all change there more.
+def bar_by_harmony(
+    mono: np.ndarray, beats: np.ndarray, period: float, backbeat: bool, downbeat: int
+) -> int:
+    """Keep the drums' ``downbeat`` unless chords and bass agree on another beat.
 
+    A ``backbeat`` rules out moving by a single beat.
     ``beats`` and ``period`` are in hops, as in `steady_beat.BeatGrid`.
     """
     notes = _notes_per_beat(mono, np.append(beats, beats[-1] + period))
@@ -42,6 +48,12 @@ def bar_by_harmony(mono: np.ndarray, beats: np.ndarray, period: float, downbeat:
     changes = np.array(
         [_above_its_bar(_change(heard, span)) for heard in (chords, bass) for span in _SPANS]
     )
+    if not backbeat:
+        # Only the first row's strongest beat can win every row. A tie rules it out too.
+        candidate = int(changes[0].argmax())
+        others = np.arange(_BAR) != candidate
+        if candidate != downbeat and (changes[:, candidate, None] > changes[:, others]).all():
+            return candidate
     other = (downbeat + _BAR // 2) % _BAR
     return other if (changes[:, other] > changes[:, downbeat]).all() else downbeat
 

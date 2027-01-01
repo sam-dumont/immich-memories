@@ -1252,7 +1252,7 @@ src/immich_memories/
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
 │   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, for cuts on the beat
 │   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
-│   ├── bar_start.py            # Which half of a bar the chords and the bass open on, for a song with a clear beat
+│   ├── bar_start.py            # Which beat opens the bar, from chords and bass, for a song with a clear beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
 │   ├── film_shape.py           # The film's biggest moment (the story, or on a one-story trip the day, with clearly the most screen time, opening while the song is heard) and the calm stretch before it

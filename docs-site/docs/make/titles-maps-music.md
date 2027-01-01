@@ -169,6 +169,8 @@ Cuts on the beat: 21 of 30 joins on a beat, 14 moved; the film runs +0.12 s
 
 The beat is read from the track itself, from start to end, over every loop of a song shorter than the film. The kick and the snare place it, not the hi-hat between them, which is the brightest sound in a lot of pop and funk. It follows a song that slowly speeds up or slows down.
 
+When the same kick and clap land on all four beats, the drums give you the beat but leave you guessing where the bar starts. If the chords and bass change together on one of those beats, the app can move the start of the bar by one beat to match. A snare on two and four rules that out.
+
 Some joins stay where the cut put them:
 
 - in a passage without drums, or a stretch of a long song whose drums point to another beat than the rest;
