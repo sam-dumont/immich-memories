@@ -1,7 +1,7 @@
 """Rearrange the score Flash wrote so the song follows the film (#3134).
 
-The plan is in bars: intro, build, the peak where the film's biggest moment starts and an outro,
-with a quiet part before the peak when the film is calm there, as long as that calm stretch.
+The plan is in bars. The song can go quiet over long videos and before chapters. When the film
+has a biggest moment, the song peaks there and follows the calm stretch before it.
 `shape_score` rebuilds the score from Flash's own four-bar passages, using others before it repeats
 one. The quiet part is the same song at half its pace: a bar of the tune with its own chords, and
 the first note of each half held through it. It is no section of its own to Flash, which plays
@@ -16,10 +16,10 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
-from itertools import starmap
+from itertools import chain, cycle, pairwise
 
 from immich_memories.audio.abc_score import Score, parse_score
 from immich_memories.audio.score_bars import (
@@ -40,11 +40,9 @@ _MIN_CARD_BARS = 2
 _MIN_BUILD = 4
 _MIN_PEAK = 8
 _MIN_QUIET = 2
-# The names written over each part, in the words Flash marks its own sections with. The quiet part
-# has none: it belongs to the verse before it.
+# A quiet part belongs to the section before it.
 _MARKS = {
     "intro": "intro",
-    "build": "verse",
     "quiet": "",
     "peak": "chorus",
     "outro": "outro",
@@ -67,16 +65,17 @@ _UNIT = re.compile(r"^L:\s*(\d+)/(\d+)\s*$", re.MULTILINE)
 
 @dataclass(frozen=True)
 class FilmShape:
-    """What the film asks of its song: how long it runs, where its biggest moment starts and how
-    long the calm before it lasts (0: none). The intro and outro are its opening and ending cards
-    (0: the film has none).
+    """The film's length, biggest moment (if any), calm before it and card lengths in seconds.
+    Chapters give their start times and videos give both start and end.
     """
 
     film_seconds: float
-    moment_seconds: float
+    moment_seconds: float | None
     quiet_seconds: float = 0.0
     intro_seconds: float = 0.0
     outro_seconds: float = 0.0
+    chapter_seconds: tuple[float, ...] = ()
+    video_stretches: tuple[tuple[float, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -136,22 +135,64 @@ def _quiet_bars(seconds: float, bar_seconds: float, room: int) -> int:
     return bars if bars >= _MIN_QUIET else 0
 
 
+def _stretches(shape: FilmShape, bar_seconds: float) -> Iterator[tuple[int, int]]:
+    for start, end in shape.video_stretches:
+        yield round(start / bar_seconds), round(end / bar_seconds)
+    for chapter in sorted(shape.chapter_seconds):
+        bar = round(chapter / bar_seconds)
+        yield bar - _MIN_QUIET, bar
+
+
+def _fits(start: int, end: int, quiet_before: dict[int, int], moment: int | None) -> bool:
+    if end - start < _MIN_QUIET:
+        return False
+    for left, right in pairwise(sorted(quiet_before)):
+        minimum = _MIN_PEAK if left == moment else _MIN_BUILD
+        if start >= left + minimum and end <= right - max(_MIN_BUILD, quiet_before[right]):
+            return True
+    return False
+
+
+def _parts(quiet_before: dict[int, int], moment: int | None) -> Iterator[Part]:
+    for left, right in pairwise(sorted(quiet_before)):
+        quiet = quiet_before[right]
+        if bars := right - left - quiet:
+            yield Part("peak" if left == moment else "build", bars)
+        if quiet:
+            yield Part("quiet", quiet)
+
+
 def plan_bars(shape: FilmShape, bar_seconds: float) -> tuple[Part, ...]:
-    """The film in bars, or nothing when its moment leaves no room for a build and a peak."""
+    """Give the peak first claim on its bars, then long videos, then chapter starts."""
     total = math.ceil(shape.film_seconds / bar_seconds - 1e-6)
-    moment = round(shape.moment_seconds / bar_seconds)
 
     def card(seconds: float, otherwise: int) -> int:
         return max(_MIN_CARD_BARS, round(seconds / bar_seconds)) if seconds else otherwise
 
     intro = card(shape.intro_seconds, _INTRO)
     outro = card(shape.outro_seconds, 8 if total >= _LONG_OUTRO_BARS else 4)
-    room, peak = moment - intro - _MIN_BUILD, total - moment - outro
-    if room < 0 or peak < _MIN_PEAK:
+    if intro >= total - outro:
         return ()
-    quiet = _quiet_bars(shape.quiet_seconds, bar_seconds, room)
-    lengths = (intro, moment - intro - quiet, quiet, peak, outro)
-    return tuple(starmap(Part, ((r, n) for r, n in zip(_MARKS, lengths, strict=True) if n)))
+    # Each section start owns the quiet bars just before it.
+    quiet_before = {intro: 0, total - outro: 0}
+    moment = None
+    if shape.moment_seconds is not None:
+        moment = round(shape.moment_seconds / bar_seconds)
+        room, peak = moment - intro - _MIN_BUILD, total - moment - outro
+        if room < 0 or peak < _MIN_PEAK:
+            return ()
+        quiet_before[moment] = _quiet_bars(shape.quiet_seconds, bar_seconds, room)
+
+    remaining = int(shape.film_seconds // 60)
+    for start, end in _stretches(shape, bar_seconds):
+        if not remaining:
+            break
+        if _fits(start, end, quiet_before, moment):
+            quiet_before[end] = end - start
+            remaining -= 1
+    if moment is None and len(quiet_before) == 2:
+        return ()
+    return (Part("intro", intro), *_parts(quiet_before, moment), Part("outro", outro))
 
 
 def shape_for_film(score: str, shape: FilmShape) -> Shaped:
@@ -313,21 +354,22 @@ class _Picker:
         return cells
 
 
-def _arrange(tune: _Tune, plan: tuple[Part, ...]) -> dict[str, list[_Cell]]:
+def _arrange(tune: _Tune, plan: tuple[Part, ...]) -> list[list[_Cell]]:
     picker = _Picker(tune)
     total = len(tune.sections)
-    lengths = {part.role: part.bars for part in plan}
-    if lengths.get("outro", 0) > total:
-        raise _Unsafe("the score is too short to rearrange")
-    cells: dict[str, list[_Cell]] = {}
+    cells: list[list[_Cell]] = [[] for _ in plan]
     # The intro and the peak choose first, so the chorus is kept for the peak.
     for role in ("intro", "peak", "build", "quiet"):
-        if role in lengths:
-            cells[role] = picker.cells(role, lengths[role])
-    if "quiet" in cells:
-        cells["quiet"] = [_Cell(cell.source, "thin") for cell in cells["quiet"]]
-    if "outro" in lengths:
-        cells["outro"] = [_Cell(i) for i in range(total - lengths["outro"], total)]
+        for index, part in enumerate(plan):
+            if part.role == role:
+                cells[index] = picker.cells(role, part.bars)
+    for index, part in enumerate(plan):
+        if part.role == "quiet":
+            cells[index] = [_Cell(cell.source, "thin") for cell in cells[index]]
+        elif part.role == "outro":
+            if part.bars > total:
+                raise _Unsafe("the score is too short to rearrange")
+            cells[index] = [_Cell(i) for i in range(total - part.bars, total)]
     return cells
 
 
@@ -401,12 +443,15 @@ def _voice_bars(tune: _Tune, voice: str, cells: Sequence[_Cell]) -> list[str]:
     return written
 
 
-def _render(tune: _Tune, plan: tuple[Part, ...], cells: dict[str, list[_Cell]]) -> str:
-    order = [cell for part in plan for cell in cells[part.role]]
+def _render(tune: _Tune, plan: tuple[Part, ...], cells: list[list[_Cell]]) -> str:
+    order = list(chain.from_iterable(cells))
     voices = {voice: _voice_bars(tune, voice, order) for voice in tune.voices}
     lines, start = [tune.head.rstrip("\n")], 0
+    # The score reader joins consecutive sections with the same name.
+    builds = cycle(("verse", "bridge"))
     for part in plan:
-        if mark := _MARKS[part.role]:
+        mark = next(builds) if part.role == "build" else _MARKS[part.role]
+        if mark:
             lines.append(f"% {mark}")
         end = start + part.bars
         for first in range(start, end, _PHRASE):

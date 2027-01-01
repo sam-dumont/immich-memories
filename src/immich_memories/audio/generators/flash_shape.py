@@ -42,7 +42,10 @@ async def _tried(run: Run, payload: dict[str, Any]) -> dict[str, Any] | None:
 
 def _record(shape: FilmShape, shaped: Shaped | None, reason: str) -> dict[str, Any]:
     return {
-        **{name: round(value, 2) for name, value in asdict(shape).items()},
+        **{
+            name: round(value, 2) if isinstance(value, int | float) else value
+            for name, value in asdict(shape).items()
+        },
         "plan": [[part.role, part.bars] for part in shaped.plan] if shaped else [],
         "reason": reason,
         "ending_from": None if reason or not shaped else _ending_from(shaped, shape.film_seconds),
