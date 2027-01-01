@@ -1,0 +1,97 @@
+"""Cross-check what the recording shows with the map and then the offline list."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+from immich_memories.route_map.climb_names import matched_climbs
+from immich_memories.route_map.climbs import Climb, detected_climbs, fallback_climbs
+from immich_memories.route_map.course import Course, Plane
+from immich_memories.route_map.facts import ground_folder, map_server
+from immich_memories.route_map.grounds import Mark
+from immich_memories.route_map.laps import circuits_on
+from immich_memories.route_map.lookup import mapped_features, questions
+from immich_memories.route_map.named_ways import ON_IT, Passed, sectors_on
+from immich_memories.route_map.roads import roads
+from immich_memories.route_map.sector_names import named_sectors
+from immich_memories.route_map.ski import ski_stops
+from immich_memories.route_map.stretches import Surfaces
+from immich_memories.route_map.totals import Ground
+from immich_memories.tracks.line import Line
+from immich_memories.tracks.routes import RouteDay
+from immich_memories.tracks.rules import SportFamily
+
+if TYPE_CHECKING:
+    from immich_memories.config.loader import Config
+
+
+class Names(NamedTuple):
+    stops: list[Passed]
+    climbs: list[Climb]
+    sectors: list[Passed]
+
+
+def features_on(
+    day: RouteDay,
+    course: Course,
+    passed: list[Passed],
+    grounds: Sequence[Ground],
+    config: Config | None,
+) -> list[dict[str, Any]]:
+    """One optional map answer, shared by all the names on this day."""
+    if config is None or not (server := map_server(config)) or day.sport is SportFamily.OTHER:
+        return []
+    line = Line.joined([piece.line for piece in day.pieces])
+    climbs = detected_climbs(course) if day.sport is not SportFamily.SKI else []
+    cobbles = [mark for ground in grounds if ground.word == "cobbles" for mark in ground.marks]
+    if not cobbles:
+        for sector in sectors_on(passed):
+            half = max(ON_IT, sector.metres / 2)
+            cobbles.append(Mark(sector.along - half, sector.along + half))
+    wanted = questions(line, course, day.sport, climbs, cobbles)
+    return mapped_features(server, ground_folder(config), wanted)
+
+
+def _with_stones(
+    day: RouteDay, course: Course, grounds: Sequence[Ground], elements: list[dict[str, Any]]
+) -> Sequence[Ground]:
+    """A saved map can predate the surface lookup. Confirm it without changing the cut."""
+    if not elements or any(ground.word == "cobbles" for ground in grounds):
+        return grounds
+    lines = [piece.line for piece in day.pieces]
+    surface = Surfaces.under(lines, day.sport, list(roads(elements)))
+    return [
+        *grounds,
+        *(
+            Ground(
+                "cobbles",
+                part.share,
+                [Mark(course.along_at(a), course.along_at(b)) for a, b in part.stretches],
+            )
+            for part in surface.worth_telling()
+            if part.word == "cobbles"
+        ),
+    ]
+
+
+def names_on_route(
+    day: RouteDay,
+    course: Course,
+    locale: str,
+    passed: list[Passed],
+    grounds: Sequence[Ground],
+    elements: list[dict[str, Any]],
+) -> Names:
+    """Match positions and heights here. A server never sees them."""
+    plane = Plane.around([piece.line for piece in day.pieces])
+    if day.sport is SportFamily.SKI:
+        return Names(ski_stops(course, plane, passed, elements, locale), [], [])
+    circuits = circuits_on(course, passed)
+    if day.sport is SportFamily.OTHER:
+        return Names(circuits, [], [])
+    detected = detected_climbs(course)
+    mapped = matched_climbs(course, plane, detected, elements, locale) if elements else []
+    climbs = fallback_climbs(course, passed, mapped, detected=detected)
+    stones = _with_stones(day, course, grounds, elements)
+    return Names(circuits, climbs, named_sectors(course, plane, stones, passed, elements, locale))

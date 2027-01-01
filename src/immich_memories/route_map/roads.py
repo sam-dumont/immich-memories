@@ -26,7 +26,17 @@ from immich_memories.route_map.failures import failed_lately, remember_failure
 from immich_memories.route_map.surfaces import WORDS
 from immich_memories.tracks.line import Floats, Line
 
-__all__ = ["CREDIT", "Road", "answer_kept", "boxes", "roads_around", "squares_of"]
+__all__ = [
+    "MOST_SQUARES",
+    "roads",
+    "local_name",
+    "CREDIT",
+    "Road",
+    "answer_kept",
+    "boxes",
+    "roads_around",
+    "squares_of",
+]
 
 _Got = TypeVar("_Got")
 
@@ -37,7 +47,7 @@ _UNSAID = "A route map says nothing of the surface: %s"
 
 _SQUARES_A_DEGREE = 10
 # A route over more squares than this asks too much of a server that others use.
-_MOST_SQUARES = 80
+MOST_SQUARES = 80
 _SERVER_S, _WAIT_S = 25, 30.0
 _LARGEST_ANSWER = 32_000_000
 
@@ -55,6 +65,13 @@ class _NoAnswer(Exception):
     """The server can't say. It never says where."""
 
 
+def local_name(tags: dict[str, Any], locale: str, key: str = "name") -> str:
+    """Use a mapped translation when it exists, else the spelling on the ground."""
+    language = locale.replace("_", "-").split("-")[0].lower()
+    value = tags.get(f"{key}:{locale}") or tags.get(f"{key}:{language}") or tags.get(key)
+    return value.strip() if isinstance(value, str) else ""
+
+
 def roads_around(
     address: str, line: Line, folder: Path, *, client: httpx.Client | None = None
 ) -> list[Road]:
@@ -62,12 +79,12 @@ def roads_around(
     squares = squares_of(line)
     if not address:
         return []
-    if len(squares) > _MOST_SQUARES:
+    if len(squares) > MOST_SQUARES:
         logger.warning(_UNSAID, "it goes over too large an area to ask about")
         return []
     question = "(" + "".join(f"{_ROADS}{box};" for box in boxes(squares)) + ");"
     return answer_kept(
-        address, question, folder, lambda found: list(_roads(found)), _UNSAID, client=client
+        address, question, folder, lambda found: list(roads(found)), _UNSAID, client=client
     )
 
 
@@ -151,7 +168,7 @@ def _elements(content: bytes) -> list[dict[str, Any]]:
     return list(answer["elements"])
 
 
-def _roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
+def roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
     for way in elements:
         surface = way.get("tags", {}).get("surface", "")
         corners = [corner for corner in way.get("geometry", ()) if corner]

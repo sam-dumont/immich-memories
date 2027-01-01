@@ -93,6 +93,9 @@ msgstr "砂利道 {distance}"
 msgid "surface.sand"
 msgstr "砂の道 {distance}"
 
+msgid "part.road"
+msgstr "道路 — {name}"
+
 msgid "part.climb"
 msgstr "上り"
 

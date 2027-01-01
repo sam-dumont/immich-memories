@@ -20,7 +20,7 @@ from immich_memories.tracks.rules import SportFamily
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
 
-__all__ = ["asking_nobody", "ground_folder", "surfaces_along", "town_of"]
+__all__ = ["asking_nobody", "ground_folder", "map_server", "surfaces_along", "town_of"]
 
 
 def ground_folder(config: Config) -> Path:
@@ -29,17 +29,17 @@ def ground_folder(config: Config) -> Path:
 
 def surfaces_along(lines: Sequence[Line], sport: SportFamily, config: Config) -> Surfaces:
     """The surfaces a way was on, none where nobody may be asked or nobody knows."""
-    address = _server(config)
+    address = map_server(config)
     roads = roads_around(address, Line.joined(lines), ground_folder(config)) if address else []
     return Surfaces.under(lines, sport, roads)
 
 
 def town_of(lines: Sequence[Line], config: Config) -> Town:
     """The streets around a way, none where nobody may be asked or nobody knows."""
-    return town_around(_server(config), Line.joined(lines), ground_folder(config))
+    return town_around(map_server(config), Line.joined(lines), ground_folder(config))
 
 
-def _server(config: Config) -> str:
+def map_server(config: Config) -> str:
     network = config.network
     return network.overpass_url.strip() if network.map_tiles else ""
 

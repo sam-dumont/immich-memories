@@ -22,11 +22,11 @@ from immich_memories.tracks.measuring import holes_in
 from immich_memories.tracks.moving import moving_clock
 from immich_memories.tracks.rules import SportFamily
 
-__all__ = ["Surfaced", "Surfaces"]
+__all__ = ["NEAR_M", "EVERY_M", "stretches", "surfaces_under", "Surfaced", "Surfaces"]
 
-_EVERY_M = 10.0
+EVERY_M = 10.0
 # As far from the middle of a road as a position may be, and as far from its direction (a sine).
-_NEAR_M, _ASTRAY = 9.0, 0.5
+NEAR_M, _ASTRAY = 9.0, 0.5
 _SHORTEST_M = 300.0
 # A gap this short, a crossing or a corner of another road, doesn't end a stretch.
 _GAP_M = 60.0
@@ -100,15 +100,15 @@ def _read(
 ) -> tuple[Floats, Floats, Floats, np.ndarray, Floats]:
     """One piece of the way, a row for each column of `Surfaces`."""
     along = line.along()
-    at = np.arange(0, float(along[-1]), _EVERY_M)
+    at = np.arange(0, float(along[-1]), EVERY_M)
     x, y = plane.metres(np.interp(at, along, line.latitudes), np.interp(at, along, line.longitudes))
     times = np.interp([*at, along[-1]], along, line.times)
     moving = np.interp(times, *moving_clock(line, sport))
-    under = _surfaces_under(x, y, roads)
+    under = surfaces_under(x, y, roads)
     of_each = np.array([WORDS.get(surface, "") for surface in under], object)
     bits = np.array([bits_of(surface) if surface else 0.0 for surface in under])
     words = np.full(len(at), "", object)
-    for word, first, after in _stretches(of_each):
+    for word, first, after in stretches(of_each):
         # A part that wasn't recorded may have gone another way.
         if not _has_hole(line, times[first], times[after]):
             words[first:after] = word
@@ -116,12 +116,16 @@ def _read(
     return times[:-1], times[1:], np.diff(moving) / 60, words, worth
 
 
-def _surfaces_under(
-    px: Floats, py: Floats, roads: Sequence[tuple[str, Floats, Floats]]
+def surfaces_under(
+    px: Floats,
+    py: Floats,
+    roads: Sequence[tuple[str, Floats, Floats]],
+    *,
+    unambiguous: bool = False,
 ) -> np.ndarray:
     """The surface of the nearest road at each place of a way, "" where there is none."""
     headings = np.arctan2(np.gradient(py), np.gradient(px)) if len(px) > 1 else np.zeros(len(px))
-    nearest = np.full(len(px), _NEAR_M)
+    nearest = np.full(len(px), NEAR_M)
     under = np.full(len(px), "", object)
     for surface, x, y in roads:
         around = _between(px, x) & _between(py, y)
@@ -131,13 +135,17 @@ def _surfaces_under(
             away, heading = _from_segment(px[close], py[close], x[ends], y[ends])
             along = np.abs(np.sin(headings[close] - heading)) < _ASTRAY
             nearer = along & (away < nearest[close])
+            if unambiguous:
+                tied = along & np.isclose(away, nearest[close])
+                under[close[tied & (under[close] != surface)]] = ""
+                nearer &= ~tied
             nearest[close[nearer]] = away[nearer]
             under[close[nearer]] = surface
     return under
 
 
 def _between(values: Floats, ends: Floats) -> np.ndarray:
-    return (values > ends.min() - _NEAR_M) & (values < ends.max() + _NEAR_M)
+    return (values > ends.min() - NEAR_M) & (values < ends.max() + NEAR_M)
 
 
 def _from_segment(px: Floats, py: Floats, x: Floats, y: Floats) -> tuple[Floats, float]:
@@ -149,14 +157,14 @@ def _from_segment(px: Floats, py: Floats, x: Floats, y: Floats) -> tuple[Floats,
     return away, math.atan2(up, across)
 
 
-def _stretches(words: np.ndarray) -> Iterator[tuple[str, int, int]]:
+def stretches(words: np.ndarray) -> Iterator[tuple[str, int, int]]:
     """Every stretch long enough, with its word and its places, short gaps bridged."""
     for word in sorted(set(words.tolist()) - {""}):
         on = words == word
         places = np.flatnonzero(on)
-        parts = np.split(places, np.flatnonzero(np.diff(places) > _GAP_M / _EVERY_M) + 1)
+        parts = np.split(places, np.flatnonzero(np.diff(places) > _GAP_M / EVERY_M) + 1)
         for first, last in ((int(part[0]), int(part[-1])) for part in parts):
-            long_enough = (last - first) * _EVERY_M >= _SHORTEST_M
+            long_enough = (last - first) * EVERY_M >= _SHORTEST_M
             if long_enough and on[first : last + 1].mean() >= _MOSTLY:
                 yield word, first, last + 1
 

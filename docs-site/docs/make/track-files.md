@@ -343,18 +343,22 @@ climb stands right over the speed it cost. What is missing, in doubt or a flat l
 is no dip. A run or a walk gets its pace when the recording supports it, and two graphs that go up and down together aren't shown when
 another one says more.
 
-A climb has its name when that is sure. The app ships with a list of passes, mountains, ski resorts, known
-climbs, cobbled sectors and race circuits from [Wikidata](https://www.wikidata.org/) (CC0), and looks a name up
-in there without asking anybody. The place has to be the top of a climb that is in the recording's own heights,
-at the height the list has. A pass goes before the mountain next to it, the nearer name before the other, and
-two that are about as near are none. A circuit is named when you rode its lap at least twice and the length
-agrees. The map keeps the hardest named climb first, then favours climbs with more links to Wikimedia sites.
-A cobbled sector only gets its name if the surface data puts you on cobbles there. You might have
-just crossed the road. Among those sectors the map favours the better known ones, then the longer
-ones where the length is known. How hard you rode breaks a tie.
+The recording has to show a climb before the map looks for its name. With
+[the road lookup](#the-surface-of-the-way) on, the app checks OpenStreetMap for a pass or saddle at
+the top. Next comes a summit, only if you reached it at its height. Otherwise you can see the name of
+the road you followed for most of the climb. Two roads beside each other can leave it unnamed.
+The map uses the film's language where it can, then the local spelling.
 
-A name that is missing is mostly missing in Wikidata, or has its point there in the wrong place. Gravel roads
-have hardly any names in it.
+If the lookup is off or has no answer, the app checks the list of passes, mountains, ski resorts and
+climbs that ships with it, from [Wikidata](https://www.wikidata.org/) (CC0). On skis you can see the
+resort and how high you got. A lift never gets a climbing time. A circuit needs two laps of the right
+length.
+
+A cobbled street can have three names and still be an ordinary street. The map checks that you
+followed the cobbles and looks for a sector name. A local or alternate name needs another source,
+such as a sector on the same stretch in the bundled list. A crossing doesn't count.
+The map favours the hardest climb and the better known sectors, then the longer sectors. How hard
+you rode breaks a tie. A label that would cover the route stays off the map.
 
 Zones are one thin bar with the share of the time in each, from easy to hard. They take the place of a heart rate
 or power that hardly changed, and only when the device wrote its own zones into a FIT file: the app
@@ -458,8 +462,10 @@ It is off until you name a server. The public ones are shared by everybody, and 
 their own. The wiki explains
 [how to install one](https://wiki.openstreetmap.org/wiki/Overpass_API/Installation).
 
-The app asks about the longest outing the film's pictures are from, and about each route it shows on a map:
-once for the surface of its roads, and once more when the map is close enough to print the streets, parks and railways of a town. A request names the squares of a tenth of a degree the route passes,
+The app asks about the surface of the roads on the longest outing the pictures are from and on
+each route it maps. It can ask for names along a climb or a cobbled stretch, and on skis for resorts
+and summits. A close view can also ask for streets, parks and railways. A request names the kinds of
+places to look for and the squares of a tenth of a degree the route passes,
 about 11 km from south to north. The server also sees your internet address and the time. It never
 gets the route, its times, your photos or names. The answers stay in the `route-ground` folder, so the
 server isn't asked the same thing twice. If it fails or needs more than 30 seconds, the map goes

@@ -96,6 +96,9 @@ msgstr "{distance} de gravier"
 msgid "surface.sand"
 msgstr "{distance} de sable"
 
+msgid "part.road"
+msgstr "Route — {name}"
+
 msgid "part.climb"
 msgstr "Montée"
 

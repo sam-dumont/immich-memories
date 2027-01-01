@@ -52,6 +52,8 @@ class Highlight:
     mean: float
     # What the climb is called, where that is sure.
     name: str = ""
+    kind: str = ""
+    top: float = 0.0
 
     @property
     def metres(self) -> float:
@@ -80,6 +82,8 @@ def highlights_on(day: RouteDay, course: Course, named: Sequence[Climb] = ()) ->
         return bool(gone <= _MISSING * part.metres)
 
     # Keep the hardest ascent first. Give the next slot to a well-known climb if there is one.
+    if day.sport is SportFamily.SKI:
+        named = ()
     by_effort = sorted(named, key=lambda climb: _named(climb).score, reverse=True)
     climbs = by_effort[:1] + sorted(by_effort[1:], key=lambda climb: climb.links, reverse=True)
     parts = [part for part in parts if _is_sure(part, day.sport, course)]
@@ -97,7 +101,9 @@ def _named(climb: Climb) -> Highlight:
     """The harder one is the longer and the steeper."""
     steep = climb.rise / (climb.until - climb.since)
     score = climb.rise * steep
-    return Highlight(Measured.HEIGHT, climb.since, climb.until, score, steep, climb.name)
+    return Highlight(
+        Measured.HEIGHT, climb.since, climb.until, score, steep, climb.name, climb.kind, climb.top
+    )
 
 
 def _effort_on(course: Course) -> list[Highlight]:

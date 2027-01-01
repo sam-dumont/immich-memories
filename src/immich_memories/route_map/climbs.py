@@ -11,8 +11,9 @@ import numpy as np
 
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.named_ways import ON_IT, Passed
+from immich_memories.route_map.stretches import NEAR_M
 
-__all__ = ["Climb", "named_climbs"]
+__all__ = ["Climb", "detected_climbs", "fallback_climbs", "named_climbs", "piece_at", "reached_top"]
 
 # A way that rises less than this for a metre isn't climbing, nor is one that rises less in all.
 _CLIMBS, _LEAST_M = 0.03, 20.0
@@ -41,15 +42,78 @@ class Climb(NamedTuple):
     # Metres above the sea where it ends.
     top: float = 0.0
     links: int = 0
+    # A mapped road carries a climb without giving it an official name.
+    kind: str = ""
 
 
-def named_climbs(course: Course, passed: Sequence[Passed]) -> list[Climb]:
+def detected_climbs(course: Course) -> list[Climb]:
+    """Find rises to local tops, including the last point. Never climb across a recording gap."""
+    if course.altitudes is None:
+        return []
+    found: list[Climb] = []
+    for piece in np.split(np.arange(len(course.along)), course.starts[1:]):
+        along, heights = course.along[piece], course.altitudes[piece]
+        rising = np.diff(heights) > 0
+        tops = np.flatnonzero(rising & ~np.append(rising[1:], False)) + 1
+        # A small dip on the way up can put several tops on the same climb.
+        for top in tops[np.argsort(-heights[tops], kind="stable")]:
+            parts = _ascent(along, heights, int(top))
+            climb = _measured(along, heights, parts)
+            if climb and not any(_overlap(climb, other) for other in found):
+                found.append(climb)
+    return sorted(found, key=lambda climb: climb.since)
+
+
+def piece_at(course: Course, along: float) -> slice:
+    """Keep the climb and the point it goes to on one recorded line."""
+    starts = course.along[list(course.starts)]
+    index = int(np.searchsorted(starts, along, side="right")) - 1
+    end = course.starts[index + 1] if index + 1 < len(starts) else len(course.along)
+    return slice(course.starts[index], end)
+
+
+def reached_top(course: Course, along: float, point: Passed) -> bool:
+    """The recording must reach the mapped height at the point itself and at the top."""
+    if course.altitudes is None or point.away > NEAR_M or abs(along - point.along) > ON_IT:
+        return False
+    if point.height is None and "mountain" in point.kinds:
+        return False
+    top, there = np.interp([along, point.along], course.along, course.altitudes)
+    levels = [top, there] if point.height is None else [top, there, point.height]
+    return bool(np.ptp(levels) <= _THE_SAME)
+
+
+def fallback_climbs(
+    course: Course,
+    passed: Sequence[Passed],
+    mapped: Sequence[Climb] = (),
+    *,
+    detected: Sequence[Climb] | None = None,
+) -> list[Climb]:
+    """Keep the map's matches and use bundled names for climbs the map missed."""
+    if detected is None:
+        detected = detected_climbs(course)
+    unmatched = [rise for rise in detected if not any(_overlap(rise, hit) for hit in mapped)]
+    known = named_climbs(course, passed, detected=unmatched)
+    return sorted([*mapped, *known], key=lambda climb: climb.since)
+
+
+def named_climbs(
+    course: Course, passed: Sequence[Passed], *, detected: Sequence[Climb] | None = None
+) -> list[Climb]:
     """Each climb with the name of where it ends: of the pass or hill there, else of the mountain.
     The nearest one wins, and none when two are about as near."""
     heights = course.altitudes
     if heights is None:
         return []
-    found = [(each, climb) for each in passed if (climb := _climb(course.along, heights, each))]
+    found = []
+    for each in passed:
+        piece = piece_at(course, each.along)
+        candidate = _climb(course.along[piece], heights[piece], each)
+        if candidate and detected is not None:
+            candidate = _on_ascent(course, detected, candidate, each)
+        if candidate:
+            found.append((each, candidate))
     named = [
         climb
         for number, (each, climb) in enumerate(found)
@@ -61,6 +125,21 @@ def named_climbs(course: Course, passed: Sequence[Passed]) -> list[Climb]:
         )
     ]
     return sorted(named, key=lambda climb: climb.since)
+
+
+def _on_ascent(
+    course: Course, detected: Sequence[Climb], climb: Climb, point: Passed
+) -> Climb | None:
+    if "resort" in point.kinds or point.away > ON_IT:
+        return None
+    matches = [rise for rise in detected if _overlap(rise, climb)]
+    if len(matches) != 1:
+        return None
+    [rise] = matches
+    if point.kinds & {"mountain", "pass"} and not reached_top(course, rise.until, point):
+        return None
+    top = point.height if climb.kind == "mountain" and point.height is not None else rise.top
+    return rise._replace(name=point.name, links=point.links, kind=climb.kind, top=top)
 
 
 def _rather(rival: Passed, other: Climb, each: Passed, climb: Climb) -> bool:
@@ -83,12 +162,20 @@ def _climb(along: np.ndarray, heights: np.ndarray, to: Passed) -> Climb | None:
     parts = _up_to(along, heights, to)
     if parts is None and "climb" in to.kinds:
         parts = _over(along, heights, to)
+    climb = _measured(along, heights, parts)
+    kind = next((kind for kind in ("pass", "mountain") if kind in to.kinds), "")
+    return climb._replace(name=to.name, links=to.links, kind=kind) if climb else None
+
+
+def _measured(
+    along: np.ndarray, heights: np.ndarray, parts: tuple[float, float] | None
+) -> Climb | None:
     if parts is None:
         return None
     low, high = np.interp(parts, along, heights)
     if high - low < max(_LEAST_M, _CLIMBS * (parts[1] - parts[0])):
         return None
-    return Climb(to.name, *parts, float(high - low), float(high), to.links)
+    return Climb("", *parts, float(high - low), float(high))
 
 
 def _overlap(one: Climb, other: Climb) -> bool:
@@ -104,7 +191,11 @@ def _up_to(along: np.ndarray, heights: np.ndarray, top: Passed) -> tuple[float, 
     height = np.interp(top.along, along, heights) if top.height is None else top.height
     if abs(heights[highest] - height) > apart:
         return None
-    parts = _from(along, heights, 0, int(highest))
+    return _ascent(along, heights, int(highest))
+
+
+def _ascent(along: np.ndarray, heights: np.ndarray, highest: int) -> tuple[float, float] | None:
+    parts = _from(along, heights, 0, highest)
     if parts is None:
         return None
     # From there until it comes down for real, for as long as the climb itself.

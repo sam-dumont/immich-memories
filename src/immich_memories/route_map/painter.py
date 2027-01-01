@@ -35,6 +35,7 @@ from immich_memories.titles.map_colours import MapInk
 from immich_memories.titles.map_look import BLUE, ink_on
 from immich_memories.titles.map_pins import (
     CLEAR,
+    QUIET,
     Box,
     Pin,
     by_weight,
@@ -84,6 +85,7 @@ class Place(NamedTuple):
     part: Highlight | None = None
     # Where else its name can stand, and with fewer words, when there is no room for this.
     others: Sequence[Place] = ()
+    quiet: bool = False
 
 
 def label_of(place: Place, size: tuple[int, int]) -> Label:
@@ -314,7 +316,9 @@ class Painter:
         places = [each for place in ranked for each in (place, *place.others)]
         whose = [number for number, place in enumerate(ranked) for _ in (place, *place.others)]
         named: dict[int, Place] = {}
-        pins = [Pin(0.0, 0.0, place.name, letters=CLEAR) for place in places]
+        pins = [
+            Pin(0.0, 0.0, place.name, letters=QUIET if place.quiet else CLEAR) for place in places
+        ]
         rest = self._lens(self._at_rest())
         at = self._standing(rest, places)
         # Here the marker brings the places up, not the camera, so the map at rest is the only view.
@@ -460,6 +464,8 @@ class Painter:
 
     def _come(self, metre: float, number: int) -> float:
         """How much of a place shows: nothing before the marker is there."""
+        if self._said.goes_on and metre > self.ride.moment.ends:
+            return 0.0
         # Measured along another line, the last place may lie a little past the end.
         metre = min(metre, float(self.ride.along[-1])) - 1.0
         came = int(np.searchsorted(self.ride.along, metre))

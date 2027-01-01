@@ -96,6 +96,9 @@ msgstr "{distance} po štěrku"
 msgid "surface.sand"
 msgstr "{distance} po písku"
 
+msgid "part.road"
+msgstr "Silnice — {name}"
+
 msgid "part.climb"
 msgstr "Stoupání"
 

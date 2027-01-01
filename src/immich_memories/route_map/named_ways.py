@@ -55,6 +55,8 @@ class Passed(NamedTuple):
     # Public coverage (Wikidata sitelinks) and the length of a cobbled sector, when known.
     links: int = 0
     metres: int = 0
+    # The stretch actually followed. The published length above is only for ranking.
+    span: tuple[float, float] | None = None
 
 
 def passed_on(course: Course, lines: Sequence[Line], locale: str) -> list[Passed]:
@@ -104,7 +106,7 @@ def _visits(
     for once in np.split(within, breaks):
         if len(once):
             best = np.argmin(away[once]) if heights is None else np.argmax(heights[once])
-            yield float(course.along[once[best]]), float(away[once].min())
+            yield float(course.along[once[best]]), float(away[once[best]])
 
 
 def hardest_of(passed: Sequence[Passed], course: Course, many: int) -> list[Passed]:

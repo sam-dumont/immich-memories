@@ -93,6 +93,9 @@ msgstr "자갈길 {distance}"
 msgid "surface.sand"
 msgstr "모랫길 {distance}"
 
+msgid "part.road"
+msgstr "도로 — {name}"
+
 msgid "part.climb"
 msgstr "오르막"
 

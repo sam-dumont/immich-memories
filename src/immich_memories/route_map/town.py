@@ -21,7 +21,7 @@ from immich_memories.route_map.roads import answer_kept, boxes, squares_of
 from immich_memories.titles.map_look import Look
 from immich_memories.tracks.line import Floats, Line
 
-__all__ = ["Town", "town_around"]
+__all__ = ["STREETS", "Town", "town_around"]
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +30,13 @@ _UNSAID = "A route map goes without streets: %s"
 # A longer way is seen from too far for streets.
 _MOST_SQUARES = 6
 
-_STREETS = {
+STREETS = {
     "motorway": 3, "trunk": 3, "primary": 3, "secondary": 2, "tertiary": 2,
     "unclassified": 1, "residential": 1, "living_street": 1, "pedestrian": 1,
 }  # fmt: skip
 _GREEN = ("park", "garden", "pitch", "golf_course")
 _ASKED = (
-    f'way["highway"~"^({"|".join(_STREETS)})$"]["tunnel"!="yes"]',
+    f'way["highway"~"^({"|".join(STREETS)})$"]["tunnel"!="yes"]',
     f'way["leisure"~"^({"|".join(_GREEN)})$"]',
     'relation["leisure"="park"]',
     'way["place"="square"]',
@@ -172,5 +172,5 @@ def _kind(tags: dict[str, str]) -> str | None:
     for kind, fits in checks:
         if fits():
             return kind
-    rank = _STREETS.get(tags.get("highway", ""))
+    rank = STREETS.get(tags.get("highway", ""))
     return None if rank is None else str(rank)

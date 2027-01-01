@@ -26,7 +26,6 @@ from immich_memories.processing.encoding_plan import intermediate_encoding_plan
 from immich_memories.processing.ffmpeg_prober import FILM_WITHOUT_VIDEO_FPS
 from immich_memories.processing.picture_mix import OrdinaryRgb
 from immich_memories.route_map.block import Block
-from immich_memories.route_map.climbs import named_climbs
 from immich_memories.route_map.country import (
     Country,
     MakeRide,
@@ -40,9 +39,9 @@ from immich_memories.route_map.facts import ground_folder, town_of
 from immich_memories.route_map.grounds import Mark, look_of
 from immich_memories.route_map.highlights import Highlight
 from immich_memories.route_map.journey import HeightAt, Moment, Photo, Ride, Wait
-from immich_memories.route_map.laps import circuits_on
-from immich_memories.route_map.named_ways import hardest_of, passed_on, sectors_on
+from immich_memories.route_map.named_ways import Passed, hardest_of, passed_on
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
+from immich_memories.route_map.names_on_route import Names, features_on, names_on_route
 from immich_memories.route_map.pace import (
     ALL_OF_IT_SECONDS,
     FOLLOWED,
@@ -67,6 +66,7 @@ from immich_memories.tracks.pictures import is_placed
 from immich_memories.tracks.routes import RouteDay
 
 if TYPE_CHECKING:
+    from immich_memories.config.loader import Config
     from immich_memories.generate import GenerationParams
     from immich_memories.generate_dynamic import SourceMissing, Studio, UnitToDraw
 
@@ -198,7 +198,7 @@ def _journey(
     size = detect_photo_resolution(params)
     fps = params.photo_fps or FILM_WITHOUT_VIDEO_FPS
     locale = resolve_film_locale(params.config.title_screens.locale)
-    said = _said(day, course, options, locale)
+    said = _said(day, course, options, locale, params.config)
     shown = [
         Wait(course.along_at(picture.options["at"]), WAIT_SECONDS, pixels)
         for picture, pixels in zip_longest(asked.unit.pictures, pictures)
@@ -316,43 +316,48 @@ _ALONG_A_PART = (0.5, 0.75, 0.25, 1.0)
 
 
 def _named_parts(
-    day: RouteDay, course: Course, locale: str, at_most: int, grounds: Sequence[Ground]
+    day: RouteDay,
+    course: Course,
+    locale: str,
+    at_most: int,
+    grounds: Sequence[Ground],
+    found: Names | None = None,
 ) -> list[Place]:
     """What the recording itself points out, each with its words where the middle of it is."""
-    lines = [piece.line for piece in day.pieces]
-    passed = passed_on(course, lines, locale)
-    circuits = circuits_on(course, passed)[:at_most]
-    named = [_on_the_way(each.name, each.along, course) for each in circuits]
-    climbs = named_climbs(course, passed)
+    if found is None:
+        passed = passed_on(course, [piece.line for piece in day.pieces], locale)
+        found = names_on_route(day, course, locale, passed, grounds, [])
+    named = [_on_the_way(each.name, each.along, course) for each in found.stops[:at_most]]
     other: list[Place] = []
-    for part, words in parts_of(day, course, locale, at_most - len(named), climbs):
+    for part, words in parts_of(day, course, locale, at_most - len(named), found.climbs):
         first, *others = [
             _on_the_way(said, part.since + share * part.metres, course, part)
             for said in _shorter(words)
-            for share in _ALONG_A_PART
+            for share in ((1.0,) if part.kind in {"mountain", "pass"} else _ALONG_A_PART)
         ]
         labels = named if part.name else other
         labels.append(first._replace(others=others))
     sectors = [
         each
-        for each in sectors_on(passed)
-        if _on_cobbles(each.along, grounds)
-        and not any(place.part and place.part.name == each.name for place in named)
+        for each in found.sectors
+        if not any(place.part and place.part.name == each.name for place in named)
     ]
     hardest = hardest_of(sectors, course, at_most - len(named))
-    named.extend(_on_the_way(each.name, each.along, course) for each in hardest)
+    named.extend(_sector_label(each, course) for each in hardest)
     return [*named, *other][:at_most]
 
 
-def _on_cobbles(along: float, grounds: Sequence[Ground]) -> bool:
-    """A sector's point can sit at a crossing. Only name it where the surface confirms it."""
-    surfaces = {
-        ground.word
-        for ground in grounds
-        for mark in ground.marks
-        if mark.since <= along <= mark.until
-    }
-    return surfaces == {"cobbles"}
+def _sector_label(sector: Passed, course: Course) -> Place:
+    """If the middle is crowded, try the same name elsewhere on the confirmed stretch."""
+    middle = _on_the_way(sector.name, sector.along, course)
+    if not sector.span:
+        return middle
+    start, end = sector.span
+    choices = [
+        _on_the_way(sector.name, start + share * (end - start), course)
+        for share in (*_ALONG_A_PART, 0.0)
+    ]
+    return middle._replace(others=[*choices[1:], *(p._replace(quiet=True) for p in choices)])
 
 
 def _shorter(words: str) -> list[str]:
@@ -384,7 +389,13 @@ def _places(day: RouteDay, plane: Plane, course: Course, names: Mapping[str, str
     return sorted(named.values(), key=lambda place: place.comes)
 
 
-def _said(day: RouteDay, course: Course, options: Mapping[str, Any], locale: str) -> Said:
+def _said(
+    day: RouteDay,
+    course: Course,
+    options: Mapping[str, Any],
+    locale: str,
+    config: Config | None = None,
+) -> Said:
     """All the words of a map but the ground's credit, and the parts of the way they are about."""
     # A mark is only drawn with the words that say what it is.
     grounds = [
@@ -400,8 +411,11 @@ def _said(day: RouteDay, course: Course, options: Mapping[str, Any], locale: str
         if known and surface_of(day, known["word"], known["share"], locale)
     ]
     marked = [mark for ground in grounds for mark in ground.marks]
-    credit = ROADS_CREDIT if marked else ""
-    parts = _named_parts(day, course, locale, TOLD_AT_MOST - len(grounds), grounds)
+    passed = passed_on(course, [piece.line for piece in day.pieces], locale)
+    elements = features_on(day, course, passed, grounds, config)
+    found = names_on_route(day, course, locale, passed, grounds, elements)
+    credit = ROADS_CREDIT if marked or elements else ""
+    parts = _named_parts(day, course, locale, TOLD_AT_MOST - len(grounds), grounds, found)
     return Said(
         rows_of(
             day,

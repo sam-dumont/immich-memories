@@ -35,6 +35,7 @@ from immich_memories.tracks.rules import SportFamily
 
 __all__ = [
     "Ground",
+    "height_text",
     "parts_of",
     "rows_of",
     "surface_of",
@@ -141,6 +142,14 @@ def parts_of(
     return [(part, " · ".join(_words(part, day, gone, course, locale))) for part in best]
 
 
+def _ascent_label(part: Highlight, locale: str) -> str:
+    if part.kind == "road":
+        return film_text("part.road", locale, name=part.name)
+    if part.kind == "mountain":
+        return f"{part.name} ({height_text(part.top, locale)})"
+    return part.name or film_text("part.climb" if part.mean > 0 else "part.descent", locale)
+
+
 def _words(
     part: Highlight, day: RouteDay, gone: Gone, course: Course, locale: str
 ) -> Iterator[str]:
@@ -153,7 +162,7 @@ def _words(
         return
     far = _length((gone.at(part.until) - gone.at(part.since)) / 1000, locale)
     if part.what is Measured.HEIGHT:
-        yield part.name or film_text("part.climb" if part.mean > 0 else "part.descent", locale)
+        yield _ascent_label(part, locale)
         yield far
         steep = format_percent(abs(part.mean), "#,##0%", locale=film_babel_locale(locale))
         yield _spaced(steep)
@@ -234,7 +243,7 @@ def _going(
 
 def _told(what: Measured, value: float, kind: SportFamily, locale: str) -> str:
     if what is Measured.HEIGHT:
-        return _height(round(value, -1), locale)
+        return height_text(round(value, -1), locale)
     if what is Measured.POWER:
         return _watts(5 * round(value / 5), locale)
     if what is Measured.HEART:
@@ -252,10 +261,10 @@ def _figures(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
     if kind is SportFamily.SKI:
         # Downhill: a lift is no climb.
         if down := round(climb_of(line.turned_over()) or 0.0, -1):
-            yield _Figure("−" + _height(down, locale), Measured.HEIGHT)
+            yield _Figure("−" + height_text(down, locale), Measured.HEIGHT)
     elif kind is not SportFamily.OTHER:
         if (climb := round(day.climb or 0.0, -1)) >= max(1.0, _UPHILL * day.metres):
-            yield _Figure("+" + _height(climb, locale), Measured.HEIGHT)
+            yield _Figure("+" + height_text(climb, locale), Measured.HEIGHT)
         if kind is SportFamily.FOOT and _is_hilly(line) and (high := _highest(line, locale)):
             yield high
     if (watts := mean_power(line)) is not None:
@@ -273,7 +282,7 @@ def _is_hilly(line: Line) -> bool:
 def _highest(line: Line, locale: str) -> _Figure | None:
     if (high := highest_of(line)) is None:
         return None
-    height = _height(round(high, -1), locale)
+    height = height_text(round(high, -1), locale)
     return _Figure(film_text("figure.highest", locale, height=height), Measured.HEIGHT)
 
 
@@ -301,7 +310,7 @@ def trip_totals(metres: float, days: int, climb: float | None, locale: str) -> t
     far = _unit(metres / 1000, "length-kilometer", "#,##0", locale)
     lasted = film_text_n("trip.days", days, locale) if days > 1 else None
     up = round(climb or 0.0, -1)
-    return tuple(filter(None, (far, lasted, "+" + _height(up, locale) if up else None)))
+    return tuple(filter(None, (far, lasted, "+" + height_text(up, locale) if up else None)))
 
 
 def told_of_a_trip(metres: float, locale: str) -> Callable[[float], str]:
@@ -333,7 +342,7 @@ def _length(kilometres: float, locale: str) -> str:
     return _unit(kilometres, "length-kilometer", shape, locale)
 
 
-def _height(metres: float, locale: str) -> str:
+def height_text(metres: float, locale: str) -> str:
     return _unit(metres, "length-meter", "#,##0", locale)
 
 
