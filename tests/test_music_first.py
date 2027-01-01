@@ -226,6 +226,16 @@ def test_a_song_with_a_confirmed_downbeat_gives_the_film_its_bar_lines(tmp_path,
     assert _cues_of(tmp_path, monkeypatch, track) == SongCues(bars=(1.75, 3.75))
 
 
+def test_the_film_cuts_on_the_confirmed_scores_beats(tmp_path, monkeypatch):
+    track = _click_track(tmp_path / "song.wav", bpm=100.0)
+    _map_beside(track, confirmed=True, bars=(0.0, 1.75, 3.75))
+
+    music = _music_for_a_film_of(20.0, track, tmp_path, monkeypatch)
+
+    assert music.beats == (0.25, 0.75)
+    assert music.period == 0.5
+
+
 @pytest.mark.parametrize(
     "written",
     [

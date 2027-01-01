@@ -97,8 +97,8 @@ class SongMap:
 
     ``beats`` are those heard clearly and ``tempo`` is how many of them go by a minute. A
     measured map has no metre, bars or sections. ``beats_from`` is "audio", or "score" for beats
-    the score placed: too faint to hear, or heard half a beat off. Without ``downbeat_confirmed`` the bar
-    lines are the score's word alone.
+    the score placed: too faint to hear, or heard half a beat off. The kick can confirm the
+    bar lines (``downbeat_confirmed``) or the notes can place them alone (``notes_settle_bar``).
     """
 
     source: str
@@ -110,6 +110,7 @@ class SongMap:
     beats_from: str = "audio"
     downbeat_confirmed: bool = False
     bars_numbered: bool = False
+    notes_settle_bar: bool = False
 
 
 def _beat_quarters(metre: tuple[int, int]) -> float:
@@ -126,6 +127,7 @@ class _Heard:
 
     beats: np.ndarray
     period: float
+    downbeat: int = 0
 
     def at(self, places: np.ndarray) -> np.ndarray:
         """The time of places counted in beats of the grid, which runs on past both ends."""
@@ -145,7 +147,7 @@ class _Heard:
 
 def _heard(mono: np.ndarray) -> _Heard:
     grid = beat_grid_of(mono, attack_envelope(mono))
-    return _Heard(grid.beats / HOPS_PER_SECOND, grid.period / HOPS_PER_SECOND)
+    return _Heard(grid.beats / HOPS_PER_SECOND, grid.period / HOPS_PER_SECOND, grid.downbeat)
 
 
 @dataclass(frozen=True)
@@ -163,6 +165,7 @@ class _Laid:
     step: float
     numbered: bool
     moved: float
+    notes_settle_bar: bool
 
     def time(self, bar: int) -> float:
         return float(self.heard.at(np.array(self.first + bar * self.bar)))
@@ -190,7 +193,7 @@ def _moved_onto(
     if not kick_prefers(mono, heard.at(theirs + off), heard.at(theirs)):
         return None
     shifted = heard.at(np.arange(heard.beats.size) + off)
-    return _Heard(shifted, heard.period), off
+    return _Heard(shifted, heard.period, heard.downbeat), off
 
 
 def _lay_over(
@@ -216,7 +219,8 @@ def _lay_over(
         "agrees": round(match.agrees, 2),
     }
     numbered = _borne_out(match, beat_heard)
-    in_bar = beat_heard and match.agrees >= _SURE_AGREES and match.bar_stands_out >= STANDS_OUT
+    notes_settle_bar = match.agrees >= _SURE_AGREES and match.bar_stands_out >= STANDS_OUT
+    in_bar = beat_heard and notes_settle_bar
     if not numbered and not in_bar:
         reason = "the song does not play the score's notes"
         if match.agrees >= AGREES:
@@ -240,7 +244,8 @@ def _lay_over(
         second -= moved
     bar = quarters * per_quarter
     first = round(second / step) * step - bar
-    return _Laid(heard, first, bar, match, step, numbered, moved), checked | {"reason": ""}
+    laid = _Laid(heard, first, bar, match, step, numbered, moved, notes_settle_bar)
+    return laid, checked | {"reason": ""}
 
 
 def _bars_and_sections(
@@ -299,6 +304,17 @@ def _downbeat_confirmed(mono: np.ndarray, laid: _Laid) -> bool:
     return bars > 0 and kick_agrees(mono, laid.heard.at(places))
 
 
+def _downbeats_heard_share(bars: tuple[Bar, ...], heard: _Heard) -> float:
+    """How often the reader placed a bar line within a frame of the score, before any move."""
+    lines = np.array([bar.downbeat for bar in bars if bar.downbeat > 0])
+    if not lines.size:
+        return 0.0
+    downbeats = heard.beats[heard.downbeat :: 4]
+    left = np.searchsorted(downbeats, lines - _FRAME)
+    right = np.searchsorted(downbeats, lines + _FRAME, side="right")
+    return float(np.mean(right > left))
+
+
 def _within_the_sound(mono: np.ndarray, beats: np.ndarray) -> tuple[float, ...]:
     """The grid's beats that fall where the audio is not silent."""
     loud = np.flatnonzero(np.abs(mono) > _SILENT * np.abs(mono).max()) / RATE
@@ -331,10 +347,12 @@ def _scored(
         beats_from,
         _downbeat_confirmed(mono, laid),
         laid.numbered,
+        laid.notes_settle_bar,
     )
     return found, checked | {
         "beats_from": found.beats_from,
         "downbeat_confirmed": found.downbeat_confirmed,
+        "downbeats_heard_share": _downbeats_heard_share(bars, heard),
         "bars_numbered": found.bars_numbered,
     }
 
@@ -406,15 +424,32 @@ def _record_of(audio: Path) -> dict[str, Any] | None:
     return None
 
 
-def confirmed_bar_lines(audio: Path) -> tuple[float, ...]:
-    """The bar lines of ``audio``, from the map recorded beside it, if its downbeat is confirmed.
+def _confirmed_map(audio: Path) -> dict[str, Any] | None:
+    mapped = (_record_of(audio) or {}).get("map")
+    if isinstance(mapped, dict) and (
+        mapped.get("downbeat_confirmed") or mapped.get("notes_settle_bar")
+    ):
+        return mapped
+    return None
 
-    None for a track with no map (a library song, an older service), a map without bars (a
-    looped song) or one whose bar lines only the score vouches for.
-    """
+
+def mapped_beats(audio: Path) -> tuple[tuple[float, ...], float] | None:
+    """The score map's beats and their period when the kick or the notes settle the bar."""
+    mapped = _confirmed_map(audio)
+    if not mapped or mapped.get("source") != "score":
+        return None
     try:
-        mapped = (_record_of(audio) or {}).get("map")
-        if not mapped or not mapped["downbeat_confirmed"]:
+        return tuple(float(beat) for beat in mapped["beats"]), 60 / float(mapped["tempo"])
+    except (ValueError, KeyError, TypeError, ZeroDivisionError):
+        logger.warning("Unreadable song map; the cuts follow the beat alone")
+        return None
+
+
+def confirmed_bar_lines(audio: Path) -> tuple[float, ...]:
+    """The map's bar lines when the kick or the notes settle where the bar starts."""
+    try:
+        mapped = _confirmed_map(audio)
+        if not mapped:
             return ()
         # A bar line before the file opens is held at 0: there is none to cut on there.
         return tuple(float(bar["downbeat"]) for bar in mapped["bars"] if bar["downbeat"] > 0)

@@ -74,7 +74,7 @@ def make_film_music(
     """Make or choose the music for the film the cut will render to; None leaves it for later."""
     from immich_memories.audio.beat_grid import music_beats
     from immich_memories.audio.film_shape import biggest_moment
-    from immich_memories.audio.song_map import confirmed_bar_lines, song_peak
+    from immich_memories.audio.song_map import confirmed_bar_lines, mapped_beats, song_peak
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
@@ -107,7 +107,9 @@ def make_film_music(
     )
     if selection.path is None or not selection.cuts_follow:
         return FilmMusic(selection)
-    if (song := selection.looped) and song.beats:
+    if mapped := mapped_beats(selection.path):
+        beats, period = mapped
+    elif (song := selection.looped) and song.beats:
         beats, period = song.beats, song.period
     else:
         beats, period = music_beats(selection.path)

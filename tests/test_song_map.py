@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from immich_memories.audio import song_map
-from immich_memories.audio.song_map import build_song_map, record_song_map
+from immich_memories.audio.song_map import build_song_map, confirmed_bar_lines, record_song_map
 from tests.test_abc_score import block, score
 from tests.test_bar_start import ROUND, _song
 
@@ -288,6 +288,33 @@ def test_beats_too_faint_to_read_come_from_a_score_the_notes_bear_out(tmp_path: 
     assert found.bars[1].downbeat == pytest.approx(2, abs=FRAME)
 
 
+def test_the_notes_give_the_cut_bar_lines_without_drums(tmp_path: Path) -> None:
+    tune = melody(16)
+    audio = tmp_path / "song.wav"
+    play(audio, tune, drums=0.0)
+    abc = write_score(tmp_path / "song.abc", tune, sections=(("intro", 16),))
+    record = tmp_path / "song_map_v0.json"
+
+    record_song_map(audio, abc, record)
+
+    lines = confirmed_bar_lines(audio)
+    assert lines
+    assert lines[0] == pytest.approx(2, abs=FRAME)
+    assert "downbeats_heard_share" in json.loads(record.read_text())["evidence"]
+
+
+def test_the_map_records_how_often_the_reader_heard_the_same_downbeat(tmp_path: Path) -> None:
+    tune = melody(16)
+    audio = tmp_path / "song.wav"
+    play(audio, tune)
+    abc = write_score(tmp_path / "song.abc", tune, sections=(("intro", 16),))
+    record = tmp_path / "song_map_v0.json"
+
+    record_song_map(audio, abc, record)
+
+    assert json.loads(record.read_text())["evidence"]["downbeats_heard_share"] >= 0.9
+
+
 @pytest.mark.parametrize(("heavy", "confirmed"), [(0, True), (2, False)])
 def test_the_bar_line_is_confirmed_only_where_the_kick_agrees(
     tmp_path: Path, heavy: int, confirmed: bool
@@ -349,6 +376,7 @@ def test_the_kick_and_the_notes_move_a_beat_read_half_a_beat_late(
     assert found is not None and found.beats_from == "score", evidence
     assert found.bars[1].downbeat == pytest.approx(2, abs=FRAME)
     assert min(abs(beat - 2) for beat in found.beats) < FRAME
+    assert evidence["downbeats_heard_share"] == 0
 
 
 def test_a_beat_half_a_beat_off_stays_the_readers_when_the_kick_cannot_tell(
