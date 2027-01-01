@@ -48,6 +48,38 @@ def name(store, g):
 
 
 @pytest.mark.parametrize(
+    "sport,other,expected",
+    [
+        ("running", (), "Oakford Marathon"),
+        ("", (), None),
+        ("running", ("RIDGE TRAIL 2031", "RIDGE TRAIL 2031"), None),
+    ],
+)
+def test_the_recorded_town_beats_bib_names_but_another_event_still_competes(
+    store, sport, other, expected
+):
+    day = group(
+        "OAKFORD|MARATHON",
+        "OAKFORD|MARATHON",
+        "MARATHON|OAKFORD",
+        "TYVEN|MARATHON 2031",
+        "TYVEN|MARATHON 2031",
+        "WESTMOON|MARATHON 2031",
+        "WESTMOON|MARATHON 2031",
+        *other,
+        sport=sport,
+        metres=42200 if sport else 0,
+    )
+    assert name(store, day) == expected
+
+
+def test_a_shop_on_many_pictures_of_an_ordinary_day_is_no_event(store):
+    day = group(*(["TRAIL STORE"] * 30))
+    ordinary = tuple(replace(p, shows=None) for p in day.signs)
+    assert name(store, replace(day, signs=ordinary)) is None
+
+
+@pytest.mark.parametrize(
     "word,town", [("Marathon", "Oakford"), ("Maratón", "Valdeoro"), ("Maratona", "Ponteverde")]
 )
 def test_the_watch_settles_a_distance_and_the_town_is_on_another_sign(store, word, town):

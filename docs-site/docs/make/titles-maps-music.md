@@ -258,6 +258,11 @@ event words such as “marathon” and “festival” in several languages. It c
 against the day and place. They can come from different pictures. No search or language
 model is needed.
 
+The app checks Immich's text on every picture of the outing. If the race name on
+the banners includes the town where your recording starts or ends, it wins over
+a sponsor or a runner's first name on a bib. Two different events still leave the
+film without an event name.
+
 An annual race gets the year. If the programme shows several sessions in one year,
 the title gives the full date. You can tell your June ride from the one in September.
 
@@ -279,6 +284,8 @@ Trips, albums, people and calendar periods keep their own titles.
 
 A name counts for the whole outing: pictures close in time and place belong to it,
 the dinner afterwards doesn't. The name is kept in the store, so later films read it from there.
+If the app couldn't settle on a name, an improved sign reader can try the pictures
+again. That alone doesn't bring the next web search forward.
 
 The finished film's page has an **Event** field. Correct the name there, clear it, or take out a
 picture that isn't part of it. When the app isn't sure, it asks "Was this ...?" and leaves the

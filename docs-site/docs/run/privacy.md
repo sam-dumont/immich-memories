@@ -142,8 +142,10 @@ name and version, asks one question at a time and stops for a day when it is ref
 pretends to be a browser.
 
 When `title_screens.llm_titles` is on and the pictures already show an event, a model on
-this machine can read up to 14 cached previews per outing alongside Immich's text. Only the
-app's own reader or an OpenAI-compatible server on the loopback interface gets the previews.
+this machine can read up to 40 cached previews per outing alongside Immich's text. Pictures
+of the start, finish, medals and race numbers come first. After two minutes it finishes
+the picture it's reading and stops. Only the app's own reader or an OpenAI-compatible
+server on the loopback interface gets the previews.
 A reader on another machine, even on the same home network, gets none. A private film skips
 this step. Both readings of a picture count as one witness. The second reading stays local.
 
@@ -175,7 +177,7 @@ asked again after four weeks for a recent outing, then after a year, three times
 distances on a sign, another kind of event, or **Look again** on the film's page, ask sooner. One film searches at most three
 outings, and a day at most twenty.
 
-A film waits about a minute at most for all of this, however slowly a site or the model answers. When
+A film waits about a minute at most for the web search, however slowly a site or the model answers. When
 no answer came, or the search can't be made (no home base, no readable signs or a pause after
 a refusal), the film keeps the name it could establish locally. The run's report says why.
 

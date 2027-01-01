@@ -446,7 +446,22 @@ def cross_reference(group: Group) -> str | None:
         names = separate
     longer = _headings(pictures, votes, people)
     best = _complete_name(group, towns, names, longer)
+    best = _of_this_place(best, group, pictures)
     return _one({_spelled(n, group, pairs) for n in best})
+
+
+def _of_this_place(names: set[str], group: Group, pictures: list[tuple[str, ...]]) -> set[str]:
+    """A runner's or sponsor's name beside the event word gives way to the town the recording
+    starts or finishes in. Another kind of event stays a rival."""
+    here = town_words(group.endpoints)
+    tied = {n for n in names if set(words_of(n)) & _EVENT and _on_route(n, here)}
+    if not group.sport or len({frozenset(words_of(n)) for n in tied}) != 1:
+        return names
+    kind = set(words_of(min(tied))) & _EVENT
+    rivals = {n for n in names - tied if (said := set(words_of(n)) & _EVENT) and not said & kind}
+    printed = [f" {' '.join(_printed(lines))} " for lines in pictures]
+    seen = {n: sum(f" {' '.join(words_of(n))} " in text for text in printed) for n in tied}
+    return rivals | {min(tied, key=lambda n: (-seen[n], n))}
 
 
 def _complete_name(

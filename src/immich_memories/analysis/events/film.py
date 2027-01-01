@@ -31,6 +31,7 @@ from immich_memories.analysis.events.recognise import (
     tidy,
 )
 from immich_memories.analysis.events.records import (
+    READER,
     Event,
     event_of,
     events_by_picture,
@@ -74,8 +75,6 @@ logger = logging.getLogger(__name__)
 _DAYS_IN_AN_OUTING = 4
 # A picture added later was taken during the event, or this close to it.
 _MARGIN = timedelta(minutes=30)
-# Enough to see an outing's signs; a busier one is read evenly across it.
-_PICTURES_READ = 200
 # At home: no outing's picture. A race two streets away still is one.
 _HOME_DEGREES = 0.003
 # A town this close to home, or named like one that is, is never sent.
@@ -299,6 +298,10 @@ def _still_open(
 
 
 def _may_ask_again(known: Event, lookup: Lookup | None) -> bool:
+    """A newer reader can try the pictures while a web search still has to wait."""
+    reader = known.asked_about.get("reader", 0)
+    if isinstance(reader, int) and reader < READER:
+        return True
     return lookup is not None and known.owes_a_search(known.asked_about, now_db())
 
 
@@ -340,9 +343,8 @@ class _Signs:
         )
 
     def along(self, assets: Sequence[Asset]) -> tuple[SignPicture, ...]:
-        """An outing's signs, read evenly across it."""
-        step = max(1, -(-len(assets) // _PICTURES_READ))
-        return tuple(self.of(asset) for asset in assets[::step])
+        """Read every picture. Only two of them may show the name."""
+        return tuple(self.of(asset) for asset in assets)
 
     def showing_an_event(self, assets: Sequence[Asset]) -> set[str]:
         return {picture.asset_id for picture in self.along(assets) if picture.is_of_an_event}

@@ -21,6 +21,8 @@ from immich_memories.db.upsert import upsert
 
 Status = Literal["proven", "question", "nothing"]
 Source = Literal["signs", "search", "another_year", "owner"]
+# Revisit unsettled outings when the local sign reader changes.
+READER = 2
 _EVENT = "event"
 # Two outings that overlap in time and are this near each other are one: a long ride's pictures
 # have their middle elsewhere when a film holds only some of them.

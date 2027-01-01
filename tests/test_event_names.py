@@ -16,7 +16,7 @@ from immich_memories.analysis.events.film import ask_the_reader
 from immich_memories.analysis.events.finder import Outing, find_event
 from immich_memories.analysis.events.proof import proves
 from immich_memories.analysis.events.recognise import event_title, tidy
-from immich_memories.analysis.events.records import Event, join, keep_event
+from immich_memories.analysis.events.records import Event, events_by_picture, join, keep_event
 from immich_memories.analysis.events.search import (
     DuckDuckGo,
     Result,
@@ -30,7 +30,7 @@ from immich_memories.analysis.events.sport import sport_shown
 from immich_memories.analysis.events.start_signs import places_on_start_signs
 from immich_memories.analysis.events.words import town_words
 from immich_memories.config.loader import Config
-from immich_memories.db import open_store
+from immich_memories.db import now_db, open_store
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_captions import prepare_location_captions
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
@@ -702,6 +702,66 @@ def test_a_page_is_its_title_and_text():
 
 
 # --- what the film shows ------------------------------------------------------------------
+
+
+def test_a_busy_day_is_named_even_when_only_odd_pictures_carry_the_name(tmp_path):
+    from tests.store.test_event_names import banners, picture, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    outing = [picture(f"run-{i}", i) for i in range(240)]
+    immich = banners("run-3", "run-119", "run-231")
+    assert title(open_store(cfg), cfg, immich, outing) == "Oakford Trail · 2024"
+
+
+@pytest.mark.parametrize(
+    "reader,source,held,signs,expected,reads",
+    [
+        (None, None, None, 3, "Oakford Trail · 2024", True),
+        (1, None, None, 3, "Oakford Trail · 2024", True),
+        (None, None, None, 1, None, True),  # Still a question, but a search isn't due.
+        (2, None, None, 3, None, False),
+        (None, "signs", "Ridge Run", 3, "Ridge Run · 2024", False),
+        (None, "owner", "Our Run", 3, "Our Run · 2024", False),
+        (None, "owner", None, 3, None, False),
+    ],
+)
+def test_only_an_old_unsettled_outing_is_read_again(
+    tmp_path, monkeypatch, reader, source, held, signs, expected, reads
+):
+    from immich_memories.analysis.events import film
+    from tests.store.test_event_names import HOME, START, banners, race, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    cfg.trips.homebase_latitude, cfg.trips.homebase_longitude = HOME
+    cfg.network.event_search = "duckduckgo"
+    store = open_store(cfg)
+    pictures = race()
+    start = START.replace(tzinfo=None)
+    span = start, start + timedelta(minutes=110)
+    facts = {"day": start.date().isoformat(), "towns": ["Oakford"], "signs": []}
+    if reader is not None:
+        facts["reader"] = reader
+    previous = Event(
+        *span,
+        status="proven" if held else "nothing",
+        name=held,
+        source=source,
+        searched_at=now_db(),
+        searches=1,
+        asked_about=facts,
+    )
+    join(store, keep_event(store, previous), [a.id for a in pictures], span)
+    # WHY: keep both the home lookup and the search off the network.
+    monkeypatch.setattr(film, "home_town", lambda _: "Home")
+    monkeypatch.setattr(film, "_find", lambda *_: pytest.fail("another search"))
+    immich = banners(*(picture.id for picture in pictures[1::4][:signs]))
+    assert title(store, cfg, immich, pictures) == expected
+    assert immich.get_asset_ocr_text.called is reads
+    event = events_by_picture(store, ["race-01"])["race-01"]
+    assert event.asked_about == (facts | {"reader": 2} if reads else facts)
+    assert event.searches == 1
 
 
 @pytest.mark.parametrize(

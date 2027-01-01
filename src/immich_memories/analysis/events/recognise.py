@@ -31,7 +31,7 @@ from immich_memories.analysis.events.cross_reference import (
     same_course,
 )
 from immich_memories.analysis.events.finder import Finding, Outing
-from immich_memories.analysis.events.records import Event, join, keep_event, named_events
+from immich_memories.analysis.events.records import READER, Event, join, keep_event, named_events
 from immich_memories.analysis.events.search import SearchUnavailable
 from immich_memories.analysis.events.signs import (
     SignName,
@@ -106,7 +106,7 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
     found = replace(
         known or Event(*group.span), name=None, status="nothing", source=None, choices=(), page=None
     )
-    found = replace(found, place=group.place)
+    found = replace(found, place=group.place, asked_about={**found.asked_about, "reader": READER})
     if group.sport:
         found = replace(found, asked_about=_recording_facts(found, group, seen))
     read = _sign_name(group)

@@ -1,5 +1,6 @@
 """An outing can use both the lettering Immich saw and a strictly local second reading."""
 
+import time
 from datetime import datetime, timedelta
 
 import pytest
@@ -32,13 +33,52 @@ def test_one_banner_is_still_one_picture_when_both_readers_see_it():
 
     from dataclasses import replace
 
-    source = photos(26)
+    source = photos(60)
     signs = read_banners((replace(source[0], lines=("RIDGE", "CLASSIC")), *source[1:]), read)
-    assert len(asked) == len(set(asked)) == 14
-    assert "25" in asked
-    assert len(signs) == 26
+    assert len(asked) == len(set(asked)) == 40
+    assert "59" in asked
+    assert len(signs) == 60
     assert signs[-1].lines == ("OAKFORD", "RIDGE CLASSIC")
-    assert words_by_picture(signs)["25"] == {"oakford", "ridge", "classic"}
+    assert words_by_picture(signs)["59"] == {"oakford", "ridge", "classic"}
+
+
+def test_both_banners_are_read_before_pictures_without_text():
+    from dataclasses import replace
+
+    source = photos(63)
+    pictures = (*source[:37], *(replace(p, lines=(), shows=None) for p in source[37:]))
+    asked = []
+
+    def read(key):
+        asked.append(key)
+        return ("OAKFORD TRAIL",) if key in {"3", "5"} else ()
+
+    read_banners(pictures, read)
+    assert {"3", "5"} <= set(asked)
+    assert set(asked[:37]) == {str(i) for i in range(37)}
+
+
+def test_a_busy_outing_gets_at_most_forty_readings():
+    asked = []
+    read_banners(photos(300), lambda key: asked.append(key) or ())
+    assert len(asked) <= 40
+    assert asked[0] == "299"
+
+
+def test_a_slow_reading_finishes_but_no_new_one_starts_after_two_minutes(monkeypatch):
+    now = 15.0
+    asked = []
+
+    def read(key):
+        nonlocal now
+        asked.append(key)
+        now += 61
+        return ()
+
+    # WHY: let the local model spend two minutes on two pictures without waiting.
+    monkeypatch.setattr(time, "monotonic", lambda: now)
+    read_banners(photos(6), read)
+    assert len(asked) == 2
 
 
 def test_only_read_detected_events_and_do_not_lose_immich_when_the_model_fails():
