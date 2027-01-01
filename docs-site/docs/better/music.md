@@ -100,7 +100,7 @@ A quiet part comes before the peak only when the film is calm there. It starts w
 
 The big moment is the story with the most screen time. In a film that is mostly one story, such as a trip, it is the day with the most. "Clearly" means at least a quarter more screen time than the next one, and at most half the film. A moment that opens or closes the film leaves no room for a peak.
 
-The song can also go quiet between chapters and during long videos, even in a film with no clear peak. If there's nothing to plan for, or the app can't rearrange the score safely (too short, repeat signs, a change of metre), the song plays through as Flash wrote it. Rearranging it costs a second start of Flash's models per take. If Flash times out along the way, that take ends there, and the next rung is tried like after any failed take.
+Even without a clear peak, the song can get quieter before a chapter card or during a long video that has no music of its own. If there's nothing to plan for, or the app can't rearrange the score safely (too short, repeat signs, a change of metre), the song plays through as Flash wrote it. Rearranging it costs a second start of Flash's models per take. If Flash times out along the way, that take ends there, and the next rung is tried like after any failed take.
 
 The `music` folder keeps `flash_v0.abc` (what was played), `flash_v0.own.abc` (what Flash wrote) and `flash_v0.shape.json` (the plan in bars, and why it was left alone if it was).
 
