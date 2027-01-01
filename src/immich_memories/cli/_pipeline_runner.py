@@ -245,7 +245,11 @@ def _finish_without_rendering(
     if cut_album is not None:
         album_after_generate(config, client, run_id, cut_album)
     print_cut_ending(_attempt_dir_of(pipeline_result), run_id)
-    warn_of_missing_asked_for(_attempt_dir_of(pipeline_result))
+    warn_of_missing_asked_for(
+        _attempt_dir_of(pipeline_result),
+        lookup=client.get_asset if client is not None else None,
+        date_range=date_range,
+    )
     return output_path, should_upload, album_name
 
 
@@ -837,7 +841,12 @@ def run_pipeline_and_generate(
     )
     _album_after_film(config, client, attempt_dir, cut_album)
     warn_of_lost_shots(config, attempt_dir)
-    warn_of_missing_asked_for(attempt_dir, gen_params.asked_left_out_for_duration)
+    warn_of_missing_asked_for(
+        attempt_dir,
+        gen_params.asked_left_out_for_duration,
+        lookup=client.get_asset,
+        date_range=date_range,
+    )
 
     _send_notification(
         config,
