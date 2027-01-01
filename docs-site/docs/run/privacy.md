@@ -152,7 +152,9 @@ this step. Both readings of a picture count as one witness. The second reading s
 The question gives the day, up to two checked towns at the start or finish and the sport or kind of
 event. For a recording that matches a public venue, the question can use the venue's
 published name in place of the towns. It never uses ticket text. A town on a start or finish sign needs two pictures and a match in Immich's places.
-The app leaves out your home town and places within about 3 km of home. Without a home base
+The app never sends your home town, any town name on pictures taken at home or a place
+within about 300 m of home. It can send a neighbouring town within about 3 km only if
+the pictures show an event, for example a runner with a start number. Without a home base
 it can't tell what is home, so it doesn't ask.
 
 Search works without a model. The app compares result headings with the words on the

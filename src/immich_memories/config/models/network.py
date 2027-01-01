@@ -66,7 +66,8 @@ class NetworkConfig(BaseModel):
             "that site asks programs not to use this page, its terms are unclear and it can stop "
             "working. Sends the date, up to two start or finish towns away from home and "
             "the sport or kind of event, then reads up to four public "
-            "pages. Needs a home base. A language model is optional"
+            "pages. Never sends your home town. Sends a neighbouring town within about 3 km "
+            "only when the pictures show an event. Needs a home base. A language model is optional"
         ),
     )
 

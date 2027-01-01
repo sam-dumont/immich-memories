@@ -704,6 +704,61 @@ def test_a_page_is_its_title_and_text():
 # --- what the film shows ------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "town,caption,sign,at_home,search",
+    [
+        ("Nextdoor", "Runner with start number 714", "", False, True),
+        ("Nextdoor", "", "SHOP", False, False),
+        ("Mossburg", "Runner with start number 714", "", False, False),
+        ("Mossbourg", "Runner with start number 714", "", False, False),
+        ("Nextdoor", "Runner with start number 714", "", True, False),
+        ("Nextdoor", "Runners at the start line", "MOSSBURG NEXTDOOR", False, True),
+    ],
+)
+def test_search_a_race_in_the_next_town(
+    tmp_path, monkeypatch, town, caption, sign, at_home, search
+):
+    from immich_memories.analysis.events import film
+    from immich_memories.analysis.events.recognise import Lookup
+    from immich_memories.api.models import Place
+    from tests.store.test_event_names import HOME, START, banners, captioned, picture, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    cfg.trips.homebase_latitude, cfg.trips.homebase_longitude = HOME
+    cfg.network.event_search = "duckduckgo"
+    store = open_store(cfg)
+    nearby = (HOME[0] + 0.02, HOME[1])
+    pictures = [picture(f"run-{i}", i, at=nearby, town=town) for i in range(3)]
+    if caption:
+        captioned(store, caption, *(p.id for p in pictures))
+    if at_home:
+        pictures.insert(0, picture("sofa", -1, at=(HOME[0] + 0.001, HOME[1]), town=town))
+    # WHY: Immich supplies the sign text, the towns on it and the name of the home base.
+    immich = banners("run-0", "run-1", said=sign)
+    immich.search_places.side_effect = lambda name: [
+        Place(name=name.capitalize(), latitude=nearby[0], longitude=nearby[1])
+    ]
+    monkeypatch.setattr(film, "home_town", lambda _: "Mossburg")
+    # WHY: capture both the lookup and the exact questions the search site would receive.
+    asked: list[Outing] = []
+    monkeypatch.setattr(film, "_lookup_for", lambda *_: Lookup("test", asked.append))
+    title(store, cfg, immich, pictures)
+
+    if not search:
+        assert asked == []
+        return
+    assert len(asked) == 1
+    outing = asked[0]
+    assert outing.places == (("Nextdoor",) if sign else ())
+    site = _Search()
+    find_event(outing, search=site, read=lambda _: None, ask=None)
+    assert site.asked == [
+        f"running race Nextdoor {START:%A} {START.day} {START:%B %Y}",
+        f"running race Nextdoor {START.date()}",
+    ]
+
+
 def test_a_busy_day_is_named_even_when_only_odd_pictures_carry_the_name(tmp_path):
     from tests.store.test_event_names import banners, picture, title
 

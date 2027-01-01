@@ -77,8 +77,8 @@ _DAYS_IN_AN_OUTING = 4
 _MARGIN = timedelta(minutes=30)
 # At home: no outing's picture. A race two streets away still is one.
 _HOME_DEGREES = 0.003
-# A town this close to home, or named like one that is, is never sent.
-_NEAR_HOME_DEGREES = 0.03
+# A neighbouring town needs a picture that shows an event.
+_EVENT_REQUIRED_DEGREES = 0.03
 # What one film may ask, and for how long in all: a film never waits long for a name.
 _SEARCHED_A_FILM = 3
 _LOOKUP_SECONDS = 60.0
@@ -225,6 +225,10 @@ def _work_out(
     if lookup and (home is None or home.town is None):
         unasked.append("it needs a home base Immich can name")
         lookup = None
+    if lookup and home:
+        # outings_in drops these pictures. Keep their place names private on every outing.
+        at_home = (a for a in assets.values() if home.is_near(a))
+        home = replace(home, other_names=_towns(at_home, limit=None))
     outings = outings_in(
         assets.values(),
         of_the_household=signs.is_the_households,
@@ -407,6 +411,13 @@ class _Signs:
         return place.name, away <= _ALONG_THE_COURSE_DEGREES
 
 
+def _position(asset: Asset) -> tuple[float, float] | None:
+    exif = asset.exif_info
+    if exif is None or exif.latitude is None or exif.longitude is None:
+        return None
+    return exif.latitude, exif.longitude
+
+
 @dataclass(frozen=True)
 class _Home:
     """Where home is, so that nothing about it is ever sent."""
@@ -414,31 +425,27 @@ class _Home:
     latitude: float
     longitude: float
     town: str | None
+    other_names: tuple[str, ...] = ()
 
-    def is_near(self, asset: Asset, degrees: float = _HOME_DEGREES) -> bool:
-        exif = asset.exif_info
-        return (
-            exif is not None
-            and exif.latitude is not None
-            and exif.longitude is not None
-            and abs(exif.latitude - self.latitude) <= degrees
-            and abs(exif.longitude - self.longitude) <= degrees * 1.5
-        )
+    def distance(self, at: tuple[float, float]) -> float:
+        return max(abs(at[0] - self.latitude), abs(at[1] - self.longitude) / 1.5)
+
+    def is_near(self, asset: Asset) -> bool:
+        at = _position(asset)
+        return at is not None and self.distance(at) <= _HOME_DEGREES
 
     def may_be_named(self, name: str, at: tuple[float, float]) -> bool:
-        """Whether a place read on a sign may be sent: not the home town, nor one beside home."""
-        apart = max(abs(at[0] - self.latitude), abs(at[1] - self.longitude) / 1.5)
-        called_home = town_words({self.town or ""})
-        return apart > _NEAR_HOME_DEGREES and not any(
-            is_town(word, called_home) for word in town_words({name})
-        )
+        """Exclude home by position and by every spelling of its names."""
+        names = {self.town or "", *self.other_names}
+        if self.distance(at) <= _HOME_DEGREES or name in names:
+            return False
+        called_home = town_words(names)
+        return not any(is_town(word, called_home) for word in town_words({name}))
 
     def has(self, asset: Asset) -> bool:
         """Whether nothing about where this picture was taken may be sent."""
         exif = asset.exif_info
-        return self.is_near(asset, _NEAR_HOME_DEGREES) or (
-            exif is not None and exif.city == self.town
-        )
+        return self.is_near(asset) or (exif is not None and exif.city == self.town)
 
 
 def _public_sign_places(
@@ -475,18 +482,8 @@ def _group(
     )
     track = recording if recording and any(a.id in recording.pictures for a in assets) else None
     ends = _recorded_towns(track, assets)
-    towns, outing = tuple(dict.fromkeys((*ends, *_towns(assets)))), _outing(assets, home, track)
-    if outing is not None:
-        sport = track.sport if track else ""
-        outing = replace(
-            outing,
-            local_start=track.local_start if track else None,
-            metres=track.metres if track else None,
-            sport=sport or sport_shown(signs.captions.get(asset.id, "") for asset in assets),
-            signs=signs.kind_of_event(assets),
-            places=_public_sign_places(start, signs, home, track),
-        )
-    return Group(
+    towns = tuple(dict.fromkeys((*ends, *_towns(assets))))
+    group = Group(
         asset_ids=tuple(asset.id for asset in assets),
         span=_span(assets),
         signs=read,
@@ -494,12 +491,23 @@ def _group(
         people=people,
         places=start.places,
         place=_origin(track) or middle,
-        outing=outing,
         endpoints=ends,
         sport=track.sport if track else "",
         metres=track.metres if track else 0.0,
         participant_crowd=_crowd(track, signs, assets),
     )
+    outing = _outing(assets, home, track, evidence=bool(group.evidence))
+    if outing is None:
+        return group
+    outing = replace(
+        outing,
+        local_start=track.local_start if track else None,
+        metres=track.metres if track else None,
+        sport=group.sport or sport_shown(signs.captions.get(asset.id, "") for asset in assets),
+        signs=signs.kind_of_event(assets),
+        places=_public_sign_places(start, signs, home, track),
+    )
+    return replace(group, outing=outing)
 
 
 def _crowd(track: Recording | None, signs: _Signs, assets: Sequence[Asset]) -> bool:
@@ -546,34 +554,38 @@ def _public_ends(
     home: _Home,
     home_towns: set[str],
     away: Sequence[Asset],
+    evidence: bool,
 ) -> tuple[str, ...]:
     if track and track.places:
-        return tuple(
-            dict.fromkeys(
-                n for n, at in track.places if n not in home_towns and home.may_be_named(n, at)
-            )
-        )
-    endpoints: Sequence[Asset] = track.endpoints(assets) if track else (assets[0], assets[-1])
-    return tuple(
-        dict.fromkeys(
-            town
+        places = track.places
+    else:
+        endpoints = track.endpoints(assets) if track else (assets[0], assets[-1])
+        places = tuple(
+            (town, at)
             for a in endpoints
-            if a in away and (town := shown_city(a.exif_info)) and town not in home_towns
+            if a in away and (town := shown_city(a.exif_info)) and (at := _position(a))
         )
-    )
+    ends = [(n, at) for n, at in places if n not in home_towns and home.may_be_named(n, at)]
+    if not evidence and any(home.distance(at) <= _EVENT_REQUIRED_DEGREES for _, at in ends):
+        return ()
+    return tuple(dict.fromkeys(name for name, _ in ends))
 
 
 def _outing(
-    assets: Sequence[Asset], home: _Home | None, track: Recording | None = None
+    assets: Sequence[Asset],
+    home: _Home | None,
+    track: Recording | None = None,
+    *,
+    evidence: bool = False,
 ) -> Outing | None:
     """What a search may be told: public towns away from home, the date and the languages."""
     if not assets or home is None or home.town is None:
         return None
     placed = [a for a in assets if has_place(a)]
     at_home = [a for a in placed if home.has(a)]
-    home_towns = {home.town, *_towns(at_home)}
+    home_towns = {home.town, *_towns(at_home, limit=None)}
     away = [a for a in placed if not home.has(a)]
-    towns = _public_ends(assets, track, home, home_towns, away)
+    towns = _public_ends(assets, track, home, home_towns, away, evidence)
     if not towns or not away:
         return None
     region, languages = _spoken_at(away)
@@ -581,17 +593,19 @@ def _outing(
     at = _origin(track)
     if not site or not at or not home.may_be_named(site, at):
         site = ""
+    elif not evidence and home.distance(at) <= _EVENT_REQUIRED_DEGREES:
+        return None
     return Outing(_clock(assets[0]), towns, region, languages, venue=site)
 
 
-def _towns(assets: Iterable[Asset]) -> tuple[str, ...]:
+def _towns(assets: Iterable[Asset], *, limit: int | None = 5) -> tuple[str, ...]:
     """The towns pictures were taken in, the shown name and Immich's own, most used first."""
     counted: Counter[str] = Counter()
     for asset in assets:
         exif = asset.exif_info
         names = (shown_city(exif), exif.city if exif else None)
         counted.update(name for name in dict.fromkeys(names) if name)
-    return tuple(name for name, _n in counted.most_common(5))
+    return tuple(name for name, _n in counted.most_common(limit))
 
 
 def _spoken_at(assets: Sequence[Asset]) -> tuple[str, tuple[str, ...]]:
@@ -606,11 +620,7 @@ def _spoken_at(assets: Sequence[Asset]) -> tuple[str, tuple[str, ...]]:
 
 
 def _middle(assets: Iterable[Asset]) -> tuple[float, float] | None:
-    points = [
-        (e.latitude, e.longitude)
-        for a in assets
-        if (e := a.exif_info) and e.latitude is not None and e.longitude is not None
-    ]
+    points = [at for a in assets if (at := _position(a))]
     if not points:
         return None
     return sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)
