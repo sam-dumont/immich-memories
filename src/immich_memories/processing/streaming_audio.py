@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+import numpy as np
+
 from immich_memories.audio.film_sound_encode import (
     FILM_SOUND_BITRATE,
     FILM_SOUND_ENCODER,
@@ -104,7 +106,7 @@ def _segment_chain(
     # 192 kHz and back.
     loudnorm = (
         ",loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json,"
-        f"aeval='if(isnan(val(ch)),0,val(ch))':c=same,{AUDIO_FORMAT}"
+        f"aeval='if(isnan(val(ch)),0,val(ch))':c=same,{AUDIO_FORMAT},ebur128=framelog=info"
         if normalize_audio and not getattr(clip, "is_photo", False)
         else ""
     )
@@ -170,6 +172,27 @@ def _edge_fades(
     ]
 
 
+# A hit is over before half of this many readings, which come ten times a second.
+_A_HIT = 11
+_READING = re.compile(r" M:\s*(-?[\d.]+)")
+
+
+def _raised_by_hits(report: str) -> float:
+    """How many decibels a bang or a knock adds to a levelled clip: a laugh lasts longer."""
+    heard = np.array([float(said) for said in _READING.findall(report)])
+    if len(heard) < _A_HIT:
+        return 0.0
+    around = np.pad(heard, _A_HIT // 2, mode="edge")
+    calm = np.median(np.lib.stride_tricks.sliding_window_view(around, _A_HIT), axis=1)
+    return max(0.0, _gated(heard) - _gated(calm))
+
+
+def _gated(heard: np.ndarray) -> float:
+    """The level of these readings as the loudness standard takes it, without the pauses."""
+    power = 10 ** (heard / 10)
+    return float(10 * np.log10(power[power >= power.mean() / 10].mean()))
+
+
 def _remaining_gain(report: str) -> float:
     """Finish loudnorm's gain in the float mix, so the limiter catches just the hit (#3537).
 
@@ -183,7 +206,7 @@ def _remaining_gain(report: str) -> float:
     if fields.get("input_i", math.nan) <= RECORDING_FLOOR:
         gain = fields.get("input_tp", math.nan) - fields.get("output_tp", math.nan)
     else:
-        gain = fields.get("target_offset", 0.0)
+        gain = fields.get("target_offset", 0.0) + _raised_by_hits(report)
     return gain if math.isfinite(gain) else 0.0
 
 

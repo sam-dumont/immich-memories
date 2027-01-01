@@ -485,6 +485,9 @@ on a beat when the song's beats are known. If the clip falls silent for 1.3 seco
 camera, under a name no camera writes) already has a soundtrack an app added, so it plays without its own sound under
 the film's music. A star on it in Immich keeps its sound. None of the ducking constants is a config key.
 
+The mixer sets the volume of each video separately. If a door slams mid-sentence, the limiter catches
+the bang and the rest of the sentence stays audible. A laugh that lasts a second counts towards the clip's volume.
+
 Every finished film plays at the same loudness, -14 LUFS, with a song, with your own `--music` file or without any
 music. That is one gain on the whole mix, so speech, song and quiet passages keep their distances. Silence is left
 out of the measurement the way ITU-R BS.1770 does it: anything under -70 LUFS doesn't count, and a film that is
