@@ -353,9 +353,12 @@ other markers on that stretch show the same error.
 The map uses the film's language where it can, then the local spelling.
 
 If the lookup is off or has no answer, the app checks the list of passes, mountains, ski resorts and
-climbs that ships with it, from [Wikidata](https://www.wikidata.org/) (CC0). On skis you can see the
-resort and how high you got. A lift never gets a climbing time. A circuit needs two laps of the right
-length.
+climbs that ships with it, from [Wikidata](https://www.wikidata.org/) (CC0). On walks and runs the
+map skips places listed only as road climbs. A pass or mountain keeps its name even when it's also
+a cycling climb.
+
+On skis you can see the resort and how high you got. A lift never gets a climbing time. A circuit
+needs two laps of the right length.
 
 A cobbled street can have three names and still be an ordinary street. The map checks that you
 followed the cobbles and looks for a sector name. A local or alternate name needs another source,

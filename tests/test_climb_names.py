@@ -9,8 +9,11 @@ from immich_memories.route_map.climb_names import matched_climbs, reached_peak
 from immich_memories.route_map.climbs import detected_climbs, fallback_climbs
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.named_ways import Passed
+from immich_memories.route_map.names_on_route import names_on_route
 from immich_memories.route_map.plane import Plane
 from immich_memories.tracks.line import Line
+from immich_memories.tracks.rules import SportFamily
+from tests.test_route_lookups import day_on
 
 
 def _route(heights=(100, 200, 100), *, lat=0.0, lon=0.0):
@@ -210,6 +213,24 @@ def test_a_bundled_hill_off_the_way_cannot_name_an_ascent():
     assert fallback_climbs(course, [hill]) == []
     [on_way] = fallback_climbs(course, [hill._replace(away=0)])
     assert on_way.name == "Hill"
+
+
+@pytest.mark.parametrize(
+    ("sport", "kinds", "expected"),
+    [
+        pytest.param(SportFamily.FOOT, {"climb"}, [], id="walk"),
+        pytest.param(SportFamily.RUN, {"climb"}, [], id="run"),
+        pytest.param(SportFamily.RIDE, {"climb"}, ["Cinderwheel"], id="ride"),
+        pytest.param(SportFamily.FOOT, {"climb", "pass"}, ["Cinderwheel"], id="walk-over-pass"),
+    ],
+)
+def test_a_bundled_road_climb_names_only_a_ride_unless_it_is_also_a_pass(sport, kinds, expected):
+    day, course = day_on(sport)
+    top = Passed(frozenset(kinds), "Cinderwheel", course.length, 405, away=12)
+
+    names = names_on_route(day, course, "en", [top], [], [])
+
+    assert [climb.name for climb in names.climbs] == expected
 
 
 def test_a_bundled_pass_marks_the_top_of_the_ascent():

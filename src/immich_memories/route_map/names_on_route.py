@@ -101,6 +101,9 @@ def names_on_route(
         return Names(circuits, [], [])
     detected = detected_climbs(course)
     mapped = matched_climbs(course, plane, detected, elements, locale) if elements else []
-    climbs = fallback_climbs(course, passed, mapped, detected=detected)
+    candidates = passed
+    if day.sport is not SportFamily.RIDE:
+        candidates = [place for place in passed if place.kinds != {"climb"}]
+    climbs = fallback_climbs(course, candidates, mapped, detected=detected)
     stones = _with_stones(day, course, grounds, elements)
     return Names(circuits, climbs, named_sectors(course, plane, stones, passed, elements, locale))
