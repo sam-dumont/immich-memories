@@ -15,13 +15,13 @@ from immich_memories.timeperiod import DateRange
 from immich_memories.tracks.clocks import PictureFix
 from immich_memories.tracks.files import Span
 from immich_memories.tracks.library import TrackLibrary
-from immich_memories.tracks.matching import match_tracks
+from immich_memories.tracks.matching import match_tracks, outing_of_the_day, standout_outings
 from immich_memories.tracks.outings import Special, outings_in
 from immich_memories.tracks.routes import day_record
 from immich_memories.tracks.rules import SportFamily
 from immich_memories.tracks.saved_routes import day_from_record, load_film_routes
 from immich_memories.tracks.standing_out import History
-from tests.tracks.outings import PHONE, days, film, keep, loop, out, photos
+from tests.tracks.outings import OFFICIAL, PHONE, days, film, keep, loop, out, photos
 from tests.tracks.synthetic import LAT, LON, START, Fix, fit, gpx, north, ride
 
 
@@ -58,6 +58,40 @@ def test_the_walk_counts_against_all_forty_pictures_of_the_day(tracks, on_the_wa
     (day,) = routes.days
     assert day.pictures_taken == on_the_way
     assert day.most_of_its_day is most
+
+
+def test_pictures_back_at_the_hotel_do_not_make_it_a_ride_day(tracks):
+    route = loop(120, kmh=24)
+    keep(tracks, "ride", route, "cycling")
+    along = photos(route, 20)
+    end = route[-1].time.timestamp()
+    hotel = [
+        PictureFix(f"hotel-{i}", end + (3 + 6 * i / 119) * 3600, 0, (LAT, LON), PHONE)
+        for i in range(120)
+    ]
+    recorded = outings_in(tracks.refresh().tracks)
+    day = film(along + hotel)
+
+    assert standout_outings(tracks, recorded, day) == {}
+    found = standout_outings(tracks, recorded, replace(day, is_one_event=True))
+    assert found[START.date()].members == {p.asset_id for p in along}
+    assert outing_of_the_day(tracks, recorded, day, START.date()) is None
+
+
+def test_a_known_photographers_export_counts_three_hours_late_but_not_six(tracks):
+    route = loop(120, kmh=24)
+    keep(tracks, "ride", route, "cycling")
+    along = photos(route, 20)
+    late = [
+        PictureFix(f"export-{h}", route[-1].time.timestamp() + h * 3600, 0, (LAT, LON), OFFICIAL)
+        for h in (3, 6)
+    ]
+    recorded = outings_in(tracks.refresh().tracks)
+    day = replace(film(along + late), is_one_event=True)
+
+    outing = standout_outings(tracks, recorded, day)[START.date()]
+
+    assert outing.members == {p.asset_id for p in [*along, late[0]]}
 
 
 def test_somebody_elses_ride_during_my_pictures_is_not_mine(tracks):

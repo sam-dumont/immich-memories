@@ -79,6 +79,13 @@ LONG_SHARE = 0.9
 SAME_ROUTE_M = 1_000.0
 SAME_ROUTE_LENGTH_SHARE = 0.15
 
+# --- An outing on a requested date ---
+DAY_PICTURE_SHARE = 0.5
+DAY_LENGTH_RANK = 0.5
+# Without another recording to compare with, every distance ranks halfway.
+DAY_ON_FOOT_M = 3_000.0
+DAY_OTHER_M = 10_000.0
+
 # --- Events ---
 EVENT_AROUND_S = 2 * 3600.0
 EVENT_PICTURES = 10

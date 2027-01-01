@@ -243,11 +243,38 @@ def standout_outings(
     return windows
 
 
+def outing_of_the_day(
+    library: TrackLibrary, recorded: Sequence[Recorded], film: Film, day: date
+) -> Standout | None:
+    """Of a requested day's outings, keep the most photographed if it fills the day."""
+    candidates = (
+        (outing, _standout(outing, film))
+        for outing in _matched(library, recorded, film, Counter())
+        if outing.day == day
+    )
+    best = max(candidates, key=lambda pair: len(pair[1].members), default=None)
+    if best is None:
+        return None
+    outing, proposal = best
+    if len(proposal.members) <= rules.DAY_PICTURE_SHARE * film.taken_on[day]:
+        return None
+    on_foot = outing.family in {SportFamily.FOOT, SportFamily.RUN}
+    if outing.span.metres < (rules.DAY_ON_FOOT_M if on_foot else rules.DAY_OTHER_M):
+        return None
+    # A short race can be long for a run even when most recordings are longer bike rides.
+    history = History(one.span for one in recorded)
+    return proposal if history.length_rank(outing.span) >= rules.DAY_LENGTH_RANK else None
+
+
 def _standout(outing: _Outing, film: Film) -> Standout:
     """Keep the recording and extend the scan's fetch window only to pictures that belong."""
     line = outing.line
     nearby = film.pictures.during(line.start, line.end, margin=timedelta(days=1).total_seconds())
-    members = [fix for fix in nearby if fix.day in outing.days and _belongs_to_outing(line, fix)]
+    members = [
+        fix
+        for fix in nearby
+        if fix.day in outing.days and _belongs_to_outing(line, fix, film.is_foreign(fix))
+    ]
     first = min(line.start, members[0].taken) if members else line.start
     last = max(line.end, members[-1].taken) if members else line.end
     start, end = film._local(first, last)
@@ -271,17 +298,17 @@ def _activity(outing: _Outing) -> str:
     return "other"
 
 
-def _belongs_to_outing(line: Line, fix: PictureFix) -> bool:
+def _belongs_to_outing(line: Line, fix: PictureFix, foreign: bool) -> bool:
     during = line.start <= fix.taken <= line.end
     if fix.position is None:
         return during
     distances = line.metres_from(*fix.position)
     if during:
         return bool(distances.min() <= rules.OWN_REACH_M)
-    # A photographer's export can be hours off. The same close pass that places a
-    # picture on the map is enough, even on a loop where the exact lap is uncertain.
+    # A photographer's export can be hours off. A later meal on the route isn't the ride.
     if distances.min() <= rules.OFFICIAL_NEAR_M:
-        return True
+        margin = rules.OFFICIAL_AROUND_S if foreign else rules.EVENT_AROUND_S
+        return line.start - margin <= fix.taken <= line.end + margin
     # Changing and celebrating can take place a little off the course. Time alone
     # would bring in another camera's pictures from home.
     if fix.taken < line.start:

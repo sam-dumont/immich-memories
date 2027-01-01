@@ -19,6 +19,17 @@ your front door can get a film of its own. It has to stand out by the same rule 
 with a picture along the way and enough material during the outing for a 30-second film.
 Recording the usual loop every morning won't fill your catalogue with it.
 
+When you ask for a special day by date and no outing stands out, the app checks the outing
+with the most pictures. It gets the film if more than half the day's pictures belong to it
+and it's at least as long as half your recordings at a similar speed. It needs at least 3 km
+on foot (running included) or 10 km any other way, even if it's your only recording.
+A birthday keeps its party.
+
+The ride film sticks to the ride. Outside the recording, a photo within 150 metres of the
+route counts up to 2 hours before the start or after the finish. A race photographer can
+export pictures late, so a camera the app knows is somebody else's gets 5 hours. Your dinner
+at the hotel 4 hours later stays out, even if the ride ended at the door.
+
 ## Add files
 
 You can [connect your watch account](#download-recordings-for-a-film) or put files in the same folder yourself.

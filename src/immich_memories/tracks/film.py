@@ -23,6 +23,7 @@ from immich_memories.tracks.matching import (
     Standout,
     TrackTally,
     match_tracks,
+    outing_of_the_day,
     standout_outings,
 )
 from immich_memories.tracks.outings import outings_in
@@ -70,7 +71,7 @@ class RecordedOutings:
 def recorded_day(
     day: date, assets: list[Asset], config: Config, *, catalogued: bool, dry_run: bool
 ) -> Standout | None:
-    """Use the scan's rule on a single date, from local recordings and prepared facts only."""
+    """Try the scan's rule first, then the outing that fills the requested day."""
     from immich_memories.timeperiod import DateRange
 
     try:
@@ -88,7 +89,10 @@ def recorded_day(
             # A row already cleared the bar among a year's pictures.
             is_one_event=catalogued,
         )
-        return standout_outings(library, outings_in(listing.tracks), film).get(day)
+        recorded = outings_in(listing.tracks)
+        return standout_outings(library, recorded, film).get(day) or outing_of_the_day(
+            library, recorded, film, day
+        )
     # WHY: optional recordings must never prevent generation or leak paths in errors.
     except Exception as error:  # noqa: BLE001
         logger.warning("Day could not be checked for an outing: %s", type(error).__name__)

@@ -597,6 +597,84 @@ def test_an_unrecorded_day_keeps_both_phones(tracks):
     ) == ([], [left, right], given)
 
 
+@pytest.mark.parametrize(
+    ("sport", "km", "minutes", "count", "other", "history", "activity"),
+    [
+        ("cycling", 70, 210, 62, 35, False, "ride"),
+        ("running", 10, 45, 39, 8, True, "run"),
+        ("running", 10, 45, 39, 8, False, "run"),
+        ("cycling", 45, 80, 39, 8, False, "ride"),
+        ("cycling", 0.4, 5, 19, 1, True, None),
+        ("cycling", 0.4, 5, 19, 1, False, None),
+        ("running", 5, 25, 39, 8, True, None),
+        ("walking", 4, 60, 39, 8, False, "walk"),
+        ("cycling", 9, 20, 39, 8, False, None),
+        ("cycling", 70, 210, 35, 35, False, None),
+    ],
+)
+def test_an_asked_day_without_race_words(
+    tracks, monkeypatch, sport, km, minutes, count, other, history, activity
+):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from immich_memories.cli.generate_resolution import resolve_special_day
+
+    route = out(km, kmh=60 * km / minutes)
+    keep(tracks, "outing", route, sport)
+    if history:
+        for day in range(2, 10):
+            keep(tracks, f"ride-{day}", out(75, day=day, kmh=25), "cycling")
+        for day, length in enumerate((5, 7, 9, 12), 10):
+            keep(tracks, f"run-{day}", out(length, day=day, kmh=13), "running")
+    along = assets(route, count)
+    taken = along + assets(out(1, at_km=-40, hour=8), other)
+    # WHY: the prepared captions live in the store.
+    monkeypatch.setattr(
+        film_module, "_captions", lambda _, ids: dict.fromkeys(ids, "A winding road")
+    )
+
+    _, selected, params = special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=resolve_special_day(DAY.start.date(), "special_day"),
+        assets=[],
+        photo_assets=taken,
+        config=Config(),
+    )
+
+    assert selected == (along if activity else taken)
+    assert params.get("outing_activity") == activity
+
+
+def test_a_birthday_keeps_the_party_even_after_a_long_ride(tracks):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from immich_memories.cli.generate_resolution import resolve_special_day
+
+    route = out(70, kmh=20)
+    keep(tracks, "ride", route, "cycling")
+    taken = [*assets(route, 62), picture("cake", route[-1].time + timedelta(hours=4))]
+    params = resolve_special_day(DAY.start.date(), "special_day")
+    params["occasion"] = {"kind": "birthday"}
+
+    assert special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=params,
+        assets=[],
+        photo_assets=taken,
+        config=Config(),
+    ) == ([], taken, params)
+
+
+def test_the_yearly_scan_still_requires_a_standout(tracks):
+    first = out(70, kmh=20)
+    second = out(70, day=2, at_km=100, kmh=20)
+    keep(tracks, "first", first, "cycling")
+    keep(tracks, "second", second, "cycling")
+    taken = assets(first, 62) + assets(out(1, at_km=-40, hour=8), 35) + assets(second, 100)
+
+    found = film_module.RecordedOutings(tracks).in_year(DAY.start.year, taken, {})
+
+    assert set(found) == {second[0].time.date()}
+
+
 def test_a_short_recording_must_not_take_over_the_day(tracks):
     from immich_memories.cli._editorial_context import special_day_sources
     from immich_memories.cli.generate_resolution import resolve_special_day
