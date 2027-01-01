@@ -169,6 +169,7 @@ const SETTINGS: Record<string, string> = {
   'tracks.folders': N_('More folders'),
   'tracks.scan_minutes': N_('Minutes between two looks at the folders'),
   'network.overpass_url': N_('Road surface lookup URL'),
+  'network.overpass_fallback_url': N_('Fallback Overpass server URL'),
   'updates.check_daily': N_('Check for updates daily'),
   'auth.enabled': N_('Enabled'),
   'auth.provider': N_('Provider'),

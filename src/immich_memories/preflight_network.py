@@ -2,6 +2,7 @@
 scheduled job may still reach the local one."""
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from immich_memories.config import Config
 from immich_memories.config.models.network import (
@@ -43,13 +44,23 @@ def outside_call_checks(config: Config) -> list[CheckResult]:
         if getattr(config.network, switch) not in (False, "off")
     ]
     roads = config.network.overpass_url.strip()
-    if roads and config.network.map_tiles:
+    if not roads or not config.network.map_tiles:
+        return rows
+    rows.append(
+        CheckResult(
+            name="Outside call: overpass_url",
+            status=CheckStatus.WARNING,
+            message=f"{roads} will be contacted for the surface of the roads on a route",
+            details="Empty network.overpass_url to keep this run on your own network",
+        )
+    )
+    if fallback := config.network.overpass_fallback_url.strip():
         rows.append(
             CheckResult(
-                name="Outside call: overpass_url",
+                name="Outside call: overpass_fallback_url",
                 status=CheckStatus.WARNING,
-                message=f"{roads} will be contacted for the surface of the roads on a route",
-                details="Empty network.overpass_url to keep this run on your own network",
+                message=f"{urlsplit(fallback).hostname} will be contacted if the first map server fails",
+                details="Empty network.overpass_fallback_url to ask only the first map server",
             )
         )
     return rows

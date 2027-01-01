@@ -17,6 +17,7 @@ _URL_KEYS = [
     "advanced:\n  ace_step:\n    api_url: {url}\n",
     "network:\n  geocoding_url: {url}\n",
     "network:\n  overpass_url: {url}\n",
+    "network:\n  overpass_fallback_url: {url}\n",
     "advanced:\n  auth:\n    issuer_url: {url}\n",
 ]
 

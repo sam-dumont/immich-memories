@@ -76,6 +76,7 @@ def build_render_request(
         look = _worker_look(look)
     elif effects["routes"] is not None:
         network["overpass_url"] = params.config.network.overpass_url
+        network["overpass_fallback_url"] = params.config.network.overpass_fallback_url
     request = {
         "version": 1,
         "render_attempt": str(uuid4()),

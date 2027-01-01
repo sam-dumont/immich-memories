@@ -3075,6 +3075,10 @@ msgstr "Revisão {number}"
 msgid "Revisions"
 msgstr "Revisões"
 
+#: web/lib/settingLabels.ts:172
+msgid "Fallback Overpass server URL"
+msgstr "URL do servidor Overpass de reserva"
+
 #: web/lib/settingLabels.ts:168
 msgid "Road surface lookup URL"
 msgstr "URL de consulta do pavimento"

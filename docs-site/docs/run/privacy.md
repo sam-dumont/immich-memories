@@ -86,6 +86,7 @@ network:
   geocoding_url: ""
   map_tiles: false
   overpass_url: ""
+  overpass_fallback_url: ""
 ```
 
 Geocoding gets city, village and trip names and names in the film's language. It sends
@@ -111,9 +112,16 @@ tiles off nothing is asked, and the route is drawn on plain paper.
 `overpass_url` has no default host. Set it to ask a server of your choice for
 [the surface of the roads on a route](../make/track-files.md#the-surface-of-the-way) you uploaded,
 and for the streets around it on a map from close by.
-It learns the area of the route, in squares about 11 km high. The same squares can supply
-the public names of roads, passes, summits, cobbled sectors and sports venues. The server sees
+The app sends whole squares of a tenth of a degree (about 11 km high), never the route.
+The same squares can supply the public names of roads, passes, summits, cobbled sectors and
+sports venues. The server sees
 which kinds the app asks about. The app matches positions and heights on your machine.
+
+If the server is busy or times out, the app waits up to 10 seconds and tries once more.
+Set `overpass_fallback_url` to send the same question once to a second server if the first
+fails. For example, `https://overpass.private.coffee/api/interpreter` is a public server that
+states no rate limit. Both addresses are empty by default. The app skips a failed server for
+an hour and keeps any answer for the next film.
 
 ## Event search
 

@@ -63,6 +63,7 @@ class TestNetworkSwitches:
         assert not config.network.map_tiles
         assert config.network.event_search == "off"
         assert not config.network.overpass_url
+        assert not config.network.overpass_fallback_url
         assert not config.title_screens.llm_titles
 
     def test_title_review_keeps_external_publication_off(
@@ -229,13 +230,19 @@ class TestPreflightNamesTheHosts:
     ) -> None:
         from immich_memories.preflight_network import outside_call_checks
 
-        address = "network:\n  overpass_url: http://roads.lan/api/interpreter\n"
+        address = (
+            "network:\n  overpass_url: http://roads.lan/api/interpreter\n"
+            "  overpass_fallback_url: https://backup.invalid/api/interpreter?key=private\n"
+        )
         assert outside_call_checks(_config(tmp_path, monkeypatch, address)) == []
         rows = outside_call_checks(_config(tmp_path, monkeypatch, address + "  map_tiles: true\n"))
-        assert rows[-1].message == (
+        assert rows[-2].message == (
             "http://roads.lan/api/interpreter will be contacted for the surface of the "
             "roads on a route"
         )
+        assert rows[-1].name == "Outside call: overpass_fallback_url"
+        assert "backup.invalid" in rows[-1].message
+        assert "key=private" not in rows[-1].message
 
 
 class TestTitleFontsComeFromTheWheel:

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.route_map.names import GROUND_FOLDER
-from immich_memories.route_map.roads import roads_around
+from immich_memories.route_map.roads import MapServer, roads_around
 from immich_memories.route_map.stretches import Surfaces
 from immich_memories.route_map.town import Town, town_around
 from immich_memories.tracks.line import Line
@@ -41,7 +41,9 @@ def town_of(lines: Sequence[Line], config: Config) -> Town:
 
 def map_server(config: Config) -> str:
     network = config.network
-    return network.overpass_url.strip() if network.map_tiles else ""
+    if not network.map_tiles or not network.overpass_url.strip():
+        return ""
+    return MapServer(network.overpass_url.strip(), network.overpass_fallback_url.strip())
 
 
 def asking_nobody(config: Config, *, privacy_mode: bool = True) -> Config:
@@ -49,5 +51,5 @@ def asking_nobody(config: Config, *, privacy_mode: bool = True) -> Config:
     doesn't draw."""
     if not privacy_mode:
         return config
-    network = config.network.model_copy(update={"overpass_url": ""})
+    network = config.network.model_copy(update={"overpass_url": "", "overpass_fallback_url": ""})
     return config.model_copy(update={"network": network})

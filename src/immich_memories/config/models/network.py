@@ -80,4 +80,15 @@ class NetworkConfig(BaseModel):
         ),
     )
 
-    _http_url = field_validator("geocoding_url", "overpass_url")(http_url_or_blank)
+    overpass_fallback_url: str = Field(
+        default="",
+        description=(
+            "A second OpenStreetMap (Overpass) server to ask once if the first fails. "
+            "Only read when map_tiles is on and overpass_url is set. Sends the same whole "
+            "squares of a tenth of a degree, never the route. Empty: no second server"
+        ),
+    )
+
+    _http_url = field_validator("geocoding_url", "overpass_url", "overpass_fallback_url")(
+        http_url_or_blank
+    )

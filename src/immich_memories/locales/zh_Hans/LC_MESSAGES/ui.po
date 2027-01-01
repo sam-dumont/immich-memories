@@ -3005,6 +3005,10 @@ msgstr "修订 {number}"
 msgid "Revisions"
 msgstr "修订"
 
+#: web/lib/settingLabels.ts:172
+msgid "Fallback Overpass server URL"
+msgstr "备用 Overpass 服务器网址"
+
 #: web/lib/settingLabels.ts:168
 msgid "Road surface lookup URL"
 msgstr "路面信息查询 URL"

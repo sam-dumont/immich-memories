@@ -1,13 +1,17 @@
 """Only ask for names that the recording could support."""
 
 from dataclasses import replace
+from functools import partial
 
+import httpx
 import numpy as np
+import pytest
 
 from immich_memories import generate_route_map
 from immich_memories.config.loader import Config
 from immich_memories.route_map.climbs import Climb
 from immich_memories.route_map.course import Course, Plane
+from immich_memories.route_map.facts import asking_nobody
 from immich_memories.route_map.highlights import highlights_on
 from immich_memories.route_map.lookup import mapped_features, questions
 from immich_memories.route_map.named_ways import Passed, passed_on
@@ -94,6 +98,88 @@ def _peak(line):
         "lat": line.latitudes[-1],
         "lon": line.longitudes[-1],
     }
+
+
+@pytest.fixture
+def overpass(tmp_path, monkeypatch):
+    day, course = day_on(SportFamily.FOOT)
+    peak = _peak(day.pieces[0].line)
+    hosts, waits = [], []
+    replies = []
+
+    def respond(request):
+        hosts.append(request.url.host)
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    # WHY: send the real query to a fake transport.
+    transport = httpx.MockTransport(respond)
+    monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=transport))
+    # WHY: check the server's requested delay without waiting.
+    monkeypatch.setattr("immich_memories.route_map.roads.time.sleep", waits.append)
+
+    def lookup(*answers, second=False, private=False):
+        network = {"map_tiles": True, "overpass_url": "https://first.invalid"}
+        if second:
+            network["overpass_fallback_url"] = "https://second.invalid"
+        cfg = Config(network=network)
+        cfg.cache.directory = str(tmp_path)
+        if private:
+            cfg = asking_nobody(cfg)
+            assert not cfg.network.overpass_url and not cfg.network.overpass_fallback_url
+        replies.extend(answers)
+        return [item["tags"]["name"] for item in features_on(day, course, [], [], cfg)]
+
+    return lookup, httpx.Response(200, json={"elements": [peak]}), hosts, waits
+
+
+def test_busy_map_server_gets_one_retry_after_the_requested_wait(overpass):
+    lookup, answer, hosts, waits = overpass
+    assert lookup(httpx.Response(429, headers={"Retry-After": "2"}), answer) == ["Cumbre"]
+    assert hosts == ["first.invalid", "first.invalid"]
+    assert waits == [2]
+
+
+def test_a_second_map_server_answers_under_the_first_servers_cache_key(overpass):
+    lookup, answer, hosts, waits = overpass
+    assert lookup(httpx.Response(504), httpx.Response(504), answer, second=True) == ["Cumbre"]
+    assert lookup() == ["Cumbre"]
+    assert hosts == ["first.invalid", "first.invalid", "second.invalid"]
+    assert waits == [3]
+
+
+def test_a_bad_map_request_is_not_retried(overpass):
+    lookup, _, hosts, waits = overpass
+    assert lookup(httpx.Response(400)) == []
+    assert hosts == ["first.invalid"]
+    assert not waits
+
+
+def test_two_failed_map_servers_are_left_alone_for_the_next_film(overpass):
+    lookup, _, hosts, waits = overpass
+    assert lookup(httpx.Response(503), httpx.Response(503), httpx.Response(503), second=True) == []
+    assert hosts == ["first.invalid", "first.invalid", "second.invalid"]
+    assert lookup(second=True) == []
+    assert len(hosts) == 3 and waits == [3]
+
+
+@pytest.mark.parametrize(
+    ("failure", "wait"),
+    [(httpx.Response(502, headers={"Retry-After": "90"}), 10), (httpx.ReadTimeout("late"), 3)],
+)
+def test_without_a_second_server_two_attempts_are_the_limit(overpass, failure, wait):
+    lookup, _, hosts, waits = overpass
+    assert lookup(failure, httpx.Response(504)) == []
+    assert hosts == ["first.invalid", "first.invalid"]
+    assert waits == [wait]
+
+
+def test_asking_nobody_leaves_both_map_servers_alone(overpass):
+    lookup, _, hosts, waits = overpass
+    assert lookup(second=True, private=True) == []
+    assert not hosts and not waits
 
 
 def test_the_resort_and_the_high_point_are_distinct_from_the_lift():
@@ -349,8 +435,6 @@ def test_a_refused_film_stops_then_retries_on_a_later_render(tmp_path, monkeypat
     import os
     import time
 
-    import httpx
-
     from immich_memories.route_map import roads
     from immich_memories.route_map.lookup import cache_features
 
@@ -361,24 +445,25 @@ def test_a_refused_film_stops_then_retries_on_a_later_render(tmp_path, monkeypat
 
     def answer(_, query, client):
         queries.append(query)
-        if len(queries) == 1:
+        if len(queries) <= 2:
             httpx.Response(429, request=httpx.Request("POST", address)).raise_for_status()
         return b'{"elements":[]}'
 
     # WHY: a refusal and a later successful response from the same map service.
     monkeypatch.setattr(roads, "_asked", answer)
+    monkeypatch.setattr(roads.time, "sleep", lambda _: None)
     cache_features(address, tmp_path, days)
     cache_features(address, tmp_path, days)
-    assert len(queries) == 1
+    assert len(queries) == 2 and queries[0] == queries[1]
     assert not list(tmp_path.glob("*.roads"))
 
     [failure] = tmp_path.glob("*.failed")
     earlier = time.time() - 3601
     os.utime(failure, (earlier, earlier))
     cache_features(address, tmp_path, days)
-    assert [query.count(peak) for query in queries] == [80, 80, 40]
+    assert [query.count(peak) for query in queries] == [80, 80, 80, 40]
     assert all(not mapped_features(address, tmp_path, day) for day in days)
-    assert len(queries) == 3
+    assert len(queries) == 4
 
 
 def test_a_combined_answer_keeps_the_ski_area_and_sector_with_their_own_map(tmp_path, monkeypatch):

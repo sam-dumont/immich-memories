@@ -3064,6 +3064,10 @@ msgstr "Verze {number}"
 msgid "Revisions"
 msgstr "Verze"
 
+#: web/lib/settingLabels.ts:172
+msgid "Fallback Overpass server URL"
+msgstr "URL záložního serveru Overpass"
+
 #: web/lib/settingLabels.ts:168
 msgid "Road surface lookup URL"
 msgstr "URL pro povrch silnic"

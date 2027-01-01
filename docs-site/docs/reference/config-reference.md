@@ -929,6 +929,7 @@ network:
   map_tiles: false        # server.arcgisonline.com (World Imagery), and heights and land cover from Amazon S3
   event_search: "off"     # or duckduckgo: html.duckduckgo.com, then the pages it finds
   overpass_url: ""        # a server that knows the surface of roads
+  overpass_fallback_url: ""  # a second Overpass server if the first fails
 ```
 
 | Key | What it sends | What you get |
@@ -937,7 +938,8 @@ network:
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
 | `map_tiles` | tile coordinates covering the trip area and your home base; for the route of a track file, those of its area | the trip fly-over, the static trip map, the map moves between places and the ground under a route, which is plain paper without it. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over), and for a route from [one more](../make/track-files.md#the-ground-under-it) |
 | `event_search` | with `duckduckgo`: the date, up to two start or finish towns away from home and the sport or kind of event. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs a home base. The language model is optional | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
-| `overpass_url` | which squares of a tenth of a degree the route of a track file passes (about 11 km from south to north), to this address, for the surface of the roads and, on a map from close by, for the streets; each once per route; empty asks nobody. Only read with `map_tiles: true` | [the surface of the way](../make/track-files.md#the-surface-of-the-way) on the map of a route |
+| `overpass_url` | whole squares of a tenth of a degree (about 11 km from south to north), never the route. Only with `map_tiles: true`. Leave empty to ask nobody | [road surfaces](../make/track-files.md#the-surface-of-the-way), streets and names of climbs, summits and cobbled sectors |
+| `overpass_fallback_url` | the same squares and question, once, if the first server fails. Empty by default | a [second Overpass server](../run/privacy.md#geocoding-and-maps) for the same map |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one
 step that does ([Fonts](../run/privacy.md#fonts)). `preflight` prints a row

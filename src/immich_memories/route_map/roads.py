@@ -1,9 +1,9 @@
 """The roads around a route by their surface, from OpenStreetMap through a server the owner chose.
 
 No server is asked unless its address is in the settings. The request names whole squares of a
-tenth of a degree, never the route. One request covers a day's route, its answer is kept with the
-ground, and a server that fails isn't asked again for an hour. Without an answer the map says
-nothing of the surface, and the film goes on.
+tenth of a degree, never the route. One question covers a day's route, its answer is kept with the
+ground, and a server that still fails after a retry is left alone for an hour. Without an answer
+the map says nothing of the surface, and the film goes on.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import logging
 import os
 import time
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeVar
@@ -31,6 +32,7 @@ __all__ = [
     "roads",
     "local_name",
     "CREDIT",
+    "MapServer",
     "Road",
     "answer_kept",
     "answer_file",
@@ -52,6 +54,17 @@ _SQUARES_A_DEGREE = 10
 MOST_SQUARES = 80
 _SERVER_S, _WAIT_S = 25, 30.0
 _LARGEST_ANSWER = 32_000_000
+
+
+class MapServer(str):
+    """The first address stays the cache key for single and combined requests alike."""
+
+    fallback: str
+
+    def __new__(cls, address: str, fallback: str = "") -> MapServer:
+        server = super().__new__(cls, address)
+        server.fallback = fallback
+        return server
 
 
 @dataclass(frozen=True)
@@ -116,24 +129,28 @@ def answer_kept(
 ) -> list[_Got]:
     """What `parse` makes of the server's answer, kept for the next film. Nothing where nobody can
     say; the log then says `unsaid` and never where."""
-    kept, failed = answer_file(address, question, folder), folder / _failed_name(address)
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        content = _kept(kept)
-        if content is None:
+    kept = answer_file(address, question, folder)
+    servers = [(address, _asked_with_retry)]
+    if isinstance(address, MapServer) and address.fallback:
+        servers.append((address.fallback, _asked))
+    reason = "the server failed less than an hour ago"
+    for server, ask in servers:
+        failed = folder / _failed_name(server)
+        try:
+            if server == address and (content := _kept(kept)) is not None:
+                return parse(_elements(content))
             if failed_lately(failed):
-                logger.warning(unsaid, "the server failed less than an hour ago")
-                return []
-            content = _asked(address, _query(question), client)
+                continue
+            content = ask(server, _query(question), client)
             got = parse(_elements(content))
             _keep(kept, content)
             return got
-        return parse(_elements(content))
-    # The kind of error alone: its message could hold a place.
-    except (_NoAnswer, httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
-        logger.warning(unsaid, type(error).__name__)
-        remember_failure(failed)
-        return []
+        except (_NoAnswer, httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
+            # The kind of error alone: its message could hold a place.
+            reason = type(error).__name__
+            remember_failure(failed)
+    logger.warning(unsaid, reason)
+    return []
 
 
 def squares_of(line: Line) -> list[tuple[int, int]]:
@@ -158,12 +175,27 @@ def _degrees(square: int) -> str:
     return f"{square / _SQUARES_A_DEGREE:.1f}"
 
 
+def _asked_with_retry(address: str, question: str, client: httpx.Client | None) -> bytes:
+    try:
+        return _asked(address, question, client)
+    except (httpx.TimeoutException, TimeoutError):
+        wait = 3
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code not in (429, 502, 503, 504):
+            raise
+        delay = error.response.headers.get("Retry-After", "").strip()
+        wait = min(int(delay), 10) if delay.isdecimal() else 3
+    time.sleep(wait)
+    return _asked(address, question, client)
+
+
 def _asked(address: str, question: str, client: httpx.Client | None) -> bytes:
     """One request. It is posted, so that the squares stand in no log of addresses."""
     until = time.monotonic() + _WAIT_S
     with (
-        client
-        or httpx.Client(headers={"User-Agent": "immich-memories"}, timeout=_WAIT_S) as server,
+        nullcontext(client)
+        if client is not None
+        else httpx.Client(headers={"User-Agent": "immich-memories"}, timeout=_WAIT_S) as server,
         answer_by(until, server, "POST", address, data={"data": question}) as answer,
     ):
         answer.raise_for_status()
@@ -197,6 +229,7 @@ def roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
 
 
 def _kept(file: Path) -> bytes | None:
+    file.parent.mkdir(parents=True, exist_ok=True)
     try:
         content = file.read_bytes()
         os.utime(file)
