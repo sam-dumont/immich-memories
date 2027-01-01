@@ -396,3 +396,27 @@ msgstr "스키"
 
 msgid "outing.other"
 msgstr "나들이"
+
+msgid "venue.ride_circuit"
+msgstr "{name}에서 자전거 타기 · {year}"
+
+msgid "venue.driving"
+msgstr "운전 강습"
+
+msgid "venue.circuit"
+msgstr "서킷"
+
+msgid "venue.stadium"
+msgstr "경기장"
+
+msgid "venue.velodrome"
+msgstr "벨로드롬"
+
+msgid "venue.ski"
+msgstr "스키장"
+
+msgid "venue.climbing"
+msgstr "암벽 등반장"
+
+msgid "venue.park"
+msgstr "놀이공원"

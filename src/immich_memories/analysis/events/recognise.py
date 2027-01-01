@@ -19,13 +19,20 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from itertools import chain
 
+from immich_memories.analysis.events.cross_reference import (
+    course_pairs,
+    cross_reference,
+    same_course,
+)
 from immich_memories.analysis.events.finder import Finding, Outing
 from immich_memories.analysis.events.records import Event, join, keep_event, named_events
 from immich_memories.analysis.events.search import SearchUnavailable
 from immich_memories.analysis.events.signs import (
     SignPicture,
+    is_a_sign,
     length_stands,
     name_on_signs,
+    repeated_banners,
     words_by_picture,
 )
 from immich_memories.analysis.events.words import (
@@ -37,6 +44,8 @@ from immich_memories.analysis.events.words import (
     words_of,
 )
 from immich_memories.db import Store, now_db
+from immich_memories.tracks.events import EventShot
+from immich_memories.tracks.line import metres_between
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +81,9 @@ class Group:
     places: tuple[str, ...] = ()
     place: tuple[float, float] | None = None
     outing: Outing | None = None
+    sport: str = ""
+    metres: float = 0.0
+    endpoints: tuple[str, ...] = ()
 
     @property
     def evidence(self) -> int:
@@ -87,7 +99,12 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
         known or Event(*group.span), name=None, status="nothing", source=None, choices=(), page=None
     )
     found = replace(found, place=group.place)
-    if read := name_on_signs(group.signs, group.towns, group.people):
+    if group.sport:
+        found = replace(
+            found, asked_about={**found.asked_about, "sport": group.sport, "metres": group.metres}
+        )
+    read = name_on_signs(group.signs, group.towns, group.people)
+    if read:
         found = replace(
             found,
             name=read.name if read.sure else None,
@@ -97,10 +114,14 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
         )
     elif group.places:
         found = replace(found, source="signs", status="question", choices=(" ".join(group.places),))
+    if found.status != "proven" and (name := cross_reference(group)):
+        found = replace(found, name=name, source="signs", status="proven", choices=())
     if found.status != "proven" and (name := _known_event(store, group, seen)):
         found = replace(found, name=name, source="another_year", status="proven", choices=())
-    if found.status != "proven" and lookup is not None and group.outing is not None:
-        found = _searched(found, _asked(group.outing, seen), lookup, seen)
+    if lookup and group.outing and _needs_proof(group, found):
+        banners = read.names if read else repeated_banners(group.signs, group.towns, group.people)
+        outing = replace(group.outing, banner_names=banners, course_pairs=course_pairs(group))
+        found = _searched(found, _asked(outing, seen), lookup, seen)
     if found.status == "nothing" and known is not None and known.status == "question":
         # A question stands until the owner answers it or something settles it.
         found = replace(
@@ -109,9 +130,24 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
     return join(store, keep_event(store, found), group.asset_ids, group.span)
 
 
+def _needs_proof(group: Group, found: Event) -> bool:
+    """A place and a sport alone do not turn an ordinary outing into a public event."""
+    if found.status == "proven":
+        return False
+    if group.evidence or found.choices or (group.outing and group.outing.venue):
+        return True
+    # Without captions, a single legible banner may be the only lead.
+    return any(
+        not p.captioned
+        and p.proves
+        and is_a_sign(p.lines)
+        and any(line.isupper() for line in p.lines)
+        for p in group.signs
+    )
+
+
 def _asked(outing: Outing, seen: Counter[str]) -> Outing:
-    """The outing with the distances on its signs. Beside them only its towns, its sport, the
-    kind of event its pictures show and the places on a start sign are ever sent."""
+    """Keep printed distances for local matching and detecting new evidence."""
     said = [w for w, n in seen.most_common() if w.endswith(" km") and n >= _ON_PICTURES]
     return replace(outing, signs=(*outing.signs, *said)[:_WORDS_ASKED])
 
@@ -120,8 +156,9 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
     """What the search adds, when one is due. A name no page proves is dropped: such names were
     wrong far more often than right."""
     about = {
+        "sport": outing.sport,
         "day": outing.start.date().isoformat(),
-        "towns": list(outing.towns),
+        "towns": [outing.venue] if outing.venue else list(outing.towns),
         "signs": [*outing.signs, *outing.places],
     }
     if not before.owes_a_search(about, now_db()):
@@ -138,7 +175,7 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
         provider=lookup.provider,
         searched_at=now_db(),
         searches=before.searches + 1,
-        asked_about=about,
+        asked_about={**before.asked_about, **about},
     )
     if finding.name is None or finding.page is None:
         return asked
@@ -149,7 +186,7 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
         if on_signs
         else any(seen[word] for word in _besides(towns, words_of(finding.name)) if len(word) > 3)
     )
-    if said_there and length_stands(words_of(finding.name), seen):
+    if (said_there or outing.venue) and length_stands(words_of(finding.name), seen):
         return replace(
             asked,
             name=finding.name,
@@ -175,24 +212,85 @@ def _besides(towns: frozenset[str], words: Iterable[str]) -> list[str]:
     return [word for word in words if not is_town(word, towns)]
 
 
+def revisit_recording(store: Store, known: Event | None) -> Event | None:
+    """An earlier miss may now have a matching edition. Consult only saved facts."""
+    if not known or known.status != "nothing" or known.source == "owner":
+        return known
+    sport, length = known.asked_about.get("sport"), known.asked_about.get("metres")
+    if not isinstance(sport, str) or not sport or not isinstance(length, (float, int)):
+        return known
+    recorded = Group(
+        (), (known.starts_at, known.ends_at), (), (), place=known.place, sport=sport, metres=length
+    )
+    name = _known_event(store, recorded, Counter())
+    if not name:
+        return known
+    return keep_event(
+        store,
+        replace(known, name=name, status="proven", source="another_year", choices=(), page=None),
+    )
+
+
 def _known_event(store: Store, group: Group, seen: Counter[str]) -> str | None:
     """The name of an event known from another time, whose words these signs carry too."""
     towns = town_words(group.towns)
+    matches = set()
     for event in named_events(store):
-        if event.name is None or not _comes_back(event, group):
+        if event.name is None or event.source == "another_year" or not _comes_back(event, group):
             continue
         name = words_of(event.name)
+        if _both_recorded(group, event):
+            if _same_recorded_course(event, group, name):
+                matches.add(event.name)
+            continue
         own = [w for w in name if w not in SMALL_WORDS and w != "km" and not is_town(w, towns)]
         carried = own and all(
             seen[word] >= _ON_PICTURES or seen[f"{word} km"] >= _ON_PICTURES for word in own
         )
-        if carried and length_stands(name, seen):
-            return event.name
-    return None
+        if (carried or _dated_banner(group, name)) and length_stands(name, seen):
+            matches.add(event.name)
+    return matches.pop() if len(matches) == 1 else None
+
+
+def _both_recorded(group: Group, event: Event) -> bool:
+    return bool(group.sport and event.asked_about.get("sport"))
+
+
+def _same_recorded_course(event: Event, group: Group, name: tuple[str, ...]) -> bool:
+    """Two editions can have different course lengths if the same name is visible."""
+    if not event.place or not group.place or group.sport != event.asked_about.get("sport"):
+        return False
+    if metres_between(*event.place, *group.place) >= 4000:
+        return False
+    length = event.asked_about.get("metres")
+    # Compare against the longer course, as in the annual outing study.
+    if isinstance(length, (int, float)) and abs(length - group.metres) < 0.27 * max(
+        length, group.metres
+    ):
+        return True
+    return same_course(group, name)
+
+
+def _dated_banner(group: Group, name: Sequence[str]) -> bool:
+    """One full, dated name at one end and a separate picture of the other end that day."""
+    day = group.span[0].date()
+    ends = {EventShot.START, EventShot.FINISH}
+    witnessed = [p for p in group.signs if p.shows in ends and p.taken.date() == day]
+    for p in witnessed:
+        if not p.proves or not is_a_sign(p.lines):
+            continue
+        words = words_of(" ".join(p.lines))
+        if str(day.year) not in words or tuple(name) != tuple(
+            w for w in words if w != str(day.year)
+        ):
+            continue
+        if any(other.asset_id != p.asset_id and other.shows != p.shows for other in witnessed):
+            return True
+    return False
 
 
 def _comes_back(event: Event, group: Group) -> bool:
-    if event.place is None or group.place is None:
+    if event.place is None or group.place is None or event.starts_at.year == group.span[0].year:
         return False
     days = (event.starts_at.timetuple().tm_yday, group.span[0].timetuple().tm_yday)
     apart = abs(days[0] - days[1])

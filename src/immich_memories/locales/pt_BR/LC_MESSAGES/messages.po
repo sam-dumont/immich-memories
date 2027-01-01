@@ -402,3 +402,27 @@ msgstr "Esqui"
 
 msgid "outing.other"
 msgstr "Passeio"
+
+msgid "venue.ride_circuit"
+msgstr "De bicicleta em {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Curso de pilotagem"
+
+msgid "venue.circuit"
+msgstr "Circuito"
+
+msgid "venue.stadium"
+msgstr "Estádio"
+
+msgid "venue.velodrome"
+msgstr "Velódromo"
+
+msgid "venue.ski"
+msgstr "Estação de esqui"
+
+msgid "venue.climbing"
+msgstr "Academia de escalada"
+
+msgid "venue.park"
+msgstr "Parque de diversões"

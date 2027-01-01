@@ -848,14 +848,18 @@ title_screens:
   animated_background: true      # Animated titles and smooth map flights
   show_month_dividers: true      # When the video spans several months (all-or-none)
   use_first_name_only: true      # "Riley" instead of "Riley Smith" in titles
-  llm_titles: false              # Experimental: the reader names special days and writes the summary
+  llm_titles: false              # Experimental: refine catalogue titles and write the summary
 ```
 
-`llm_titles` is experimental and off by default. With a [text reader](../better/reader.md)
-configured and this on, the reader names special days and writes the film's summary, the second
-half of its Immich description. The results miss too often for now: the
-[planned rework](https://github.com/sam-dumont/immich-memories/issues/2594) tracks it. Off, every film gets the app's own title, no summary,
-and its Immich description is the title. `--llm-title` and `--no-llm-title` decide for one run.
+`llm_titles` is experimental and off by default. A [text reader](../better/reader.md) can
+choose between names, clean up a catalogue entry or translate it. It can't make up a title
+or subtitle. The reader also writes the film's summary, the second half of its Immich
+description. With this off, the description is the title alone. `--llm-title` and
+`--no-llm-title` decide for one run.
+
+[Event recognition](../make/titles-maps-music.md#races-festivals-and-other-events) works
+from Immich's text and any matching recording. `network.event_search` can check the name
+online even with `llm_titles` off.
 
 `fade_color` chooses what titles, cards and the ending go through: `blur` is the film's own pictures
 out of focus, `white` and `black` are fades. `blur` plays as `white` in a film without effects. `animated_background` controls movement;
@@ -932,7 +936,7 @@ network:
 | `geocoding` | each trip cluster's centroid, and the coordinates of the pictures in the film's window, rounded to about a kilometre, once per place (answers are kept in the store) | the city or village where Immich names a district or neighbouring town, on every name you read (story titles, captions, location cards, map stops, the report), trip names from the map instead of from EXIF, and place names in the film's language |
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
 | `map_tiles` | tile coordinates covering the trip area and your home base; for the route of a track file, those of its area | the trip fly-over, the static trip map, the map moves between places and the ground under a route, which is plain paper without it. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over), and for a route from [one more](../make/track-files.md#the-ground-under-it) |
-| `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport and the kind of event the pictures show, and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
+| `event_search` | with `duckduckgo`: the date, up to two start or finish towns away from home and the sport or kind of event. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs a home base. The language model is optional | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
 | `overpass_url` | which squares of a tenth of a degree the route of a track file passes (about 11 km from south to north), to this address, for the surface of the roads and, on a map from close by, for the streets; each once per route; empty asks nobody. Only read with `map_tiles: true` | [the surface of the way](../make/track-files.md#the-surface-of-the-way) on the map of a route |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one

@@ -22,20 +22,13 @@ app titles a film by what it is and when, in the film's language. No model write
 | A birthday | whose it is and the year being celebrated: "Kit's birthday · 2026" |
 | A holiday | its own name and the years the cut shows: "Assomption · 2015–2026" |
 | On this day | the day and its span of years: "15 October · 2012–2025" |
-| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no title in the film's language, the holiday it fell on ("Christmas · 2021") or its date ("24 June 2021") |
+| A special day | the event, the occasion in the catalogue or a recorded outing. If none fits, a celebration shown in the pictures, the place and date, or just the date |
 
 A title too wide for one line breaks at its "·", and the dot goes: "15 October" over "2012–2025".
 
-Nothing goes under the title unless you type a subtitle, or turn on `title_screens.llm_titles`
-(experimental, off by default). Then an optional [text reader](../better/reader.md) writes a few
-words under a typed film's title from what the period was about ("Kit learns to swim"), and names
-special days, from their stories, people and places. The reader may answer nothing, and a line
-that names a date, lists two places or more, names someone the film's facts don't, says the title
-again or says nothing in particular ("days at home and outings") is dropped: the title then stands
-alone. A reader title keeps the year the template title
-would show; one that drops it falls back to the template. A reader subtitle may only carry dates,
-places, people and words the film's facts use: a mood line the facts don't back ("salt air and
-golden light") is dropped and the title stands.
+Type a subtitle if you want one. Otherwise the app can keep a saved line that still fits the
+whole film, such as a trip's start and finish. One afternoon at the pool won't subtitle a year.
+If there's nothing useful to add, the title stands alone.
 
 Films speak English (`en`), French (`fr`), Dutch (`nl`), German (`de`), Spanish (`es`), Italian
 (`it`), Brazilian and European Portuguese (`pt-BR`, `pt-PT`), Polish (`pl`), Czech (`cs`), Swedish
@@ -45,9 +38,11 @@ Films speak English (`en`), French (`fr`), Dutch (`nl`), German (`de`), Spanish 
 The film's language is separate from the interface language. Save **Settings > Title screens > locale**
 (including in Docker), or set it in your configuration. A special day found by the automatic
 scan is catalogued with a name in this language, and its opening title is always written in this
-configured language: a birth or birthday named in another language is named again by the
-app, and an event's title is reworded by the reader, with nobody's name in it. With no reader, or
-model titles off, the event is titled by the holiday it fell on or by its date.
+configured language. The app can name a birth or birthday itself. An optional [text reader](../better/reader.md)
+can translate a catalogue entry. Without a usable translation, the film can still open on a
+recognised event or a recorded outing. A holiday gets the title only when the pictures
+show the celebration. Otherwise the film keeps the place Immich gives the pictures and
+adds the date. A lookup can fill in a missing place. With no place the date stands alone.
 
 ```yaml
 title_screens:
@@ -256,16 +251,26 @@ shares.
 
 ## Races, festivals and other events
 
-A film of one outing is titled after its event when the pictures say which one it was: "Ålesund
-Night Trail · 2025". The app reads the text Immich found on signs (Immich 2.2 or later). It has no list of
-events, so a chilli cook-off or a dog show is as good as a marathon. A name is the town and at least one more
-word, with the year of that day on the sign or right beside it. One clear
-sign is enough to ask you "Was this ...?", and so is a start or finish sign that names two places. The
-name goes in a film without asking when at least three of your own pictures carry it, over more than ten
-minutes, and the [captions](./cli/prepare.md) show an event, such as start numbers, a parade or a concert. Without
-captions the signs decide alone. A sign without the year or the town names nothing, and a name is also taken when a [search](../run/privacy.md#event-search) proves it. A banner alone never names an
-event, and a friend's forwarded picture is no proof you were there. The name goes in
-the title. In a longer film it takes the town's place in the caption of the event's pictures.
+A film of one outing can open on the name of the race, fair or festival. The app starts with
+the words Immich read on your pictures (OCR, Immich 2.2 or later). A start banner may give
+the town, a race number the event's name and a matching recording the sport. The app knows
+event words such as “marathon” and “festival” in several languages. It checks the clues
+against the day and place. They can come from different pictures. No search or language
+model is needed.
+
+Two pictures can show the same name. One sign can be enough when the recording
+confirms the town. For an annual outing the app can reuse a name it proved in another
+year. It compares the sport, start, time of year and distance. If the distances differ,
+the pictures have to show the same course.
+A sponsor alone can't name the race. A band's name on stage doesn't name the festival.
+A word like “tour” on a shop sign needs another clue, such as a finish line.
+
+If the event stays unnamed, the title can say what you did and where. A recording
+that follows several laps of a known circuit can name it even with search off. The
+app checks the length of the laps, just as it does on the map. A ticket can give the
+activity and the full venue name when the pictures confirm the place. A printed
+booking number or the name on a voucher stays out of the title.
+In a longer film the event name takes the town's place in the caption of its pictures.
 Trips, albums, people and calendar periods keep their own titles.
 
 A name counts for the whole outing: pictures close in time and place belong to it,
@@ -276,8 +281,9 @@ picture that isn't part of it. When the app isn't sure, it asks "Was this ...?" 
 name out of every film until you say yes. Your answer is never overwritten. Render the film again
 to use it.
 
-When the signs don't settle it, the app can [look it up](../run/privacy.md#event-search). That is
-off by default.
+Optional [event search](../run/privacy.md#event-search) can confirm, correct or complete a name.
+A page has to tie it to the place and day, and the pictures have to agree. Search and model
+titles are off by default. You can turn on either one or both.
 
 ## The map fly-over
 
@@ -359,9 +365,14 @@ Your own song plays as you made it. When the film is longer, the song is looped 
 
 ## When a model names the film
 
-Model-written titles and summaries are experimental and off by default: they miss too often. Turn them on with `title_screens.llm_titles: true`, or for one run with `--llm-title`. Then a text reader names special days (and trips, with `--llm-title`) and writes the film's summary. A reader still chooses the music mood on the Basic tier, whatever this setting says. Those calls use text, not pictures. Years, months, seasons, people, birthdays, holidays and "on this day" films keep the app's own title whatever the reader could say; the reader only adds the few words under it. Your typed title wins over all of it. [Title provenance](../reference/output-rendering.md#where-the-title-came-from) explains the source shown on a run.
+With `title_screens.llm_titles: true`, the reader can choose between possible names, tidy up
+the wording or translate a catalogue entry. It works from the facts of the film. It can't
+invent a title or a subtitle. Your typed title wins.
 
-A model title can use a first name, a place, an occasion name or a relationship word your family record actually states between the people it names, such as "her grandmother". It never calls someone family, or states a relationship, that your record doesn't back, and it never names a year that isn't true for the span. It also never narrates a parent or grandparent from a child's point of view ("maman", "papy", "mum", "oma") even when your record backs the relation; standard words such as "abuela" or "mormor", which have no separate child's-eye form in their own language, are unaffected. A title that breaks a rule falls back to the plain template instead.
+This experimental setting is off by default. It also lets the reader write the film's summary.
+Use `--llm-title` for one run. A reader still chooses the music mood on the Basic tier whatever
+this setting says. [Title provenance](../reference/output-rendering.md#where-the-title-came-from)
+explains the source shown on a run.
 
 ## Generated music
 

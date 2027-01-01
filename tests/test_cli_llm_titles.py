@@ -1,10 +1,4 @@
-"""Who names a memory on the CLI, and with what.
-
-A special day is named by the model as soon as a reader is configured, from what the
-catalogue saw; a typed film's title is the app's own (`test_static_titles.py`). Trips
-keep their own prompt and still wait to be asked, and `--no-llm-title` pins the
-template for a matrix run that has to stay comparable across months.
-"""
+"""Film titles follow the owner's text, the app's facts and opt-in translations."""
 
 from __future__ import annotations
 
@@ -22,7 +16,9 @@ from immich_memories.config.loader import Config
 from immich_memories.i18n import SUPPORTED_LOCALES
 from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_title import resolve_film_title
+from immich_memories.titles.llm_titles import memory_title_facts
 from tests.conftest import make_clip
+from tests.test_film_subtitle import FakeJudge
 
 
 def _clip_at(**exif: str) -> VideoClipInfo:
@@ -96,7 +92,7 @@ def test_model_titles_are_off_until_asked_for_even_with_a_reader() -> None:
 
 
 def test_llm_title_asks_the_model_for_one_run_with_the_setting_off() -> None:
-    ask, seen = _answers(title="Bowling night")
+    reader = FakeJudge('{"title":"Bowling night","subtitle":""}')
 
     title, _subtitle, source = resolve_film_title(
         enabled=True,
@@ -106,7 +102,8 @@ def test_llm_title_asks_the_model_for_one_run_with_the_setting_off() -> None:
         memory_type="special_day",
         date_range=_RANGE,
         person_names=[],
-        ask=ask,
+        memory_preset_params={"title": "Soirée au bowling", "title_locale": "fr"},
+        subtitle_reader=lambda: reader,
     )
 
     assert title == "Bowling night"
@@ -153,8 +150,7 @@ def test_requesting_a_title_without_a_model_explains_the_template_fallback(caplo
     assert "--llm-title needs a configured LLM; using the template title" in caplog.text
 
 
-def test_a_trip_still_waits_to_be_asked() -> None:
-    """Trips keep the prompt they have; this PR does not change what names them."""
+def test_a_trip_needs_no_reader() -> None:
     called = []
 
     title, _subtitle, _source = resolve_film_title(
@@ -172,7 +168,7 @@ def test_a_trip_still_waits_to_be_asked() -> None:
     assert called == []
 
 
-def test_the_flag_forces_the_model_onto_a_trip() -> None:
+def test_the_flag_cannot_make_up_a_trip_name() -> None:
     ask, seen = _answers(title="Under the sandstone cliffs")
 
     title, _subtitle, _source = resolve_film_title(
@@ -186,8 +182,8 @@ def test_the_flag_forces_the_model_onto_a_trip() -> None:
         ask=ask,
     )
 
-    assert title == "Under the sandstone cliffs"
-    assert seen["memory_type"] == "trip"
+    assert title is None
+    assert seen == {}
 
 
 def test_an_explicit_title_outranks_the_model() -> None:
@@ -209,7 +205,7 @@ def test_an_explicit_title_outranks_the_model() -> None:
     assert called == []
 
 
-def test_a_catalogued_day_hands_the_model_what_the_catalogue_saw() -> None:
+def test_a_catalogue_description_is_a_fact_but_no_heading_to_translate() -> None:
     ask, seen = _answers(title="A day at the bowling alley")
 
     resolve_film_title(
@@ -224,7 +220,9 @@ def test_a_catalogued_day_hands_the_model_what_the_catalogue_saw() -> None:
         ask=ask,
     )
 
-    assert seen["facts"].occasion_name == "an afternoon at a themed bowling alley"
+    what = "an afternoon at a themed bowling alley"
+    assert memory_title_facts({"what": what}).occasion_name == what
+    assert seen == {}
 
 
 def _config_with_llm_locale(locale: str) -> Config:
@@ -235,15 +233,8 @@ def _config_with_llm_locale(locale: str) -> Config:
     )
 
 
-def test_a_special_days_catalogue_title_is_reworded_by_the_model_not_shown_verbatim() -> None:
-    """Case 16/18 of #1954: locale fr, a catalogue title banked in English (#1959).
-
-    The catalogue's title travels in through the same slot a typed --title
-    uses (see `name_from_catalogue`), but a special day's row is not a
-    person's own words -- it is an English fact from the scan, and the film
-    must still open on a French headline.
-    """
-    ask, seen = _answers(title="Une journée au bowling")
+def test_a_special_day_can_translate_the_existing_card() -> None:
+    reader = FakeJudge('{"title":"Une journée au bowling","subtitle":""}')
 
     title, subtitle, source = resolve_film_title(
         enabled=None,
@@ -258,19 +249,20 @@ def test_a_special_days_catalogue_title_is_reworded_by_the_model_not_shown_verba
             "title": "A day at the bowling alley",
             "subtitle": "Someone's first strike",
         },
-        ask=ask,
+        subtitle_reader=lambda: reader,
     )
 
     assert (title, subtitle) == ("Une journée au bowling", None)
     assert source is not None and source.value == "model"
-    assert seen["locale"] == "fr"
-    assert "A day at the bowling alley" in seen["facts"].occasion_name
-    assert "Someone's first strike" in seen["facts"].occasion_name
+    [prompt] = reader.prompts
+    assert "French" in prompt
+    assert "A day at the bowling alley" in prompt
+    assert "Someone's first strike" in prompt
 
 
-def test_a_special_day_with_no_model_gets_no_place_filler() -> None:
+def test_a_special_day_with_no_model_gets_its_town_and_date() -> None:
     """With no reader configured, an event's title in another language cannot be reworded, and
-    no "a day in <town>" stands in for it: the film is titled by its date."""
+    no "a day in <town>" stands in for it: the film keeps its town and date."""
     called = []
 
     title, _subtitle, source = resolve_film_title(
@@ -286,7 +278,7 @@ def test_a_special_day_with_no_model_gets_no_place_filler() -> None:
         ask=lambda **kwargs: called.append(kwargs),
     )
 
-    assert (title, source) == (_ITS_DATE_IN_FRENCH, "fallback")
+    assert (title, source) == (f"Paris, {_ITS_DATE_IN_FRENCH}", "place")
     assert called == []
 
 
@@ -364,38 +356,17 @@ def test_an_explicit_cli_title_still_wins_verbatim_on_a_special_day() -> None:
 
 
 def test_the_occasion_fact_keeps_both_the_catalogues_title_and_its_description() -> None:
-    """The catalogue's title is the vetted name; `what` is the plainer
-    description banked alongside it (#1985 review). Neither should drop
-    the other -- a title with no description behind it is as thin a fact
-    as a description with no name."""
-    ask, seen = _answers(title="Une journée au bowling")
-
-    resolve_film_title(
-        enabled=None,
-        title_override="A day at the bowling alley",
-        subtitle_override=None,
-        clips=[make_clip("clip-1")],
-        config=_config_with_llm_locale("fr"),
-        memory_type="special_day",
-        date_range=_RANGE,
-        person_names=[],
-        memory_preset_params={
-            "title": "A day at the bowling alley",
-            "what": "an afternoon at a themed bowling alley",
-        },
-        ask=ask,
-    )
-
-    assert "A day at the bowling alley" in seen["facts"].occasion_name
-    assert "an afternoon at a themed bowling alley" in seen["facts"].occasion_name
+    params = {
+        "title": "A day at the bowling alley",
+        "what": "an afternoon at a themed bowling alley",
+    }
+    fact = memory_title_facts(params).occasion_name
+    assert params["title"] in fact and params["what"] in fact
 
 
 @pytest.mark.parametrize("answer", [RuntimeError("boom"), None])
-def test_a_model_that_fails_or_refuses_leaves_the_date_not_a_place(answer) -> None:
-    def ask(**_kwargs):
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
+def test_a_model_that_fails_or_refuses_leaves_the_town_and_date(answer) -> None:
+    reader = FakeJudge(answer or "{}")
 
     title, _subtitle, source = resolve_film_title(
         enabled=None,
@@ -407,13 +378,14 @@ def test_a_model_that_fails_or_refuses_leaves_the_date_not_a_place(answer) -> No
         date_range=_RANGE,
         person_names=[],
         memory_preset_params={"title": "A day at the bowling alley", "subtitle": ""},
-        ask=ask,
+        subtitle_reader=lambda: reader,
     )
 
-    assert (title, source) == (_ITS_DATE_IN_FRENCH, "fallback")
+    assert reader.prompts
+    assert (title, source) == (f"Paris, {_ITS_DATE_IN_FRENCH}", "place")
 
 
-def test_the_album_the_cut_sits_in_reaches_the_facts() -> None:
+def test_the_special_day_never_asks_an_album_to_name_it() -> None:
     """WHY the lambda: it stands in for the Immich album read, the only boundary."""
     ask, seen = _answers()
 
@@ -425,11 +397,11 @@ def test_the_album_the_cut_sits_in_reaches_the_facts() -> None:
         memory_type="special_day",
         date_range=_RANGE,
         person_names=["Ada Example"],
-        album_lookup=lambda: "Sunday at the lake",
+        album_lookup=lambda: pytest.fail("No album lookup"),
         ask=ask,
     )
 
-    assert seen["facts"].album_name == "Sunday at the lake"
+    assert seen == {}
 
 
 def test_a_year_film_in_the_phone_catch_all_gets_its_normal_title_facts() -> None:
@@ -460,14 +432,15 @@ def test_a_year_film_in_the_phone_catch_all_gets_its_normal_title_facts() -> Non
         title_override=None,
         clips=[make_clip("clip-1")],
         config=_config_with_llm(),
-        memory_type="special_day",
+        memory_type="year_in_review",
         date_range=year,
         person_names=[],
         album_lookup=lambda: asyncio.run(service.album_holding_most(cut, scope=scope)),
         ask=ask,
     )
 
-    assert seen["facts"].album_name is None
+    assert asyncio.run(service.album_holding_most(cut, scope=scope)) is None
+    assert seen == {}
     assert title == "2024"
 
 
@@ -509,11 +482,10 @@ def test_an_unanswerable_album_lookup_leaves_the_rest_of_the_facts_alone() -> No
         ask=ask,
     )
 
-    assert seen["facts"].album_name is None
-    assert seen["person_names"] == ["Ada Example"]
+    assert seen == {}
 
 
-def test_the_model_answering_without_a_subtitle_leaves_no_subtitle_line() -> None:
+def test_a_name_list_alone_cannot_give_a_day_a_subtitle() -> None:
     """Null beats a guess: the name list must not come back as a consolation."""
     ask, _seen = _answers(subtitle=None)
 
@@ -528,11 +500,10 @@ def test_the_model_answering_without_a_subtitle_leaves_no_subtitle_line() -> Non
         ask=ask,
     )
 
-    assert (title, subtitle) == ("Ada and her grandparents", None)
+    assert (title, subtitle) == (_ITS_DATE, None)
 
 
-def test_the_flag_carries_the_clip_descriptions_into_the_ask() -> None:
-    """The analyzer already described every selected clip; a trip prompt gets them."""
+def test_private_clip_descriptions_are_not_a_prompt_for_a_trip() -> None:
     ask, seen = _answers(title="A Fortnight in July", subtitle="2025")
 
     clip = make_clip("clip-1")
@@ -549,36 +520,36 @@ def test_the_flag_carries_the_clip_descriptions_into_the_ask() -> None:
         ask=ask,
     )
 
-    assert (title, subtitle) == ("A Fortnight in July", "2025")
-    assert seen["clip_descriptions"] == ["children running through a sprinkler"]
-    assert seen["person_names"] == ["Ada Example"]
-    assert seen["duration_days"] == 13
+    assert (title, subtitle) == (None, None)
+    assert seen == {}
 
 
-def test_nas_selection_can_use_a_configured_llm_for_its_title() -> None:
-    """A CPU selection does not prevent an explicitly requested text-only title."""
-    asked = []
-
-    # WHY: title generation crosses the external LLM boundary.
-    def ask(**kwargs):
-        asked.append(kwargs)
-        return SimpleNamespace(title="A Fortnight Together", subtitle="2025")
-
-    title, _subtitle, _source = resolve_film_title(
+def _translate(config: Config) -> str:
+    reader = FakeJudge('{"title":"Une journée au bowling","subtitle":""}')
+    title, _, source = resolve_film_title(
         enabled=True,
         title_override=None,
-        clips=[make_clip("clip-1")],
-        config=Config(
-            tier="basic", llm={"enabled": True, "base_url": "http://llm.test/v1", "model": "m"}
-        ),
+        clips=[],
+        config=config,
         memory_type="special_day",
         date_range=_RANGE,
         person_names=["Ada Example"],
-        ask=ask,
+        memory_preset_params={"title": "A day at the bowling alley", "title_locale": "en"},
+        subtitle_reader=lambda: reader,
     )
+    assert (title, source) == ("Une journée au bowling", "model")
+    [prompt] = reader.prompts
+    assert "Ada" not in prompt
+    return prompt
 
-    assert title == "A Fortnight Together"
-    assert len(asked) == 1
+
+def test_nas_selection_can_use_a_configured_llm_for_translation() -> None:
+    config = Config(
+        tier="basic",
+        title_screens={"locale": "fr"},
+        llm={"enabled": True, "base_url": "http://llm.test/v1", "model": "m"},
+    )
+    assert "French" in _translate(config)
 
 
 def test_a_missing_reader_leaves_the_day_its_date() -> None:
@@ -640,59 +611,22 @@ def test_a_plan_that_stops_before_rendering_still_shows_the_title(capsys) -> Non
 
 
 def test_titles_use_the_shared_llm_configuration():
-    config = _config_with_llm()
-    ask, seen = _answers()
-    resolve_film_title(
-        enabled=True,
-        title_override=None,
-        clips=[],
-        config=config,
-        memory_type="special_day",
-        date_range=_RANGE,
-        person_names=[],
-        ask=ask,
-    )
-    assert seen["llm_config"] is config.llm
+    config = _config_with_llm_locale("fr")
+    assert config.llm.enabled
+    assert "French" in _translate(config)
     assert "title_llm" not in Config.model_fields
 
 
-def test_locale_auto_asks_the_model_in_the_french_hosts_language() -> None:
-    """#1958: the prompt must never say "Language: Auto" — resolved before `ask`."""
+def test_locale_auto_translates_in_the_hosts_language() -> None:
     config = _config_with_llm()
     assert config.title_screens.locale == "auto"
-    ask, seen = _answers()
-
-    # WHY: detect_system_locale is the host-locale boundary; mocking it stands
-    # in for a French host without touching the real OS locale.
+    # WHY: use a French host without changing the operating system.
     with patch("immich_memories.i18n.detect_system_locale", return_value="fr"):
-        resolve_film_title(
-            enabled=True,
-            title_override=None,
-            clips=[],
-            config=config,
-            memory_type="special_day",
-            date_range=_RANGE,
-            person_names=[],
-            ask=ask,
-        )
-    assert seen["locale"] == "fr"
+        assert "French" in _translate(config)
 
 
-def test_explicit_locale_reaches_the_model_unresolved_by_the_host() -> None:
-    config = _config_with_llm()
-    config.title_screens.locale = "fr"
-    ask, seen = _answers()
-
+def test_explicit_locale_translates_without_asking_the_host() -> None:
+    # WHY: the host cannot override a chosen title language.
     with patch("immich_memories.i18n.detect_system_locale") as detect:
-        resolve_film_title(
-            enabled=True,
-            title_override=None,
-            clips=[],
-            config=config,
-            memory_type="special_day",
-            date_range=_RANGE,
-            person_names=[],
-            ask=ask,
-        )
+        assert "French" in _translate(_config_with_llm_locale("fr"))
         detect.assert_not_called()
-    assert seen["locale"] == "fr"

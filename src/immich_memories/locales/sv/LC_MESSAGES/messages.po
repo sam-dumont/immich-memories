@@ -402,3 +402,27 @@ msgstr "Skidåkning"
 
 msgid "outing.other"
 msgstr "Utflykt"
+
+msgid "venue.ride_circuit"
+msgstr "Cykling på {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Förarkurs"
+
+msgid "venue.circuit"
+msgstr "Racerbana"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Velodrom"
+
+msgid "venue.ski"
+msgstr "Skidort"
+
+msgid "venue.climbing"
+msgstr "Klätterhall"
+
+msgid "venue.park"
+msgstr "Nöjespark"

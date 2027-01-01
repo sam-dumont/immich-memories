@@ -8,6 +8,7 @@ description and notification, and a render of a cut that kept no title.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
 
 import pytest
@@ -16,8 +17,10 @@ from immich_memories import home_country
 from immich_memories.config.loader import Config
 from immich_memories.i18n import SUPPORTED_LOCALES, get_month_name
 from immich_memories.timeperiod import DateRange
-from immich_memories.titles.film_title import resolve_film_title, template_title
+from immich_memories.titles.film_stories import FilmStories
+from immich_memories.titles.film_title import resolve_film_title, special_day_title, template_title
 from immich_memories.titles.title_suggestion import TitleSuggestion
+from tests.test_film_subtitle import FakeJudge
 
 _CHRISTMAS = date(2021, 12, 25)
 _PLAIN = date(2021, 6, 24)
@@ -87,26 +90,35 @@ def _row(day: date, title: str = "A family day at home", **more) -> dict:
     return {"day": day, "title": title, "subtitle": "", "title_locale": "en", **more}
 
 
-def _titled(day: date, locale: str, *, reply: str | None = None, model: bool = False, **row):
+def _titled(
+    day: date,
+    locale: str,
+    *,
+    reply: str | None = None,
+    model: bool = False,
+    summary: str | None = None,
+    **row,
+):
     params = _row(day, **row)
     return resolve_film_title(
         enabled=None,
         title_override=params["title"] or None,
         subtitle_override=params["subtitle"] or None,
         clips=[],
+        stories=FilmStories(summary=summary),
         config=_config(locale, model=model),
         memory_type="special_day",
         date_range=_span(day),
         person_names=[],
         memory_preset_params=params,
         # WHY: the title reader is a model call, the one boundary a title crosses.
-        ask=lambda **_: TitleSuggestion(title=reply) if reply else None,
+        subtitle_reader=lambda: FakeJudge(json.dumps({"title": reply})),
     )
 
 
 @pytest.mark.parametrize("locale", [code for code in SUPPORTED_LOCALES if code != "en"])
 def test_a_day_titled_in_english_is_its_holiday_or_date_in_every_other_language(locale):
-    christmas, _, christmas_source = _titled(_CHRISTMAS, locale)
+    christmas, _, christmas_source = _titled(_CHRISTMAS, locale, summary="Christmas dinner")
     plain, _, plain_source = _titled(_PLAIN, locale)
 
     assert (christmas, christmas_source) == (_AT_CHRISTMAS[locale], "occasion")
@@ -115,7 +127,10 @@ def test_a_day_titled_in_english_is_its_holiday_or_date_in_every_other_language(
 
 @pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
 def test_a_day_with_no_title_at_all_is_named_the_same_way(locale):
-    assert _titled(_CHRISTMAS, locale, title="")[0] == _AT_CHRISTMAS[locale]
+    assert (
+        _titled(_CHRISTMAS, locale, title="", summary="Christmas dinner")[0]
+        == _AT_CHRISTMAS[locale]
+    )
     assert _titled(_PLAIN, locale, title="")[0] == _ON_A_PLAIN_DAY[locale]
 
 
@@ -132,11 +147,13 @@ def test_a_catalogue_subtitle_goes_with_its_language():
     assert _titled(_PLAIN, "en", subtitle="Lunch in the garden")[1] == "Lunch in the garden"
 
 
-def test_a_model_may_say_more_and_never_leaves_less():
-    better = _titled(_CHRISTMAS, "fr", model=True, reply="Le réveillon en famille 2021")
-    refused = _titled(_CHRISTMAS, "fr", model=True, reply=None)
+def test_a_faithful_translation_may_name_an_occasion_and_refusal_keeps_the_holiday():
+    better = _titled(
+        _CHRISTMAS, "fr", model=True, title="Family dinner 2021", reply="Le repas en famille 2021"
+    )
+    refused = _titled(_CHRISTMAS, "fr", model=True, reply=None, summary="Le sapin de Noël")
 
-    assert (better[0], better[2]) == ("Le réveillon en famille 2021", "model")
+    assert (better[0], better[2]) == ("Le repas en famille 2021", "model")
     assert (refused[0], refused[2]) == ("Noël · 2021", "occasion")
 
 
@@ -154,30 +171,34 @@ def test_a_model_title_that_is_only_a_date_is_refused(bare):
 def test_the_home_countrys_holiday_is_named_only_in_a_language_its_calendar_speaks(at_home_in):
     at_home_in("BE")
 
-    assert _titled(_ASSUMPTION, "fr")[0] == "Assomption · 2021"
-    assert _titled(_ASSUMPTION, "cs")[0] == "15. srpna 2021"
+    assert _titled(_ASSUMPTION, "fr", summary="Assomption")[0] == "Assomption · 2021"
+    assert _titled(_ASSUMPTION, "cs", summary="Assomption")[0] == "15. srpna 2021"
     at_home_in(None)
-    assert _titled(_ASSUMPTION, "fr")[0] == "15 août 2021"
+    assert _titled(_ASSUMPTION, "fr", summary="Assomption")[0] == "15 août 2021"
 
 
 def test_a_holiday_that_moves_by_country_waits_for_the_home_country(at_home_in):
     mothers_day = date(2021, 5, 9)
 
     at_home_in(None)
-    assert _titled(mothers_day, "fr")[0] == "9 mai 2021"
+    assert _titled(mothers_day, "fr", summary="La fête des mères")[0] == "9 mai 2021"
     at_home_in("BE")
-    assert _titled(mothers_day, "fr")[0] == "Fête des mères · 2021"
+    assert _titled(mothers_day, "fr", summary="La fête des mères")[0] == "Fête des mères · 2021"
 
 
 def test_the_households_own_day_keeps_the_name_it_was_given():
     config = _config("fr")
     config.automation.extra_holidays = ["06-24: Fête du village"]
 
-    title, subtitle = template_title(
-        config, memory_type="special_day", date_range=_span(_PLAIN), person_name=None
+    title = special_day_title(
+        config,
+        {},
+        "special_day",
+        _PLAIN,
+        stories=FilmStories(summary="Le bal de la fête du village"),
     )
 
-    assert (title, subtitle) == ("Fête du village · 2021", None)
+    assert title == ("Fête du village · 2021", "occasion")
 
 
 def test_a_run_that_ends_after_midnight_is_dated_by_the_day_it_began():
@@ -191,7 +212,7 @@ def test_a_run_that_ends_after_midnight_is_dated_by_the_day_it_began():
 
 
 @pytest.mark.parametrize(
-    ("day", "expected"), [(_CHRISTMAS, "Noël · 2021"), (_PLAIN, "24 juin 2021")]
+    ("day", "expected"), [(_CHRISTMAS, "25 décembre 2021"), (_PLAIN, "24 juin 2021")]
 )
 def test_a_kept_cut_with_no_title_gets_it_on_the_card_and_in_immich(tmp_path, day, expected):
     from immich_memories.generate import GenerationParams
@@ -242,7 +263,7 @@ def test_the_notification_names_the_day(tmp_path, monkeypatch):
         person_name=None,
     )
 
-    assert title_for_run(_config("fr"), run, store=None) == "Noël · 2021"
+    assert title_for_run(_config("fr"), run, store=None) == "25 décembre 2021"
 
 
 @pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
@@ -265,3 +286,7 @@ def test_the_shown_file_name_never_carries_the_month(locale, tmp_path):
 
 def test_the_home_country_lookup_is_the_real_one():
     assert home_country.known_home_country(Config()) is None
+
+
+def test_a_holiday_on_the_calendar_alone_does_not_name_the_day():
+    assert _titled(_CHRISTMAS, "fr", title="") == ("25 décembre 2021", None, "fallback")

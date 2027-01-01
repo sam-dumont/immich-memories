@@ -26,6 +26,7 @@ from immich_memories.analysis.events.recognise import (
     Lookup,
     event_title,
     recognise,
+    revisit_recording,
     tidy,
 )
 from immich_memories.analysis.events.records import (
@@ -34,6 +35,7 @@ from immich_memories.analysis.events.records import (
     events_by_picture,
     festival_around,
     join,
+    keep_event,
     may_search,
     pause,
 )
@@ -46,6 +48,7 @@ from immich_memories.analysis.events.search import (
 from immich_memories.analysis.events.signs import SignPicture, shows_an_event
 from immich_memories.analysis.events.sport import captions_of, sport_shown
 from immich_memories.analysis.events.start_signs import StartSign, places_on_start_signs
+from immich_memories.analysis.events.venues import recorded_venue, signed_venue, venue_fallback
 from immich_memories.analysis.events.words import SMALL_WORDS, is_town, plain, town_words, words_of
 from immich_memories.analysis.places.home_radius import home_of
 from immich_memories.analysis.places.names import shown_city
@@ -53,11 +56,13 @@ from immich_memories.analysis.preparation.document_ocr import document_ocr_port
 from immich_memories.api.immich import ImmichAPIError
 from immich_memories.db import now_db, open_store
 from immich_memories.home_country import home_town
+from immich_memories.i18n import resolve_film_locale
 from immich_memories.i18n_places import country_code
 from immich_memories.tracks.cameras import HouseholdCameras
 from immich_memories.tracks.events import event_kind, event_shot
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.events.recording import Recording
     from immich_memories.analysis.preparation.document_ocr import OcrTextOf
     from immich_memories.api.models import Asset
     from immich_memories.config.loader import Config
@@ -91,19 +96,40 @@ _REGION_LANGUAGES = {"Flanders": ("nl",), "Wallonia": ("fr",), "Brussels Capital
 
 
 def event_reader(
-    clips: Sequence[Any], pool: Iterable[Any] | None, config: Config, client: Any, private: bool
+    clips: Sequence[Any],
+    pool: Iterable[Any] | None,
+    config: Config,
+    client: Any,
+    private: bool,
+    *,
+    recording: Recording | None = None,
+    model_titles: bool | None = None,
 ) -> Callable[[], str | None] | None:
     """`event_of_film`, asked only when the title needs it. A private film never says where or
     at what anybody was."""
     if private:
         return None
+    if model_titles is not None:
+        titles = config.title_screens.model_copy(update={"llm_titles": model_titles})
+        config = config.model_copy(update={"title_screens": titles})
     return lambda: event_of_film(
-        clips, pool or (), config=config, client=client, store=open_store(config)
+        clips,
+        pool or (),
+        config=config,
+        client=client,
+        store=open_store(config),
+        recording=recording,
     )
 
 
 def event_of_film(
-    clips: Sequence[Any], pool: Iterable[Any], *, config: Config, client: Any, store: Store
+    clips: Sequence[Any],
+    pool: Iterable[Any],
+    *,
+    config: Config,
+    client: Any,
+    store: Store,
+    recording: Recording | None = None,
 ) -> str | None:
     """The title of the one event this film shows ("Oakford Trail · 2024"), or None. What it
     works out is kept, so the next film of these pictures reads it and asks nobody."""
@@ -120,6 +146,7 @@ def event_of_film(
             client=client,
             store=store,
             unasked=unasked,
+            recording=recording,
         )
     except Exception as error:  # noqa: BLE001 - WHY: a title fact must not fail the whole run
         logger.warning("The film's event was not worked out: %s", type(error).__name__)
@@ -127,6 +154,11 @@ def event_of_film(
     by_owner, title = event_in_store(
         {asset.id: asset.local_taken_at.date() for asset in shown}, store
     )
+    if not title and not by_owner and len(days) == 1:
+        title = venue_fallback(
+            events_by_picture(store, [a.id for a in shown]).values(),
+            resolve_film_locale(config.title_screens.locale),
+        )
     if unasked and title is None and not by_owner:
         # Once a film, and only for one it leaves without a name: the search is on, so its owner
         # expects one.
@@ -158,7 +190,13 @@ def event_in_store(shown: Mapping[str, date], store: Store) -> tuple[bool, str |
 
 
 def _work_out(
-    assets: Mapping[str, Asset], *, config: Config, client: Any, store: Store, unasked: list[str]
+    assets: Mapping[str, Asset],
+    *,
+    config: Config,
+    client: Any,
+    store: Store,
+    unasked: list[str],
+    recording: Recording | None = None,
 ) -> None:
     """Works out the events of these pictures. `unasked` gets why a search that is switched on
     could not be made or gave no answer."""
@@ -185,17 +223,41 @@ def _work_out(
             unasked.append("this Immich doesn't give the text on pictures")
         return
     groups = [
-        _group(outing, signs, home if lookup else None)
+        _group(outing, signs, home if lookup else None, recording)
         for outing in around_their_signs(unsettled, signs.showing_an_event)
     ]
+    _name_groups(groups, signs, assets, config, store, lookup)
+
+
+def _name_groups(
+    groups: Sequence[Group],
+    signs: _Signs,
+    assets: Mapping[str, Asset],
+    config: Config,
+    store: Store,
+    lookup: Lookup | None,
+) -> None:
+    """Combine the two readings on this machine after choosing safe public query fields."""
+    from immich_memories.analysis.events.picture_signs import local_reader, read_banners
+
+    reader = local_reader(config) if any(group.evidence for group in groups) else None
+
+    def read(key: str) -> tuple[str, ...]:
+        return reader(key) if reader and signs.is_the_households(assets[key]) else ()
+
     # The outings with the most pictures of an event first: they are the ones worth a search.
     for group in sorted(groups, key=lambda group: -group.evidence):
         # An outing worked out a moment ago may have named a festival's other day.
         if around := festival_around(store, group.span, group.place):
             join(store, around, group.asset_ids, group.span)
-        else:
-            known = event_of(store, group.asset_ids, group.span, group.place)
-            recognise(store, group, known, lookup)
+            continue
+        known = event_of(store, group.asset_ids, group.span, group.place)
+        # Resolve public query fields before the second reading. No new words leave here.
+        if reader and group.evidence:
+            group = replace(group, signs=read_banners(group.signs, read))
+        finding = recognise(store, group, known, lookup)
+        if not finding.shown and (facts := signed_venue(group)):
+            keep_event(store, replace(finding, asked_about={**finding.asked_about, **facts}))
 
 
 def _still_open(
@@ -204,7 +266,7 @@ def _still_open(
     """The pictures the store does not settle. New ones taken during a settled event join it."""
     ids = tuple(asset.id for asset in outing)
     span, place = _span(outing), _middle(outing)
-    known = event_of(store, ids, span, place)
+    known = revisit_recording(store, event_of(store, ids, span, place))
     stands = known is not None and (known.source == "owner" or known.status == "proven")
     if not stands and (festival := festival_around(store, span, place)):
         join(store, festival, ids, span)
@@ -362,7 +424,18 @@ class _Home:
         )
 
 
-def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None) -> Group:
+def _public_sign_places(
+    start: StartSign, signs: _Signs, home: _Home | None, track: Recording | None
+) -> tuple[str, ...]:
+    """The recording takes priority, including when a home endpoint was withheld."""
+    if home is None or start.pictures < _PICTURES_TO_SEND or (track and track.places):
+        return ()
+    return tuple(name for name in start.places if home.may_be_named(name, signs.places[name]))
+
+
+def _group(
+    assets: Sequence[Asset], signs: _Signs, home: _Home | None, recording: Recording | None = None
+) -> Group:
     read, middle = signs.along(assets), _middle(assets)
     people = tuple({person.name for asset in assets for person in asset.people if person.name})
     start = (
@@ -370,19 +443,18 @@ def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None) -> Group:
         if middle
         else StartSign()
     )
-    towns, outing = _towns(assets), _outing(assets, home)
+    track = recording if recording and any(a.id in recording.pictures for a in assets) else None
+    ends = _recorded_towns(track, assets)
+    towns, outing = tuple(dict.fromkeys((*ends, *_towns(assets)))), _outing(assets, home, track)
     if outing is not None:
+        sport = track.sport if track else ""
         outing = replace(
             outing,
-            sport=sport_shown(signs.captions.get(asset.id, "") for asset in assets),
+            local_start=track.local_start if track else None,
+            metres=track.metres if track else None,
+            sport=sport or sport_shown(signs.captions.get(asset.id, "") for asset in assets),
             signs=signs.kind_of_event(assets),
-            places=tuple(
-                name
-                for name in start.places
-                if start.pictures >= _PICTURES_TO_SEND
-                and home
-                and home.may_be_named(name, signs.places[name])
-            ),
+            places=_public_sign_places(start, signs, home, track),
         )
     return Group(
         asset_ids=tuple(asset.id for asset in assets),
@@ -391,8 +463,27 @@ def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None) -> Group:
         towns=(*towns, *signs.other_names(read, towns)),
         people=people,
         places=start.places,
-        place=middle,
+        place=_origin(track) or middle,
         outing=outing,
+        endpoints=ends,
+        sport=track.sport if track else "",
+        metres=track.metres if track else 0.0,
+    )
+
+
+def _origin(track: Recording | None) -> tuple[float, float] | None:
+    if track is None or track.line is None:
+        return None
+    return float(track.line.latitudes[0]), float(track.line.longitudes[0])
+
+
+def _recorded_towns(track: Recording | None, assets: Sequence[Asset]) -> tuple[str, ...]:
+    if not track:
+        return ()
+    if track.places:
+        return tuple(dict.fromkeys(name for name, _ in track.places))
+    return tuple(
+        dict.fromkeys(name for a in track.endpoints(assets) if (name := shown_city(a.exif_info)))
     )
 
 
@@ -405,19 +496,48 @@ def _clock(asset: Asset) -> datetime:
     return asset.local_taken_at.replace(tzinfo=None)
 
 
-def _outing(assets: Sequence[Asset], home: _Home | None) -> Outing | None:
+def _public_ends(
+    assets: Sequence[Asset],
+    track: Recording | None,
+    home: _Home,
+    home_towns: set[str],
+    away: Sequence[Asset],
+) -> tuple[str, ...]:
+    if track and track.places:
+        return tuple(
+            dict.fromkeys(
+                n for n, at in track.places if n not in home_towns and home.may_be_named(n, at)
+            )
+        )
+    endpoints: Sequence[Asset] = track.endpoints(assets) if track else (assets[0], assets[-1])
+    return tuple(
+        dict.fromkeys(
+            town
+            for a in endpoints
+            if a in away and (town := shown_city(a.exif_info)) and town not in home_towns
+        )
+    )
+
+
+def _outing(
+    assets: Sequence[Asset], home: _Home | None, track: Recording | None = None
+) -> Outing | None:
     """What a search may be told: public towns away from home, the date and the languages."""
-    if home is None or home.town is None:
+    if not assets or home is None or home.town is None:
         return None
     placed = [a for a in assets if has_place(a)]
     at_home = [a for a in placed if home.has(a)]
     home_towns = {home.town, *_towns(at_home)}
     away = [a for a in placed if not home.has(a)]
-    towns = tuple(town for town in _towns(away) if town not in home_towns)
-    if not towns:
+    towns = _public_ends(assets, track, home, home_towns, away)
+    if not towns or not away:
         return None
     region, languages = _spoken_at(away)
-    return Outing(_clock(assets[0]), towns, region, languages)
+    site = recorded_venue(track, languages[0] if languages else "en")
+    at = _origin(track)
+    if not site or not at or not home.may_be_named(site, at):
+        site = ""
+    return Outing(_clock(assets[0]), towns, region, languages, venue=site)
 
 
 def _towns(assets: Iterable[Asset]) -> tuple[str, ...]:
@@ -470,19 +590,19 @@ def _household_people(store: Store) -> set[str]:
 
 
 def _lookup_for(config: Config, store: Store, unasked: list[str]) -> Lookup | None:
-    """The search and the reader as one question, or None while either is off. `unasked` gets why
-    a question had no answer."""
+    """A search can verify a name on a sign even without a model to pick one."""
     provider = config.network.event_search
     if provider == "off":
         return None
-    if not (config.llm.enabled and config.llm.model):
-        unasked.append("it needs a language model")
-        return None
+    model = _model_for_search(config)
     asked = 0
     until: float | None = None
 
     def find(outing: Outing) -> Finding | None:
         nonlocal asked, until
+        if not (model or outing.banner_names or outing.course_pairs or outing.venue):
+            unasked.append("no banner name and no language model to read the results")
+            return None
         if asked >= _SEARCHED_A_FILM:
             return None
         if not may_search(store, provider, now_db()):
@@ -500,14 +620,21 @@ def _lookup_for(config: Config, store: Store, unasked: list[str]) -> Lookup | No
     return Lookup(provider, find)
 
 
+def _model_for_search(config: Config) -> bool:
+    return bool(config.title_screens.llm_titles and config.llm.enabled and config.llm.model)
+
+
 def _find(outing: Outing, config: Config, until: float) -> Finding:
+    def ask(prompt: str) -> str:
+        return ask_the_reader(config, prompt, _left(until))
+
     with httpx.Client(timeout=_ANSWER_SECONDS, headers={"User-Agent": USER_AGENT}) as client:
         finding = find_event(
             outing,
             search=DuckDuckGo(client, until=until),
             # One slow page is a page that can't be read; the others may still prove the name.
             read=lambda url: read_page(client, url, until=_at_most(_ANSWER_SECONDS, until)),
-            ask=lambda prompt: ask_the_reader(config, prompt, _left(until)),
+            ask=ask if _model_for_search(config) else None,
         )
     if finding.name:
         finding.name = tidy(finding.name, outing.towns)

@@ -504,7 +504,9 @@ class TestTheCatalogue:
 class TestTheFilmTitle:
     _RANGE = DateRange(start=datetime(2024, 7, 3), end=datetime(2024, 7, 3, 23, 59))
 
-    def _title(self, locale: str, params: dict, *, ask=lambda **_kwargs: None, clips=()) -> tuple:
+    def _title(
+        self, locale: str, params: dict, *, ask=lambda **_kwargs: None, clips=(), translator=None
+    ) -> tuple:
         return resolve_film_title(
             enabled=True,
             title_override=params["title"],
@@ -520,6 +522,7 @@ class TestTheFilmTitle:
             person_names=[],
             memory_preset_params={"day": date(2024, 7, 3), **params},
             ask=ask,
+            subtitle_reader=translator,
         )
 
     def test_a_row_written_in_the_films_language_is_its_title(self) -> None:
@@ -555,20 +558,20 @@ class TestTheFilmTitle:
 
         assert title == "Kit turns three"
 
-    def test_an_event_reworded_by_the_model_hears_of_nobody_from_the_pictures(self) -> None:
-        asked: dict = {}
+    def test_an_event_translation_hears_of_nobody_from_the_pictures(self) -> None:
+        from tests.test_film_subtitle import FakeJudge
 
-        def model(**kwargs):
-            asked.update(kwargs)
-
+        # WHY: collect the real translation prompt at its one external boundary.
+        reader = FakeJudge('{"title": "Cycling race"}')
         guest = SimpleNamespace(asset=SimpleNamespace(people=[_PAT], exif_info=None))
         params = {"title": "Course cycliste", "title_locale": "fr", "occasion": {"kind": "event"}}
+        title, _, source = self._title("en", params, clips=[guest], translator=lambda: reader)
+        assert (title, source) == ("Cycling race", "model")
+        [prompt] = reader.prompts
+        assert "Course cycliste" in prompt
+        assert "Pat" not in prompt
 
-        self._title("en", params, ask=model, clips=[guest])
-
-        assert asked["person_names"] is None
-
-    def test_an_event_the_model_cannot_reword_gets_no_place_filler(self) -> None:
+    def test_an_event_without_a_translation_keeps_its_town_and_date(self) -> None:
         clip = SimpleNamespace(
             asset=SimpleNamespace(
                 people=[],
@@ -580,7 +583,7 @@ class TestTheFilmTitle:
 
         title, _subtitle, _source = self._title("en", params, clips=[clip])
 
-        assert title == "3 July 2024"
+        assert title == "Racetown, 3 July 2024"
 
 
 class TestARowFromBeforeOccasions:

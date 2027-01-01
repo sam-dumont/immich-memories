@@ -160,6 +160,7 @@ def config() -> Config:
 def searching(config: Config) -> Config:
     config.network.event_search = "duckduckgo"
     config.llm.enabled, config.llm.model = True, "a-reader"
+    config.title_screens.llm_titles = True
     return config
 
 
@@ -421,6 +422,7 @@ def test_a_page_no_sign_agrees_with_is_only_a_question(store, searching, web, si
 
 
 def test_nothing_found_is_kept_and_asked_again_only_after_weeks(store, searching, web, monkeypatch):
+    captioned(store, "Runners at the start line", "race-04")
     web.pages.clear()
     now = START.replace(tzinfo=None) + timedelta(days=2)
     monkeypatch.setattr(events, "now_db", lambda: now)
@@ -459,6 +461,7 @@ def test_a_picture_that_shows_the_event_is_a_reason_to_ask_again(store, searchin
 
 def test_a_refusal_is_not_nothing_and_stops_every_later_search(store, searching, web):
     web.status = 429
+    captioned(store, "Runners at the start line", "race-04", "other")
 
     assert title(store, searching, immich_with(), race()) is None
     assert len(web.asked) == 1
@@ -646,3 +649,75 @@ def test_two_places_at_one_time_are_two_events(store, config):
     assert event_of(store, ["unknown"], span, TOWN) is not None
     assert event_of(store, ["unknown"], span, (10.0, 10.0)) is None
     assert replace(named_events(store)[0], status="question").shown is None
+
+
+@pytest.mark.parametrize("configured", [False, True])
+@pytest.mark.parametrize("right_day", [False, True])
+def test_search_can_check_immichs_banner_without_a_title_model(
+    store, config, web, monkeypatch, configured, right_day
+):
+    # WHY: a configured text model can be serving another feature.
+    monkeypatch.setattr(events, "ask_the_reader", lambda *_: pytest.fail("reader is off"))
+    config.llm.enabled, config.llm.model = configured, "a-reader"
+    config.title_screens.llm_titles = False
+    immich = banners("race-04")
+    assert title(store, config, immich, race()) is None
+    assert not web.asked
+
+    config.network.event_search = "duckduckgo"
+    if not right_day:
+        web.pages = {"https://oakford.example/trail": PAGE.replace("12 May", "13 May")}
+    found = title(store, config, immich, race())
+    assert web.asked and all("trail" not in q.lower() for q in web.asked)
+    assert found == ("Oakford Trail · 2024" if right_day else None)
+
+
+def test_an_empty_model_answer_cannot_erase_the_name_on_the_banner(
+    store, searching, web, monkeypatch
+):
+    # WHY: the model saw the search results but found nothing.
+    searching.title_screens.llm_titles = True
+    monkeypatch.setattr(events, "ask_the_reader", lambda *_: '{"events": []}')
+    assert title(store, searching, banners("race-04"), race()) == "Oakford Trail · 2024"
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_two_banners_and_the_finish_prove_a_name_without_a_lookup(store, config, web, count):
+    config.network.event_search = "duckduckgo"
+    config.llm.enabled = False
+    web.said = "Oakford Trail 2024 | Runners club"
+    ids = ("race-02", "race-07")[:count]
+    captioned(store, "Runners at the finish line", *ids)
+    found = title(store, config, banners(*ids, said="OAKFORD TRAIL"), race())
+    assert found == ("Oakford Trail · 2024" if count == 2 else None)
+    assert not web.asked
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("OAKFORD\nTRAIL", "Oakford Trail · 2024"),
+        ("OAKFORD\nTRAIL\n2023", None),
+        ("SPONSOR\nBANK", None),
+    ],
+)
+def test_search_can_read_a_banner_across_lines_but_does_not_guess_from_a_sponsor(
+    store, config, web, text, expected
+):
+    config.network.event_search = "duckduckgo"
+    config.llm.enabled = False
+    captioned(store, "Runners at the finish line", "race-02", "race-07")
+    immich = banners("race-02", "race-07", said=text)
+    assert title(store, config, immich, race()) == expected
+    assert not web.asked
+
+
+def test_two_festival_posters_and_the_crowd_can_name_the_day_before_search(store, config, web):
+    config.network.event_search = "duckduckgo"
+    config.llm.enabled = False
+    web.said = "Sundial Festival"
+    captioned(store, "A crowd at a festival", "race-02", "race-07")
+    immich = banners("race-02", "race-07", said="SUNDIAL\nFESTIVAL")
+    found = title(store, config, immich, race())
+    assert not web.asked
+    assert found == "Sundial Festival · 2024"

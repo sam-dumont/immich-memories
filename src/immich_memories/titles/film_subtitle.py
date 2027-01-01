@@ -1,17 +1,7 @@
-"""A typed film's subtitle: what the film is about, in a few words, or nothing (#2522).
+"""Check a saved or translated line against its own card and the cut it describes.
 
-A typed film (a period, a person, a birthday, a holiday, a day across the years) is titled
-by what it is and when ("Summer 2025"). Under it, the reader may say what the film is about,
-written from the period thesis (`polish.period_thesis`) and the title it sits under, in the
-film's language. It may answer nothing rather than write filler.
-
-A line is shown only when it passes every check: no date, no list of places, no name the
-facts don't back, not the title again, not a generic phrase, not story filler. A line that
-fails one is dropped, and the film has no subtitle, as it had before.
-
-Measured on 80 stored cuts with the small reader: 73 lines passed every check (the prompts
-it was picked over: 62 and 71), at about 600 characters and 1.2 s a prompt. Opt-in with the
-rest of the model-written text (`title_screens.llm_titles`).
+The conformance probe may ask for a candidate subtitle. Film generation uses the
+same checks on existing lines without commissioning new ones.
 """
 
 from __future__ import annotations
@@ -133,8 +123,7 @@ def read_subtitle(
     stories: Sequence[FilmStory] = (),
     memory_type: str | None = None,
 ) -> str | None:
-    """The reader's subtitle for this film, or None: an empty answer, an unusable one, or
-    one that fails a check."""
+    """Exercise the reader and the checks for the model conformance probe."""
     if memory_type in {"year", "year_in_review"} and len(stories) < 2:
         return None
     # The first reading covers whole episodes. Only the final summary counts the cut's shots.
@@ -148,6 +137,33 @@ def read_subtitle(
         json_fields=("subtitle",),
     )
     answer = (final_json_object(raw) or {}).get("subtitle")
+    return checked_period_subtitle(
+        answer,
+        title=title,
+        thesis=thesis,
+        places=places,
+        locale=locale,
+        summary=summary,
+        stories=stories,
+        memory_type=memory_type,
+    )
+
+
+def checked_period_subtitle(
+    answer: object,
+    *,
+    title: str,
+    thesis: str,
+    places: Sequence[str],
+    locale: str,
+    summary: str | None,
+    stories: Sequence[FilmStory],
+    memory_type: str | None,
+) -> str | None:
+    """A saved line is kept only if the final cut still backs it."""
+    if memory_type in {"year", "year_in_review"} and len(stories) < 2:
+        return None
+    subject = summary or thesis
     if not isinstance(answer, str) or len(answer.strip()) > SUBTITLE_MAX_CHARS:
         return None
     subtitle = bounded_model_text(answer, max_chars=SUBTITLE_MAX_CHARS)
@@ -161,13 +177,17 @@ def read_subtitle(
     if failed := failed_checks(subtitle, title=title, thesis=subject, places=places, locale=locale):
         logger.info("The film's subtitle was not shown: %s", ", ".join(failed))
         return None
-    if len(stories) > 1 and not _covers_stories(subtitle, stories, places, locale):
+    if len(stories) > 1 and not _covers_stories(subtitle, stories, places, locale, memory_type):
         return None
     return subtitle
 
 
 def _covers_stories(
-    subtitle: str, stories: Sequence[FilmStory], places: Sequence[str], locale: str
+    subtitle: str,
+    stories: Sequence[FilmStory],
+    places: Sequence[str],
+    locale: str,
+    memory_type: str | None,
 ) -> bool:
     """The same person or town in every story cannot turn one scene into a theme."""
     names = [name for story in stories for name in story.people]
@@ -177,10 +197,26 @@ def _covers_stories(
         for word in _content(subtitle, locale)
         if word not in subjects and not word.startswith(_FILLER_STEMS)
     }
-    matches = sum(
-        not theme.isdisjoint(_content(f"{story.name} {story.purpose}", locale)) for story in stories
+    # A name may appear only in the prose. One shared word is weak evidence when
+    # one story alone accounts for the rest of the line.
+    overlap = [
+        len(theme.intersection(_content(f"{story.name} {story.purpose}", locale)))
+        for story in stories
+    ]
+    strongest = max(overlap)
+    covered = [
+        story for story, count in zip(stories, overlap, strict=True) if count > strongest / 2
+    ]
+    if len(covered) <= len(stories) / 2:
+        return False
+    # One occasion can have separate stories for its preparation, party and meal.
+    # Older plans have no days; only use dates the cut actually supplied.
+    days = {day for story in covered for day in story.days}
+    if len(days) != 1:
+        return True
+    return memory_type not in {"year", "year_in_review"} and all(
+        days.issuperset(story.days) for story in stories
     )
-    return matches > len(stories) / 2
 
 
 def failed_checks(
@@ -274,13 +310,18 @@ def broken_name_list(
         names.extend(name for story in stories.stories for name in story.people)
         towns.extend(stories.places)
     stem = close_empty_slots(before, locale, names)
-    parts = {
-        _phrase(part) for part in re.split(rf"{re.escape(join)}|,| & ", stem, flags=re.IGNORECASE)
-    }
+    joined = re.split(rf"{re.escape(join)}| & ", stem, flags=re.IGNORECASE)
+    parts = {_phrase(part) for item in joined for part in item.split(",") if part.strip()}
+    locations = {_phrase(town) for town in towns}
+    if not parts & locations or parts <= locations:
+        return False
     known = {_phrase(name) for name in names}
     known.update([name.split()[0] for name in known if name])
-    locations = {_phrase(town) for town in towns}
-    return bool(parts & known and parts & locations and parts <= known | locations)
+    # A model sometimes uses a first name only the summary supplied. Be conservative
+    # about a bare name joined to a known town, without treating a phrase as a name.
+    if len(joined) == 2:
+        known.update(_phrase(item) for item in joined if item.isalpha() and item.istitle())
+    return parts <= known | locations
 
 
 def _copied(line: str, foreign: Sequence[str], names: set[str]) -> bool:
@@ -298,6 +339,74 @@ def _without_subtitle(title: str, subtitle: str) -> tuple[str | None, None]:
     return title, None
 
 
+def stock_line(text: str, locale: str) -> bool:
+    """A heading about spending time or sharing moments supplies no occasion."""
+    words = _content(text, locale)
+    if not words:
+        return True
+    if words[0] in {"action", "moment", "moments", "temps", "time"}:
+        return True
+    return all(word.startswith(_FILLER_STEMS) for word in words) or (
+        len(words) >= 2
+        and words[0].startswith(("famil", "jour", "day"))
+        and words[1].startswith(("time", "famil", "moment", "temps", "day", "jour"))
+    )
+
+
+def describes_day(title: str, place: str, stories: FilmStories | None, locale: str) -> bool:
+    """Keep a saved subject only when the cut describes it in the chosen language."""
+    if not stories or not stories.summary or stories.summary_locale != locale:
+        return False
+    if not title.endswith(place) or any(c.isdigit() for c in title):
+        return False
+    subject = title.removesuffix(place)
+    if stock_line(subject, locale):
+        return False
+    # A name alone tells us who was there, never what happened.
+    people = {
+        w for story in stories.stories for name in story.people for w in _content(name, locale)
+    }
+    words = _content(subject, locale)
+    summary = _content(stories.summary, locale)
+    return (
+        bool(words)
+        and not people.intersection(words)
+        and all(any(word.startswith(root) for word in summary) for root in words)
+    )
+
+
+def trip_caption(
+    line: str | None, title: str, stories: FilmStories | None, locale: str
+) -> str | None:
+    """Retain a saved route across the trip, but drop a line naming only one scene."""
+    if not line or stock_line(line, locale) or _phrase(line) == _phrase(title):
+        return None
+    if not stories or len(stories.stories) < 2:
+        return line
+    places = _places_named(line.lower(), stories.places)
+    if len(places) >= 2:
+        return line
+    words = set(_content(line, locale))
+    matches = [
+        words.intersection(_content(f"{story.name} {story.purpose}", locale))
+        for story in stories.stories
+    ]
+    # A translated line need not share words with the story labels.
+    if sum(bool(match) for match in matches) == 1 and max(map(len, matches)) > 1:
+        return None
+    return line
+
+
+def _generic_day_line(
+    subtitle: str, stories: FilmStories, people: Sequence[str], locale: str
+) -> bool:
+    """An outing's people cannot substantiate stock wording about where it happened."""
+    who = [*people, *(name for story in stories.stories for name in story.people)]
+    subjects = {word for person in who for word in _content(person, locale)}
+    words = [w for w in _content(subtitle, locale) if w not in subjects]
+    return bool(words) and all(w.startswith(_FILLER_STEMS) for w in words)
+
+
 def checked_day_lines(
     title: str,
     subtitle: str | None,
@@ -306,6 +415,7 @@ def checked_day_lines(
     stories: FilmStories | None,
     people: Sequence[str],
     locale: str,
+    translated: bool = False,
 ) -> tuple[str | None, str | None]:
     """The model may translate a catalogue row. It cannot quote it or switch towns mid-card."""
     places = stories.places if stories else ()
@@ -318,11 +428,14 @@ def checked_day_lines(
             return None, None
         if subtitle and _copied(subtitle, foreign, names):
             return _without_subtitle(title, subtitle)
-    if subtitle:
-        above = _places_named(title.lower(), places)
-        below = _places_named(subtitle.lower(), places)
-        if above and below and above.isdisjoint(below):
-            return _without_subtitle(title, subtitle)
+    if not subtitle:
+        return title, None
+    if stories and not translated and _generic_day_line(subtitle, stories, people, locale):
+        return title, None
+    above = _places_named(title.lower(), places)
+    below = _places_named(subtitle.lower(), places)
+    if above and below and above.isdisjoint(below):
+        return _without_subtitle(title, subtitle)
     return title, subtitle
 
 

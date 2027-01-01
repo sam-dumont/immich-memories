@@ -396,3 +396,27 @@ msgstr "スキー"
 
 msgid "outing.other"
 msgstr "お出かけ"
+
+msgid "venue.ride_circuit"
+msgstr "{name}でサイクリング · {year}"
+
+msgid "venue.driving"
+msgstr "運転講習"
+
+msgid "venue.circuit"
+msgstr "サーキット"
+
+msgid "venue.stadium"
+msgstr "スタジアム"
+
+msgid "venue.velodrome"
+msgstr "自転車競技場"
+
+msgid "venue.ski"
+msgstr "スキー場"
+
+msgid "venue.climbing"
+msgstr "クライミングジム"
+
+msgid "venue.park"
+msgstr "遊園地"

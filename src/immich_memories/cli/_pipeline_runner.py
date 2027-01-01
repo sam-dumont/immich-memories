@@ -632,6 +632,7 @@ def run_pipeline_and_generate(
     person_name = resolved.person_name
 
     from immich_memories.analysis.events.film import event_reader
+    from immich_memories.analysis.events.recording import cut_recording
     from immich_memories.titles.film_stories import read_film_stories
     from immich_memories.titles.film_subtitle import subtitle_reader
     from immich_memories.titles.film_title import resolve_film_title
@@ -645,7 +646,11 @@ def run_pipeline_and_generate(
             scope=FilmScope(start=date_range.start, end=date_range.end, pool=pool),
         )
 
+    recording = cut_recording(
+        _attempt_dir_of(pipeline_result), selected_clips, config, privacy_mode
+    )
     resolved_title, resolved_subtitle, title_source = resolve_film_title(
+        recording=recording,
         enabled=llm_title,
         title_override=title_override,
         subtitle_override=subtitle_override,
@@ -658,7 +663,15 @@ def run_pipeline_and_generate(
         album_lookup=album_of_the_cut,
         stories=read_film_stories(_attempt_dir_of(pipeline_result)),
         subtitle_reader=subtitle_reader(config, _attempt_dir_of(pipeline_result)),
-        event=event_reader(selected_clips, photo_assets, config, client, privacy_mode),
+        event=event_reader(
+            selected_clips,
+            photo_assets,
+            config,
+            client,
+            privacy_mode,
+            recording=recording,
+            model_titles=llm_title,
+        ),
         privacy_mode=privacy_mode,
     )
     _keep_cut_titles(

@@ -408,3 +408,27 @@ msgstr "Катание на лыжах"
 
 msgid "outing.other"
 msgstr "Поездка"
+
+msgid "venue.ride_circuit"
+msgstr "Велозаезд на трассе {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Курс вождения"
+
+msgid "venue.circuit"
+msgstr "Автодром"
+
+msgid "venue.stadium"
+msgstr "Стадион"
+
+msgid "venue.velodrome"
+msgstr "Велодром"
+
+msgid "venue.ski"
+msgstr "Горнолыжный курорт"
+
+msgid "venue.climbing"
+msgstr "Скалодром"
+
+msgid "venue.park"
+msgstr "Парк развлечений"

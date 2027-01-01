@@ -280,26 +280,172 @@ def test_the_reader_only_points_and_a_page_decides():
     )
 
     assert (finding.name, finding.page) == ("Oakford Trail", "https://a.example")
-    assert search.asked == ["event trail Oakford Sunday 12 May 2024"]
+    assert search.asked == ["event Oakford Sunday 12 May 2024"]
 
 
-def test_the_question_says_the_sport_the_distance_and_the_places_on_the_start_sign():
+def test_only_the_sport_day_and_two_checked_places_leave_the_house():
     outing = replace(
         OUTING,
-        signs=("20 km",),
+        signs=("20 km", "Jane Example", "51.501 -0.141"),
         sport="cycling",
         places=("Farhampton", "Oakford"),
+        towns=("Oakford", "Millbrook"),
         languages=("fr",),
     )
+    search = _Search(Result("Spring Ride", "https://a.example", "Spring Ride"))
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return '{"events": ["Spring Ride"]}'
+
+    finding = find_event(
+        outing, search=search, read=lambda _url: "Spring Ride, 12 May 2023, Oakford", ask=ask
+    )
+
+    assert finding.page is None
+    assert search.asked == [
+        "cyclo vélo Farhampton Oakford dimanche 12 mai 2024",
+        "cycling event Farhampton Oakford Sunday 12 May 2024",
+        "cyclo vélo Farhampton Oakford 2024-05-12",
+    ]
+    assert prompts
+    for private in (*outing.signs, "09:00", "Millbrook"):
+        assert all(private not in prompt for prompt in prompts)
+
+
+def test_no_search_without_a_safe_town():
     search = _Search()
 
-    find_event(outing, search=search, read=lambda _url: None, ask=lambda _prompt: "{}")
+    find_event(
+        replace(OUTING, towns=()), search=search, read=lambda _url: None, ask=lambda _prompt: "{}"
+    )
 
+    assert search.asked == []
+
+
+def test_a_retry_can_prove_the_name_without_searching_for_it():
+    class _Two(_Search):
+        def search(self, query: str, region: str) -> list[Result]:
+            self.asked.append(query)
+            return [Result("Spring Ride", f"https://{len(self.asked)}.example", "")]
+
+    search = _Two()
+    pages = {
+        "https://1.example": "Spring Ride, 12 May 2024, Farhampton",
+        "https://2.example": "Spring Ride, 12 May 2024, Millbrook",
+    }
+    finding = find_event(
+        replace(OUTING, towns=("Oakford", "Millbrook"), sport="cycling"),
+        search=search,
+        read=pages.get,
+        ask=lambda _prompt: '{"events": ["Spring Ride"]}',
+    )
+
+    assert finding.page == "https://2.example"
     assert search.asked == [
-        "cyclo vélo 20 km Farhampton Oakford dimanche 12 mai 2024",
-        # The town's own page calls it an event, whatever the sport.
-        "événement 20 km Farhampton Oakford dimanche 12 mai 2024",
+        "cycling event Oakford Millbrook Sunday 12 May 2024",
+        "cycling event Oakford Millbrook 2024-05-12",
     ]
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        ("River Race, 12 May 2024, Oakford", None),
+        ("River Race, 12 May 2023, Oakford", "Forest Race"),
+        ("River Race, 12 May 2024, Millbrook", "Forest Race"),
+    ],
+)
+def test_two_events_need_separate_proof_and_result_order_cannot_break_a_tie(other, expected):
+    pages = {
+        "https://a.example": "Forest Race, 12 May 2024, Oakford",
+        "https://b.example": other,
+    }
+    search = _Search(
+        Result("Forest Race", "https://a.example", ""),
+        Result("River Race", "https://b.example", ""),
+    )
+
+    finding = find_event(
+        OUTING,
+        search=search,
+        read=pages.get,
+        ask=lambda _prompt: '{"events": ["Forest Race", "River Race"]}',
+    )
+
+    assert finding.name == expected
+    assert finding.page == ("https://a.example" if expected else None)
+    assert finding.pages == list(pages)
+
+
+def test_one_name_written_in_two_cases_is_still_one_event():
+    url = "https://calendar.example"
+    finding = find_event(
+        OUTING,
+        search=_Search(Result("River Race", url, "")),
+        read=lambda _url: "River Race, 12 May 2024, Oakford",
+        ask=lambda _prompt: '{"events": ["River Race", "RIVER RACE"]}',
+    )
+
+    assert (finding.name, finding.page) == ("River Race", url)
+
+
+def test_one_calendar_entry_cannot_borrow_the_day_from_another():
+    calendar = (
+        "Forest Race, 11 May 2024, Oakford, 10 km, 10:00\n"
+        "River Race, 12 May 2024, Oakford, 21,1 km, 12h30"
+    )
+    url = "https://calendar.example"
+
+    finding = find_event(
+        replace(OUTING, metres=10_000),
+        search=_Search(Result("Forest Race and River Race", url, "")),
+        read=lambda _url: calendar,
+        ask=lambda _prompt: '{"events": ["Forest Race", "River Race"]}',
+    )
+
+    assert (finding.name, finding.page) == ("River Race", url)
+
+
+@pytest.mark.parametrize(
+    ("minute", "metres", "expected"),
+    [
+        (32, None, "River Race"),
+        (None, 9950, "Forest Race"),
+        (32, 21_200, "River Race"),
+        (32, 9950, None),  # The clock and distance disagree.
+        (None, 5500, None),
+    ],
+)
+def test_a_recording_can_settle_two_events_on_a_calendar_without_leaving_home(
+    minute, metres, expected
+):
+    outing = replace(
+        OUTING,
+        sport="running",
+        local_start=NOON.replace(minute=minute) if minute is not None else None,
+        metres=metres,
+    )
+    calendar = (
+        "Forest Race, 12 May 2024, Oakford, 10 km, 10:00\n"
+        "River Race, 12 May 2024, Oakford, 21,1 km, 12h30"
+    )
+    url = "https://calendar.example"
+    search = _Search(Result("Forest Race and River Race", url, ""))
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return '{"events": ["Forest Race", "River Race"]}'
+
+    finding = find_event(outing, search=search, read=lambda _url: calendar, ask=ask)
+
+    assert (finding.name, finding.page) == (expected, url if expected else None)
+    assert finding.pages == [url]
+    assert search.asked == ["running race Oakford Sunday 12 May 2024"]
+    assert prompts
+    assert all("12:32" not in prompt and str(metres) not in prompt for prompt in prompts)
 
 
 def test_the_second_question_shows_the_reader_only_what_it_found():
@@ -613,3 +759,20 @@ def test_a_question_is_never_shown(tmp_path):
     captions = _captions(tmp_path, None, status="question", choices=("Oakford Trail",))
 
     assert "Oakford Trail" not in captions
+
+
+@pytest.mark.parametrize(
+    "name,metres",
+    [
+        ("Valdeoro Media Maratón", "21,1"),
+        ("Ponteverde Maratona Completa", "42,2"),
+        ("Waldau Halbmarathon", "21,1"),
+        ("Oakford 半程马拉松", "21,1"),
+    ],
+)
+def test_a_distance_on_a_foreign_sign_claims_the_same_length(name, metres):
+    from immich_memories.analysis.events.words import words_of
+
+    assert length_stands(words_of(name), {metres})
+    assert length_stands(words_of(name), words_of(name))
+    assert not length_stands(words_of(name), {"10"})

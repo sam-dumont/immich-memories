@@ -396,3 +396,27 @@ msgstr "滑雪"
 
 msgid "outing.other"
 msgstr "出游"
+
+msgid "venue.ride_circuit"
+msgstr "在{name}骑行 · {year}"
+
+msgid "venue.driving"
+msgstr "驾驶培训"
+
+msgid "venue.circuit"
+msgstr "赛车场"
+
+msgid "venue.stadium"
+msgstr "体育场"
+
+msgid "venue.velodrome"
+msgstr "自行车馆"
+
+msgid "venue.ski"
+msgstr "滑雪场"
+
+msgid "venue.climbing"
+msgstr "攀岩馆"
+
+msgid "venue.park"
+msgstr "主题公园"

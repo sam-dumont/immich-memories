@@ -28,8 +28,10 @@ from itertools import chain
 from babel.dates import get_month_names
 
 from immich_memories.analysis.events.words import (
+    FULL,
     HALF,
     LANGUAGES,
+    MARATHON,
     SMALL_WORDS,
     YEAR,
     is_number,
@@ -38,7 +40,7 @@ from immich_memories.analysis.events.words import (
     town_words,
     words_of,
 )
-from immich_memories.tracks.events import EventShot
+from immich_memories.tracks.events import EventShot, event_kind
 
 # A page, a screenshot or a bill, not a sign.
 _WORDS_ON_A_SIGN = 40
@@ -119,6 +121,24 @@ def name_on_signs(
         for key in (best, *rivals[:2])
     )
     return SignName(names[0], agreed and length_stands(best, said), names)
+
+
+def repeated_banners(
+    pictures: Sequence[SignPicture], towns: Sequence[str], people: Sequence[str]
+) -> tuple[str, ...]:
+    """A repeated town or event name worth checking against a page, never proof by itself."""
+    shown, persons = town_words(towns), town_words(people)
+    seen: dict[Reading, set[str]] = defaultdict(set)
+    for picture in pictures:
+        if not (picture.proves and picture.is_of_an_event and is_a_sign(picture.lines)):
+            continue
+        years = set(YEAR.findall(" ".join(picture.lines)))
+        if years - {str(picture.taken.year)}:
+            continue
+        for reading in stretches([words_of(line) for line in picture.lines]):
+            if _is_clean(reading, shown, persons, allow_kind=True):
+                seen[reading].add(picture.asset_id)
+    return tuple(_written(r, towns) for r, ids in seen.items() if len(ids) >= 2)
 
 
 def _agree(carrying: Iterable[SignPicture]) -> bool:
@@ -227,7 +247,9 @@ def _names_on(
     return set()
 
 
-def _is_clean(reading: Reading, towns: frozenset[str], people: frozenset[str]) -> bool:
+def _is_clean(
+    reading: Reading, towns: frozenset[str], people: frozenset[str], *, allow_kind: bool = False
+) -> bool:
     """A town and at least one more word or a distance; no person, and no other number."""
     if not 2 <= len(reading) <= _WORDS_IN_A_NAME or len(set(reading)) < len(reading):
         return False
@@ -240,7 +262,12 @@ def _is_clean(reading: Reading, towns: frozenset[str], people: frozenset[str]) -
         return False
     said = [word for word in reading if word not in SMALL_WORDS and not is_number(word)]
     rest = [word for word in said if not is_town(word, towns)]
-    return 0 < len(rest) < len(said) and not people & set(rest)
+    if not rest or people & set(rest):
+        return False
+    if len(rest) < len(said):
+        return True
+    # Only for a cross-check. The page must provide the missing town and the date.
+    return allow_kind and len(rest) >= 2 and bool(event_kind(" ".join(rest)))
 
 
 @lru_cache(maxsize=1)
@@ -285,10 +312,10 @@ def length_stands(name: Iterable[str], shown: Iterable[str]) -> bool:
     for number, unit in zip(words, words[1:], strict=False):
         if is_number(number) and unit == "km" and number not in said and f"{number} km" not in said:
             return False
-    if not any("marathon" in word for word in words):
+    if MARATHON.isdisjoint(words):
         return True
     half = bool(said & HALF) or any(word.startswith("21,") for word in said)
-    full = "42" in said or any(word.startswith("42,") for word in said)
+    full = bool(said & FULL) or any(word.startswith("42,") for word in said)
     return half != full and half == bool(set(words) & HALF)
 
 

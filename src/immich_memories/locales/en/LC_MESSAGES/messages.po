@@ -397,3 +397,27 @@ msgstr "Skiing"
 
 msgid "outing.other"
 msgstr "Outing"
+
+msgid "venue.ride_circuit"
+msgstr "Cycling at {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Driving course"
+
+msgid "venue.circuit"
+msgstr "Circuit"
+
+msgid "venue.stadium"
+msgstr "Stadium"
+
+msgid "venue.velodrome"
+msgstr "Velodrome"
+
+msgid "venue.ski"
+msgstr "Ski area"
+
+msgid "venue.climbing"
+msgstr "Climbing gym"
+
+msgid "venue.park"
+msgstr "Theme park"

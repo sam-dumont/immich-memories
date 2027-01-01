@@ -15,6 +15,7 @@ import pytest
 
 from immich_memories.config.loader import Config
 from immich_memories.config.models.llm import LLMConfig
+from immich_memories.processing.render_inputs import CutTitles
 from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_stories import FilmStories, read_film_stories
 from immich_memories.titles.film_subtitle import (
@@ -67,6 +68,7 @@ def _summer(
     locale: str = "en",
     thesis: str | None = THESIS,
     summary: str | None = None,
+    saved: CutTitles | None = None,
     enabled: bool | None = None,
     model_text: bool = True,
     model: bool = True,
@@ -92,6 +94,7 @@ def _summer(
         memory_preset_params={"season": "summer", "hemisphere": "north"},
         stories=FilmStories(thesis=thesis, summary=summary, places=PLACES),
         subtitle_reader=reader if judge is not None else None,
+        saved_card=saved,
     )
     return title, sub, len(made)
 
@@ -179,30 +182,25 @@ def test_the_answer_is_shown_only_when_it_passes_every_check(answer, shown):
     assert len(judge.prompts) == 1
 
 
-def test_a_canned_answer_reaches_the_title_cards_subtitle():
+def test_a_period_card_cannot_commission_a_new_line_from_its_thesis():
     judge = FakeJudge('{"subtitle": "Kit learns to swim"}')
-
-    title, subtitle, made = _summer(judge)
-
-    assert (title, subtitle, made) == ("Summer 2025", "Kit learns to swim", 1)
-    assert '"Summer 2025"' in judge.prompts[0]
-    assert THESIS in judge.prompts[0]
+    assert _summer(judge) == ("Summer 2025", None, 0)
+    assert not judge.prompts
 
 
-def test_a_french_film_asks_in_french_under_its_french_title():
-    judge = FakeJudge('{"subtitle": "Le premier plongeon de Kit"}')
+def test_a_french_film_keeps_a_backed_french_caption_without_a_new_prompt():
+    saved = CutTitles("Été 2025", "Le premier plongeon de Kit", "fallback", {})
+    assert _summer(None, locale="fr", thesis=THESIS_FR, saved=saved) == (
+        "Été 2025",
+        "Le premier plongeon de Kit",
+        0,
+    )
 
-    title, subtitle, _made = _summer(judge, locale="fr", thesis=THESIS_FR)
 
-    assert (title, subtitle) == ("Été 2025", "Le premier plongeon de Kit")
-    assert "in French" in judge.prompts[0]
-
-
-@pytest.mark.parametrize("answer", ['{"subtitle": ""}', '{"subtitle": "Summer 2025"}'])
-def test_an_empty_or_refused_answer_leaves_no_subtitle(answer):
-    title, subtitle, made = _summer(FakeJudge(answer))
-
-    assert (title, subtitle, made) == ("Summer 2025", None, 1)
+@pytest.mark.parametrize("line", ["", "Summer 2025"])
+def test_an_empty_or_refused_saved_line_leaves_no_subtitle(line):
+    saved = CutTitles("Summer 2025", line, "fallback", {})
+    assert _summer(None, saved=saved) == ("Summer 2025", None, 0)
 
 
 # ------------------------------------------------------------------ off
@@ -228,14 +226,9 @@ def test_with_model_text_off_or_nothing_to_read_nothing_is_asked(off):
     assert judge.prompts == []
 
 
-def test_llm_title_asks_for_one_run_with_model_text_off():
+def test_llm_title_does_not_invent_a_period_subtitle_even_when_explicit():
     judge = FakeJudge('{"subtitle": "Kit learns to swim"}')
-
-    assert _summer(judge, model_text=False, enabled=True) == (
-        "Summer 2025",
-        "Kit learns to swim",
-        1,
-    )
+    assert _summer(judge, model_text=False, enabled=True) == ("Summer 2025", None, 0)
 
 
 def test_no_reader_for_the_run_means_no_subtitle():
@@ -252,11 +245,11 @@ def test_a_typed_subtitle_wins_and_nothing_is_asked():
 def test_a_reader_that_fails_leaves_the_title_and_no_subtitle(failure):
     title, subtitle, made = _summer(FakeJudge(failure))
 
-    assert (title, subtitle, made) == ("Summer 2025", None, 1)
+    assert (title, subtitle, made) == ("Summer 2025", None, 0)
 
 
 def test_a_trip_keeps_its_own_title_path():
-    """Only typed films get this subtitle: a trip is named by its own prompt."""
+    """The trip has a place title, with no free subtitle."""
     judge = FakeJudge('{"subtitle": "Kit learns to swim"}')
 
     _title, subtitle, _source = resolve_film_title(
@@ -359,32 +352,35 @@ def test_the_conformance_probe_reads_the_real_reader_path(monkeypatch, subtitle,
 def test_a_period_subtitle_reads_the_finished_cut_instead_of_the_wider_episode():
     judge = FakeJudge('{"subtitle": "The garden picnic"}')
     final = "Everyone shared a picnic in the garden."
-    _, subtitle, _ = _summer(judge, thesis="First rowing lessons", summary=final)
+    subtitle = read_subtitle(
+        judge,
+        title="Summer 2025",
+        thesis="First rowing lessons",
+        places=PLACES,
+        locale="en",
+        summary=final,
+    )
+    saved = CutTitles("Summer 2025", subtitle, "fallback", {})
+    assert _summer(None, saved=saved, summary=final)[1] == "The garden picnic"
     assert final in judge.prompts[0]
     assert "rowing" not in judge.prompts[0]
     assert subtitle == "The garden picnic"
 
 
-def _day(title, subtitle, *, override=None, model=True):
-    from immich_memories.titles.title_suggestion import TitleSuggestion
+def _day(title: str, subtitle: str | None):
+    from immich_memories.titles.film_subtitle import checked_day_lines
 
-    return resolve_film_title(
-        enabled=True,
-        title_override=None,
-        subtitle_override=override,
-        clips=[],
-        config=_config("fr", model=model),
-        memory_type="special_day",
-        date_range=DateRange(datetime(2025, 6, 1), datetime(2025, 6, 1, 23, 59)),
-        person_names=[],
-        memory_preset_params={
-            "day": datetime(2025, 6, 1).date(),
+    return checked_day_lines(
+        title,
+        subtitle,
+        locale="fr",
+        people=[],
+        stories=FilmStories(places=PLACES),
+        params={
             "title": "Our garden party",
             "subtitle": "A first afternoon walk at Lakeview",
             "title_locale": "en",
         },
-        stories=FilmStories(places=PLACES),
-        ask=lambda **_: TitleSuggestion(title=title, subtitle=subtitle),
     )
 
 
@@ -394,23 +390,36 @@ def test_a_translated_day_cannot_repeat_the_old_language_in_the_subtitle(copied)
 
 
 def test_an_untranslated_model_title_falls_back_to_the_localized_date():
-    assert _day("Our garden party, 2025", None)[:2] == _day(None, None, model=False)[:2]
+    assert _day("Our garden party, 2025", None) == (None, None)
 
 
 def test_a_day_cannot_put_a_different_town_under_the_first():
     assert _day("Hillford 2025", "À Lakeview")[:2] == ("Hillford 2025", None)
     assert _day("Le pique-nique 2025", "Lakeview")[1] == "Lakeview"
     assert _day("Hillford 2025", "À Hillford")[1] == "À Hillford"
-    assert _day("Hillford 2025", "À Hillford", override="À Lakeview")[1] == "À Lakeview"
+    assert (
+        resolve_film_title(
+            enabled=True,
+            title_override="Hillford 2025",
+            subtitle_override="À Lakeview",
+            clips=[],
+            config=_config("fr"),
+            memory_type="special_day",
+            person_names=[],
+            date_range=DateRange(datetime(2025, 6, 1), datetime(2025, 6, 1, 23, 59)),
+            stories=FilmStories(places=PLACES),
+        )[1]
+        == "À Lakeview"
+    )
 
 
 def test_dropping_the_only_year_also_falls_back_to_the_localized_date():
-    assert _day("Hillford", "À Lakeview, 2025")[:2] == _day(None, None, model=False)[:2]
+    assert _day("Hillford", "À Lakeview, 2025") == (None, None)
 
 
 def test_a_subtitle_about_only_the_discarded_episode_is_refused():
-    judge = FakeJudge('{"subtitle": "Rowing lessons"}')
+    saved = CutTitles("Summer 2025", "Rowing lessons", "fallback", {})
     title, subtitle, _ = _summer(
-        judge, thesis="First rowing lessons", summary="A picnic in the garden."
+        None, saved=saved, thesis="First rowing lessons", summary="A picnic in the garden."
     )
     assert (title, subtitle) == ("Summer 2025", None)

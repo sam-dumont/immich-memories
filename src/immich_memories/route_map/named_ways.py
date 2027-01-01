@@ -26,7 +26,8 @@ ON_IT = 120.0
 # The point of a pass or a mountain can be this far from the road over it, when the heights agree.
 _NEAR_THE_TOP = 300.0
 # A resort and a circuit are as wide as this around their point.
-_WIDE = {"resort": 1_000.0, "circuit": 3_000.0}
+VENUE_REACH = 3_000.0
+_WIDE = {"resort": 1_000.0, "circuit": VENUE_REACH}
 # Metres between two sectors: any nearer and one of them is another road.
 _ONE_SPOT = 300.0
 # Metres along the way from a place before coming to it is another time.

@@ -253,6 +253,7 @@ def _apply_request(
         return
     params.title, params.subtitle, source = resolve_film_title(
         enabled=request.llm_title,
+        saved_card=saved,
         # A special day whose event was cleared goes back to its catalogue title.
         title_override=request.title
         or (saved.preset_params.get("title") if saved and renamed else None),
@@ -272,12 +273,8 @@ def _apply_request(
 
 
 def _keep_title(saved: CutTitles, request: CutRenderRequest, run: RunMetadata) -> bool:
-    """A public cut may have named the town or the event that a private outing must hide."""
-    if (
-        request.privacy_mode
-        and saved.source != "override"
-        and (saved.preset_params.get("occasion") or {}).get("kind") == "outing"
-    ):
+    """A public day may name the town or event a private render must hide."""
+    if request.privacy_mode and saved.source != "override" and run.memory_type == "special_day":
         return False
     return bool(
         saved.title

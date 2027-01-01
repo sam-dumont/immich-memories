@@ -64,9 +64,9 @@ class NetworkConfig(BaseModel):
             "Where to look up which race, festival or fair a one-day film shows, when the signs in "
             f"its pictures don't settle it. duckduckgo asks {EVENT_SEARCH_HOST}, without a key: "
             "that site asks programs not to use this page, its terms are unclear and it can stop "
-            "working. Sends the date, up to three places away from home, the sport and the kind "
-            "of event the pictures show, and distances read on signs, then reads up to four public "
-            "pages. Needs a language model and a home base"
+            "working. Sends the date, up to two start or finish towns away from home and "
+            "the sport or kind of event, then reads up to four public "
+            "pages. Needs a home base. A language model is optional"
         ),
     )
 

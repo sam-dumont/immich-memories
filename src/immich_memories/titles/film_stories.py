@@ -68,6 +68,7 @@ class FilmStories:
     summary: str | None = None
     thesis: str | None = None
     places: tuple[str, ...] = ()
+    summary_locale: str | None = None
 
     @property
     def lead(self) -> FilmStory | None:
@@ -141,6 +142,7 @@ def film_stories_from_plan(plan: Mapping[str, Any]) -> FilmStories:
         stories=ranked_stories(episodes),
         summary=summary[:_MOST_SUMMARY_CHARS] or None,
         places=_places(episodes),
+        summary_locale=story.get("thesis_locale"),
     )
 
 

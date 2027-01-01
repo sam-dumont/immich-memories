@@ -410,3 +410,27 @@ msgstr "Lyžování"
 
 msgid "outing.other"
 msgstr "Výlet"
+
+msgid "venue.ride_circuit"
+msgstr "Na kole po okruhu {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Kurz řízení"
+
+msgid "venue.circuit"
+msgstr "Okruh"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Velodrom"
+
+msgid "venue.ski"
+msgstr "Lyžařský areál"
+
+msgid "venue.climbing"
+msgstr "Lezecká hala"
+
+msgid "venue.park"
+msgstr "Zábavní park"

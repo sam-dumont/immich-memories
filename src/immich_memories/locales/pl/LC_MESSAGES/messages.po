@@ -408,3 +408,27 @@ msgstr "Narty"
 
 msgid "outing.other"
 msgstr "Wycieczka"
+
+msgid "venue.ride_circuit"
+msgstr "Rowerem po torze {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Kurs jazdy"
+
+msgid "venue.circuit"
+msgstr "Tor wyścigowy"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Welodrom"
+
+msgid "venue.ski"
+msgstr "Ośrodek narciarski"
+
+msgid "venue.climbing"
+msgstr "Ścianka wspinaczkowa"
+
+msgid "venue.park"
+msgstr "Park rozrywki"
