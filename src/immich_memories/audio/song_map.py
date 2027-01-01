@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -412,20 +413,42 @@ def record_song_map(
         logger.warning("No song map (%s)", type(error).__name__)
 
 
-def _record_of(audio: Path) -> dict[str, Any] | None:
-    """What was recorded beside ``audio`` about it."""
+def _record_of(audio: Path) -> tuple[Path | None, dict[str, Any]]:
+    """What was recorded beside ``audio`` about it, and where."""
     for path in sorted(audio.parent.glob("song_map_v*.json")):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
             if record["audio"] == audio.name:
-                return record
+                return path, record
         except (OSError, ValueError, KeyError, TypeError):
             logger.warning("Unreadable song map; the cuts follow the beat alone")
-    return None
+    return None, {}
+
+
+def note_quiet(audio: Path, stretches: Sequence[tuple[float, float]]) -> None:
+    """Keep the quiet stretches in the song's record, even those already quiet enough."""
+    path, record = _record_of(audio)
+    if path is None or ("quiet" in record and quiet_stretches(audio) == tuple(stretches)):
+        return
+    try:
+        record["quiet"] = stretches
+        path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    except OSError:
+        logger.warning("Could not save quiet stretches in the song map")
+
+
+def quiet_stretches(audio: Path) -> tuple[tuple[float, float], ...]:
+    """The quiet stretches in seconds of the finished song."""
+    _, record = _record_of(audio)
+    try:
+        return tuple((float(start), float(end)) for start, end in record.get("quiet", ()))
+    except (ValueError, TypeError, OverflowError):
+        return ()
 
 
 def _confirmed_map(audio: Path) -> dict[str, Any] | None:
-    mapped = (_record_of(audio) or {}).get("map")
+    _, record = _record_of(audio)
+    mapped = record.get("map")
     if isinstance(mapped, dict) and (
         mapped.get("downbeat_confirmed") or mapped.get("notes_settle_bar")
     ):
@@ -458,22 +481,31 @@ def confirmed_bar_lines(audio: Path) -> tuple[float, ...]:
         return ()
 
 
-# How far a chorus may start from the planned moment and still be the peak that was asked for.
+# How far a section may start from the planned moment and still be the one asked for.
 _CHORUS_NEAR_SECONDS = 8.0
 
 
 def song_peak(audio: Path, planned: float) -> float | None:
     """The second ``audio`` reaches its peak: the start of the confirmed chorus nearest the
     ``planned`` moment, or None."""
+    return _nearest_section(audio, planned, chorus_only=True)
+
+
+def section_start(audio: Path, planned: float) -> float | None:
+    """The nearest confirmed section start within eight seconds of the plan, if any."""
+    return _nearest_section(audio, planned, chorus_only=False)
+
+
+def _nearest_section(audio: Path, planned: float, *, chorus_only: bool) -> float | None:
     try:
-        record = _record_of(audio) or {}
+        _, record = _record_of(audio)
         starts = [
             float(section["start"])
             for section in (record.get("map") or {}).get("sections") or ()
-            if section["confirmed"] and "chorus" in section["name"].lower()
+            if section["confirmed"] and (not chorus_only or "chorus" in section["name"].lower())
         ]
-    except (ValueError, KeyError, TypeError, AttributeError):
-        logger.warning("Unreadable song map; no peak is read from it")
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        logger.warning("Unreadable song map; no section is read from it")
         return None
     near = [start for start in starts if abs(start - planned) <= _CHORUS_NEAR_SECONDS]
     return min(near, key=lambda start: abs(start - planned), default=None)

@@ -1,16 +1,16 @@
-"""How far the music steps back in the calm before the film's biggest moment.
+"""How far the music steps back in the film's quiet parts.
 
 The score plays the same song there at half its pace (`score_shape`), and Flash plays that anywhere
 from as loud as the verse to a few dB under it. This lowers the rest of the way, so every film's
-music steps back by about the same: down over the first bar, and up again over the bar before the
-chorus. It goes by the chorus measured in the finished song. Without one there is no drop, because
-one in the wrong place is worse than none.
+music steps back by about the same. Each drop ends where the next section starts in the finished
+song. Before the film's biggest moment that section has to be a chorus.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +18,7 @@ import numpy as np
 
 from immich_memories.audio.abc_score import parse_score
 from immich_memories.audio.song_loop import RATE, decode_stereo, write_wav
-from immich_memories.audio.song_map import song_peak
+from immich_memories.audio.song_map import note_quiet, section_start, song_peak
 
 logger = logging.getLogger(__name__)
 
@@ -51,20 +51,49 @@ def step_back(audio: np.ndarray, start: float, peak: float, bar: float) -> tuple
     return lowered, drop
 
 
-def _planned(shape: dict[str, Any]) -> tuple[int, int] | None:
-    """The planned quiet part as (bars before it, its bars), or None when the song has none."""
+def _planned(shape: dict[str, Any]) -> list[tuple[int, int, str]]:
+    """Each quiet part as (bars before it, its bars, what follows it)."""
     if shape.get("reason"):
-        return None
+        return []
+    parts = []
     at = 0
-    for role, bars in shape.get("plan") or ():
+    for (role, bars), (following, _) in pairwise(shape.get("plan") or ()):
         if role == "quiet":
-            return at, bars
+            parts.append((at, bars, following))
         at += bars
-    return None
+    return parts
+
+
+def _anchored(
+    audio: Path, planned: list[tuple[int, int, str]], bar: float
+) -> list[tuple[float, float]]:
+    stretches = []
+    for before, bars, following in planned:
+        anchor = song_peak if following == "peak" else section_start
+        end = anchor(audio, (before + bars) * bar)
+        if end is not None:
+            stretches.append((end - bars * bar, end))
+    return stretches
+
+
+def _lower(audio: Path, stretches: list[tuple[float, float]], bar: float) -> list[dict[str, float]]:
+    original = decode_stereo(audio)
+    output = original.copy()
+    notes = []
+    for start, end in stretches:
+        # A previous drop may sit in the bars we measure this one against.
+        lowered, drop = step_back(original, start, end, bar)
+        first, last = round(start * RATE), round(end * RATE)
+        output[first:last] = lowered[first:last]
+        notes.append({"start": round(start, 2), "end": round(end, 2), "lowered_db": round(drop, 1)})
+        logger.info("Quiet part from %.1f to %.1f s, lowered by %.1f dB", start, end, drop)
+    if any(note["lowered_db"] for note in notes):
+        write_wav(output, audio)
+    return notes
 
 
 def play_quiet_part(audio: Path, score_path: Path) -> None:
-    """Lower ``audio`` in the calm its song was given, and note it in the take's shape record.
+    """Lower each quiet part heard in ``audio`` and record it in the take's shape and song map.
 
     A song given no quiet part is left alone. Never raises.
     """
@@ -79,18 +108,13 @@ def play_quiet_part(audio: Path, score_path: Path) -> None:
             return
         count, unit = score.metres[0]
         bar = count * 4 / unit * 60 / score.bpm
-        before, bars = planned
-        peak = song_peak(audio, (before + bars) * bar)
-        if peak is None:
-            logger.info("No quiet part before the peak: the song's chorus was not found for sure")
+        stretches = _anchored(audio, planned, bar)
+        if not stretches:
             return
-        start = peak - bars * bar
-        lowered, drop = step_back(decode_stereo(audio), start, peak, bar)
-        if drop:
-            write_wav(lowered, audio)
-        note = {"start": round(start, 2), "end": round(peak, 2), "lowered_db": round(drop, 1)}
-        shape_path.write_text(json.dumps(shape | {"quiet_part": note}, indent=1), encoding="utf-8")
-        logger.info("Quiet part from %.1f to %.1f s, lowered by %.1f dB", start, peak, drop)
+        shape["quiet_parts"] = _lower(audio, stretches, bar)
+        shape.pop("quiet_part", None)
+        shape_path.write_text(json.dumps(shape, indent=1), encoding="utf-8")
+        note_quiet(audio, stretches)
     except Exception as error:
         # WHY broad: a nicety; no way of failing to make it may cost the music.
         logger.warning("The quiet part plays as it is (%s)", type(error).__name__)
