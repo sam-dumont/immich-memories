@@ -75,6 +75,7 @@ class BeatGrid:
     downbeat: int
     # For each beat, whether the song plays it clearly enough to cut on.
     clear: np.ndarray
+    reason: str = ""
 
 
 def beat_grid_of(mono: np.ndarray, attacks: np.ndarray) -> BeatGrid:
@@ -97,12 +98,17 @@ def beat_grid_of(mono: np.ndarray, attacks: np.ndarray) -> BeatGrid:
     if stands_out and np.median(clarity) >= _CLEAR_SONG:
         stretch = np.minimum((beats * clarity.size / attacks.size).astype(int), clarity.size - 1)
         clear = (clarity[stretch] >= _CLEAR_PASSAGE) & ~elsewhere[opening % 4 :: 4]
+        reason = "" if clear.any() else "no passage is clear enough"
+    elif stands_out:
+        reason = "the drums do not stand out from the rest of the music"
+    else:
+        reason = "the drums fit two places in the beat as well"
     beat = float(np.median(np.diff(beats)))
     downbeat = opening // 4 % 4
     if clear.any():
         # Chords are weighed beat by beat, so only where the beat is heard.
         downbeat = bar_by_harmony(mono, beats, beat, downbeat)
-    return BeatGrid(beats, beat, downbeat, clear)
+    return BeatGrid(beats, beat, downbeat, clear, reason)
 
 
 def _clarity(attacks: np.ndarray, turns: np.ndarray) -> np.ndarray:

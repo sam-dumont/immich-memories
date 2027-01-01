@@ -87,7 +87,7 @@ def beats_on(grid: BeatGrid, mono: np.ndarray) -> tuple[tuple[float, ...], float
     heard = np.flatnonzero(level > 0.01 * level.max())
     beats = grid.beats[grid.clear & (grid.beats >= heard[0] - 1) & (grid.beats <= heard[-1])]
     if not beats.size:
-        logger.info("No clear beat in the music: its cuts stay where they are")
+        logger.info("No clear beat in the music (%s): its cuts stay where they are", grid.reason)
         return (), 0.0
     return tuple(float(hop) / HOPS_PER_SECOND for hop in beats), grid.period / HOPS_PER_SECOND
 

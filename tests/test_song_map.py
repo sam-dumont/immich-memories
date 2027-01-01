@@ -13,6 +13,7 @@ import pytest
 from immich_memories.audio import song_map
 from immich_memories.audio.song_map import build_song_map, record_song_map
 from tests.test_abc_score import block, score
+from tests.test_bar_start import ROUND, _song
 
 RATE = 48000
 FRAME = 1 / 30
@@ -434,6 +435,26 @@ def test_without_a_readable_score_the_map_is_the_measured_beats(
 
 def test_a_song_with_no_beat_has_no_map(tmp_path: Path) -> None:
     _write_wav(tmp_path / "song.wav", np.sin(2 * np.pi * 220 * np.arange(20 * RATE) / RATE) / 4)
+
+    found, evidence = build_song_map(tmp_path / "song.wav", None)
+
+    assert found is None
+    assert evidence["reason"].startswith("no clear beat in the audio: ")
+
+
+def test_the_map_says_why_faint_drums_gave_no_beat(tmp_path: Path) -> None:
+    _write_wav(tmp_path / "song.wav", _song(kicks=(0.1, 0.2), snare=0.0, chords=ROUND))
+
+    found, evidence = build_song_map(tmp_path / "song.wav", None)
+
+    assert found is None
+    assert evidence["reason"].startswith("no clear beat in the audio: ")
+
+
+@pytest.mark.parametrize("silent", [True, False], ids=["silent", "short"])
+def test_silence_and_short_tracks_say_nothing_about_the_drums(tmp_path: Path, silent: bool) -> None:
+    audio = np.zeros(10 * RATE) if silent else _song((0.7, 0.4), seconds=7)
+    _write_wav(tmp_path / "song.wav", audio)
 
     found, evidence = build_song_map(tmp_path / "song.wav", None)
 

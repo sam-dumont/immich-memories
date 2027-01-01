@@ -363,7 +363,10 @@ def build_song_map(
         if found:
             return found, evidence | {"source": "score", "tempo": found.tempo}
     if not heard:
-        return None, evidence | {"source": None, "reason": "no clear beat in the audio"}
+        reason = "no clear beat in the audio"
+        if mono.size >= 8 * RATE and mono.any():
+            reason += ": " + beat_grid_of(mono, attack_envelope(mono)).reason
+        return None, evidence | {"source": None, "reason": reason}
     measured = SongMap("measured", round(60 / period, 2), None, heard)
     return measured, evidence | {"source": "measured", "tempo": measured.tempo, "reason": reason}
 
