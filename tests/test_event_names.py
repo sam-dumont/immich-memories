@@ -759,6 +759,42 @@ def test_search_a_race_in_the_next_town(
     ]
 
 
+def test_an_article_can_use_immichs_town_name_without_sending_it(tmp_path, monkeypatch):
+    from immich_memories.analysis.events import film
+    from immich_memories.analysis.events.recognise import Lookup
+    from tests.store.test_event_names import HOME, banners, captioned, picture, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    cfg.trips.homebase_latitude, cfg.trips.homebase_longitude = HOME
+    cfg.network.event_search = "duckduckgo"
+    store = open_store(cfg)
+    pictures = [picture(f"ride-{i}", i, town="Torendreef") for i in range(3)]
+    for asset in pictures:
+        asset.exif_info.place_name = "Allée de la Tour"
+    captioned(store, "Cyclists at the start line", *(p.id for p in pictures))
+    # WHY: Immich supplies the home town and reads one word on the banner.
+    immich = banners("ride-0", said="LINTKLASSIEK")
+    monkeypatch.setattr(film, "home_town", lambda _: "Mossburg")
+    # WHY: keep the search, the article and the reader offline.
+    site = _Search(Result("Lintklassiek", "https://race.example", ""))
+    page = (
+        "Lintklassiek\n"
+        "Lintklassiek · wielrennen in Torendreef op 12 mei 2024\n"
+        "De Lintklassiek start aan het station."
+    )
+
+    def find(outing):
+        return find_event(
+            outing, search=site, read=lambda _: page, ask=lambda _: '{"events": ["Lintklassiek"]}'
+        )
+
+    monkeypatch.setattr(film, "_lookup_for", lambda *_: Lookup("test", find))
+    shown = title(store, cfg, immich, pictures)
+    assert site.asked and all("Allée de la Tour" in q and "Torendreef" not in q for q in site.asked)
+    assert shown == "Lintklassiek · 2024"
+
+
 def test_a_busy_day_is_named_even_when_only_odd_pictures_carry_the_name(tmp_path):
     from tests.store.test_event_names import banners, picture, title
 

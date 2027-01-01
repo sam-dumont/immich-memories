@@ -27,6 +27,7 @@ from immich_memories.analysis.events.words import (
     is_number,
     is_town,
     plain,
+    town_spellings,
     town_words,
     words_of,
 )
@@ -54,6 +55,14 @@ _SPORT = {
     "cycling": ("cycling", "cyclisme", "velo", "fietsen", "wielrennen", "radsport"),
     "running": ("running", "course a pied", "hardlopen", "lauf"),
     "hiking": ("hiking", "randonnee", "wandelen", "wanderung"),
+}
+
+# The same in the other words an article about one event uses for it.
+_TOLD = {
+    "cycling": r"\b(?:cycl|velo|fiets|wielr|wieler|radsport|radrennen|radtour)",
+    "running": r"\b(?:runn|course a pied|coureu|hardl|loper|loopwed|lauf|laufer|jogg|marathon)",
+    "hiking": r"\b(?:hik|randonn|wandel|wander)",
+    "motorsport": r"\b(?:car rally|rallye automobile)\b",
 }
 
 _PICK = """{doing} in {towns}, on {day}.
@@ -90,6 +99,8 @@ class Outing:
 
     # A public venue confirmed by the recording, never copied from ticket text.
     venue: str = ""
+    # The same towns as other maps write them: read on pages here, never sent.
+    also_called: tuple[str, ...] = ()
 
     @property
     def kind(self) -> str:
@@ -418,6 +429,30 @@ def _venue_entries(page: str, names: Sequence[str], outing: Outing) -> Iterable[
                 yield name, entry
 
 
+def _is_article(text: str, name: str, heading: str) -> bool:
+    """A page about one event: its heading names it and the text keeps coming back to it."""
+    label = plain(name)
+    title, _, body = text.partition("\n")
+    titled = label in plain(heading) or label in title
+    return titled and sum(label in line for line in body.splitlines()) >= 2
+
+
+def _this_edition(text: str, year: int) -> str:
+    """An article's own lines, without those that tell of another year."""
+    return "\n".join(
+        line
+        for line in text.splitlines()
+        if all(said == str(year) for said in re.findall(r"\b20\d\d\b", line))
+    )
+
+
+def _told_sport(text: str, outing: Outing) -> bool:
+    """The recorded sport, and no other sport told as often."""
+    said = {sport: len(re.findall(words, text)) for sport, words in _TOLD.items()}
+    mine = said.pop(outing.sport, 0)
+    return mine > max(said.values())
+
+
 def _right_sport(entry: str, name: str, outing: Outing, heading: str) -> bool:
     """Only the entry naming this event can say what sport it was."""
     if not outing.sport:
@@ -476,6 +511,17 @@ def _entries(
     if outing.venue:
         yield from _venue_entries(text, names, outing)
         return
+    here = tuple(s for town in (*outing.towns, *outing.also_called) for s in town_spellings(town))
+    day = outing.start.date()
+    for name in names:
+        if (
+            outing.sport
+            and _is_article(text, name, heading)
+            and _told_sport(text, outing)
+            and proves(text, name=name, day=day, places=here)
+        ):
+            yield name, _this_edition(text, day.year)
+            return
     for entry, candidates in _calendar_rows(text, names):
         for name in candidates:
             if _right_sport(entry, name, outing, heading) and proves(

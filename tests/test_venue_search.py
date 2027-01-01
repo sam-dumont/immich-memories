@@ -353,3 +353,74 @@ def test_a_separate_deadline_is_not_a_second_session():
     )
     assert found.page
     assert not found.multiple_dates
+
+
+def _article(page: str):
+    ride = Outing(
+        START, ("Oakford",), "fr", ("fr",), sport="cycling", banner_names=("Roues Libres",)
+    )
+    site = _Search(Result("Roues Libres", "https://race.example", ""))
+    return find_event(ride, search=site, read=lambda _: page, ask=None)
+
+
+def test_an_article_can_give_the_sport_apart_from_the_name():
+    page = (
+        "Roues Libres\n"
+        "Roues Libres revient à Oakford le 12 mai 2024.\n"
+        "Une course cycliste ouverte à tous.\n"
+        "Le départ de Roues Libres est devant la gare.\n"
+        "Le 14 mai 2023, Roues Libres partait du parc."
+    )
+    found = _article(page)
+    assert (found.name, found.page) == ("Roues Libres", "https://race.example")
+
+
+def test_one_cyclist_in_an_article_about_a_car_rally_cannot_prove_a_ride():
+    page = (
+        "Roues Libres\n"
+        "Roues Libres revient à Oakford le 12 mai 2024.\n"
+        "Un rallye automobile ouvert à tous. Un cycliste donnera le départ.\n"
+        "Le départ de Roues Libres est devant la gare.\n"
+        "Le 14 mai 2023, Roues Libres partait du parc."
+    )
+    assert _article(page).page is None
+
+
+@pytest.mark.parametrize(
+    "day, name, metres", [(12, "Roues Libres", 21000), (19, "Lac Bleu", 50000)]
+)
+def test_each_calendar_row_proves_its_own_race_and_distance(day, name, metres):
+    ride = Outing(START.replace(day=day), ("Oakford",), "fr", ("fr",), sport="cycling")
+    site = _Search(Result("Calendrier", "https://calendar.example", "Roues Libres et Lac Bleu"))
+    page = (
+        "Roues Libres · vélo · Oakford · 12 mai 2024 · 21 km\n"
+        "Lac Bleu · vélo · Oakford · 19 mai 2024 · 50 km"
+    )
+    found = find_event(
+        ride,
+        search=site,
+        read=lambda _: page,
+        ask=lambda _: '{"events": ["Roues Libres", "Lac Bleu"]}',
+    )
+    assert (found.name, found.course_metres) == (name, (metres,))
+
+
+@pytest.mark.parametrize("past", ["En 2023", "En 2023, contrairement à 2024"])
+def test_an_article_only_offers_distances_from_this_edition(past):
+    page = (
+        "Roues Libres\n"
+        "Roues Libres · vélo · Oakford · 12 mai 2024\n"
+        "Le parcours fait 21 km cette année.\n"
+        f"{past}, le parcours de Roues Libres faisait 50 km."
+    )
+    assert _article(page).course_metres == (21000,)
+
+
+@pytest.mark.parametrize("heading", ["Résultats", "Roues Libres et autres résultats"])
+def test_a_single_mention_in_a_list_of_results_cannot_borrow_the_sport(heading):
+    page = (
+        f"{heading}\n"
+        "Roues Libres · Oakford · 12 mai 2024\n"
+        "Lac Bleu · course cycliste · Oakford · 19 mai 2024"
+    )
+    assert _article(page).page is None

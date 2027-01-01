@@ -293,8 +293,12 @@ name out of every film until you say yes. Your answer is never overwritten. Rend
 to use it.
 
 Optional [event search](../run/privacy.md#event-search) can confirm, correct or complete a name.
-A page has to tie it to the place and day, and the pictures have to agree. Search and model
-titles are off by default. You can turn on either one or both.
+A page has to tie it to the place and day, and the pictures have to agree. An article about
+one race can give the sport a few lines down. On a calendar, each race has to give its own
+details. If the film translates the town's name, the app also checks Immich's spelling on
+your machine. That extra name stays out of the search.
+
+Search and model titles are off by default. You can turn on either one or both.
 
 ## The map fly-over
 

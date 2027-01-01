@@ -595,7 +595,14 @@ def _outing(
         site = ""
     elif not evidence and home.distance(at) <= _EVENT_REQUIRED_DEGREES:
         return None
-    return Outing(_clock(assets[0]), towns, region, languages, venue=site)
+    return Outing(
+        _clock(assets[0]),
+        towns,
+        region,
+        languages,
+        venue=site,
+        also_called=_also_called(away, towns),
+    )
 
 
 def _towns(assets: Iterable[Asset], *, limit: int | None = 5) -> tuple[str, ...]:
@@ -606,6 +613,14 @@ def _towns(assets: Iterable[Asset], *, limit: int | None = 5) -> tuple[str, ...]
         names = (shown_city(exif), exif.city if exif else None)
         counted.update(name for name in dict.fromkeys(names) if name)
     return tuple(name for name, _n in counted.most_common(limit))
+
+
+def _also_called(assets: Iterable[Asset], towns: Collection[str]) -> tuple[str, ...]:
+    """Immich's own name of each town a picture shows under a translated one."""
+    said = ((shown_city(a.exif_info), a.exif_info.city) for a in assets if a.exif_info)
+    return tuple(
+        dict.fromkeys(own for shown, own in said if own and shown in towns and own != shown)
+    )
 
 
 def _spoken_at(assets: Sequence[Asset]) -> tuple[str, tuple[str, ...]]:
