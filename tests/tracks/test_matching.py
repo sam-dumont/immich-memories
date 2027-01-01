@@ -428,15 +428,15 @@ def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
 
 def test_a_day_climbs_what_its_files_say_and_nothing_once_one_is_gone(tracks, tmp_path):
     morning, afternoon = out(10), out(10, at_km=10, hour=3)
-    for name, fixes, climb in (("morning", morning, 640), ("afternoon", afternoon, 100)):
+    for name, fixes, climb in (("morning", morning, 240), ("afternoon", afternoon, 100)):
         (tracks.folder / f"{name}.gpx").write_bytes(gpx(fixes, sport="hiking", climb=climb))
 
     routes, _ = match_tracks(tracks, film(photos(morning + afternoon, 30)))
     routes.save(tmp_path)
 
     (day,) = routes.days
-    assert day.climb == 740
-    assert load_film_routes(tmp_path, tracks).days[0].climb == 740
+    assert day.climb == 340
+    assert load_film_routes(tmp_path, tracks).days[0].climb == 340
     tracks.delete(routes.pieces[1].part.track_id)
     (rest,) = load_film_routes(tmp_path, tracks).days
     assert (len(rest.pieces), rest.climb) == (1, None)

@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from immich_memories.i18n import LOCALES_DIR, film_texts
+from immich_memories.route_map.climbs import Climb
 from immich_memories.route_map.course import Course, Plane
 from immich_memories.route_map.grounds import Mark, look_of
 from immich_memories.route_map.totals import (
@@ -396,6 +397,18 @@ def test_a_climb_and_a_descent_are_told_with_their_length_and_how_steep_they_are
         "Descent"
     ]
     assert _parts(replace(over, length_by=Source.DOUBTFUL)) == []
+
+
+@pytest.mark.parametrize(("rise", "steep"), [(1800, ""), (180, "18% · ")])
+def test_an_impossible_slope_loses_only_the_percentage(rise, steep):
+    day = travelled(SportFamily.FOOT, [4])
+    lines = [piece.line for piece in day.pieces]
+    course = Course.of(lines, Plane.around(lines))
+    climb = Climb("Pebble", 0, 1000, rise)
+
+    [(_, label)] = parts_of(day, course, "en", 1, [climb])
+
+    assert label == f"Pebble · 1.0 km · {steep}15 mins"
 
 
 def test_the_fastest_part_is_told_and_an_even_way_has_none():

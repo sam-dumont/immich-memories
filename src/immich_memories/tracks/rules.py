@@ -28,6 +28,13 @@ WALKS_KMH = 8.0
 # Faster than this on average the file's word can't be right: on foot, and in any other way.
 FOOT_MOST_KMH = 25.0
 MOST_KMH = 60.0
+# How fast somebody can go for a stretch, even downhill.
+TOP_KMH = {
+    SportFamily.FOOT: 45.0,
+    SportFamily.RUN: 45.0,
+    SportFamily.RIDE: 130.0,
+    SportFamily.SKI: 160.0,
+}
 
 # --- One outing in several recordings ---
 # A break: the same sport goes on within this long, about where it stopped.

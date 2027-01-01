@@ -39,9 +39,11 @@ def device_climb(line: Line, total: float) -> float | None:
     # Check the device against the same smoothed profile used for our own estimate.
     recorded = _rises(_averaged(positions, heights, _FINE_M), _FINE_STEP_M)
     # A rise and fall need two samples per averaging window. Where the file is
-    # sparser, allow a missed hill of one coarse step per window.
+    # sparser, allow one coarse step per window. Cap the allowance at 40 m per
+    # sparse kilometre or the 20 m we ignore on a flat day, whichever is greater.
     sparse = along[-1] - steps[steps <= _FINE_M / 2].sum()
-    supported = recorded + _COARSE_STEP_M * sparse / _FINE_M
+    missed = min(_COARSE_STEP_M * sparse / _FINE_M, max(_NO_MATTER_M, sparse / 25))
+    supported = recorded + missed
     return total if min(total * _AGREES, total - _NO_MATTER_M) <= supported else None
 
 
@@ -67,9 +69,14 @@ def highest_of(line: Line) -> float | None:
 def _are_sure(line: Line, known: np.ndarray) -> bool:
     """Whether enough heights are known, and none of them is further up from the one before than
     along: a sensor that finds its height on the way jumps to it."""
-    return known.mean() >= _HEIGHTS_KNOWN and not _has_jump(
-        np.diff(line.altitudes[known]), np.diff(line.along()[known])
+    return known.mean() >= _HEIGHTS_KNOWN and not heights_jump(
+        line.altitudes[known], line.along()[known]
     )
+
+
+def heights_jump(heights: Floats, along: Floats) -> bool:
+    """Whether neighbouring heights differ by more than 50 m and the distance travelled."""
+    return _has_jump(np.diff(heights), np.diff(along))
 
 
 def _has_jump(rises: Floats, steps: Floats) -> bool:

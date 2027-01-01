@@ -164,8 +164,9 @@ def _words(
     if part.what is Measured.HEIGHT:
         yield _ascent_label(part, locale)
         yield far
-        steep = format_percent(abs(part.mean), "#,##0%", locale=film_babel_locale(locale))
-        yield _spaced(steep)
+        if abs(part.mean) <= 0.5:
+            steep = format_percent(abs(part.mean), "#,##0%", locale=film_babel_locale(locale))
+            yield _spaced(steep)
         # Nobody asks how long the way down took.
         if part.mean > 0:
             yield took

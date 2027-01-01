@@ -15,6 +15,7 @@ from immich_memories.route_map.course import Course, Plane
 from immich_memories.route_map.named_ways import Passed
 from immich_memories.route_map.roads import local_name
 from immich_memories.route_map.totals import height_text
+from immich_memories.tracks.climbing import heights_jump
 
 
 def _inside(course: Course, plane: Plane, way: dict[str, Any]) -> float | None:
@@ -73,7 +74,7 @@ def ski_stops(
         peak = _offline_top(course, float(course.along[high]), passed)
     if peak and peak.height is not None:
         stops.append(peak._replace(name=f"{peak.name} ({height_text(peak.height, locale)})"))
-    else:
+    elif not heights_jump(course.altitudes, course.along):
         name = film_text("figure.highest", locale, height=height_text(round(height), locale))
         stops.append(Passed(frozenset(), name, float(course.along[high]), height))
     return stops

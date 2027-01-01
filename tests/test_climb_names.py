@@ -242,6 +242,16 @@ def test_a_bundled_pass_marks_the_top_of_the_ascent():
     assert match.until == ascent.until
 
 
+@pytest.mark.parametrize(("middle", "expected"), [(7000, []), (2000, ["highest point 2,000 m"])])
+def test_a_ski_day_needs_steady_heights_to_show_its_highest_point(middle, expected):
+    from immich_memories.route_map.ski import ski_stops
+
+    course, plane = _route((2000, 2000, 2000))
+    course.altitudes[len(course.along) // 2] = middle
+
+    assert [stop.name for stop in ski_stops(course, plane, [], [], "en")] == expected
+
+
 def test_a_ski_peak_always_needs_its_own_height_even_when_tagged_as_a_pass():
     course, plane = _route()
     mixed = _point("Unverified", natural="peak", **{"mountain_pass": "yes"})

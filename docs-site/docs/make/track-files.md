@@ -350,7 +350,8 @@ easiest quarter of that outing to dark for the fastest or hardest. The graph on 
 
 On the way the map also points out the one or two parts that were furthest from the rest of that outing: a
 climb, a descent, the fastest part or the greatest effort. A climb has its length, how steep it was and
-the time to the top without the stops, such as "Climb · 6.2 km · 8% · 32 mins". The greatest effort has its time
+the time to the top without the stops, such as "Climb · 6.2 km · 8% · 32 mins". Above 50% the map
+leaves the percentage off a climb or descent. The greatest effort has its time
 and average, such as "Hardest part · 6:30 min · 255 W": the part that stood out the most for its length, by the
 power, or by the heart rate when there is no power. It can be half a minute or an hour. The label
 appears just before the marker reaches that stretch and fades as it leaves. Only what is sure is told: a climb or a descent from 100 metres of height, and no fastest part for a walk
@@ -376,7 +377,9 @@ climbs that ships with it, from [Wikidata](https://www.wikidata.org/) (CC0). On 
 map skips places listed only as road climbs. A pass or mountain keeps its name even when it's also
 a cycling climb.
 
-On skis you can see the resort and how high you got. A lift never gets a climbing time. A circuit
+On skis you can see the resort and how high you got. If the height jumps by more than 50 m
+and by more than the distance between two points, the map skips the highest point. A named
+peak keeps its own height. A lift never gets a climbing time. A circuit
 needs two laps of the right length.
 
 A cobbled street can have three names and still be an ordinary street. The map checks that you
@@ -411,8 +414,13 @@ shows it in whole kilometres when they agree. A total between the two is right, 
 is one without a part nobody recorded, such as a lift.
 
 If the GPS jumps a kilometre in a second or the clock runs backwards, the map leaves out the distance,
-time and speed or pace. You still see the route. A walk never shows a time because a slow climb looks
+time and speed or pace. The same goes for a stretch above 45 km/h on foot, 130 km/h on a ride
+or 160 km/h on skis. You still see the route. A walk never shows a time because a slow climb looks
 like a stop.
+
+The app checks the device's climb total against the heights it recorded. A point every 100 m
+can miss a few hills. On 25 km of flat readings the map accepts 640 m of climbing and leaves
+out 2,000 m.
 
 ### The photos on it
 

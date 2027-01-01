@@ -29,7 +29,8 @@ from immich_memories.tracks.reading import TrackKind, TrackProblem
 # 4: check the recording before counting its climb and distance.
 # 5: check the device climb against the recorded heights.
 # 6: check device climb against a smoothed profile before trusting noisy heights.
-READER_VERSION = 6
+# 7: check sustained speed by sport and cap the climb missing between points.
+READER_VERSION = 7
 _WRITE_LOCK_CLASS = 871_0022
 
 

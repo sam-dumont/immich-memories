@@ -94,6 +94,14 @@ def test_a_device_cannot_claim_more_climbing_than_the_whole_ride(write):
     assert recording.climb is None
 
 
+@pytest.mark.parametrize(("total", "expected"), [(2000, None), (640, 640)])
+def test_a_flat_25_km_recorded_every_100_metres_can_miss_only_so_many_hills(total, expected):
+    points = [replace(p, alt=50) for p in ride(hours=25 / 12, kmh=12, every=30)]
+    (recording,) = read_track(gpx(points, climb=total))[1]
+
+    assert recording.climb == expected
+
+
 def test_a_total_of_nothing_is_a_total():
     fixes = [Fix(f.time, f.lat, f.lon, 5.0 * i) for i, f in enumerate(ride(hours=1))]
     assert read_track(fit(fixes, climb=0))[1][0].climb == 0

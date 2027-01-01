@@ -14,6 +14,8 @@ import numpy as np
 import pytest
 
 from immich_memories.tracks import reading, sieve
+from immich_memories.tracks.files import spans_of
+from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.reading import (
     MAX_TRACK_BYTES,
     TrackKind,
@@ -48,6 +50,26 @@ def test_each_format_gives_the_same_route(kind):
     assert np.allclose(line.altitudes, [f.alt for f in fixes], atol=0.2)
     assert line.metres == pytest.approx(20_000, rel=0.001)
     assert recording.sport in {"cycling", "biking"}
+
+
+@pytest.mark.parametrize(
+    ("sport", "usual", "fast", "source"),
+    [
+        ("running", 10, 90, Source.DOUBTFUL),
+        ("cycling", 25, 75, Source.LINE),
+        ("hiking", 4, 30, Source.LINE),
+    ],
+)
+def test_five_fast_minutes_in_the_middle_of_an_outing(sport, usual, fast, source):
+    fixes = ride(hours=20 / 60, kmh=usual)
+    for minutes, kmh in ((5, fast), (20, usual)):
+        last = fixes[-1]
+        fixes.extend(ride(start=last.time, lat=last.lat, hours=minutes / 60, kmh=kmh)[1:])
+
+    _, recordings = read_track(gpx(fixes, sport=sport))
+    (span,) = spans_of(recordings)
+
+    assert span.length_by is source
 
 
 @pytest.mark.parametrize("kind", [TrackKind.GPX, TrackKind.TCX])
