@@ -248,13 +248,14 @@ def with_room(
     views: Sequence[tuple[float, Sequence[tuple[float, float]]]],
     taken: Sequence[Box],
     size: tuple[int, int],
-    way: Floats | None = None,
+    way: Floats | Callable[[int], Floats] | None = None,
     stays_clear: Callable[[Pin, int], bool] | None = None,
 ) -> list[Pin]:
     """The pins there is room for where the camera lands, the first ones first, each with its
     name on the side where it fits. One that finds none goes, and its name with it.
 
     `views` are points of the flight, the landing last, and where each pin is on the frame there.
+    A temporary pin may supply the visible way by pin number.
     No name stands on the `way`, nor where `stays_clear` says that a pin of this number, with its
     name on this side, would cover it before. A pin comes up once nothing is in its way any more: it never goes
     again.
@@ -262,7 +263,8 @@ def with_room(
     kept: list[tuple[Pin, int]] = []
     boxes = list(taken)
     for number, (pin, at) in enumerate(zip(pins, views[-1][1], strict=True)):
-        for tried, spot in _positions(pin, at, size, way):
+        visible = way(number) if callable(way) else way
+        for tried, spot in _positions(pin, at, size, visible):
             if not _free(spot.box, boxes, size):
                 continue
             if stays_clear is None or stays_clear(tried, number):

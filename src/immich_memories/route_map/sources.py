@@ -311,7 +311,9 @@ def _fine(
     count = 2**zoom
     wanted: set[tuple[int, int]] = set()
     for view in seen:
-        places = np.stack([view.at.across, view.at.down]) * count
+        # On a tilted map a pixel on the horizon can cover several foreground cells.
+        near = view.covers <= _FINE_CELL_M
+        places = np.stack([view.at.across[near], view.at.down[near]]) * count
         wanted.update((column, row) for column, row in _worth_it(places, view.share, 0.0006))
     if not wanted or len(wanted) > _FINE_MOST_TILES:
         return None

@@ -13,7 +13,6 @@ to the whole way. A way that doesn't suit the second gets the first.
 from __future__ import annotations
 
 import math
-import random
 from collections.abc import Callable, Sequence
 from copy import copy
 from dataclasses import dataclass, field, replace
@@ -41,12 +40,6 @@ Photo = NDArray[np.uint8 | np.int16]
 
 # Pixels of a frame 1080 on its short side that the way keeps from the edges, and from the words.
 _EDGE, _OFF_WORDS = 96, 44
-# Degrees the camera stands beside north, to one side or the other. It turns further, by these
-# steps, when the way is then so many times as large.
-_BESIDE_NORTH = (4.0, 14.0)
-_TURNS, _WORTH_TURNING = (0, -30, 30, -60, 60, -90, 90), 1.3
-# A camera that comes from behind the marker may end on the map the other way up.
-_TURNS_AFTER = (*_TURNS, -120, 120, -150, 150, 180)
 # Corners this close to the best one are as good.
 _AS_LARGE = 0.97
 # How large the way stays at least where names stand beside it, of what it is without.
@@ -96,6 +89,7 @@ class Label(NamedTuple):
     left: float
     right: float
     over: float
+    comes: float | None = None
 
 
 _Way = tuple[Floats, Floats, Floats]
@@ -176,7 +170,8 @@ class Ride:
         self._seconds = np.arange(self.frames) / fps
         # The room the words take in each corner is asked for with every view that is tried.
         self._words = {corner: room_for(corner) for corner in CORNERS}
-        view = self._with_names(self._views(_TURNS)[0])
+        views = self._views()
+        view = self._with_names(views[0])
         # The corner the words stand in.
         self.corner = view.corner
         self.along = course.paced(
@@ -184,7 +179,7 @@ class Ride:
         )
         self.poses = [view.pose] * self.frames
         self._sets_off = moment.starts
-        self.follows = moment.follows and any(map(self._followed, self._views(_TURNS_AFTER)))
+        self.follows = moment.follows and any(map(self._followed, views))
         # The waits it passes, each with the second from which it lasts. The time of another goes
         # to the whole way at the end.
         self.waits: list[tuple[Wait, float]] = []
@@ -196,11 +191,17 @@ class Ride:
         """The least the frame's width covers in any of its frames, in metres."""
         return min(pose.distance * pose.width / pose.focal for pose in self.poses)
 
+    def overview(self) -> Self:
+        """Keep the final camera throughout while the marker follows its original timing."""
+        still = copy(self)
+        still.follows = False
+        still.poses = [self.poses[-1]] * self.frames
+        return still
+
     def standing(self) -> Self:
         """The ride at its end for all of its time: the marker has arrived and nothing moves."""
-        still, last = copy(self), min(int(self.arrives * self.fps), self.frames - 1)
+        still, last = self.overview(), min(int(self.arrives * self.fps), self.frames - 1)
         still.along = np.full(self.frames, self.along[last])
-        still.poses = [self.poses[last]] * self.frames
         return still
 
     def _wait(self, waits: Sequence[Wait]) -> None:
@@ -229,20 +230,12 @@ class Ride:
 
     # --- The camera that stands still ---
 
-    def _views(self, turns: Sequence[int]) -> list[_View]:
-        """The whole way from every side and with the words in every corner, the best first: as
-        large as it can be, north up if that costs little."""
-        rng = random.Random(self.moment.seed)
-        beside = rng.choice((-1, 1)) * rng.uniform(*_BESIDE_NORTH)
-        views: list[_View] = []
-        for turn in turns:
-            here = [_View(self._fitted(beside + turn, corner), corner) for corner in CORNERS]
-            # Break a near tie in favour of the corner that leaves room for names.
-            best = min(view.pose.distance for view in here) / _AS_LARGE
-            views += sorted(here, key=lambda v: (max(v.pose.distance, best), self._crowded(v.pose)))
-        nearest = min(view.pose.distance for view in views)
-        large = [view for view in views if view.pose.distance <= _WORTH_TURNING * nearest]
-        return [self._over_the_hills(view) for view in large]
+    def _views(self) -> list[_View]:
+        """Fit north-up in every corner. Break near ties in favour of room for names."""
+        views = [_View(self._fitted(0.0, corner), corner) for corner in CORNERS]
+        best = min(view.pose.distance for view in views) / _AS_LARGE
+        views.sort(key=lambda v: (max(v.pose.distance, best), self._crowded(v.pose)))
+        return [self._over_the_hills(view) for view in views]
 
     def _crowded(self, pose: Pose) -> float:
         """How far the names would stick into the frame's margins."""
@@ -393,15 +386,24 @@ class Ride:
         if any(w.picture is not None and w.metre < starts for w in self.moment.waits):
             # It would never pass the place of a picture.
             return False
+        if any(
+            label.comes is not None and self.moment.starts <= label.comes < starts
+            for label in self._labels
+        ):
+            return False
         gone = self._gone(FLIGHT_SECONDS, rises + _RIDES_ON)
         along = self.course.paced(starts, self.moment.ends, gone)
         x, y = self.course.at(along)
-        heading = _looks(x, y, gone, whole.heading)
-        if heading is None:
+        heading = _looks(x, y, gone)
+        if not _forward(x, y, gone, heading):
+            return False
+        # A long turn needs more of the existing shot. Start turning sooner, never spin.
+        duration = _RISES_IN * max(1.0, abs(heading[-1]) / _TURNS_RISING)
+        if duration > self.rests - FLIGHT_SECONDS:
             return False
         view = self._with_names(view)
         whole = view.pose
-        up = self._gone(rises, self.rests)
+        up = self._gone(self.rests - duration, self.rests)
         for across in _ACROSS:
             across = 1 - across if view.corner[0] else across
             behind = self._behind(whole, nearer, (x, y), gone, heading, across)
@@ -522,23 +524,26 @@ def _curve(gone: Floats, values: Floats) -> Floats:
     return np.asarray(np.polyval(np.polyfit(gone, values, 3), gone))
 
 
-def _looks(x: Floats, y: Floats, gone: Floats, ends: float) -> Floats | None:
+def _looks(x: Floats, y: Floats, gone: Floats) -> Floats:
     """The degrees from north a camera behind the marker looks: where the way goes on the whole,
-    turning evenly, one way only, and on the same way round when it rises to `ends`. None where
-    that would be dizzying."""
+    turning evenly, one way only, and on the same way round when it rises to face north."""
     at = [np.interp(share, gone, values) for share in (0.0, 0.5, 1.0) for values in (x, y)]
     first, second, whole = (
         math.degrees(math.atan2(two[0] - one[0], one[1] - two[1]))
         for one, two in ((at[:2], at[2:4]), (at[2:4], at[4:]), (at[:2], at[4:]))
     )
-    # Measured from how the whole way is seen.
-    first, second, whole = (_turned(each - ends) for each in (first, second, whole))
     bend = _turned(second - first)
     one_way = bend * -(first + bend) > 0 and abs(bend) <= _TURNS_WITH
     looks = (first, first + bend) if one_way else (whole, whole)
-    if abs(looks[1]) > _TURNS_RISING:
-        return None
-    return ends + looks[0] + (looks[1] - looks[0]) * gone
+    return looks[0] + (looks[1] - looks[0]) * gone
+
+
+def _forward(x: Floats, y: Floats, gone: Floats, heading: Floats) -> bool:
+    """A smooth heading can cut across a hairpin. Test the direction of each quarter."""
+    at = np.linspace(0, 1, 5)
+    dx, dy = (np.diff(np.interp(at, gone, values)) for values in (x, y))
+    turn = np.radians(np.interp((at[:-1] + at[1:]) / 2, gone, heading))
+    return bool(np.all(dx * np.sin(turn) - dy * np.cos(turn) > 0))
 
 
 def _turned(degrees: float) -> float:

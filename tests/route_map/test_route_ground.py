@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from immich_memories.processing.memory_budget import MemoryBudget
 from immich_memories.route_map.country import _most_cells, closest_look, mapped_country
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.journey import Moment, Ride
-from immich_memories.route_map.plane import FINE_CELL_M, Plane
+from immich_memories.route_map.plane import FINE_CELL_M, Grid, Plane
+from immich_memories.route_map.sources import surface_of
+from immich_memories.route_map.view import Spots
 from immich_memories.titles.map_look import BLUE
 from tests.route_map.scenes import course, winding
 from tests.route_map.test_sources import World, _store
@@ -46,6 +49,17 @@ def test_the_country_is_painted_from_what_the_hosts_say(country):
     assert found.terrain.height_at(0.0, 0.0) == pytest.approx(
         400 * found.terrain.style.taller, rel=0.02
     )
+
+
+def test_far_pixels_need_no_fine_picture_even_when_the_foreground_does(tmp_path):
+    grid = Grid.over((-1600, -400, 1600, 400), 8)
+    view = Spots(np.array([-1300.0, 1300.0]), np.zeros(2), np.array([4.0, 38.0]), 0.5)
+    world = World()
+    with _store(tmp_path, world) as store:
+        surface = surface_of(store, PLANE, grid, [view])
+
+    assert surface.fine is not None
+    assert len({url for url in world.asked if "World_Imagery" in url}) == 1
 
 
 def test_only_whole_tiles_are_asked_for_and_never_a_position(country):

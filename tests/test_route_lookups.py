@@ -208,8 +208,10 @@ def test_a_sector_name_can_move_only_within_the_measured_stones():
     sector = Passed(frozenset({"cobbles"}), "Old Port", 1000, None, metres=3600, span=(750, 1250))
     [first] = generate_route_map._named_parts(day, course, "en", 1, [], Names([], [], [sector]))
     assert first.comes == 1000
-    assert {750, 1250} <= {p.comes for p in first.others}
-    assert all(750 <= p.comes <= 1250 and p.name == first.name for p in first.others)
+    positions = {(p.x, p.y) for p in first.others}
+    assert {tuple(map(float, course.at(m))) for m in (750.0, 1250.0)} <= positions
+    assert positions <= {tuple(map(float, course.at(m))) for m in np.linspace(750, 1250, 5)}
+    assert all(p.comes == first.comes and p.name == first.name for p in first.others)
     assert any(p.quiet for p in first.others) and not first.quiet
 
 
@@ -225,3 +227,13 @@ def test_when_the_sensor_drifts_the_name_carries_the_mapped_summit_height():
             )
             [place] = generate_route_map._named_parts(day, course, "en", 1, [], named)
             assert "Cumbre (399" in place.name
+
+
+def test_named_climb_can_use_the_compact_label_without_retiming():
+    day, course = day_on(SportFamily.FOOT)
+    from immich_memories.route_map.names_on_route import Names
+
+    climb = Climb("Green Ridge", 0, course.length, 405, 405, kind="mountain")
+    [first] = generate_route_map._named_parts(day, course, "en", 1, [], Names([], [climb], []))
+    assert any(p.quiet and "405" in p.name for p in first.others)
+    assert all(p.comes == first.comes for p in first.others)

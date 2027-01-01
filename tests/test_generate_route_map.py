@@ -606,3 +606,19 @@ def test_the_ground_is_let_go_when_the_last_piece_fails(monkeypatch, studio):
     with pytest.raises(SourceMissing):
         draw_route_map(_piece(-1), (), studio)
     assert not studio.ground
+
+
+def test_a_label_at_a_piece_boundary_is_read_once_within_the_original_length():
+    from immich_memories.route_map.painter import Said
+
+    day = _mountain()
+    line = day.pieces[0].line
+    course = Course.of([line], Plane.around([line]))
+    end = course.length / 2
+    said = Said(places=[Place("Rock", end, *course.at(end))])
+    assert not generate_route_map._read(said, course, 2, {}, (), (end, course.length))
+    [wait] = generate_route_map._read(said, course, 2, {}, (), (0, end))
+    assert wait.metre == end
+    assert generate_route_map._reading_time(course, said, 0, end, 9, []) == READ_SECONDS
+    assert generate_route_map._reading_time(course, said, 0, end, 9, [wait]) == 0
+    assert generate_route_map._reading_time(course, said, end, course.length, 9, []) == 0

@@ -25,7 +25,7 @@ from immich_memories.route_map.highlights import Highlight
 from immich_memories.route_map.ink import Pixels, Text, ribbon
 from immich_memories.route_map.journey import Label, Photo, Ride, Wait
 from immich_memories.route_map.marks import point
-from immich_memories.route_map.pace import FLIGHT_SECONDS, WAIT_SECONDS
+from immich_memories.route_map.pace import FLIGHT_SECONDS, READ_SECONDS, WAIT_SECONDS
 from immich_memories.route_map.pictures import Print
 from immich_memories.route_map.series import SENSORS
 from immich_memories.route_map.terrain import Terrain
@@ -93,7 +93,8 @@ def label_of(place: Place, size: tuple[int, int]) -> Label:
     spot = spot_of(Pin(0.0, 0.0, place.name, letters=CLEAR), (size[0] / 2, size[1] / 2), size)
     assert spot is not None
     half = (spot.letters.right - spot.letters.left) / 2
-    return Label(place.x, place.y, half, half, size[1] / 2 - spot.letters.top)
+    comes = place.comes if not place.part or place.part.name else None
+    return Label(place.x, place.y, half, half, size[1] / 2 - spot.letters.top, comes)
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,10 @@ class Painter:
         # The shades of the way are those of the graph that has some.
         graphs = [row.graph for row in said.rows if row.graph is not None]
         self._buckets = next((graph.buckets for graph in graphs if graph.buckets), None)
-        self._pins, self._named = self._places_with_room()
+        self._pins, self._named = self._fit_names()
+        self._labels_done = max(
+            (self._leaves(place) for place in self._named.values()), default=0.0
+        )
         # A part is only marked with the words that say what it is. A way that has shades shows
         # by them where it was fast or hard, and one with its grounds on it has no room for more:
         # there the graph has the mark.
@@ -161,7 +165,12 @@ class Painter:
         """The frames that are all the same: nothing moves, comes or goes on them."""
         ride = self.ride
         return range(
-            min(math.ceil((ride.rests + max(_TOTALS_IN, _ARRIVES_IN)) * ride.fps), len(self)),
+            min(
+                math.ceil(
+                    max(ride.rests + max(_TOTALS_IN, _ARRIVES_IN), self._labels_done) * ride.fps
+                ),
+                len(self),
+            ),
             min(math.floor(ride.arrives * ride.fps) + 1, len(self)),
         )
 
@@ -308,11 +317,41 @@ class Painter:
         spots = at[inside].astype(int)
         return ink_on(ground[spots[:, 1], spots[:, 0]], BLUE)
 
+    def _passes(self, place: Place) -> bool:
+        """A point belongs to the piece that reaches it. An effort can span several pieces."""
+        if place.part and not place.part.name:
+            return True
+        start = float(self.ride.along[0])
+        if start > 0 and place.comes <= start:
+            return False
+        return not self._said.goes_on or place.comes <= self.ride.moment.ends
+
+    def _fit_names(self) -> tuple[list[Pin], dict[str, Place]]:
+        moving = self._places_with_room()
+        ride = self.ride
+        if not ride.follows or len(moving[1]) == len(self._said.places):
+            return moving
+        # A turn can take the line through every side of a name. Try the same passage
+        # on the landing view, without changing when the marker arrives or pauses.
+        self.ride = ride.overview()
+        fixed = self._places_with_room()
+        if fixed[1].keys() > moving[1].keys():
+            return fixed
+        self.ride = ride
+        return moving
+
+    def _visible_way(self, place: Place, rest: View | Lens, way: Floats) -> Floats:
+        # A shorter label can stand where the line will only be drawn after it has gone.
+        if not place.quiet:
+            return way
+        last = min(len(self) - 1, math.ceil(self._leaves(place) * self.ride.fps))
+        return self._placed(rest, np.linspace(0, self.ride.along[last], 600))[0]
+
     def _places_with_room(self) -> tuple[list[Pin], dict[str, Place]]:
         """The places that have room for a name where the map comes to rest."""
-        if not self._said.places:
+        ranked = [place for place in self._said.first() if self._passes(place)]
+        if not ranked:
             return [], {}
-        ranked = self._said.first()
         places = [each for place in ranked for each in (place, *place.others)]
         whose = [number for number, place in enumerate(ranked) for _ in (place, *place.others)]
         named: dict[int, Place] = {}
@@ -348,7 +387,9 @@ class Painter:
                 return True
             return False
 
-        kept = with_room(pins, views, taken, self.size, way, clear)
+        kept = with_room(
+            pins, views, taken, self.size, lambda i: self._visible_way(places[i], rest, way), clear
+        )
         return kept, {place.name: place for place in named.values()}
 
     def _fit_prints(self) -> tuple[list[Print], list[Print], list[Wait]]:
@@ -447,10 +488,14 @@ class Painter:
         return draw_spots(frame, spots, self._ink)
 
     def _visibility(self, place: Place, number: int) -> float:
-        """A town stays on the map. The effort label belongs to its stretch alone."""
+        """Names belong to one passage. Efforts last for the measured stretch."""
         part = place.part
         if not part or part.what not in SENSORS.values():
-            return self._come(place.comes, number)
+            if place.comes <= self.ride.moment.starts and self.ride.moment.starts > 0:
+                return 0.0
+            elapsed = number / self.ride.fps
+            leaves = _step((self._leaves(place) - elapsed) / _ARRIVES_IN)
+            return self._come(place.comes, number) * leaves
         ride = self.ride
         if ride.along[0] >= part.until or ride.along[-1] <= part.since:
             return 0.0
@@ -461,6 +506,19 @@ class Painter:
                 last = max(last, start + wait.seconds)
         now = number / ride.fps
         return _step(1 + min(now - first, last - now) / _ARRIVES_IN)
+
+    def _leaves(self, place: Place) -> float:
+        """Leave time for a name and its reading pause without extending the shot."""
+        ride = self.ride
+        metre = min(place.comes, float(ride.along[-1])) - 1.0
+        since = float(np.searchsorted(ride.along, metre)) / ride.fps
+        until = since + READ_SECONDS
+        for wait, start in ride.waits:
+            if wait.tells == place.name or (
+                wait.tells and wait.tells.startswith(place.name + " · ")
+            ):
+                until = max(until, start + wait.seconds)
+        return until + _ARRIVES_IN
 
     def _come(self, metre: float, number: int) -> float:
         """How much of a place shows: nothing before the marker is there."""

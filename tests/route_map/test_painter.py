@@ -23,7 +23,7 @@ from immich_memories.route_map.view import Above, Tilted
 from immich_memories.route_map.words import CORNERS, credit_lines, quietest
 from immich_memories.titles.map_look import contrast
 from immich_memories.titles.map_pins import Box, clear_of, spot_of
-from tests.route_map.scenes import across, course, on_even_ground, shaky
+from tests.route_map.scenes import across, course, drawn, on_even_ground, shaky
 
 COURSE = course()
 TOTAL = COURSE.length
@@ -229,12 +229,13 @@ def test_a_place_that_comes_in_as_the_map_rises_is_not_held_at_the_edge(monkeypa
 
     assert held
     assert not any(_shows(one, number, monkeypatch) for number in held)
-    assert _shows(one, rests, monkeypatch) == 1
+    assert any(_shows(one, n, monkeypatch) == 1 for n in range(0, rests))
+    assert _shows(one, rests, monkeypatch) == 0
 
 
 def test_a_place_gives_way_to_the_words_it_passes_under(monkeypatch):
     one = painter(said=Said(places=(on_way("Halfway", 0.5 * TOTAL),)), starts=0.0, ends=1.0)
-    number = one.still[0]
+    number = int(np.searchsorted(one.ride.along, 0.5 * TOTAL)) + one.ride.fps
     here = spot_of(one._pins[0], _at(one, number, 0.5 * TOTAL), one.size).letters
     over_it = (
         painter(said=Said(rows("38 km/h")))._block.totals()[0]._replace(at=(here.left, here.top))
@@ -595,9 +596,11 @@ def test_a_place_outside_the_picture_has_no_name():
 def test_a_place_the_edge_cuts_off_has_no_name():
     """Its name would stand alone at the edge, right over the figures."""
     cut_off = 0
-    for metres_off in range(4500, 8001, 250):
+    # Hold the view fixed. Fitting the camera to each label can jump past the edge.
+    view = painter(said=Said(), starts=0.0, ends=1.0)
+    for metres_off in range(4500, 11001, 100):
         place = _beside("Next door", 0.5 * TOTAL, metres_off)
-        one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
+        one = Painter(view.ride, view._terrain, Said(places=(place,)))
         (x, y), room = one._standing(one._lens(one._at_rest()), [place])[0], 15 * one._unit
         wide, high = one.size
         if not (room < x < wide - room and room < y < high - room):
@@ -633,7 +636,9 @@ def test_a_name_that_the_edge_would_push_at_rest_takes_another_side_or_goes(monk
         place = _beside("Setting off", 0.06 * TOTAL, metres_off)
         one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
         drawn += len(one._pins)
-        assert not one._pins or _shows(one, one.still[0], monkeypatch) == 1
+        number = int(np.searchsorted(one.ride.along, place.comes)) + one.ride.fps
+        assert not one._pins or _shows(one, number, monkeypatch) == 1
+        assert not one._pins or _shows(one, one.still[0], monkeypatch) == 0
     assert 0 < drawn < 5
 
 
@@ -704,3 +709,62 @@ def test_bars_and_zones_open_as_the_marker_goes():
     ):
         half, whole = _drawn(graph)
         assert half == pytest.approx(whole / 2, abs=4)
+
+
+def test_a_route_name_has_time_to_be_read_then_leaves_the_map():
+    place = on_way("Ridge", 0.5 * TOTAL)
+    one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
+    here = np.searchsorted(one.ride.along, place.comes)
+    assert one._visibility(place, here - 1) == 0
+    assert one._visibility(place, here + one.ride.fps) == 1
+    assert one._visibility(place, here + 3 * one.ride.fps) == 0
+    next_piece = painter(said=Said(places=(place,)), starts=0.5, ends=1.0)
+    assert all(next_piece._visibility(place, n) == 0 for n in range(len(next_piece)))
+
+
+def test_a_later_crossing_does_not_hide_a_name_that_has_already_faded():
+    route = drawn([-2000, 0, 2000, 2000, 0, 0], [0, 0, 0, 2000, 2000, -2000])
+    x, y = route.at(2000.0)
+    place = Place("The Ridge", 2000.0, float(x), float(y), quiet=True)
+    one = painter(said=Said(places=(place,)), starts=0.0, ends=0.45, on=route, tilted=False)
+    assert [pin.name for pin in one._pins] == [place.name]
+
+
+@pytest.mark.parametrize("share", [0.75, 0.82, 0.91])
+def test_a_moving_camera_must_not_lose_a_name_that_fits_at_rest(share, monkeypatch):
+    route = across(40)
+    metre = route.length * share
+    x, y = route.at(metre)
+    place = Place("Ridge", metre, float(x), float(y))
+    one = painter(
+        said=Said(places=(place,)), starts=0, ends=1, on=route, tilted=False, follows=True
+    )
+    assert place.name in one.told
+    here = int(np.searchsorted(one.ride.along, metre))
+    assert _shows(one, here + one.ride.fps, monkeypatch) == 1
+
+
+def test_a_shared_prefix_does_not_extend_a_label_through_a_later_pause():
+    first = on_way("Point", 0.1 * TOTAL)
+    other = on_way("Point Two", 0.9 * TOTAL)
+    waits = [Wait(p.comes, READ_SECONDS, tells=p.name) for p in (first, other)]
+    one = painter(said=Said(places=(first, other)), starts=0, ends=1, waits=waits)
+    later = round(one.ride.waits[-1][1] * one.ride.fps)
+    assert one._visibility(first, later) == 0
+
+
+def test_finish_name_fades_before_the_renderer_reuses_a_frame():
+    place = on_way("Finish", TOTAL)
+    one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
+    here = round(one.ride.rests * one.ride.fps)
+    assert one._visibility(place, here + one.ride.fps) == 1
+    assert one.still and one._visibility(place, one.still[0]) == 0
+    assert np.array_equal(one.frame(one.still[0]), one.frame(one.still[-1]))
+
+
+def test_a_point_from_another_piece_cannot_take_a_label_slot():
+    first = on_way("First", 0.2 * TOTAL)
+    last = on_way("Last", 0.9 * TOTAL)
+    one = painter(said=Said(places=(first, last)), starts=0.5, ends=1.0)
+    assert "First" not in one.told
+    assert "Last" in one.told

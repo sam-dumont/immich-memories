@@ -15,7 +15,7 @@ from immich_memories.route_map.terrain import PLAINS, Terrain, Tone, style_for
 from immich_memories.route_map.view import Above, Lens, Pose, Tilted
 from immich_memories.titles.map_look import BLUE
 from immich_memories.titles.map_pins import Box
-from tests.route_map.scenes import across, course, loop, shaky
+from tests.route_map.scenes import across, course, drawn, loop, shaky
 
 COURSE = course(40)
 # How a country with high and low in it is drawn.
@@ -155,13 +155,13 @@ def test_the_way_keeps_off_the_words_and_fills_what_they_leave(size, tilted, on)
     assert one.poses[0].distance < 2.2 * alone.poses[0].distance
 
 
-def test_a_long_way_lies_along_the_frame():
-    """From west to east on an upright film, and from south to north on a wide one."""
+def test_a_long_route_keeps_its_bearing_even_across_the_short_axis():
     for on, size in ((across(), (1080, 1920)), (course(40), (1920, 1080))):
         one = ride(0.0, 1.0, on=on, size=size)
         at = seen(one, -1, np.linspace(0, on.length, 500)) * size
         wide, high = np.ptp(at, axis=0)
-        assert (high > wide) == (size[1] > size[0])
+        assert (high > wide) == (size[1] < size[0])
+        assert one.poses[-1].heading == 0
 
 
 def followed(on=None, size=(1920, 1080), **more):
@@ -236,12 +236,23 @@ def test_a_way_too_short_to_go_closer_to_is_seen_whole(km):
     assert len(set(one.poses)) == 1
 
 
-def test_the_seed_gives_the_angle():
-    headings = {ride(seed=seed).poses[0].heading for seed in range(8)}
+def test_north_is_up_at_rest_for_every_seed():
+    assert {ride(seed=seed).poses[-1].heading for seed in range(8)} == {0}
 
-    assert len(headings) == 8
-    assert min(headings) < 0 < max(headings)
-    assert ride(seed=3).poses == ride(seed=3).poses
+
+@pytest.mark.parametrize("bearing", [0, 90, -90, 180])
+@pytest.mark.parametrize("tilted", [False, True])
+def test_follow_faces_the_travel_direction_then_turns_back_to_north(bearing, tilted):
+    distance = np.linspace(0, 40_000, 1000)
+    angle = np.radians(bearing)
+    on = drawn(distance * np.sin(angle), distance * np.cos(angle))
+    one = followed(on, tilted=tilted)
+    assert one.follows
+    degrees = np.array([pose.heading for pose in one.poses])
+    assert abs(degrees[45]) == pytest.approx(abs(bearing), abs=0.01)
+    assert np.abs(np.diff(degrees)).max() * one.fps < 60
+    assert np.allclose(degrees[round(one.rests * one.fps) :], 0, atol=1e-6)
+    assert seen(one, 45, [one.along[45] + 300])[0, 1] < seen(one, 45, [one.along[45]])[0, 1]
 
 
 def test_a_slope_before_the_camera_sends_it_over():
@@ -305,3 +316,10 @@ def test_the_sky_has_no_ground_and_the_ground_no_hole():
 
     assert np.abs(frame[0].astype(int) - PLAINS.land.sky).max() < 60
     assert frame.min() > 20
+
+
+def test_follow_does_not_watch_the_rider_come_toward_the_camera():
+    on = drawn([0, 40000, 40000, 35000], [0, 0, 3000, 3000])
+    one = followed(on)
+    assert not one.follows
+    assert {pose.heading for pose in one.poses} == {0}

@@ -38,7 +38,7 @@ from immich_memories.route_map.course import Course
 from immich_memories.route_map.facts import ground_folder, town_of
 from immich_memories.route_map.grounds import Mark, look_of
 from immich_memories.route_map.highlights import Highlight
-from immich_memories.route_map.journey import HeightAt, Moment, Photo, Ride, Wait
+from immich_memories.route_map.journey import HeightAt, Moment, Photo, Ride, Wait, eased
 from immich_memories.route_map.named_ways import Passed, hardest_of, passed_on
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 from immich_memories.route_map.names_on_route import Names, features_on, names_on_route
@@ -215,6 +215,11 @@ def _journey(
         rides = ALL_OF_IT_SECONDS
         spare = asked.seconds - MAP_SECONDS - len(shown) * WAIT_SECONDS
     read = _read(said, course, spare, options, unread, (starts, ends))
+    said = replace(said, places=[*said.places, *_places(day, plane, course, names)])
+    if piece:
+        rides -= sum(wait.seconds for wait in read)
+        if piece["until"]:
+            rides -= _reading_time(course, said, starts, ends, rides, read)
     moment = Moment(
         starts,
         ends,
@@ -224,10 +229,9 @@ def _journey(
         comes=None if options["starts"] is None else course.along_at(options["starts"]),
         opens=None if options["ends"] is None else course.along_at(options["ends"]),
         follows=bool(options.get("follows")),
-        rides=rides - sum(wait.seconds for wait in read) if piece else rides,
+        rides=rides,
         waits=[*shown, *read],
     )
-    said = replace(said, places=[*said.places, *_places(day, plane, course, names)])
     labels = [label_of(place, size) for place in said.first()]
 
     def room_for(corner: Corner) -> Box | None:
@@ -241,6 +245,21 @@ def _journey(
     if piece and piece["until"]:
         said = replace(said, goes_on=True)
     return plane, course, ride, said
+
+
+def _reading_time(
+    course: Course, said: Said, start: float, end: float, rides: float, waits: Sequence[Wait]
+) -> float:
+    """Reserve time inside this piece if its last name would flash under the next photo."""
+    if not said.places or rides <= READ_SECONDS:
+        return 0.0
+    [late] = course.paced(start, end, eased(np.asarray([1 - READ_SECONDS / rides])))
+    held = {wait.tells for wait in waits}
+    return (
+        READ_SECONDS
+        if any(late < point.comes <= end and point.name not in held for point in said.places)
+        else 0.0
+    )
 
 
 def _read(
@@ -258,7 +277,9 @@ def _read(
     waits = [
         Wait(until, READ_SECONDS, tells=name)
         for name, until in ends
-        if since <= until <= ridden[1] and name not in unread
+        if since <= until <= ridden[1]
+        and (not ridden[0] or until > ridden[0])
+        and name not in unread
     ]
     # The length on the beat may be a little less than what was asked for.
     return waits[: max(0, int(spare / READ_SECONDS + 0.25))]
@@ -296,10 +317,10 @@ def _painter(
         filter(None, (country.credit, "" if said.credit in country.credit else said.credit))
     )
     painter = Painter(country.ride, country.terrain, replace(said, credit=credit))
-    told = tuple(painter.told)
+    told = painter.told
     tells = [wait.tells for wait in country.ride.moment.waits if wait.tells]
     # What found no room as a whole may be there with fewer words.
-    silent = {words for words in tells if not (told and words.startswith(told))}
+    silent = {words for words in tells if not told.intersection(_shorter(words))}
     if silent - set(unread):
         return _painter(day, asked, params, names, pictures, {*unread, *silent}, ground)
     return painter
@@ -335,6 +356,9 @@ def _named_parts(
             for said in _shorter(words)
             for share in ((1.0,) if part.kind in {"mountain", "pass"} else _ALONG_A_PART)
         ]
+        if part.name:
+            others = [place._replace(comes=first.comes) for place in others]
+            others += [place._replace(quiet=True) for place in (first, *others)]
         labels = named if part.name else other
         labels.append(first._replace(others=others))
     sectors = [
@@ -354,7 +378,7 @@ def _sector_label(sector: Passed, course: Course) -> Place:
         return middle
     start, end = sector.span
     choices = [
-        _on_the_way(sector.name, start + share * (end - start), course)
+        _on_the_way(sector.name, start + share * (end - start), course)._replace(comes=middle.comes)
         for share in (*_ALONG_A_PART, 0.0)
     ]
     return middle._replace(others=[*choices[1:], *(p._replace(quiet=True) for p in choices)])

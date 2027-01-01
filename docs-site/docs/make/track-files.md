@@ -403,10 +403,10 @@ the figures: then the marker rides on. Videos aren't shown this way.
 The camera does one of two things, and the film's maps take turns:
 
 - **It stands still.** The whole route fills the frame from the start, and only the marker, the line
-  and the graphs move. The figures stand in the corner the route leaves free. A long, thin route is turned
-  so that it lies along the frame.
-- **It follows.** It goes low behind the marker over the last part of the way, then rises until you
-  see all of it, with the totals.
+  and the graphs move. North is up, even on a long, thin route. The figures stand in the corner the
+  route leaves free.
+- **It follows.** The camera looks ahead in the direction of travel over the last part of the way.
+  As it rises, it turns back to put north at the top. You see the whole route and its totals.
 
 A route that doesn't suit the second gets the first: one too short to go closer to, one that would
 make the camera spin, or one where the line would run under the figures, and one with two or three photos to stop for.
@@ -414,7 +414,8 @@ make the camera spin, or one where the line would run under the figures, and one
 ### The towns and villages on it
 
 The map names the places the film's photos of that outing were taken in. Each name stands where the
-town or village is, on the line or beside it, and comes up when the marker is closest. There are two names
+town or village is, on the line or beside it. Names appear as the marker reaches them, stay long
+enough to read, then fade. That goes for a climb or a cobbled sector too. There are two town names
 at most, and the route fills the frame first: a name that would make it much smaller stays away. The app asks
 your own Immich server for the spot, by name, while it makes the film, and keeps the answer with
 it. Nothing else is asked.
