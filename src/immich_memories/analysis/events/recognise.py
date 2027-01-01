@@ -152,16 +152,21 @@ def _local_course(group: Group, name: str | None) -> CourseMatch | None:
     if not name or not group.metres:
         return None
     words = set(words_of(name))
-    return closest_course(
-        group.metres,
-        (
-            distance
-            for sign in group.signs
-            if sign.proves and is_a_sign(sign.lines)
-            if words <= set(words_of(" ".join(sign.lines)))
-            for distance in advertised_courses(" ".join(sign.lines), group.sport)
-        ),
-    )
+    label = words - town_words(group.endpoints)
+    printed: set[float] = set()
+    for sign in group.signs:
+        if not sign.proves or not is_a_sign(sign.lines):
+            continue
+        text = " ".join(sign.lines)
+        if words <= set(words_of(text)):
+            printed.update(advertised_courses(text, group.sport))
+        elif label and label < words and any(set(words_of(line)) == label for line in sign.lines):
+            # A separate picture supplied the town. Take only the printed
+            # options beside this heading, without inferring another course.
+            printed.update(advertised_courses(text))
+    # The town and the course can be on separate signs. The already
+    # established name supplies a nominal length only without a programme.
+    return closest_course(group.metres, printed or advertised_courses(name, group.sport))
 
 
 def _with_course(event: Event, match: CourseMatch | None) -> Event:

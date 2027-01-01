@@ -11,6 +11,7 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from itertools import chain
 from urllib.parse import urlsplit
 
 from babel.dates import format_date
@@ -351,6 +352,9 @@ def _confirmed(
     return confirmed
 
 
+_ENTRY_BREAK = re.compile(r"[\n;!?]|[.]\s+")
+
+
 def _programme(
     outing: Outing,
     name: str,
@@ -369,15 +373,20 @@ def _programme(
         words = " " + " ".join(words_of(text)) + " "
         return f" {label} " in words and any(f" {site} " in words for site in places)
 
-    lines = (line for page in pages.values() for line in page.splitlines())
-    for line in lines:
+    lines = (line for page in pages.values() for line in _ENTRY_BREAK.split(page))
+    snippets = (result for result in results if matches(result.title))
+    for line in chain(lines, _snippet_entries(snippets)):
         if matches(line) and (not outing.sport or _has_sport(line, outing)):
             yield line
+
+
+def _snippet_entries(results: Iterable[Result]) -> Iterable[str]:
+    """A weekly series may be described in the next sentence. A dated listing must stand alone."""
     for result in results:
-        if not matches(result.title):
-            continue
         text = plain(f"{result.title} {result.snippet}")
-        if not outing.sport or _has_sport(text, outing):
+        if any(sessions(text)):
+            yield from _ENTRY_BREAK.split(text)
+        else:
             yield text
 
 
@@ -397,7 +406,7 @@ def _venue_day(entry: str, outing: Outing) -> bool:
 
 def _venue_entries(page: str, names: Sequence[str], outing: Outing) -> Iterable[tuple[str, str]]:
     """One calendar entry must say all four facts. A year elsewhere cannot date a session."""
-    for entry in re.split(r"[\n;!?]|[.]\s+", page):
+    for entry in _ENTRY_BREAK.split(page):
         if not re.search(rf"\b{re.escape(plain(outing.venue))}\b", entry) or not _has_sport(
             entry, outing
         ):
@@ -414,7 +423,7 @@ def _right_sport(entry: str, name: str, outing: Outing, heading: str) -> bool:
     if not outing.sport:
         return True
     label = plain(name)
-    for line in re.split(r"[\n;!?]|[.]\s+", entry):
+    for line in _ENTRY_BREAK.split(entry):
         if label in line and _has_sport(line, outing):
             return True
     # A ride between two endpoints read on signs can be advertised as such in the heading.
@@ -435,7 +444,7 @@ def _details(entry: str, name: str) -> str:
     """Take a programme's distance list only directly under its own event."""
     keep: list[str] = []
     following = False
-    for line in entry.splitlines():
+    for line in _ENTRY_BREAK.split(entry):
         following = plain(name) in line or (following and bool(_COURSES.match(line)))
         if following:
             keep.append(line)
@@ -444,8 +453,8 @@ def _details(entry: str, name: str) -> str:
 
 def _calendar_rows(text: str, names: Sequence[str]) -> Iterable[tuple[str, Sequence[str]]]:
     """Dates of other meetings and past editions cannot prove this one."""
-    lines = text.splitlines()
-    dated = sum(any(sessions(line)) for line in lines)
+    lines = _ENTRY_BREAK.split(text)
+    dated = sum(1 for line in lines for _ in sessions(line))
     if dated < 2 and sum(plain(name) in text for name in names) <= 1:
         yield text, names
         return

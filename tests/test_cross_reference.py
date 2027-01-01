@@ -467,3 +467,67 @@ def test_a_compact_distance_is_still_a_claim_about_the_race(store):
         recognise(store, replace(day, outing=outing), None, Lookup("test", lambda _: event)).shown
         is None
     )
+
+
+def test_a_sponsor_and_a_single_generic_label_cannot_confirm_each_other(store):
+    day = group("WESTMOON", "WESTMOON|GRAVEL", "", sport="cycling", metres=63000)
+    assert name(store, day) is None
+
+
+def test_a_split_article_does_not_displace_a_repeated_whole_name(store):
+    day = group(
+        "RIDGE|THE|TRAIL",
+        "RIDGE|THE|TRAIL",
+        "RIDGE|TRAIL",
+        "RIDGE|TRAIL",
+        "RIDGE",
+        sport="running",
+        metres=18000,
+    )
+    assert name(store, day) == "Ridge Trail"
+
+
+def test_a_distance_proven_across_several_pictures_can_still_match_the_recording(store):
+    day = group("Marathon", "Marathon", "Oakford", sport="running", metres=42640)
+    event = recognise(store, day, None, None)
+    assert event.shown == "Oakford Marathon"
+    assert event.asked_about.get("course_metres") == 42195
+    assert event.asked_about.get("course_confidence") == "high"
+
+
+def test_a_unique_heading_keeps_a_connector_printed_on_its_own_line(store):
+    day = group("MARATHON|DE|OAKFORD", sport="running", metres=42000)
+    assert name(store, day) == "Marathon de Oakford"
+
+
+def test_repeated_heading_is_not_rewritten_in_town_first_order(store):
+    day = group("TOUR|DE|OAKFORD", "TOUR|DE|OAKFORD", sport="cycling", metres=52000)
+    assert name(store, day) == "Tour de Oakford"
+
+
+@pytest.mark.parametrize(
+    "courses,recorded,expected,confidence",
+    [
+        ("40 / 42 km", 41000, None, "low"),
+        ("40 / 42 km", 40000, None, "low"),  # The second is within the 5% margin.
+        ("20 / 40 km", 40000, 40000, "high"),
+    ],
+)
+def test_a_split_programme_beats_the_nominal_length(store, courses, recorded, expected, confidence):
+    day = group(f"Marathon|{courses}", "Marathon", "Oakford", sport="running", metres=recorded)
+    event = recognise(store, day, None, None)
+    assert event.shown == "Oakford Marathon"
+    assert event.asked_about.get("course_metres") == expected
+    assert event.asked_about.get("course_confidence") == confidence
+
+
+def test_a_standalone_sponsor_does_not_extend_an_independent_event_heading(store):
+    day = group(
+        "WESTMOON|OAKFORD GRAVEL",
+        "OAKFORD GRAVEL",
+        "OAKFORD GRAVEL",
+        "WESTMOON",
+        sport="cycling",
+        metres=42000,
+    )
+    assert name(store, day) == "Oakford Gravel"

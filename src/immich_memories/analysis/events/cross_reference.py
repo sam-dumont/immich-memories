@@ -327,6 +327,14 @@ def _confirmed(
         fixed = _spelled(name, group, pairs)
         if _on_route(name, towns) and any(set(words_of(fixed)) > set(pair) for pair in pairs):
             names.add(fixed)
+    # Only prefer the shorter reading when independently repeated. A
+    # connector on its own line can also be part of the only printed name.
+    shorter = {words_of(n) for n in names if support[n] >= 2}
+    for lines in pictures:
+        for i in range(len(lines) - 2):
+            a, link, b = lines[i : i + 3]
+            if plain(link) in SMALL_WORDS and _printed((a, b)) in shorter:
+                names.discard(_heading(f"{a} {link} {b}"))
     return names
 
 
@@ -400,6 +408,10 @@ def _independent_heading(group: Group, name: str, matches: set[str]) -> bool:
     # could just be on a shop front.
     if len(matches) >= 3 and _slogan(words_of(name), group.sport):
         return True
+    # A single occurrence of a brand above a generic label is not
+    # confirmed by seeing just the brand a second time.
+    if len(matches) < 2 and len(distinct) < 2:
+        return False
     return bool(
         words & _EVENT
         and matches
@@ -443,11 +455,28 @@ def _complete_name(
     """Only supported readings compete with a more complete name."""
     names = {n for n in names if _corroborated(n, group, towns)}
     longer = {n for n in longer if _corroborated(n, group, towns)}
+    if any(_on_route(n, towns) for n in names):
+        # A separate sponsor line cannot extend a complete heading
+        # already tied to the recorded place.
+        return names
     if not names or any(
         all(set(words_of(n)) < set(words_of(long)) for n in names) for long in longer
     ):
         return longer
     return names
+
+
+def _possible_pairs(lines: tuple[str, ...]):
+    """Don't take a sponsor above an event heading for the other end of the ride."""
+    previous: tuple[str, ...] = ()
+    for line in lines:
+        words = _printed((line,))
+        if not words:
+            continue
+        if previous and not _event(words):
+            yield previous[-1], words[0]
+        yield from _adjacent(words)
+        previous = words
 
 
 def _pairs(group: Group, pictures: list[tuple[str, ...]]) -> set[tuple[str, str]]:
@@ -456,7 +485,7 @@ def _pairs(group: Group, pictures: list[tuple[str, ...]]) -> set[tuple[str, str]
     return {
         (a, b)
         for lines in pictures
-        for a, b in _adjacent(_printed(lines))
+        for a, b in _possible_pairs(lines)
         if b in ends
         and a.isalpha()
         and len(a) > 3

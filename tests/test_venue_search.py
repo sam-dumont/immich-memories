@@ -323,3 +323,33 @@ def test_a_multi_day_race_in_one_year_is_still_one_edition():
     )
     assert found.page
     assert not found.multiple_dates
+
+
+@pytest.mark.parametrize("separator", [". ", "; "])
+def test_adjacent_entries_on_one_line_cannot_swap_dates(separator):
+    from dataclasses import replace
+
+    ride = replace(_ride(), venue="", metres=80000, banner_names=("River Classic",))
+    page = f"River Classic · cycling · Oakford · 19 May 2024 · 40 km{separator}Lake Race · 12 May 2024 · 80 km"
+    found = find_event(
+        ride,
+        search=_Search(Result("River Classic", "https://events.example/ride", "")),
+        read=lambda _: page,
+        ask=None,
+    )
+    assert found.page is None
+
+
+def test_a_separate_deadline_is_not_a_second_session():
+    from dataclasses import replace
+
+    ride = replace(_ride(), venue="", banner_names=("River Classic",))
+    page = "River Classic · cycling · Oakford · 12 May 2024. Registration closes 1 May 2024."
+    found = find_event(
+        ride,
+        search=_Search(Result("River Classic", "https://events.example/ride", "")),
+        read=lambda _: page,
+        ask=None,
+    )
+    assert found.page
+    assert not found.multiple_dates
