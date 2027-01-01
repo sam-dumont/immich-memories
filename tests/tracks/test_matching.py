@@ -45,6 +45,21 @@ def test_a_photographed_day_out_is_matched_by_itself(tracks):
     assert day.pieces[0].line.metres == pytest.approx(25_000, rel=0.01)
 
 
+@pytest.mark.parametrize(("on_the_way", "most"), [(22, True), (20, False), (5, False)])
+def test_the_walk_counts_against_all_forty_pictures_of_the_day(tracks, on_the_way, most):
+    walk = out(2)
+    keep(tracks, "walk", walk, "walking")
+    along = photos(walk, on_the_way)
+    party = photos(out(1, at_km=20, hour=4), 40 - on_the_way, name="party")
+    shown = frozenset(p.asset_id for p in along[:5] + party[:5])
+
+    routes, _ = match_tracks(tracks, replace(film(along + party), is_one_event=True, shown=shown))
+
+    (day,) = routes.days
+    assert day.pictures_taken == on_the_way
+    assert day.most_of_its_day is most
+
+
 def test_somebody_elses_ride_during_my_pictures_is_not_mine(tracks):
     keep(tracks, "ride", out(25))
     noon = (START + timedelta(hours=1)).timestamp()
@@ -331,6 +346,18 @@ def test_a_saved_way_to_move_nobody_knows_any_more_is_told_in_the_general_way(tr
     assert again.sport is SportFamily.OTHER
 
 
+def test_an_old_cut_leaves_the_subject_of_the_film_to_its_shots(tracks):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    routes, _ = match_tracks(tracks, film(photos(walk, 30)))
+    record = day_record(routes.days[0])
+    record.pop("most_of_its_day", None)
+
+    again = day_from_record(record, [(piece.line, piece.part) for piece in routes.pieces])
+
+    assert again.most_of_its_day is False
+
+
 def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
     walk = out(25)
     keep(tracks, "day", walk)
@@ -354,6 +381,7 @@ def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
         "event_checked",
         "pictures",
         "pictures_taken",
+        "most_of_its_day",
         "metres",
         "climb",
     ):

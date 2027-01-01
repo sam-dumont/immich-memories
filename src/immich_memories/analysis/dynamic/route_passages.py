@@ -12,9 +12,9 @@ finish, the most special day first, while there is time. It stands before the fi
 the finish, or before the last one of the way when there is none; the film still ends on its last
 picture. All there is to tell of a way is told on that one map (`generate_route_map`).
 
-The selected shots tell whether a film is about its outings or has one among other things
-(`_are_the_core`). Among other things the map is as short as it can be,
-and stops for one picture at most. In a film about them it stops for more, and for each part of the
+The shots tell whether a film is about its outings (`_are_the_core`). For a single event the
+day's pictures count too. In a film about something else the map is as short as it can be
+and stops for one picture at most. Otherwise it stops for more, and for each part of the
 way it tells of. When there is less time those stops go first, and then the still view at its end
 gets shorter; the way is never ridden faster.
 
@@ -468,8 +468,10 @@ def _at_endpoint(shot: CutShot, day: RouteDay) -> bool:
 
 def _are_the_core(outings: Sequence[_Outing], cut: SettledCut, *, one_event: bool) -> bool:
     """Whether the film is about these outings, or they are a part of a film about more: at least
-    half the screen time, or most of the shots of a single event. A long speech afterwards
+    half the screen time, or for one event, most of the shots or the day's pictures. A long speech
     need not outweigh a day of pictures taken along the way."""
+    if one_event and any(outing.day.most_of_its_day for outing in outings):
+        return True
     theirs = {
         picture.asset_id
         for outing in outings

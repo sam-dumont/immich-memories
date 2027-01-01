@@ -74,6 +74,7 @@ def day_from_record(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]
         event=_event_from_json(event) if event else None,
         event_checked=day["event_checked"],
         pictures_taken=day["pictures_taken"],
+        most_of_its_day=day.get("most_of_its_day", False),
         pictures=tuple(_picture_from_json(picture) for picture in day["pictures"]),
         others=tuple(_picture_from_json(picture) for picture in day["others"]),
         # A cut from before places were kept has none.

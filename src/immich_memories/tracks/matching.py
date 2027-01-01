@@ -590,14 +590,16 @@ def _route_day(
 ) -> RouteDay:
     longest = max(outings, key=lambda o: o.span.metres)
     event = next((outing.event for outing in outings if outing.event is not None), None)
+    days = tuple(sorted({day for outing in outings for day in outing.days}))
     pictures = _pictures_of_the_day(outings)
+    taken = count_on_the_way(pictures)
 
     def shows(picture: RoutePicture) -> bool:
         return film.shown is None or picture.asset_id in film.shown
 
     return RouteDay(
         day=day,
-        days=tuple(sorted({day for outing in outings for day in outing.days})),
+        days=days,
         pieces=pieces,
         sport=longest.family,
         metres=sum(outing.span.metres for outing in outings),
@@ -607,7 +609,8 @@ def _route_day(
         special=tuple(_own_special(outings, longest, event, history)),
         event=event,
         event_checked=all(outing.event_checked for outing in outings),
-        pictures_taken=count_on_the_way(pictures),
+        pictures_taken=taken,
+        most_of_its_day=2 * taken > sum(film.taken_on[day] for day in days),
         pictures=most_telling_first(p for p in pictures if shows(p)),
         others=most_telling_first(p for p in pictures if not shows(p)),
     )

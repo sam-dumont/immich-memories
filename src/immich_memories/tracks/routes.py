@@ -110,6 +110,8 @@ class RouteDay:
     others: tuple[RoutePicture, ...] = ()
     # Asked for once and kept with the day: the same film has the same names, Immich there or not.
     places: tuple[RoutePlace, ...] = ()
+    # More than half the pictures of the day were taken on the way, including those left out.
+    most_of_its_day: bool = False
 
     def place_of(self, picture: RoutePicture) -> tuple[float, float] | None:
         """Where on the route a picture belongs; None in a hole of the recording.

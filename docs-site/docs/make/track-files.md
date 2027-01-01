@@ -262,9 +262,10 @@ on the way has its map in one piece.
 Everywhere else an outing has one map. A film about a journey has one a day. When time is short,
 the day that stood out least goes without.
 
-The outings are what the film is about if they fill at least half the screen time. For a single
-event, most of the shots will do too. A long speech after a hike can take half the film. A short
-walk in the middle of a party gets at most one brief map.
+The film is about its outings if they fill at least half the screen time. For a single event,
+more than half the shots or more than half the day's pictures will do too. If you took 22 of
+40 pictures along the course, the race can get its map even if only 5 of the film's 10 shots
+show it. A short walk in the middle of a party gets at most one brief map.
 
 A map in one piece takes 13 seconds. In a film about its outings it takes 15, with 2 more for each
 part the marker pauses to name. The film keeps every photo and video.

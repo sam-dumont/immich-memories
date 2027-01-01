@@ -260,6 +260,18 @@ def test_only_a_film_about_its_outing_at_its_own_length_runs_longer_for_it(film,
     assert bool(planned(outing(8.5, SHARES), cut, core=False, **film)) == maps
 
 
+@pytest.mark.parametrize("most_of_its_day", [True, False])
+def test_five_of_ten_shots_are_on_the_recording(most_of_its_day):
+    day = replace(outing(3, SHARES), most_of_its_day=most_of_its_day)
+    cut = film_of("abcde", others=5)
+    # The five shots of the race take only 15 of the film's 35 seconds.
+    shots = tuple(replace(s, seconds=3.0) if s.asset_id in SHARES else s for s in cut.shots)
+
+    maps = planned(day, replace(cut, shots=shots), one_event=True, automatic=True, core=False)
+
+    assert bool(maps) is most_of_its_day
+
+
 def test_a_short_walk_does_not_take_over_a_party():
     day = outing(0.25, {name: n / 4 for n, name in enumerate("abcde")})
     cut = videos(film_of("abcde", others=40))
