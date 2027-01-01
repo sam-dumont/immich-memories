@@ -6,13 +6,26 @@ silence, because ACE-Step and MusicGen both need a GPU or a separate server.
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
 
 from immich_memories.audio.bundled_music import bundled_track_for_mood
+from immich_memories.audio.mixer import get_audio_duration
+from immich_memories.audio.song_map import (
+    Bar,
+    Section,
+    SongMap,
+    confirmed_bar_lines,
+    mapped_beats,
+    song_peak,
+)
 from immich_memories.config.loader import Config
+from immich_memories.generate_music import MusicSelection
 from immich_memories.processing.assembly_config import AssemblyClip
+from tests.test_song_map import melody, play
 
 
 @pytest.fixture
@@ -139,6 +152,108 @@ def test_bundled_music_is_mastered_before_use(library, tmp_path):
         mastering.master_music_track = original
 
     assert seen, "bundled music should be mastered"
+
+
+@pytest.fixture
+def mapped_library(tmp_path):
+    root = tmp_path / "library"
+    (root / "calm").mkdir(parents=True)
+    play(root / "calm" / "reeds.wav", melody(12))
+    song = SongMap(
+        "score",
+        120,
+        "4/4",
+        tuple(n / 2 for n in range(48)),
+        tuple(Bar(n + 1, n * 2.0, "4/4") for n in range(12)),
+        sections=(
+            Section("verse", 0.0, 12.0, confirmed=True),
+            Section("chorus", 12.0, 16.0, confirmed=True),
+            Section("break", 16.0, 24.0, confirmed=False),
+        ),
+        downbeat_confirmed=True,
+    )
+    (root / "maps.json").write_text(json.dumps({"tracks": {"calm/reeds.wav": asdict(song)}}))
+    return root
+
+
+def _library_song(root: Path, seconds: float, *, own: bool = False) -> MusicSelection:
+    from immich_memories.generate_music import resolve_music
+
+    config = Config()
+    config.ace_step.enabled = False
+    config.musicgen.enabled = False
+    if own:
+        config.audio.local_music_dir = str(root)
+    selection = resolve_music(
+        config=config,
+        music_path=None,
+        no_music=False,
+        assembly_clips=[],
+        run_output_dir=root.parent / "run",
+        memory_type=None,
+        bundled_library=root.parent / "absent" if own else root,
+        transition_overlap=0.0,
+        video_duration=seconds,
+    )
+    assert selection.path is not None and selection.path.is_file()
+    track = selection.looped.path if selection.looped else root / "calm" / "reeds.wav"
+    assert selection.path != track
+    assert get_audio_duration(selection.path) == pytest.approx(
+        get_audio_duration(track), abs=1 / 30
+    )
+    return selection
+
+
+@pytest.mark.parametrize("own", [False, True])
+def test_a_library_tracks_bar_lines_reach_the_mastered_song(mapped_library, own):
+    selection = _library_song(mapped_library, 20.0, own=own)
+
+    assert confirmed_bar_lines(selection.path) == tuple(range(2, 24, 2))
+    record = json.loads((selection.path.parent / "song_map_vlib.json").read_text())
+    assert record["score"] is None
+    assert record["evidence"] == {"source": "library"}
+
+
+@pytest.mark.parametrize(
+    "contents", [None, "{", '{"tracks": []}', '{"tracks":{"calm/reeds.wav":{"bars":false}}}']
+)
+def test_a_missing_or_unreadable_map_still_plays_the_track(mapped_library, contents):
+    maps = mapped_library / "maps.json"
+    if contents is None:
+        maps.unlink()
+    else:
+        maps.write_text(contents)
+
+    selection = _library_song(mapped_library, 20.0)
+
+    assert confirmed_bar_lines(selection.path) == ()
+    assert not (selection.path.parent / "song_map_vlib.json").exists()
+
+
+def test_library_bars_and_beats_keep_time_across_both_seams(mapped_library):
+    # End between beats, as the seam can move a few samples either way.
+    selection = _library_song(mapped_library, 55.25)
+
+    lines = confirmed_bar_lines(selection.path)
+    assert lines == pytest.approx(tuple(range(2, 55, 2)), abs=1 / 30)
+    beats, period = mapped_beats(selection.path)
+    assert period == 0.5
+    assert beats == pytest.approx(tuple(n / 2 for n in range(111)), abs=1 / 30)
+    record = json.loads((selection.path.parent / "song_map_vlib.json").read_text())
+    assert [bar["number"] for bar in record["map"]["bars"]] == list(range(1, len(lines) + 2))
+
+
+def test_a_chorus_returns_where_the_track_repeats(mapped_library):
+    selection = _library_song(mapped_library, 55.0)
+
+    assert song_peak(selection.path, 12.0) == 12.0
+    start, end = selection.looped.loop
+    again = 12.0 + end - start
+    assert song_peak(selection.path, again) == pytest.approx(again)
+    record = json.loads((selection.path.parent / "song_map_vlib.json").read_text())
+    sections = record["map"]["sections"]
+    assert [s["end"] for s in sections] == [s["start"] for s in sections[1:]] + [55.0]
+    assert all(s["confirmed"] == (s["name"] != "break") for s in sections)
 
 
 def _emotional_clips(emotion, tmp_path):

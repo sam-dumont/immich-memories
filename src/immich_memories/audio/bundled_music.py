@@ -16,7 +16,9 @@ import json
 import logging
 import random
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 from immich_memories.audio.mood_analyzer import MOOD_FOLDERS
 from immich_memories.audio.style_gate import StyleGate, canonical_style
@@ -222,6 +224,20 @@ def track_styles(root: Path) -> dict[str, str]:
     if not isinstance(data, dict):
         return {}
     return {str(k): canonical_style(str(v)) for k, v in data.items()}
+
+
+def track_map(track: Path, root: Path) -> dict[str, Any] | None:
+    """The selected track's song map, if the library ships a readable one."""
+    from pydantic import TypeAdapter
+
+    from immich_memories.audio.song_map import SongMap
+
+    try:
+        library = json.loads((root / "maps.json").read_text(encoding="utf-8"))
+        mapped = library["tracks"][track.relative_to(root).as_posix()]
+        return asdict(TypeAdapter(SongMap).validate_python(mapped))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def _gated(tracks: list[Path], root: Path, gate: StyleGate) -> list[Path]:
