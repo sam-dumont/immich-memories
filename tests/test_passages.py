@@ -534,7 +534,7 @@ def test_a_theme_the_film_cannot_afford_never_rearranges_a_cut():
         7,
         material=cut.material,
         orientation="portrait",
-        budget=lambda _cut: RenderBudget(0.0, 2, 1.0, None),
+        budget=lambda _cut: RenderBudget(0.0, 2, 1.0),
     )
     plan = step.plan(cut)
     assert (plan.passages, plan.units) == ((), ())

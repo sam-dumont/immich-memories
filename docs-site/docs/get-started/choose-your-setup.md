@@ -79,8 +79,8 @@ your machine, `light`, `medium` and `heavy` are yours to choose.
 | [Speed ramps](../make/titles-maps-music.md#speed-ramps) | The same face detector | medium | heavy | The video at its own speed |
 
 On the machine running the app, `auto` allows up to **one extra minute per minute of film**.
-For a 30-second clip, that leaves 30 seconds for effects, including moving title backgrounds
-drawn on the processor. A tilted map for 15 seconds fits that on a small NAS. Ten seconds of
+For a 30-second clip, that leaves 30 seconds for effects.
+A tilted map for 15 seconds fits that on a small NAS. Ten seconds of
 faces through time cost nearly 47 seconds. The app [estimates the time](../better/measured.md#effect-times)
 before it picks the effects.
 

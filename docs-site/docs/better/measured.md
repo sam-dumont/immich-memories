@@ -104,12 +104,13 @@ On the Mac the two combinations added 3.91 and 5.39 seconds.
 
 For a local render, `effects.level: auto` allows an extra second per second of finished film.
 It counts each join and speed ramp once. Groups and maps count for the time they're on screen.
-The moving background of a 3.5-second title added 9.30 seconds on the NAS, a 2-second month
-card 3.18. When the processor draws them, the app sets that time aside first.
+Title backgrounds move even with effects off, so they cost nothing out of that allowance.
+On the NAS, moving the background added 9.30 seconds to the render for a 3.5-second title
+and 3.18 seconds for a 2-second month card.
 
 The app estimates the time from the cores it can use, including container limits. It uses
-the two columns above, scaling with the inverse of the core count up to 18. For moving titles
-it has only the NAS times. Above 1080p it scales the estimate by pixel count. Two processors
+the two columns above, scaling with the inverse of the core count up to 18.
+Above 1080p it scales the estimate by pixel count. Two processors
 with the same number of cores can run at very different speeds. There's no stopwatch that
 cuts an effect short.
 

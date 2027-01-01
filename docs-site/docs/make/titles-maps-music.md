@@ -73,7 +73,7 @@ and files you named with `--output` are shown as they are.
 
 Choose **Opening and closing fade** under **Render**: **Blur of the pictures**, white, black, or **As configured**. This changes how this film goes in and out of its title, its cards and its ending. Title screens must be enabled.
 
-**Blur of the pictures** is the default. The title lies over the first picture, which comes into focus as the words go. A month, year or place card lies over the shots on either side of it: the one before goes out of focus while the words come up, and the one after comes into focus as they go. A photo keeps moving at its own speed behind the card. The words stand still, in the heaviest weight of the title font. All the months of a film have letters of one size, the largest its longest month fits in: if you post an upright film on Reels, Shorts or TikTok, their buttons can cover the end of a name like "September 2025". The last picture plays on, sharp for a moment, then goes out of focus and a little darker until the film ends. No white, no black. With effects off, a cut made without effects or a [render worker](../better/gpu-render.md#effects) that can't draw them, the film fades to white instead. The same goes for a still title when `auto` leaves out the motion or you turn off `title_screens.animated_background`.
+**Blur of the pictures** is the default. The title lies over the first picture, which comes into focus as the words go. A month, year or place card lies over the shots on either side of it: the one before goes out of focus while the words come up, and the one after comes into focus as they go. A photo keeps moving at its own speed behind the card. The words stand still, in the heaviest weight of the title font. All the months of a film have letters of one size, the largest its longest month fits in: if you post an upright film on Reels, Shorts or TikTok, their buttons can cover the end of a name like "September 2025". The last picture plays on, sharp for a moment, then goes out of focus and a little darker until the film ends. No white, no black. With effects off, a cut made without effects or a [render worker](../better/gpu-render.md#effects) that can't draw them, the film fades to white instead. The same goes if you turn off `title_screens.animated_background`.
 
 Set the default in **Settings → title screens → fade_color**, or in your configuration:
 
@@ -220,9 +220,8 @@ The host file is `./output/title-test.mp4`.
 
 The [style and font reference](../reference/output-rendering.md#styles) lists the palettes and supported alphabets. Docker includes the fonts; native installs may need `immich-memories titles fonts --install`.
 
-On a CPU, the opening title and month cards have still backgrounds with effects off.
-With `auto`, moving them counts against the time allowed for effects. Light, medium and
-heavy let them move. Set `title_screens.animated_background` to `false` to keep them still.
+The background moves behind the opening title and month cards even with effects off
+and no graphics chip. Set `title_screens.animated_background` to `false` to keep it still.
 An unreadable clip also gives a still. The last picture plays on into the ending either way.
 Bokeh and separate timing for the title and subtitle need a rendering GPU.
 

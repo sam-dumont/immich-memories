@@ -30,16 +30,13 @@ def with_soft_look(params: GenerationParams, settings: AssemblySettings) -> None
     plan = _plan(params)
     titles = settings.title_screens
     if titles is not None:
-        # The map flights and the GPU title renderer already moved in plain films.
-        titles.cpu_title_motion = (
-            plan is not None
-            and titles.animated_background
-            and (
-                params.config.effects.level != "auto" or plan.animated_title_background is not False
-            )
-        )
+        titles.cpu_title_motion = titles.animated_background
         # Blur cards play the pictures beside them, bypassing the ordinary title renderer.
-        if titles.cpu_title_motion and params.config.title_screens.fade_color == BLUR:
+        if (
+            plan is not None
+            and titles.cpu_title_motion
+            and params.config.title_screens.fade_color == BLUR
+        ):
             titles.fade_color = BLUR
     if plan is None:
         return

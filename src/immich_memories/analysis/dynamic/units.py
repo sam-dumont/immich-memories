@@ -174,8 +174,6 @@ class DynamicPlan:
     photo_seconds: float | None = None
     # How much longer than it was allowed the film may get; plans from before this don't say.
     may_grow: float = math.inf
-    # Auto records the choice here. Older cuts and manual levels leave it to the renderer.
-    animated_title_background: bool | None = None
 
 
 def _digest(record: Mapping[str, Any]) -> str:
@@ -197,8 +195,6 @@ def plan_record(plan: DynamicPlan) -> dict[str, Any]:
     }
     if plan.photo_seconds is not None:
         record["photo_seconds"] = plan.photo_seconds
-    if plan.animated_title_background is not None:
-        record["animated_title_background"] = plan.animated_title_background
     if math.isfinite(plan.may_grow):
         record["may_grow"] = plan.may_grow
     return record | {"sha256": _digest(record)}
@@ -251,7 +247,6 @@ def plan_from(record: Any) -> DynamicPlan:
             passages=tuple(Passage(tuple(shots)) for shots in record.get("passages", ())),
             photo_seconds=record.get("photo_seconds"),
             may_grow=float(record.get("may_grow", math.inf)),
-            animated_title_background=record.get("animated_title_background"),
         )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The dynamic plan is incomplete") from error

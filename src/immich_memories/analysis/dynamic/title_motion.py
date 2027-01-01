@@ -1,4 +1,4 @@
-"""Extra time for moving title backgrounds over a film with still cards."""
+"""How much longer the title cards make the film."""
 
 from __future__ import annotations
 
@@ -7,11 +7,6 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from immich_memories.analysis.dynamic.cut import SettledCut
     from immich_memories.config.loader import Config
-
-# Added assembly seconds per second of card on two J4125 cores at 1080p.
-# The ending already plays the borrowed clip in a plain film.
-_OPENING = 9.30 / 3.5
-_DIVIDER = 3.18 / 2.0
 
 
 def _durations(config: Config, cut: SettledCut) -> tuple[float, float, float]:
@@ -23,14 +18,6 @@ def _durations(config: Config, cut: SettledCut) -> tuple[float, float, float]:
     ending = titles.ending_duration if cut.ending_seconds is None else cut.ending_seconds
     count = sum(shot.card is not None for shot in cut.shots)
     return opening, count * divider, ending
-
-
-def title_estimate(config: Config, cut: SettledCut) -> float | None:
-    """Price the actual cards left after the timeline capped or shortened them."""
-    if not config.title_screens.animated_background:
-        return None
-    opening, dividers, _ = _durations(config, cut)
-    return opening * _OPENING + dividers * _DIVIDER or None
 
 
 def title_length(config: Config, cut: SettledCut) -> float:

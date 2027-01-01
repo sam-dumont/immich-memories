@@ -6,10 +6,9 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from immich_memories.analysis.dynamic.cost import has_graphics_chip
 from immich_memories.analysis.dynamic.fit import FittedFilm, fit_units
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
-from immich_memories.analysis.dynamic.title_motion import title_estimate, title_length
+from immich_memories.analysis.dynamic.title_motion import title_length
 from immich_memories.processing import memory_budget
 from immich_memories.processing.drawn_joins import (
     CARRY_ON,
@@ -75,7 +74,6 @@ class RenderBudget:
     seconds: float
     cpus: int
     pixels: float
-    moving_titles: bool | None
 
     def _cost(self, row: OnScreen) -> float:
         sample = EXTRA_SECONDS.get(row.unit.effect or "")
@@ -119,17 +117,9 @@ def _proposal(unit: Unit) -> object:
 
 
 def budget_for(config: Config, canvas: tuple[int, int] | None, cut: SettledCut) -> RenderBudget:
-    """Reserve time for the title cards in the same budget as the effects in the cut."""
+    """Count the title cards in the length of the finished film."""
     cpus = memory_budget.available_cpus()
     wide, high = canvas or (1920, 1080)
     pixels = max(1.0, wide * high / (1920 * 1080))
     left = cut.seconds + title_length(config, cut)
-    motion = None
-    estimate = title_estimate(config, cut)
-    if estimate and cut.title_seconds is not None and not has_graphics_chip(config):
-        # Only the two-core title measurement is available.
-        cost = estimate * pixels * 2 / min(cpus, 18)
-        motion = cost <= left
-        if motion:
-            left -= cost
-    return RenderBudget(left, cpus, pixels, motion)
+    return RenderBudget(left, cpus, pixels)

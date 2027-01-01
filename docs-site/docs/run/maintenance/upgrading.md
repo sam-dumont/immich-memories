@@ -579,7 +579,7 @@ Mac builds after 2.2.2, and MLX runs on Apple Silicon only. So on an Intel Mac:
 
 - pictures are prepared from their metadata only: no picture checks, detectors or family-viewing
   pre-screen, and every picture is held to family viewing;
-- there is no Demucs, no local MLX model and no animated title effects;
+- there is no Demucs, no local MLX model and no GPU title effects.
 - rendering, titles, maps, the bundled music, upload and the web UI work as before.
 
 Upgrade with the extras that install there, keeping your version and any other options:

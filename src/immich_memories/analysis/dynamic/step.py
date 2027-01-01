@@ -165,7 +165,6 @@ class DynamicStep:
             PLANNED_BEAT_SECONDS,
             film.lengths,
             passages=passages,
-            animated_title_background=budget.moving_titles if budget else None,
             may_grow=self.may_grow,
         )
 

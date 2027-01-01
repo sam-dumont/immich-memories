@@ -51,7 +51,7 @@ def test_the_same_minute_of_film_with_two_or_eighteen_processors(tmp_path, monke
     }
 
 
-def test_motion_on_title_cards_takes_its_share_and_stays_still_with_too_little_time(
+def test_the_opening_counts_towards_film_length_without_spending_effects_time(
     tmp_path, monkeypatch
 ):
     # WHY: reproduce the processor allocation of the control render.
@@ -65,16 +65,10 @@ def test_motion_on_title_cards_takes_its_share_and_stays_still_with_too_little_t
         title_screens={"enabled": True, "animated_background": True},
     )
     planner = production_step(config, FilmContext(tmp_path, "year_in_review", ()))
-    cut = replace(cut_of(count=8), title_seconds=3.5, ending_seconds=0.0)
-    # 32 s plus a title can pay for either a 9.3 s moving title or a 28.19 s ramp.
-    plan = planner.plan(cut)
-    assert plan.animated_title_background is True
-    assert not plan.units
-    short = planner.plan(replace(cut, shots=cut.shots[:1]))
-    assert short.animated_title_background is False
-    plain = planner.plan(replace(cut, title_seconds=0))
-    assert plain.animated_title_background is None
-    assert [unit.effect for unit in plain.units] == ["speed-ramp"]
+    cut = replace(cut_of(count=7), title_seconds=3.5, ending_seconds=0.0)
+    # A 28.19 s ramp fits the 31 s film, but not its 28 s of shots alone.
+    assert [unit.effect for unit in planner.plan(cut).units] == ["speed-ramp"]
+    assert not planner.plan(replace(cut, title_seconds=0)).units
 
 
 def test_a_fast_processor_without_a_graphics_chip_can_afford_an_expensive_join(
@@ -140,7 +134,7 @@ def test_a_map_that_returns_is_budgeted_in_one_go():
 
     _, cut, pieces = journey(others=8)
     assert len(pieces) > 1
-    small = RenderBudget(0.0, 2, 1.0, None)
+    small = RenderBudget(0.0, 2, 1.0)
     cut = replace(cut, may_grow=600.0)
     full = replace(small, seconds=1000.0).fit(cut, [], pieces)
     assert len(full.effects) == len(pieces)

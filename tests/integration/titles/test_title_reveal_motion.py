@@ -448,9 +448,12 @@ def test_a_first_photo_the_beat_redraws_carries_on_from_the_title(
 
 
 @pytest.mark.parametrize("transfer", ["sdr", "hlg", "pq"])
-def test_effects_off_keeps_the_cpu_opening_and_month_backgrounds_still(
+def test_cpu_backgrounds_move_with_effects_off(
     transfer: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from immich_memories.ending_timing import ENDING_SECONDS
+    from tests.integration.features.film_probe import grey_frame, luma_difference
+
     monkeypatch.setenv("IMMICH_FORCE_CPU", "1")
     _title_renderer(monkeypatch, kernels=False)
     fps = 30
@@ -460,9 +463,10 @@ def test_effects_off_keeps_the_cpu_opening_and_month_backgrounds_still(
     film = _render_film(
         clip, tmp_path, CLIP_SECONDS, transfer=transfer, cards=True, effects_off=True
     )
-    frames = _gray_frames(film)
-    cut = int(TITLE_SECONDS * fps)
-    month = cut + int((CLIP_SECONDS - BORROWED_SECONDS) * fps)
-    # Look below the letters during the hold, after the fade from white.
-    for a, b in ((cut - 6, cut - 1), (month + fps // 2, month + 3 * fps // 2)):
-        assert np.abs(np.subtract(frames[a, BAND], frames[b, BAND], dtype=float)).mean() < 1
+    month = TITLE_SECONDS + CLIP_SECONDS - BORROWED_SECONDS
+    ending = float(ffprobe_stream(film)["duration"]) - ENDING_SECONDS
+    # One second apart, below the words and past the fade from white.
+    for at in (TITLE_SECONDS - 1.1, month + 0.5, ending + 0.1):
+        first = grey_frame(film, at, band="iw:ih/5:0:3*ih/4")
+        second = grey_frame(film, at + 1, band="iw:ih/5:0:3*ih/4")
+        assert luma_difference(first, second) > 2, at
