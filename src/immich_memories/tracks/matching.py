@@ -536,7 +536,26 @@ def _stood_out(
             left_out[NotUsed.OTHERS_STOOD_OUT] += 1
         else:
             chosen.append(outing)
+    if film.is_trip:
+        _add_strong_ones(chosen, outings, stands, left_out)
     return sorted(chosen, key=lambda o: o.line.start)
+
+
+def _add_strong_ones(
+    chosen: list[_Outing],
+    outings: Sequence[_Outing],
+    stands: dict[int, Standing],
+    left_out: Counter[NotUsed],
+) -> None:
+    """Give the places left on a trip to outings that clear the bar by themselves, though one like
+    them is in. Those that differ were served first, so this only ever adds."""
+    for outing in sorted(outings, key=lambda o: _best_first(o, stands[id(o)])):
+        if len(chosen) >= rules.STOOD_OUT_MOST:
+            return
+        taken = {day for other in chosen for day in other.days}
+        if stands[id(outing)].score >= rules.BAR and not taken & set(outing.days):
+            chosen.append(outing)
+            left_out[NotUsed.OTHERS_STOOD_OUT] -= 1
 
 
 def _is_no_ordinary(outing: _Outing, stand: Standing, outings: Sequence[_Outing]) -> bool:

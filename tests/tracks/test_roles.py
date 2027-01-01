@@ -182,7 +182,7 @@ def test_the_runs_before_setting_off_are_not_the_journey(tracks):
 # --- A few outings of a holiday ---
 
 
-def test_of_several_alike_a_holiday_keeps_the_best_and_says_why(tracks):
+def test_of_several_alike_a_holiday_keeps_the_strong_ones_and_says_why(tracks):
     outings = [
         loop(8, day=1),
         loop(9, day=3, at_km=200),
@@ -196,9 +196,9 @@ def test_of_several_alike_a_holiday_keeps_the_best_and_says_why(tracks):
 
     routes, tally = match_tracks(tracks, film(taken, window=days(8), trip=True))
 
-    # Four walks over the same flat country: the best of them, and never another one.
-    assert days_of(routes) == [5]
-    assert tally.not_used["others_stood_out_more"] >= 1
+    # Four walks over the same flat country: those that clear the bar by themselves, three at most.
+    assert days_of(routes) == [1, 3, 5]
+    assert sum(tally.not_used.values()) == 1
 
 
 def up(km: float, metres: float, **where: float) -> list[Fix]:
@@ -242,12 +242,30 @@ def test_a_sporty_holiday_shows_its_three_kinds_wherever_they_lie(tracks, on):
     assert holiday(tracks, sporty(*on)) == sorted(on)
 
 
-def test_of_five_alike_there_is_one(tracks):
+def test_of_five_alike_only_the_strong_ones_get_a_map(tracks):
     rides = [
         (loop(40 + 5 * d, day=d, at_km=90 * d + 500, kmh=20), "cycling", 20) for d in range(2, 7)
     ]
 
-    assert len(holiday(tracks, rides)) == 1
+    assert holiday(tracks, rides) == [5, 6]
+
+
+def test_a_second_strong_ride_joins_what_a_trip_already_shows(tracks):
+    long = (loop(89, day=2, at_km=500, kmh=18), "cycling", 40)
+    walk = (up(8, 700, day=3, at_km=520, kmh=3), "hiking", 30)
+    second = (loop(70, day=4, at_km=540, kmh=18), "cycling", 35)
+
+    assert holiday(tracks, [long, walk]) == [2, 3]
+    assert holiday(tracks, [long, walk, second]) == [2, 3, 4]
+
+
+def test_a_strong_ride_never_takes_the_place_of_another_kind(tracks):
+    [hike, _, run] = sporty(2, 4, 8)
+    best = (loop(89, day=4, at_km=560, kmh=18), "cycling", 40)
+    second = (loop(70, day=6, at_km=700, kmh=18), "cycling", 35)
+
+    assert holiday(tracks, [hike, best, second]) == [2, 4, 6]
+    assert holiday(tracks, [hike, best, second, run]) == [2, 4, 8]
 
 
 def getting_around(*on: int):

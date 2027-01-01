@@ -204,9 +204,10 @@ ride is ordinary for another. So a commute, a loop you do every week and a long 
 photographed are left out by themselves, and none is a normal answer. Two people who recorded the same
 outing count once.
 
-In a longer film a second and a third outing have to add something: another way to move, or clearly another
-landscape, such as a walk on the coast after one in the mountains. Of several alike the best one is kept. So a
-sporty holiday shows its hike, its ride and its run, and one where the bikes were for getting around
+For a second or third map the app looks first for a different kind of outing. A walk on the coast
+counts as different from one in the mountains. Of several alike, a month or a year keeps the best
+one. A holiday can keep more than one if each stands out on its own and there's room.
+So a sporty holiday shows its hike, its ride and its run, and one where the bikes were for getting around
 shows fewer or none. What comes second needn't fill its day, a run never
 does, but it isn't among your shortest, nor done over and over.
 
@@ -252,8 +253,9 @@ on it where it was taken. The film keeps its photos and their order, and ends on
 
 It doesn't matter what kind of film it is. What gets a map is what
 [the table above](#what-a-film-does-with-them) keeps: the race itself in a film of that day, up to three
-outings that stood out in a holiday, a month or a year, every day of a journey. Each day has its own
-map, with the way and the figures of that day. A commute or your usual ride never has one.
+outings that stood out in a holiday, a month or a year, every day of a journey. On a holiday, different
+kinds of outings come first. A second or third big ride or hike gets a map when there is a place left.
+Each day has its own map, with the way and the figures of that day. A commute or your usual ride never has one.
 
 The route fills its side of the map, a short circuit too. Only one so small that the satellite picture would
 blur stays smaller.
