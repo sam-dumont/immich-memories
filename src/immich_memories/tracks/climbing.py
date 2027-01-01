@@ -29,18 +29,15 @@ def device_climb(line: Line, total: float) -> float | None:
     """Keep the device's total unless its own heights rule that much climbing out."""
     known = np.isfinite(line.altitudes)
     along = line.along()
-    rises = np.diff(line.altitudes[known])
-    steps = np.diff(along[known])
-    if _has_jump(rises, steps):
-        return None
-    # Raw rises include sensor noise, so they already err on the generous side.
-    recorded = float(rises[rises > 0].sum())
-    if total <= recorded:
-        return total
-    if total > along[-1]:
+    positions, heights = along[known], line.altitudes[known]
+    steps = np.diff(positions)
+    if total > along[-1] or _has_jump(np.diff(heights), steps):
         return None
     if not len(steps):
         return total
+    # Adding every uptick counts the same sensor wobble thousands of times.
+    # Check the device against the same smoothed profile used for our own estimate.
+    recorded = _rises(_averaged(positions, heights, _FINE_M), _FINE_STEP_M)
     # A rise and fall need two samples per averaging window. Where the file is
     # sparser, allow a missed hill of one coarse step per window.
     sparse = along[-1] - steps[steps <= _FINE_M / 2].sum()

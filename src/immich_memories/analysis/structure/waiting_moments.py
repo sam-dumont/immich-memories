@@ -33,6 +33,7 @@ from immich_memories.analysis.stories.rule_quality import SOFT
 from immich_memories.analysis.stories.rule_reader import NO_CLEAN_PICTURE
 from immich_memories.analysis.stories.slots import weight_caps
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
+from immich_memories.analysis.structure.people_and_views import needs_people, offer_people
 from immich_memories.analysis.structure.unvouched_filler import (
     drop_unvouched_filler,
     filler_evidence,
@@ -146,7 +147,7 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
     A film with no room asks nothing. One that grows is timed again on its own title budget; the
     shots it had keep their holds, since the new ones only fit the time nobody used.
     """
-    if ports.subject_reading is None:
+    if ports.subject_reading is None and not needs_people(run.carriers):
         return {}
     caps = weight_caps(selection.slots)
     # A quiet week with nothing but refused pictures weighs none: it is worth the one shot it
@@ -189,7 +190,9 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
         budget_of=budget_of,
         seconds_of=run.screen.seconds,
     )
-    seated = seat_waiting_moments(run.carriers, room)
+    seated = offer_people(run.carriers, room)
+    if ports.subject_reading is not None:
+        seated = seat_waiting_moments(seated, room)
     if len(seated) > len(run.carriers):
         run.carriers = seated
         if source.render_timing is not None:

@@ -14,7 +14,12 @@ from immich_memories.processing.assembly_config import (
     transition_type,
 )
 from immich_memories.processing.assembly_engine import decide_transitions
-from immich_memories.processing.film_timeline import ShotTimes, lay_out, measure_film_timeline
+from immich_memories.processing.film_timeline import (
+    ShotTimes,
+    fit_finished_film,
+    lay_out,
+    measure_film_timeline,
+)
 from immich_memories.processing.join_policy import fit_joins, overlap_seconds
 from immich_memories.processing.map_move_timing import StillMapTiming
 from immich_memories.processing.shot_layout import SharedSlot, grouped
@@ -227,7 +232,10 @@ def _laid_out(
         [clip.duration for clip in sequence],
         transition_duration,
     )
-    return _slots_at_length(sequence, transitions, transition_duration), transitions
+    sequence = _slots_at_length(sequence, transitions, transition_duration)
+    return fit_finished_film(
+        sequence, transitions, transition_duration, requested=plan.target_duration
+    ), transitions
 
 
 def preview_layout(

@@ -111,6 +111,7 @@ from immich_memories.analysis.structure.framing import (
 from immich_memories.analysis.structure.freed_slots import further_frames
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.analysis.structure.owner_required import admit_owner_required
+from immich_memories.analysis.structure.people_and_views import limit_views, play_order
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
     with_people_condition_exclusion,
@@ -369,6 +370,8 @@ def _plan_structure(
         write_secret_file(
             audit_dir / "shared-partners.private.json", json.dumps(joined, separators=(",", ":"))
         )
+        # A shared screen moves whole. Only now are its partners known.
+        run.carriers[:] = play_order(run.carriers)
     outcome.timing_binding = _timing_binding(source, run)
     write_for_cut(source, run.carriers, outcome.share_log.get("verdicts", {}))
     facts = PlanFacts(
@@ -664,6 +667,8 @@ def _select(
         if is_the_film
         else {}
     )
+    if is_the_film:
+        limit_views(run, source, material.builder.quality, era_of)
     check_finished_cut(
         source,
         selection,
@@ -719,6 +724,7 @@ def _demote_saved_clips(run: PlanRun, source, ports, selection, material, wall, 
         admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
         era_of=era_of,
         owner_required=source.owner_required_asset_ids,
+        motion_residuals=source.motion_residuals,
         **of_the_era,
     )
     selection.leave_out(silenced, EXPORT_NO_VOICE)

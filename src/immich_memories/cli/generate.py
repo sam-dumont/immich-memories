@@ -620,6 +620,8 @@ def register_generate_commands(main: click.Group) -> None:
                             no_render=no_render,
                             cut_album=cut_album,
                             accept_any_provenance=accept_any_provenance,
+                            owner_required_asset_ids=include_asset,
+                            owner_excluded_asset_ids=exclude_asset,
                         )
                         return
 

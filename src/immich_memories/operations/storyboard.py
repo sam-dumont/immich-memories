@@ -1,7 +1,7 @@
 """The cut in shot order, read from an attempt directory: what the video will play.
 
 The story view ranks stories by weight, which is how the editor thinks. The video
-plays in capture order, which is how the viewer sees it. This module reads the
+plays in the order saved with the cut. This module reads the
 `plan.private.json` every attempt writes, lays the renderer's intervals from
 `render-projection.private.json` over it, and yields one shot per carrier in the
 order they will play: capture day, the story each was granted to, the moment it
@@ -300,6 +300,19 @@ def _episode_titles(story: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
+def playback_rows(plan: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Use the order bound to the render, including its opening and closing screens.
+
+    An older plan without a binding or a revision that adds pictures still needs
+    its rows placed on the camera clock.
+    """
+    rows = list(plan.get("carriers") or ())
+    binding = plan.get("render_timing")
+    if isinstance(binding, dict) and binding.get("source_ids") == [r.get("asset_id") for r in rows]:
+        return rows
+    return sorted(rows, key=lambda row: str(row.get("taken") or ""))
+
+
 def storyboard_from_plan(
     plan: Mapping[str, Any],
     projection: Mapping[str, Any] | None,
@@ -307,7 +320,7 @@ def storyboard_from_plan(
     title_extras: Mapping[str, Any] | None = None,
     effects: DynamicPlan | None = None,
 ) -> Storyboard:
-    """Every carrier in capture order, timed and placed the way the renderer will play it.
+    """Every carrier in play order, timed and placed the way the renderer will play it.
 
     `title_extras` are the title settings a render adds from the config and the cut's memory
     (the maps, the home base); without them the film is laid out with plain cards.
@@ -315,7 +328,7 @@ def storyboard_from_plan(
     """
     story = plan.get("story") or {}
     titles = _episode_titles(story)
-    rows = sorted(plan.get("carriers") or (), key=lambda row: str(row.get("taken") or ""))
+    rows = playback_rows(plan)
     granted = [_granted_seconds(projection, row) for row in rows]
     squeeze, positions, film_seconds = _film_timing(plan, rows, granted, title_extras, effects)
     start = 0.0

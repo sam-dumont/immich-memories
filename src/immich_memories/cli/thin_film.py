@@ -61,7 +61,7 @@ def stop_for_thin_cut(
     from immich_memories.planning.auto_duration import automatic_film_floor
 
     floor = automatic_film_floor(decision, memory_type=memory_type, title_seconds=title_seconds)
-    shown = _content_seconds(result)
+    shown = selected_content_seconds(result)
     if shown >= floor:
         return
     shots = len(result.selected_clips)
@@ -74,7 +74,7 @@ def stop_for_thin_cut(
     sys.exit(0)
 
 
-def _content_seconds(result: Any) -> float:
+def selected_content_seconds(result: Any) -> float:
     """What the cut shows, as the planner counted it: shots sharing a screen count once."""
     from immich_memories.analysis.judgments.json_numbers import exact_number
 

@@ -334,3 +334,117 @@ def test_the_zone_immich_gives_says_whether_a_moment_is_known(zone, known):
         asset.model_dump(by_alias=True, mode="json") | {"exifInfo": {"timeZone": zone}}
     )
     assert film_module._fix(told, lambda _: False).zoned is known
+
+
+@pytest.mark.parametrize("sport", ["hiking", "cycling", "running"])
+def test_a_date_without_a_catalogue_row_keeps_only_the_outing(tracks, sport):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from immich_memories.cli.generate_resolution import resolve_special_day
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import LAT, LON, START
+
+    route = loop(24, kmh=5)
+    keep(tracks, "outing", route, sport)
+    along = assets(route, 18)
+    during = START + timedelta(hours=1)
+    unplaced = picture("unplaced", during)
+    elsewhere = picture("star", during, position=(LAT + 1, LON), camera="Phone 2")
+    elsewhere.is_favorite = True
+    before = picture("before", START - timedelta(minutes=1))
+    after = picture("after", route[-1].time + timedelta(minutes=1))
+    videos, photos, params = special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=resolve_special_day(START.date(), "special_day"),
+        assets=[before, after],
+        photo_assets=[*along, unplaced, elsewhere],
+        config=Config(),
+    )
+
+    assert videos == []
+    assert photos == [*along, unplaced]
+    assert params["occasion"]["kind"] == "outing"
+    assert params["window"] == (START, route[-1].time)
+
+
+def test_an_outing_without_a_row_takes_the_same_title_as_a_scan():
+    from immich_memories.i18n import written_day
+    from immich_memories.titles.film_title import TitleSource, resolve_film_title
+
+    day = DAY.start.date()
+    run = {
+        "enabled": True,
+        "clips": [],
+        "config": Config(title_screens={"locale": "fr"}),
+        "memory_type": "special_day",
+        "date_range": DAY,
+        "person_names": [],
+        "memory_preset_params": {"day": day, "occasion": {"kind": "outing"}},
+    }
+    title, _, source = resolve_film_title(title_override=None, **run)
+    assert (title, source) == (written_day(day, "fr", year=True), TitleSource.OCCASION)
+    assert resolve_film_title(title_override=None, event=lambda: "Race", **run)[0] == "Race"
+    assert resolve_film_title(title_override="Mine", event=lambda: "Race", **run)[0] == "Mine"
+
+
+def test_an_unrecorded_day_keeps_both_phones(tracks):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from immich_memories.cli.generate_resolution import resolve_special_day
+    from tests.tracks.synthetic import LAT, LON, START
+
+    left = picture("left", START, position=(LAT, LON))
+    right = picture("right", START, position=(LAT + 1, LON), camera="Phone 2")
+    given = resolve_special_day(START.date(), "special_day")
+    assert special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=given,
+        assets=[],
+        photo_assets=[left, right],
+        config=Config(),
+    ) == ([], [left, right], given)
+
+
+def test_a_short_recording_must_not_take_over_the_day(tracks):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from immich_memories.cli.generate_resolution import resolve_special_day
+    from tests.tracks.synthetic import LAT, LON, START
+
+    walk = out(2)
+    keep(tracks, "walk", walk)
+    photos = [
+        *assets(walk, 9),
+        picture("party", START + timedelta(hours=8), position=(LAT + 1, LON)),
+    ]
+    _, selected, params = special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=resolve_special_day(START.date(), "special_day"),
+        assets=[],
+        photo_assets=photos,
+        config=Config(),
+    )
+    assert selected == photos
+    assert params["window"] is None
+
+
+def test_a_catalogued_outing_filters_the_other_phone_too(tracks):
+    from immich_memories.cli._editorial_context import special_day_sources
+    from tests.tracks.synthetic import LAT, LON, START
+
+    walk = out(20)
+    keep(tracks, "walk", walk)
+    photos = assets(walk, 18)
+    elsewhere = picture("away", START, position=(LAT + 1, LON), camera="Phone 2")
+    params = {
+        "day": START.date(),
+        "window": (START, walk[-1].time),
+        "occasion": {"kind": "outing"},
+        "title": "Our walk",
+    }
+    _, selected, narrowed = special_day_sources(
+        memory_type="special_day",
+        memory_preset_params=params,
+        assets=[],
+        photo_assets=[*photos, elsewhere],
+        config=Config(),
+    )
+    assert selected == photos
+    assert narrowed["title"] == "Our walk"

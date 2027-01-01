@@ -66,6 +66,7 @@ def _summer(
     *,
     locale: str = "en",
     thesis: str | None = THESIS,
+    summary: str | None = None,
     enabled: bool | None = None,
     model_text: bool = True,
     model: bool = True,
@@ -89,7 +90,7 @@ def _summer(
         date_range=DateRange(datetime(2025, 6, 1), datetime(2025, 8, 31, 23, 59)),
         person_names=[],
         memory_preset_params={"season": "summer", "hemisphere": "north"},
-        stories=FilmStories(thesis=thesis, places=PLACES),
+        stories=FilmStories(thesis=thesis, summary=summary, places=PLACES),
         subtitle_reader=reader if judge is not None else None,
     )
     return title, sub, len(made)
@@ -353,3 +354,63 @@ def test_the_conformance_probe_reads_the_real_reader_path(monkeypatch, subtitle,
 
     assert result.valid is valid, result.quality
     assert result.calls == 1
+
+
+def test_a_period_subtitle_reads_the_finished_cut_instead_of_the_wider_episode():
+    judge = FakeJudge('{"subtitle": "The garden picnic"}')
+    final = "Everyone shared a picnic in the garden."
+    _, subtitle, _ = _summer(judge, thesis="First rowing lessons", summary=final)
+    assert final in judge.prompts[0]
+    assert "rowing" not in judge.prompts[0]
+    assert subtitle == "The garden picnic"
+
+
+def _day(title, subtitle, *, override=None, model=True):
+    from immich_memories.titles.title_suggestion import TitleSuggestion
+
+    return resolve_film_title(
+        enabled=True,
+        title_override=None,
+        subtitle_override=override,
+        clips=[],
+        config=_config("fr", model=model),
+        memory_type="special_day",
+        date_range=DateRange(datetime(2025, 6, 1), datetime(2025, 6, 1, 23, 59)),
+        person_names=[],
+        memory_preset_params={
+            "day": datetime(2025, 6, 1).date(),
+            "title": "Our garden party",
+            "subtitle": "A first afternoon walk at Lakeview",
+            "title_locale": "en",
+        },
+        stories=FilmStories(places=PLACES),
+        ask=lambda **_: TitleSuggestion(title=title, subtitle=subtitle),
+    )
+
+
+@pytest.mark.parametrize("copied", ["Our garden party", "First afternoon walk"])
+def test_a_translated_day_cannot_repeat_the_old_language_in_the_subtitle(copied):
+    assert _day("Le pique-nique 2025", copied)[:2] == ("Le pique-nique 2025", None)
+
+
+def test_an_untranslated_model_title_falls_back_to_the_localized_date():
+    assert _day("Our garden party, 2025", None)[:2] == _day(None, None, model=False)[:2]
+
+
+def test_a_day_cannot_put_a_different_town_under_the_first():
+    assert _day("Hillford 2025", "À Lakeview")[:2] == ("Hillford 2025", None)
+    assert _day("Le pique-nique 2025", "Lakeview")[1] == "Lakeview"
+    assert _day("Hillford 2025", "À Hillford")[1] == "À Hillford"
+    assert _day("Hillford 2025", "À Hillford", override="À Lakeview")[1] == "À Lakeview"
+
+
+def test_dropping_the_only_year_also_falls_back_to_the_localized_date():
+    assert _day("Hillford", "À Lakeview, 2025")[:2] == _day(None, None, model=False)[:2]
+
+
+def test_a_subtitle_about_only_the_discarded_episode_is_refused():
+    judge = FakeJudge('{"subtitle": "Rowing lessons"}')
+    title, subtitle, _ = _summer(
+        judge, thesis="First rowing lessons", summary="A picnic in the garden."
+    )
+    assert (title, subtitle) == ("Summer 2025", None)

@@ -482,9 +482,11 @@ class ProductionPostCardBackend:
             if self.allow_live_motion is not None and self._fetch_preview is not None
             else None
         )
-        read_preview = demanded_previews or (
-            lambda asset_id: cached_preview_bytes(self._thumbnail_cache, asset_id)
-        )
+
+        def cached_preview(asset_id: str) -> bytes | None:
+            return cached_preview_bytes(self._thumbnail_cache, asset_id)
+
+        read_preview = demanded_previews or cached_preview
         thumbnail_hasher = CachedThumbnailHasher(
             source.bank_dir.parent / "thumbnail-hashes.sqlite", read_preview
         )
@@ -496,9 +498,7 @@ class ProductionPostCardBackend:
         )
         resources.callback(scene_prints.close)
         # Previews the run already prepared, never a fetch: the collage check asks no one.
-        composed = preview_collage_check(
-            lambda asset_id: cached_preview_bytes(self._thumbnail_cache, asset_id)
-        )
+        composed = preview_collage_check(cached_preview)
 
         moving = {
             asset
@@ -539,6 +539,7 @@ class ProductionPostCardBackend:
                 scene_print=scene_prints,
                 thumbnail_metrics=thumbnail_metrics,
                 composed=composed,
+                cached_preview=cached_preview,
                 # Narrowed so a violator never names a story or episode title (#1954);
                 # `_plan_structure` narrows the same way, idempotently, before planning.
                 rules=RuleStructureReader(
@@ -567,6 +568,7 @@ class ProductionPostCardBackend:
             scene_print=scene_prints,
             thumbnail_metrics=thumbnail_metrics,
             composed=composed,
+            cached_preview=cached_preview,
             resolve_motion=production_motion_resolver(source),
             resolve_windows=resolve_windows,
             moments=moments,
@@ -792,6 +794,7 @@ def _cut_straight(
         film, timeline, [shot["asset_id"] for shot in shots]
     )
     plan["content_cap_seconds"] = timeline.content_budget
+    plan["content_seconds"] = round(seconds, 6)
     if plan.get("duration_realization"):
         plan["duration_realization"] |= {
             "content_budget_seconds": timeline.content_budget,
@@ -901,7 +904,10 @@ def _validate_structure_carriers(result: StructurePlanningResult, *, allowed_ids
         raise ValueError("structure planner selected the same source more than once")
     if not set(selected_ids).issubset(allowed_ids):
         raise ValueError("structure planner selected outside the conserved input")
-    if carriers != sorted(carriers, key=itemgetter("taken")):
+    from immich_memories.analysis.structure.people_and_views import play_order
+
+    ordered = sorted(carriers, key=itemgetter("taken"))
+    if carriers != ordered and carriers != play_order(ordered):
         raise ValueError("structure planner carriers must be chronological")
 
 

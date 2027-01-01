@@ -17,6 +17,7 @@ from pathlib import Path
 
 from immich_memories.analysis.clips.bound_sample import source_metadata_digest
 from immich_memories.analysis.clips.motion_facts import flow_residual
+from immich_memories.analysis.corpus.video_displays import fixed_display
 from immich_memories.api.models import Asset
 from immich_memories.db import Store
 from immich_memories.store.cut_measurements import (
@@ -34,11 +35,18 @@ def measure_frame_motion(paths: Sequence[Path]) -> dict:
     import cv2
 
     frames = []
+    samples = []
     for path in paths:
         image = cv2.imread(str(path))
         if image is not None:
             frames.append(cv2.cvtColor(cv2.resize(image, (320, 240)), cv2.COLOR_BGR2GRAY))
-    return flow_residual(frames)
+            samples.append(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
+    fact = flow_residual(frames)
+    # Optional evidence beside the existing measurement. A previously measured clip
+    # without this field keeps its cached answer and needs no extra playback request.
+    if fixed_display(samples):
+        fact["fixed_display"] = True
+    return fact
 
 
 def videos_owing_motion(

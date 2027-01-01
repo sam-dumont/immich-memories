@@ -31,6 +31,7 @@ from immich_memories.titles.title_guards import calendar_words_in, invented_name
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
+    from immich_memories.titles.film_stories import FilmStories
 
 logger = logging.getLogger(__name__)
 
@@ -126,10 +127,13 @@ def read_subtitle(
     thesis: str,
     places: Sequence[str],
     locale: str,
+    summary: str | None = None,
 ) -> str | None:
     """The reader's subtitle for this film, or None: an empty answer, an unusable one, or
     one that fails a check."""
-    prompt = subtitle_prompt(title=title, thesis=thesis, language=language_name(locale))
+    # The first reading covers whole episodes. Only the final summary counts the cut's shots.
+    subject = summary or thesis
+    prompt = subtitle_prompt(title=title, thesis=subject, language=language_name(locale))
     raw = judge.ask(
         "film-subtitle",
         prompt,
@@ -143,7 +147,12 @@ def read_subtitle(
     subtitle = bounded_model_text(answer, max_chars=SUBTITLE_MAX_CHARS)
     if not subtitle:
         return None
-    if failed := failed_checks(subtitle, title=title, thesis=thesis, places=places, locale=locale):
+    if summary:
+        words = set(_content(subtitle, locale))
+        omitted = set(_content(thesis, locale)).difference(_content(summary, locale))
+        if words and words <= omitted:
+            return None
+    if failed := failed_checks(subtitle, title=title, thesis=subject, places=places, locale=locale):
         logger.info("The film's subtitle was not shown: %s", ", ".join(failed))
         return None
     return subtitle
@@ -211,6 +220,54 @@ def _places_named(lowered: str, places: Sequence[str]) -> set[str]:
         for place in places
         if len(place) > 2 and re.search(rf"(?<![\w-]){re.escape(place.lower())}(?![\w-])", lowered)
     }
+
+
+def _phrase(text: str) -> str:
+    """Whole words only. A model may recase them or append a year."""
+    return " ".join(name_words(text.casefold()))
+
+
+def _copied(line: str, foreign: Sequence[str], names: set[str]) -> bool:
+    """A line lifted from a catalogue in another language, except the cut's proper names."""
+    words = _phrase(line)
+    if not words or words in names:
+        return False
+    return any(f" {words} " in f" {entry} " for entry in foreign)
+
+
+def _without_subtitle(title: str, subtitle: str) -> tuple[str | None, None]:
+    """When the only year went with the subtitle, let the localized date name the day."""
+    if _YEAR.search(subtitle) and not _YEAR.search(title):
+        return None, None
+    return title, None
+
+
+def checked_day_lines(
+    title: str,
+    subtitle: str | None,
+    *,
+    params: dict,
+    stories: FilmStories | None,
+    people: Sequence[str],
+    locale: str,
+) -> tuple[str | None, str | None]:
+    """The model may translate a catalogue row. It cannot quote it or switch towns mid-card."""
+    places = stories.places if stories else ()
+    if (params.get("title_locale") or "en") != locale:
+        foreign = [_phrase(params.get(key) or "") for key in ("title", "subtitle", "what")]
+        names = {_phrase(name) for name in (*places, *people)}
+        if stories:
+            names.update(_phrase(name) for story in stories.stories for name in story.people)
+        if _copied(title, foreign, names):
+            return None, None
+        if subtitle and _copied(subtitle, foreign, names):
+            return _without_subtitle(title, subtitle)
+    if subtitle:
+        above = _places_named(title.lower(), places)
+        below = _places_named(subtitle.lower(), places)
+        if above and below and above.isdisjoint(below):
+            return _without_subtitle(title, subtitle)
+    return title, subtitle
 
 
 def _repeats(lowered: str, mine: list[str], title: str, locale: str) -> bool:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, replace
-from datetime import date, datetime
+from datetime import date, datetime, time
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -18,7 +18,13 @@ from immich_memories.tracks.clocks import PictureFix, Pictures
 from immich_memories.tracks.fetch import fetch_tracks
 from immich_memories.tracks.library import TrackLibrary, track_library
 from immich_memories.tracks.line import epoch
-from immich_memories.tracks.matching import Film, TrackTally, match_tracks, standout_windows
+from immich_memories.tracks.matching import (
+    Film,
+    Standout,
+    TrackTally,
+    match_tracks,
+    standout_outings,
+)
 from immich_memories.tracks.outings import outings_in
 from immich_memories.tracks.places import with_places
 
@@ -45,7 +51,7 @@ class RecordedOutings:
 
     def in_year(
         self, year: int, assets: list[Asset], captions: Mapping[str, str]
-    ) -> dict[date, tuple[datetime, datetime]]:
+    ) -> dict[date, Standout]:
         """The stretch of each day its standout outing filled, on the pictures' clock."""
         from immich_memories.timeperiod import calendar_year
 
@@ -58,7 +64,35 @@ class RecordedOutings:
             cameras=HouseholdCameras(assets),
             captions_of=lambda _ids: captions,
         )
-        return standout_windows(self.library, self.recorded, film)
+        return standout_outings(self.library, self.recorded, film)
+
+
+def recorded_day(
+    day: date, assets: list[Asset], config: Config, *, catalogued: bool, dry_run: bool
+) -> Standout | None:
+    """Use the scan's rule on a single date, from local recordings and prepared facts only."""
+    from immich_memories.timeperiod import DateRange
+
+    try:
+        library = track_library()
+        listing = library.kept.listing() if dry_run else library.refresh()
+        if not listing.tracks:
+            return None
+        span = DateRange(datetime.combine(day, time.min), datetime.combine(day, time.max))
+        is_subject = _subject_check(())
+        film = Film(
+            windows=(span,),
+            pictures=Pictures([_fix(asset, is_subject) for asset in assets]),
+            cameras=HouseholdCameras(assets),
+            captions_of=lambda ids: _captions(config, ids),
+            # A row already cleared the bar among a year's pictures.
+            is_one_event=catalogued,
+        )
+        return standout_outings(library, outings_in(listing.tracks), film).get(day)
+    # WHY: optional recordings must never prevent generation or leak paths in errors.
+    except Exception as error:  # noqa: BLE001
+        logger.warning("Day could not be checked for an outing: %s", type(error).__name__)
+        return None
 
 
 def _refresh(

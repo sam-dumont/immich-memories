@@ -276,8 +276,21 @@ def _model_suggested_title(
 
     if not suggestion or not getattr(suggestion, "title", None):
         return None, subtitle_override, None
-    subtitle = getattr(suggestion, "subtitle", None) or subtitle_override
-    return suggestion.title, subtitle, TitleSource.MODEL
+    title, subtitle = suggestion.title, getattr(suggestion, "subtitle", None)
+    if memory_type == "special_day":
+        from immich_memories.titles.film_subtitle import checked_day_lines
+
+        title, subtitle = checked_day_lines(
+            title,
+            subtitle,
+            params=memory_preset_params or {},
+            stories=stories,
+            people=person_names,
+            locale=locale,
+        )
+        if not title:
+            return None, subtitle_override, None
+    return title, subtitle_override or subtitle, TitleSource.MODEL
 
 
 def _asks_the_model(
@@ -336,6 +349,17 @@ def _titled_by_its_event(
     return title, subtitle, TitleSource.EVENT
 
 
+def _outing_title(memory_type: str | None, params: dict | None, locale: str) -> str | None:
+    """The scan names an outing by its date unless the film proves an event's own name."""
+    from immich_memories.i18n import written_day
+
+    if memory_type != "special_day" or not params or not params.get("day"):
+        return None
+    if (params.get("occasion") or {}).get("kind") != "outing":
+        return None
+    return written_day(params["day"], locale, year=True)
+
+
 def _years_in(clips: list[Any]) -> set[int]:
     """The years the selected pictures were taken in, as the film's dates read them."""
     taken = (getattr(getattr(c, "asset", None), "local_taken_at", None) for c in clips)
@@ -368,6 +392,7 @@ def _subtitle_from_the_thesis(
             reader(),
             title=title,
             thesis=thesis,
+            summary=stories.summary if stories is not None else None,
             places=stories.places if stories is not None else (),
             locale=resolve_film_locale(config.title_screens.locale),
         )
@@ -497,6 +522,9 @@ def resolve_film_title(
             stories=stories,
             subtitle_reader=subtitle_reader,
         )
+
+    if outing := _outing_title(memory_type, memory_preset_params, locale):
+        return outing, subtitle_override, TitleSource.OCCASION
 
     own = special_day_title(config, memory_preset_params, memory_type, date_range.start)
     if place := _trip_place_title(memory_type, memory_preset_params, locale):

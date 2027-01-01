@@ -27,6 +27,60 @@ if TYPE_CHECKING:
     from immich_memories.processing.shot_layout import FilmScreen
 
 
+_SCOPE_FROM_OUTING = "the standout recording and its pictures"
+
+
+def special_day_sources(
+    *,
+    memory_type: str | None,
+    assets: list,
+    photo_assets: list | None,
+    memory_preset_params: dict | None,
+    config: Config,
+    dry_run: bool = False,
+) -> tuple[list, list | None, dict | None]:
+    """Settle what the day was about before sizing, choosing favourites or grouping extras."""
+    from immich_memories.automation.catalogue import SCOPE_UNCATALOGUED
+    from immich_memories.tracks.film import recorded_day
+
+    assets, photo_assets = narrow_to_special_event(
+        memory_type=memory_type,
+        assets=assets,
+        photo_assets=photo_assets,
+        memory_preset_params=memory_preset_params,
+    )
+    params = with_the_days_occasion(
+        memory_type, memory_preset_params, (assets, photo_assets), config
+    )
+    unchanged = assets, photo_assets, params
+    if memory_type != "special_day" or not params or params.get("event_id"):
+        return unchanged
+    kind = (params.get("occasion") or {}).get("kind")
+    catalogued = kind == "outing"
+    if not catalogued and (
+        params.get("window_origin") != SCOPE_UNCATALOGUED or kind in ("birth", "birthday")
+    ):
+        return unchanged
+    outing = recorded_day(
+        params["day"],
+        [*assets, *(photo_assets or [])],
+        config,
+        catalogued=catalogued,
+        dry_run=dry_run,
+    )
+    if not outing:
+        return unchanged
+    return (
+        *_members(assets, photo_assets, tuple(outing.members)),
+        {
+            **params,
+            "occasion": {"kind": "outing"},
+            "window": outing.window,
+            "window_origin": _SCOPE_FROM_OUTING,
+        },
+    )
+
+
 def narrow_to_special_event(
     *,
     memory_type: str | None,
@@ -37,16 +91,21 @@ def narrow_to_special_event(
     """Keep only the catalogued members of a special event, components included."""
     if memory_type != "special_day":
         return assets, photo_assets
-    from immich_memories.analysis.sources.event_scope import (
-        select_source_members,
-        validate_special_event_scope,
-    )
-    from immich_memories.analysis.sources.live_photos import drop_live_photo_components
+    from immich_memories.analysis.sources.event_scope import validate_special_event_scope
 
     params = memory_preset_params or {}
     members = validate_special_event_scope(params.get("event_id"), params.get("asset_ids", ()))
     if not members:
         return assets, photo_assets
+    return _members(assets, photo_assets, members)
+
+
+def _members(
+    assets: list, photo_assets: list | None, members: Sequence[str]
+) -> tuple[list, list | None]:
+    from immich_memories.analysis.sources.event_scope import select_source_members
+    from immich_memories.analysis.sources.live_photos import drop_live_photo_components
+
     narrowed = drop_live_photo_components(
         list(select_source_members(assets, members)), photo_assets or []
     )
@@ -317,13 +376,18 @@ def resolve_editorial_pool(
     # metadata for events and capture runs before entering the same source boundary.
     contextual = None
     if context.album_ref is None:
+        from immich_memories.api.models import asset_of
+
+        members = context.event_asset_ids if context.special_event_id else None
+        if context.window_origin == _SCOPE_FROM_OUTING:
+            members = tuple(asset_of(source).id for source in selected)
         contextual = discover_source_context(
             client,
             library_source_scope(
                 client,
                 config,
                 context.date_ranges,
-                asset_ids=context.event_asset_ids if context.special_event_id else None,
+                asset_ids=members,
                 accept_any_provenance=context.accept_any_provenance,
                 forwarded_stand_ins=context.forwarded_stand_ins,
             ),

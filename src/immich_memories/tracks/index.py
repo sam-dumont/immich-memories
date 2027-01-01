@@ -28,7 +28,8 @@ from immich_memories.tracks.reading import TrackKind, TrackProblem
 # 2: the power of a ride.
 # 4: check the recording before counting its climb and distance.
 # 5: check the device climb against the recorded heights.
-READER_VERSION = 5
+# 6: check device climb against a smoothed profile before trusting noisy heights.
+READER_VERSION = 6
 _WRITE_LOCK_CLASS = 871_0022
 
 

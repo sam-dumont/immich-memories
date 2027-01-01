@@ -150,6 +150,10 @@ def test_effects_on_choose_the_same_shots_in_a_film_as_long(tmp_path, today, str
     attempt = _made(tmp_path)
 
     assert _cut_of(attempt) == straight
+    recorded = json.loads((attempt / "plan.private.json").read_text())
+    assert (
+        recorded["content_seconds"] == recorded["duration_realization"]["selected_content_seconds"]
+    )
     assert [row[0] for row in straight[1]] == [row[0] for row in today[1]]
     # What two shots had in common in a fade is gone from both: the film is as long as it was.
     long = [inputs["binding"]["timeline"]["target_duration"] for inputs, _ in (today, straight)]

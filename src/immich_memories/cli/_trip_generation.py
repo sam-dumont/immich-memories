@@ -252,6 +252,8 @@ def handle_trip_generation(
     no_render: bool = False,
     cut_album: AlbumRequest | None = None,
     accept_any_provenance: bool = False,
+    owner_required_asset_ids: tuple[str, ...] = (),
+    owner_excluded_asset_ids: tuple[str, ...] = (),
     explicit_output: bool = False,
 ) -> None:
     """Detect trips, select, and generate video for each."""
@@ -373,6 +375,8 @@ def handle_trip_generation(
             no_render=no_render,
             cut_album=cut_album,
             accept_any_provenance=accept_any_provenance,
+            owner_required_asset_ids=owner_required_asset_ids,
+            owner_excluded_asset_ids=owner_excluded_asset_ids,
         )
 
         console.print()

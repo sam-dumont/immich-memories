@@ -59,6 +59,7 @@ if TYPE_CHECKING:
 
     from immich_memories.db import Store
     from immich_memories.tracks.film import RecordedOutings
+    from immich_memories.tracks.matching import Standout
 
 logger = logging.getLogger(__name__)
 
@@ -281,7 +282,7 @@ class _Proposed(NamedTuple):
     day: date
     items: list
     occasion: Occasion
-    outing: Occasion | None = None
+    outing: _Proposed | None = None
 
 
 @dataclass(frozen=True)
@@ -324,18 +325,18 @@ def _proposed(
     away_km: float,
     filmable: _Filmable,
     app_named_only: bool,
-    outings: Mapping[date, tuple[datetime, datetime]],
+    outings: Mapping[date, Standout],
 ) -> list[_Proposed]:
     """The runs that were an occasion a film can be cut from."""
     proposed: list[_Proposed] = []
     for day, items in runs.items():
         occasion = occasion_of(day, items, births=births, home=home, away_km=away_km)
         if occasion is None or occasion.kind == "event":
-            outing = _filmable_outing(outings.get(day), items, filmable)
+            outing = _filmable_outing(day, outings.get(day), items, filmable)
             if occasion and not app_named_only:
                 proposed.append(_Proposed(day, items, occasion, outing))
             elif outing:
-                proposed.append(_Proposed(day, items, outing))
+                proposed.append(outing)
             continue
         if not filmable(pictures_of(occasion, items)):
             logger.info("%s, a %s, dropped for want of material to film", day, occasion.kind)
@@ -345,12 +346,13 @@ def _proposed(
 
 
 def _filmable_outing(
-    window: tuple[datetime, datetime] | None, items: list, filmable: _Filmable
-) -> Occasion | None:
-    if window is None:
+    day: date, recording: Standout | None, items: list, filmable: _Filmable
+) -> _Proposed | None:
+    if recording is None:
         return None
-    outing = Occasion("outing", window=window)
-    return outing if filmable(pictures_of(outing, items)) else None
+    outing = Occasion("outing", window=recording.window)
+    members = [item for item in items if item.id in recording.members]
+    return _Proposed(day, members, outing) if filmable(members) else None
 
 
 def _strongest(proposed: list[_Proposed], per_year: int) -> list[_Proposed]:
@@ -377,7 +379,7 @@ def _named(
         event = _named_event(day, items, occasion, name_event, locale, filmable)
         if outing is None or (event and event.judged):
             return event
-        occasion = outing
+        items, occasion = outing.items, outing.occasion
     if occasion.kind == "outing":
         from immich_memories.analysis.events.film import event_in_store
         from immich_memories.i18n import written_day

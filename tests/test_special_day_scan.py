@@ -591,3 +591,20 @@ def test_an_unfinished_track_index_cannot_mark_a_year_scanned(tmp_path, monkeypa
     monkeypatch.setattr(library, "scan", busy)
     with pytest.raises(ScanRunning):
         RecordedOutings(library)
+
+
+def test_the_scan_counts_only_the_pictures_of_the_outing(recorded):
+    from tests.tracks.test_film import picture
+
+    along = assets(loop(24), 18)
+    together = picture("unplaced", START)
+    elsewhere = picture("away", START, position=(LAT + 1, LON), camera="Phone 2")
+    [entry] = scan_year(
+        [*along, together, elsewhere],
+        tracks=recorded,
+        home=(LAT, LON),
+        llm_config=None,
+        reader="rules",
+    )
+    assert entry.occasion.kind == "outing"
+    assert entry.window_photos == len(along) + 1

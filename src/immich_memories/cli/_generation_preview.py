@@ -35,6 +35,7 @@ class GenerationPreview:
     # A --no-render plan keeps a cut, not a film: `runs render` makes a new run, so the
     # folder it lands in cannot be named yet.
     film_pending: bool = False
+    settled_seconds: float | None = None
 
     @property
     def selected_total(self) -> int:
@@ -48,6 +49,8 @@ class GenerationPreview:
 
     @property
     def estimated_final_duration(self) -> float:
+        if self.settled_seconds is not None:
+            return self.settled_seconds
         return (
             min(self.selected_duration, self.timeline.content_budget)
             + self.timeline.title_budget

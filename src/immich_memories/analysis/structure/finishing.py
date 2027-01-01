@@ -28,6 +28,7 @@ from immich_memories.analysis.audience.verdicts import (
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS
 from immich_memories.analysis.clips.unit_motion import measured_motion
 from immich_memories.analysis.clips.video_windows import grow_holds, within_era_shares
+from immich_memories.analysis.corpus.video_displays import videos_with_displays
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
     StructurePlanningInput,
@@ -367,6 +368,7 @@ def _settle_replacements(
     *,
     stage: str,
     era_of: Callable[[str], str | None] | None,
+    restore: Collection[str] = (),
 ) -> set[str]:
     """A refilled slot arrives after motion was resolved and the budget settled.
 
@@ -405,7 +407,9 @@ def _settle_replacements(
                 "review_stage": "final-duplicates",
             }
         )
-        if replaced is not None and _was_the_only_voice(replaced, run.carriers, era_of):
+        if replaced is not None and (
+            replaced["asset_id"] in restore or _was_the_only_voice(replaced, run.carriers, era_of)
+        ):
             back.add(replaced["asset_id"])
             run.carriers = sorted([*run.carriers, replaced], key=itemgetter("taken"))
         run.shave()
@@ -610,6 +614,90 @@ EXPORT_WOULD_OPEN = "a suspected edited export, and the film would open on it"
 EDITED_EXPORTS_STAGE = "edited-exports"
 
 
+def _record_display_cut(run: PlanRun, shot: dict, reason: str) -> None:
+    # Refinement can return a draft removal. Report the final reason once.
+    row = shot | {"reason": reason, "review_stage": EDITED_EXPORTS_STAGE}
+    for i, prior in enumerate(run.cut_carriers):
+        if (
+            prior["asset_id"] == shot["asset_id"]
+            and prior.get("review_stage") == EDITED_EXPORTS_STAGE
+        ):
+            run.cut_carriers[i] = row
+            return
+    run.cut_carriers.append(row)
+
+
+def _demote_displays(
+    run: PlanRun,
+    displays: Collection[str],
+    required: Collection[str],
+    replacements_for: Callable[[Mapping[str, Any]], Sequence[tuple[str, Mapping[str, Any]]]],
+    admits: Admits,
+) -> dict[str, dict]:
+    """Only another view of the same moment can stand in for footage with gauges."""
+    replaced: dict[str, dict] = {}
+    pictures = {"still", "live-still", "live-motion"}
+    covered = {c["moment"] for c in run.carriers if c.get("moment") and c["kind"] in pictures}
+    for shot in run.carriers.copy():
+        if (
+            not shot.get("moment")
+            or shot["asset_id"] not in displays
+            or shot["asset_id"] in required
+        ):
+            continue
+        if shot.get("moment") in covered:
+            run.carriers.remove(shot)
+        else:
+            offers = [
+                unit
+                for rung, unit in replacements_for(shot)
+                if rung == "moment"
+                and unit.get("moment") == shot.get("moment")
+                and unit["kind"] in pictures
+            ]
+            rest = [c for c in run.carriers if c is not shot]
+            row = _footage_for(shot, offers, rest, admits)
+            if row is None:
+                continue
+            run.carriers[run.carriers.index(shot)] = row
+            replaced[row["asset_id"]] = shot
+            covered.add(shot.get("moment"))
+        _record_display_cut(run, shot, "A photo shows this moment without the gauges")
+    return replaced
+
+
+def _displays_in_cut(
+    run: PlanRun,
+    ports: StructurePlannerPorts,
+    motion_residuals: Mapping[str, Mapping[str, Any]] | None,
+) -> set[str]:
+    # Refinement can bring a video back and remove all the views that showed its gauges.
+    # Keep those views as visual evidence only, near their peers in the bounded comparison.
+    videos = [c for c in run.carriers if c["kind"] == "video"]
+    if not videos:
+        return set()
+    references = [c for c in run.cut_carriers if c.get("kind") == "video"]
+    ordered = sorted([*videos, *references], key=itemgetter("taken"))
+    displays = videos_with_displays(
+        [c["asset_id"] for c in ordered], ports.cached_preview, motion_residuals
+    )
+    return displays.intersection(c["asset_id"] for c in videos)
+
+
+def _drop_repeat_displays(
+    run: PlanRun, displays: Collection[str], required: Collection[str]
+) -> None:
+    views = [c for c in run.carriers if c.get("moment") and c["asset_id"] in displays]
+    covered = {c["moment"] for c in views if c["asset_id"] in required}
+    # The planner's extra view can precede its primary view in capture order.
+    for shot in sorted(views, key=lambda c: bool(c.get("depth"))):
+        if shot["asset_id"] in required or shot["moment"] not in covered:
+            covered.add(shot["moment"])
+            continue
+        run.carriers.remove(shot)
+        _record_display_cut(run, shot, "Another video with gauges already shows this moment")
+
+
 def demote_edited_exports(
     run: PlanRun,
     ports: StructurePlannerPorts,
@@ -619,6 +707,7 @@ def demote_edited_exports(
     era_of: Callable[[str], str | None] | None = None,
     pictures_of_era: Callable[[Mapping[str, Any]], Sequence[Mapping[str, Any]]] = lambda _c: (),
     owner_required: Collection[str] = (),
+    motion_residuals: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, dict]:
     """A suspected edited export keeps its slot only when nothing else can fill it (#2783).
 
@@ -635,15 +724,21 @@ def demote_edited_exports(
     (`pictures_of_era`) comes before it, and with none the partition is left out. Those
     partitions are returned with the suspect each one lost.
     """
-    replaced: dict[str, dict | None] = {}
     voices: dict[str, dict] = {}
+    displays = _displays_in_cut(run, ports, motion_residuals)
+    chosen = set(owner_required) | {c["asset_id"] for c in run.carriers if c.get("favourite")}
+    replaced = _demote_displays(run, displays, chosen, replacements_for, admits)
+    # A display without a view from outside keeps its moment, even if its file looks edited.
+    owner_required = set(owner_required) | displays
     for carrier in [c for c in run.carriers if _suspect(c, owner_required)]:
         rest = [c for c in run.carriers if c is not carrier]
         era = _voiced_by_a_suspect(carrier, rest, era_of, owner_required)
         offers = [unit for _rung, unit in replacements_for(carrier)]
         if era is not None:
             offers.extend(pictures_of_era(carrier))
-        row = _footage_for(carrier, offers, rest, admits)
+        row = _footage_for(
+            carrier, [o for o in offers if o["asset_id"] not in displays], rest, admits
+        )
         if row is not None:
             run.carriers[run.carriers.index(carrier)] = row
             replaced[row["asset_id"]] = carrier
@@ -657,8 +752,11 @@ def demote_edited_exports(
         run.cut_carriers.append(carrier | {"reason": reason, "review_stage": EDITED_EXPORTS_STAGE})
     run.carriers.sort(key=itemgetter("taken"))
     _drop_suspects_at_the_opening(run, era_of, owner_required)
-    # No partition here: a suspect does not come back when the film can't hold its replacement.
-    _settle_replacements(run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=None)
+    # A view with gauges is real coverage. Keep it if the photo cannot fit.
+    _settle_replacements(
+        run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=None, restore=displays
+    )
+    _drop_repeat_displays(run, displays, chosen)
     shown = {era_of(str(c["taken"])) for c in run.carriers} if era_of else set()
     return {era: carrier for era, carrier in voices.items() if era not in shown}
 

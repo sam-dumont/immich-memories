@@ -28,6 +28,8 @@ def keep_dynamic_plan(
     cut: Callable[[], SettledCut],
     attempt_dir: Path,
     photo_seconds: float | None = None,
+    *,
+    released_seconds: float = 0.0,
 ) -> DynamicPlan | None:
     """Plan the settled cut's effects and keep them for its render; a failure leaves no plan.
 
@@ -38,6 +40,9 @@ def keep_dynamic_plan(
         if made is None:
             return None
         plan = replace(made.plan(cut()), photo_seconds=photo_seconds)
+        # The automatic cut got shorter once we knew its shots. The units were
+        # fitted with that unused time available, so keep it for the render.
+        plan = replace(plan, may_grow=plan.may_grow + released_seconds)
         record = json.dumps(plan_record(plan), indent=2)
         write_secret_file(Path(attempt_dir) / DYNAMIC_PLAN_FILE, record)
         return plan

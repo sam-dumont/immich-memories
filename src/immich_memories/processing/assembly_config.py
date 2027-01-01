@@ -253,6 +253,9 @@ class AssemblySettings:
     # The hardware the film's encoder was chosen from, fallback pin included; None
     # when the caller built the plan itself.
     encode_capabilities: HWAccelCapabilities | None = None
+    requested_duration: float | None = None
+    # Unlike other editorial intervals, certified Live motion must play in full.
+    certified_live_ids: frozenset[str] = frozenset()
 
     @property
     def effective_transition_duration(self) -> float:

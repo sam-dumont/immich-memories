@@ -98,6 +98,7 @@ def settled_cut(
         ),
         walks=walks,
         allowed_seconds=timeline.shots_on_screen,
+        target_seconds=timeline.target_duration,
         title_seconds=timeline.title_duration,
         divider_seconds=timeline.divider_duration,
         ending_seconds=timeline.ending_duration,

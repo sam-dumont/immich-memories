@@ -302,6 +302,7 @@ def _fitted(
         still_floor(photo),
         overlap_of_one_more=fade if policy["transition"] == "crossfade" else 0.0,
         allowed_seconds=timeline.shots_on_screen,
+        target_seconds=timeline.target_duration,
         may_grow=plan.may_grow,
     )
     gone = {*params.departed_sources, *departed}

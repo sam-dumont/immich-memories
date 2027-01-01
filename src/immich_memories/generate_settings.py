@@ -148,6 +148,8 @@ def build_assembly_settings(
         _warn_about_tone_mapped_sources(assembly_clips, encoding_plan, probe_cache)
 
     return AssemblySettings(
+        requested_duration=params.target_duration_seconds,
+        certified_live_ids=frozenset(certified_ids),
         encoding_plan=encoding_plan,
         decode_capabilities=(
             capabilities

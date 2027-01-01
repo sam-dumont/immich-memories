@@ -20,7 +20,12 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.clip_encoder import ClipEncoder
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.ffmpeg_runner import AssemblyContext
-from immich_memories.processing.film_timeline import film_parts, lay_out
+from immich_memories.processing.film_timeline import (
+    film_parts,
+    fit_finished_film,
+    lay_out,
+    measure_film_timeline,
+)
 from immich_memories.processing.hdr_utilities import (
     detect_color_primaries,
     get_clip_hdr_types,
@@ -372,8 +377,18 @@ class AssemblyEngine:
 
         fps = self.prober.detect_max_framerate(clips)
         fade_duration = self.settings.effective_transition_duration
+        fitted = fit_finished_film(
+            clips,
+            transitions,
+            fade_duration,
+            requested=self.settings.requested_duration,
+            fps=fps,
+            certified=self.settings.certified_live_ids,
+        )
+        if fitted is not clips and self.settings.film_timeline is not None:
+            self.settings.film_timeline = measure_film_timeline(fitted, self.settings.title_screens)
         clips = with_spare_pictures(
-            clips, transitions, fps, int(fade_duration * fps), self.settings.still_lengths
+            fitted, transitions, fps, int(fade_duration * fps), self.settings.still_lengths
         )
         # A join can redraw an SDR photo in the film's HDR transfer. Probe the new files
         # so the decoder doesn't convert those colours a second time.
@@ -444,6 +459,13 @@ class AssemblyEngine:
 
     def _assemble_single_clip(self, clip: AssemblyClip, output_path: Path) -> Path:
         """Encode a single clip under the resolved final-output plan."""
+        [clip] = fit_finished_film(
+            [clip],
+            (),
+            0.0,
+            requested=self.settings.requested_duration,
+            certified=self.settings.certified_live_ids,
+        )
         self.settings.shot_times, _ = lay_out([clip], (), 0.0)
         self.settings.film_parts = film_parts([clip], (), 0.0)
         target_resolution = resolve_target_resolution(self.settings, self.prober, [clip])

@@ -167,6 +167,18 @@ def test_a_device_total_cannot_turn_a_flat_route_into_a_mountain(damage, climb):
     assert day.climb is None
 
 
+@pytest.mark.parametrize("climb", [30_000, 15_000])
+def test_a_chattering_sensor_cannot_turn_a_flat_route_into_a_mountain(climb):
+    points = ride(hours=2, kmh=12.5, every=1)
+    noisy = [replace(p, alt=50 + 40 * (i % 2)) for i, p in enumerate(points)]
+
+    day = recorded_run(noisy, climb=climb)
+
+    shown = totals_of(day, "en")
+    assert "25 km" in shown
+    assert not any(label.startswith("+") for label in shown)
+
+
 def test_a_climb_cannot_hide_between_heights_recorded_every_second():
     points = [replace(p, alt=50) for p in ride(hours=2, kmh=12.5, every=1)]
 
@@ -177,10 +189,12 @@ def test_a_climb_cannot_hide_between_heights_recorded_every_second():
 
 
 @pytest.mark.parametrize("base", [-410, 6300])
-def test_recorded_heights_can_confirm_a_steep_climb_from_any_altitude(base):
-    points = ride(hours=1, kmh=10)
+@pytest.mark.parametrize(("every", "noise"), [(30, 0), (1, 2)])
+def test_recorded_heights_can_confirm_a_steep_climb_from_any_altitude(base, every, noise):
+    points = ride(hours=1, kmh=10, every=every)
     uphill = [
-        replace(point, alt=base + 2000 * i / (len(points) - 1)) for i, point in enumerate(points)
+        replace(point, alt=base + 2000 * i / (len(points) - 1) + noise * (i % 2))
+        for i, point in enumerate(points)
     ]
 
     assert "+2,000 m" in totals_of(recorded_run(uphill, climb=2000), "en")

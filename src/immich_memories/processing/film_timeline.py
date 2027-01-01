@@ -8,12 +8,14 @@ the requested length rather than out of the pictures, and is reported as such.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass
+import math
+from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 from immich_memories.processing.assembly_config import AssemblyClip
-from immich_memories.processing.join_policy import overlap_frames, overlap_seconds
+from immich_memories.processing.join_policy import edge_seconds, overlap_frames, overlap_seconds
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 # When each shot starts in a film and how long it is on screen, by asset id.
 ShotTimes = dict[str, tuple[float, float]]
@@ -142,6 +144,79 @@ def _starts(
                 else overlap_seconds(kind, fade_seconds)
             )
     return starts, max(0.0, start)
+
+
+def _trimmable(
+    clips: list[AssemblyClip],
+    transitions: Sequence[str],
+    fade_seconds: float,
+    fps: float | None,
+    certified: Collection[str],
+) -> list[float]:
+    edges = [0.0, *(2 * edge_seconds(kind, fade_seconds) for kind in transitions), 0.0]
+    spare = []
+    for i, clip in enumerate(clips):
+        floor = max(MIN_MOTION_SECONDS, edges[i], edges[i + 1])
+        if clip.is_title_screen or clip.cells or clip.moments or clip.asset_id in certified:
+            spare.append(0.0)
+        elif fps:
+            spare.append(max(0, int(clip.duration * fps) - math.ceil(floor * fps)))
+        else:
+            spare.append(max(0.0, clip.duration - floor))
+    return spare
+
+
+def fit_finished_film(
+    clips: list[AssemblyClip],
+    transitions: Sequence[str],
+    fade_seconds: float,
+    *,
+    requested: float | None,
+    fps: float | None = None,
+    certified: Collection[str] = (),
+) -> list[AssemblyClip]:
+    """Fit the composed film, cards and joins included. Honour a longer explicit request.
+
+    With a frame rate, spend whole frames: rounding a fade down can leave the film
+    longer than its preview. Only ordinary shots pay, and both joins still fit.
+    """
+    from immich_memories.planning.memory_length import LONGEST_FILM_SECONDS
+
+    if requested is not None and requested > LONGEST_FILM_SECONDS:
+        return clips
+    _, seconds = _starts(clips, transitions, fade_seconds, fps)
+    excess = seconds - LONGEST_FILM_SECONDS
+    if fps:
+        excess = round(seconds * fps) - int(LONGEST_FILM_SECONDS * fps)
+    if excess <= 0:
+        return clips
+
+    spare = _trimmable(clips, transitions, fade_seconds, fps, certified)
+    room = sum(spare)
+    if excess > room + 1e-9:
+        raise ValueError(
+            "The film still exceeds ten minutes with every ordinary shot at its minimum"
+        )
+    if not room:
+        return clips
+    # Leave a nanosecond for adding up the resulting holds in preview.
+    if not fps:
+        excess += 1e-9
+    # Round the cumulative cut, not each shot's share: a one-frame excess in a
+    # film of hundreds of shots must cost exactly one frame.
+    share = min(1.0, excess / room)
+    spent = removed = 0.0
+    fitted = []
+    for clip, available in zip(clips, spare, strict=True):
+        spent += available
+        due = round(spent * share) if fps else spent * share
+        take = due - removed
+        if take:
+            length = (int(clip.duration * fps) - take + 0.5) / fps if fps else clip.duration - take
+            clip = replace(clip, duration=length)
+        fitted.append(clip)
+        removed = due
+    return fitted
 
 
 def shots_shown(clips: Iterable[AssemblyClip]) -> int:

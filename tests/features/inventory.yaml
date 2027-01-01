@@ -212,6 +212,7 @@ features:
     covers: ["cli:generate --include", "cli:generate --exclude"]
     tests:
       - tests/integration/features/test_memory_types.py::test_include_and_exclude_reach_the_cut
+      - tests/integration/features/test_real_editor_films.py::test_trip_keeps_requested_photos_and_leaves_out_excluded_favourites
       - tests/features/test_editor_pool.py::test_the_editor_keeps_what_the_owner_includes_and_drops_what_they_exclude
   - id: selection.trace
     promise: "--trace-selection writes a stage-by-stage report of how the clips were chosen."
@@ -367,6 +368,7 @@ features:
     tests:
       - tests/integration/features/test_memory_types.py::test_trip_lists_what_the_gps_found_and_films_the_one_picked
       - tests/integration/features/test_memory_types.py::test_all_trips_films_every_trip_found
+      - tests/integration/features/test_real_editor_films.py::test_trip_keeps_requested_photos_and_leaves_out_excluded_favourites
       - tests/integration/features/test_real_editor_films.py::test_a_trip_through_the_real_editor_films_the_time_away_by_its_rules
   - id: trip.crosses-new-year
     promise: "A trip over New Year stays one trip."

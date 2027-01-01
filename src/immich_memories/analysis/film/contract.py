@@ -323,6 +323,8 @@ class StructurePlannerPorts:
     # A picture with its face boxes and whose they are (`processing.shot_faces.ShotFaces`), to know
     # where a group can show it; None plans groups without asking.
     with_faces: Callable[[Asset], Asset] | None = None
+    # The display check compares pictures the film has already read. It never requests one.
+    cached_preview: Callable[[str], bytes | None] | None = None
 
 
 # Opens the readers an edit uses, for one source.

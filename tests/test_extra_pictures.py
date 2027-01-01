@@ -896,3 +896,51 @@ def test_how_alike_two_extra_pictures_are_is_known_where_they_were_compared(tmp_
     one, other = (extra.asset_id for extra in found.extras[:2])
     assert found.likeness(one, other) == pytest.approx(0.5)
     assert searched(source, cut).likeness(one, other) is None
+
+
+def test_a_page_stays_out_of_the_cut_and_its_groups_even_with_people(tmp_path):
+    import cv2
+    import numpy as np
+
+    source = library(tmp_path)
+    before = film(source)
+    extra = next(key for key in usable(before) if not source.assets[key].is_favorite)
+    opening = shots(before)[0][0]
+    source.assets[opening].is_favorite = False
+    heads(source, extra, frame_kind="screen_or_document")
+    heads(source, opening, frame_kind="meaningful_record", people="small-group")
+    sheet = np.full((600, 460, 3), 205, dtype=np.uint8)
+    for y in range(60, 570, 32):
+        cv2.putText(sheet, "Bring your ticket to the door", (35, y), 0, 0.7, (35, 35, 35), 2)
+    card = sheet.copy()
+    cv2.rectangle(card, (36, 90), (388, 308), (60, 80, 155), -1)
+    previews = {
+        opening: cv2.imencode(".jpg", card)[1].tobytes(),
+        extra: cv2.imencode(".jpg", np.rot90(sheet))[1].tobytes(),
+    }
+    result = film(source, cached_preview=previews.get)
+    assert why_not(result, extra) == "document"
+    assert not {extra, opening}.intersection(usable(result))
+    assert not {extra, opening}.intersection(key for key, _ in shots(result))
+    assert usable(result)
+
+
+@pytest.mark.parametrize("subject", ["sign", "medal", "cake", "unreadable", "missing"])
+def test_writing_on_an_object_does_not_make_it_a_page(subject):
+    import cv2
+    import numpy as np
+
+    from immich_memories.analysis.corpus.written_pages import page_of_writing
+
+    if subject in {"unreadable", "missing"}:
+        assert not page_of_writing(b"broken" if subject == "unreadable" else None)
+        return
+    scene = np.full((480, 640, 3), 235, np.uint8)
+    if subject == "medal":
+        cv2.circle(scene, (320, 240), 160, (65, 182, 214), -1)
+    elif subject == "cake":
+        cv2.ellipse(scene, (320, 240), (230, 154), 0, 0, 360, (180, 201, 245), -1)
+    else:
+        cv2.rectangle(scene, (64, 128), (576, 352), (30, 30, 30), 7)
+    cv2.putText(scene, "First place", (190, 255), 0, 1.4, (45, 45, 45), 3)
+    assert not page_of_writing(cv2.imencode(".jpg", scene)[1].tobytes())

@@ -32,6 +32,7 @@ from immich_memories.analysis.clips.speech import banked_unit_regions, speech_bu
 from immich_memories.analysis.corpus.collages import collage_exclusions
 from immich_memories.analysis.corpus.forwarded_fallback import is_forwarded_copy, refused_in_words
 from immich_memories.analysis.corpus.name_filter import edited_export_suspect
+from immich_memories.analysis.corpus.written_pages import page_of_writing
 from immich_memories.analysis.facts.carrier_eligibility import excluded_carrier_sources
 from immich_memories.analysis.facts.clearest_face import no_faces
 from immich_memories.analysis.facts.clip_frames import clips_miss_subject
@@ -703,6 +704,23 @@ def starred_of(assets: Mapping[str, Asset]) -> frozenset[str]:
     return frozenset(asset_id for asset_id, asset in assets.items() if asset.is_favorite)
 
 
+def _written_pages(source, ports, heads_of):
+    if read := getattr(ports, "cached_preview", None):
+        for key, heads in heads_of.items():
+            if heads.get("frame_kind") not in {"screen_or_document", "meaningful_record"}:
+                continue
+            if key in source.owner_required_asset_ids:
+                continue
+            asset = source.assets.get(key)
+            if (
+                asset
+                and not asset.is_favorite
+                and asset.type == AssetType.IMAGE
+                and page_of_writing(read(key))
+            ):
+                yield key
+
+
 def source_exclusions(
     source: StructurePlanningInput, ports: StructurePlannerPorts, lines: Mapping[str, str]
 ) -> dict[str, str]:
@@ -725,6 +743,8 @@ def source_exclusions(
         protected=source.owner_required_asset_ids,
         starred=starred_of(source.assets),
     )
+    for key in _written_pages(source, ports, heads_of):
+        excluded.setdefault(key, "page-of-writing")
     # A forwarded copy standing in for a gap whose caption says it was made, not taken (a
     # collage, a composite): no picture of this life, whoever is on it.
     for asset_id, line in lines.items():

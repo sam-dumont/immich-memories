@@ -174,7 +174,7 @@ def _shot(asset_id: str, minute: int, **extra) -> dict:
 
 EXPORT = {"edited_export": True, "hold_cap": EDITED_EXPORT_HOLD_SECONDS}
 # WHY: ports are the planner's boundary to motion resolution, which no shot here needs.
-PORTS = SimpleNamespace(resolve_motion=None)
+PORTS = SimpleNamespace(resolve_motion=None, cached_preview=None)
 
 
 def _demote(
@@ -501,3 +501,211 @@ def test_a_film_that_promises_no_year_takes_the_first_offer_of_the_pool(tmp_path
 
     [swapped] = [c for c in plan["carriers"] if c.get("replaces_edited_export")]
     assert not swapped["taken"].startswith("2028")
+
+
+def _instrument_video(number, *, graphics=True, same_scene=False, portrait=False):
+    """The camera moves behind two readouts, one with a sweep of ticks."""
+    import cv2
+    import numpy as np
+
+    width, height = (360, 640) if portrait else (640, 360)
+    rng = np.random.default_rng(0 if same_scene else number)
+    scene = rng.integers(10, 175, (12, 16, 3), dtype=np.uint8)
+    image = cv2.resize(scene, (width, height))
+    if graphics:
+        for x, y in ((65, 66), (width - 72, height - 79)):
+            for angle in np.linspace(-2.6, 2.6, 25):
+                tick = (round(x + 43 * np.sin(angle)), round(y - 43 * np.cos(angle)))
+                cv2.circle(image, tick, 2, (255, 255, 255), -1)
+            cv2.putText(image, str(20 + number), (x - 24, y + 9), 0, 1, (255, 255, 255), 2)
+    return cv2.imencode(".jpg", image)[1].tobytes()
+
+
+def test_a_repeated_display_is_read_from_the_picture_with_no_file_metadata():
+    from immich_memories.analysis.corpus.video_displays import videos_with_displays
+
+    frames = {str(n): _instrument_video(n, graphics=n != 2) for n in range(4)}
+    assert videos_with_displays(list(frames), frames.get) == {"0", "1", "3"}
+
+
+@pytest.mark.parametrize("portrait", [True, False])
+def test_an_unmoving_scene_or_a_repeated_picture_is_not_an_overlay(portrait):
+    from immich_memories.analysis.corpus.video_displays import videos_with_displays
+
+    frames = {str(n): _instrument_video(n, same_scene=True, portrait=portrait) for n in range(3)}
+    assert not videos_with_displays(list(frames), frames.get)
+    frames.update({"none": None, "corrupt": b"broken"})
+    assert not videos_with_displays(["0", "1", "1", "none", "corrupt"], frames.get)
+
+
+def _display_cut(carriers, offers=(), *, owner_required=(), admits=True):
+    # WHY: the cache supplies a different scene from each video, with the same instruments.
+    frames = {str(n): _instrument_video(n) for n in range(6)}
+    run = PlanRun(carriers=carriers)
+    demote_edited_exports(
+        run,
+        SimpleNamespace(resolve_motion=None, cached_preview=frames.get),
+        replacements_for=lambda _c: offers,
+        admits=lambda _row, _cut: admits,
+        owner_required=owner_required,
+    )
+    return [c["asset_id"] for c in run.carriers]
+
+
+def test_an_outside_photo_already_in_the_cut_covers_the_moment_of_two_displays():
+    assert _display_cut(
+        [
+            _shot("0", 0, moment="first", **EXPORT),
+            _shot("1", 1, **EXPORT),
+            _shot("outside", 2, kind="still"),
+            _shot("2", 3),
+        ]
+    ) == ["0", "outside"]
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+def test_an_instrument_view_gives_way_only_to_an_admitted_picture_of_its_moment(allowed):
+    result = _display_cut(
+        [
+            _shot("0", 0, moment="first", **EXPORT),
+            _shot("1", 1),
+            _shot("2", 3, moment="last"),
+        ],
+        [
+            ("story", _shot("another", 4, kind="still", moment="last")),
+            ("moment", _shot("outside", 2, kind="still")),
+        ],
+        admits=allowed,
+    )
+    assert result == ["0", "outside" if allowed else "1", "2"]
+
+
+def test_a_single_video_can_show_a_fixed_display_across_its_own_samples(tmp_path):
+    from immich_memories.analysis.clips.video_motion import measure_frame_motion
+
+    samples = [tmp_path / f"picture-{n}.jpg" for n in range(5)]
+    for n, path in enumerate(samples):
+        path.write_bytes(_instrument_video(n, portrait=True))
+    facts = measure_frame_motion(samples)
+    assert facts.get("fixed_display") is True
+    run = PlanRun(carriers=[_shot("clip", 1), _shot("still", 2, kind="live-still")])
+    demote_edited_exports(
+        run,
+        PORTS,
+        replacements_for=lambda _c: [],
+        admits=lambda _row, _cut: True,
+        motion_residuals={"clip": facts},
+    )
+    assert [c["asset_id"] for c in run.carriers] == ["still"]
+
+
+def test_a_star_and_an_include_keep_their_own_views_beside_an_outside_photo():
+    assert _display_cut(
+        [
+            _shot("0", 0, favourite=True),
+            _shot("1", 1, **EXPORT),
+            _shot("2", 2),
+            _shot("outside", 3, kind="still"),
+            _shot("other", 4, **EXPORT),
+        ],
+        owner_required={"1"},
+    ) == ["0", "1", "outside", "other"]
+
+
+def test_without_a_photo_the_primary_display_covers_its_moment_even_if_it_comes_last():
+    assert _display_cut(
+        [
+            _shot("0", 0, depth=True),
+            _shot("other", 1),
+            _shot("1", 2),
+            _shot("2", 3, moment="another"),
+        ]
+    ) == ["other", "1", "2"]
+
+
+def test_owner_picks_cover_a_moment_even_when_both_are_extra_views_with_gauges():
+    assert _display_cut(
+        [
+            _shot("0", 0),
+            _shot("1", 1, depth=True, favourite=True),
+            _shot("2", 2, depth=True),
+        ],
+        owner_required={"2"},
+    ) == ["1", "2"]
+
+
+def test_refinement_still_recognises_a_display_when_it_swaps_out_the_other_views():
+    frames = {str(n): _instrument_video(n) for n in range(4)}
+    ports = SimpleNamespace(resolve_motion=None, cached_preview=frames.get)
+    outside = _shot("outside", 4, kind="still")
+    returned = _shot("0", 0)
+    others = [_shot("1", 1, moment="first"), _shot("2", 2, moment="last")]
+    draft = PlanRun(carriers=[returned, *others, outside])
+    demote_edited_exports(
+        draft, ports, replacements_for=lambda _c: [], admits=lambda _row, _cut: True
+    )
+    assert returned not in draft.carriers
+
+    # The polish picks the discarded video and a new one, then removes its two references.
+    alone = _shot("3", 3, moment="first")
+    refined = PlanRun(
+        carriers=[returned, alone, outside],
+        cut_carriers=[*draft.cut_carriers, *others],
+    )
+    demote_edited_exports(
+        refined, ports, replacements_for=lambda _c: [], admits=lambda _row, _cut: True
+    )
+    assert refined.carriers == [alone, outside]
+    assert [c["asset_id"] for c in refined.cut_carriers].count("0") == 1
+
+
+def test_a_caption_and_a_station_logo_over_a_moving_picture_are_not_gauges():
+    import cv2
+    import numpy as np
+
+    from immich_memories.analysis.corpus.video_displays import fixed_display
+
+    samples = []
+    for n in range(4):
+        image = cv2.imdecode(np.frombuffer(_instrument_video(n, graphics=False), np.uint8), 0)
+        cv2.putText(image, "NEWS", (37, 49), 0, 1.4, 255, 3)
+        cv2.putText(image, "LIVE FROM THE STADIUM", (35, 324), 0, 1.3, 255, 3)
+        samples.append(image)
+    assert not fixed_display(samples)
+
+
+def test_an_evicted_preview_never_blocks_the_film():
+    from immich_memories.analysis.corpus.video_displays import videos_with_displays
+
+    def missing_preview(_key):
+        raise FileNotFoundError
+
+    assert not videos_with_displays(["a", "b", "c"], missing_preview)
+
+
+def test_an_outside_photo_that_cannot_fit_never_costs_the_only_view():
+    run = PlanRun(carriers=[_shot("clip", 3, seconds=0.6)], final_content_cap=0.6)
+    demote_edited_exports(
+        run,
+        PORTS,
+        replacements_for=lambda _c: [("moment", _shot("outside", 4, kind="still"))],
+        admits=lambda _row, _cut: True,
+        motion_residuals={"clip": {"fixed_display": True}},
+    )
+    assert [c["asset_id"] for c in run.carriers] == ["clip"]
+
+
+def test_movement_between_two_fixed_wheels_does_not_turn_them_into_instruments():
+    import cv2
+    import numpy as np
+
+    from immich_memories.analysis.corpus.video_displays import fixed_display
+
+    samples = []
+    for n in range(3):
+        image = np.full((360, 640), 40, np.uint8)
+        for x in (74, 568):
+            cv2.circle(image, (x, 180), 45, 230, 3)
+        image[:, 160:480] = 50 + n * 70
+        samples.append(image)
+    assert not fixed_display(samples)

@@ -215,9 +215,17 @@ def _matched(
     return [_with_pictures(outing, film) for outing in outings]
 
 
-def standout_windows(
+@dataclass(frozen=True)
+class Standout:
+    """The recording on the pictures' clock, and the pictures that can belong to it."""
+
+    window: tuple[datetime, datetime]
+    members: frozenset[str] = field(repr=False)
+
+
+def standout_outings(
     library: TrackLibrary, recorded: Sequence[Recorded], film: Film
-) -> dict[date, tuple[datetime, datetime]]:
+) -> dict[date, Standout]:
     """One proposal per day, each held to the bar for a film's first map.
 
     A year's films don't compete for the three map slots of a single film. They still
@@ -230,7 +238,14 @@ def standout_windows(
         photographed = [outing for outing in group if count_on_the_way(outing.pictures)]
         for outing in _stood_out(photographed, film, history, Counter()):
             start, end = film._local(outing.line.start, outing.line.end)
-            windows[day] = start, end
+            line = outing.line
+            members = frozenset(
+                fix.asset_id
+                for fix in film.pictures.during(line.start, line.end, margin=0)
+                if fix.position is None
+                or line.metres_from(*fix.position).min() <= rules.OWN_REACH_M
+            )
+            windows[day] = Standout((start, end), members)
     return windows
 
 

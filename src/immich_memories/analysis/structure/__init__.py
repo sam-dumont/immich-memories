@@ -9,6 +9,7 @@ __all__ = [
     "face_search",
     "film_summary",
     "group_material",
+    "people_and_views",
     "people_condition",
     "person_runs",
     "person_search",
