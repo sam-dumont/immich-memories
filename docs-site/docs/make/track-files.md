@@ -32,7 +32,7 @@ at the hotel 4 hours later stays out, even if the ride ended at the door.
 
 ## Add files
 
-You can [connect your watch account](#download-recordings-for-a-film) or put files in the same folder yourself.
+You can [download from Garmin Connect or Intervals.icu](#download-recordings-for-a-film) or add the files yourself.
 
 - **Settings > Track files > Add track files** in the browser. Pick as many files as you like, a
   whole history included, or a zip file, or **Add a folder** with everything in it. The page counts
@@ -53,22 +53,38 @@ copies a whole folder. The web app [finds new files by itself](#when-new-files-a
 
 ## Download recordings for a film
 
-Give the app a personal key once. When you make a cut, it asks for activities that started on the
-days of the film and saves the originals in the same folder as uploads. A ride you uploaded by
-hand still counts once. The folder timer and `tracks scan` only look on disk.
+**Make a new cut to download recordings.** The app asks for activities that started on the
+film's dates, saves the originals alongside your uploads and checks them against the pictures
+in that cut. The folder timer, **Look for new files now** and `tracks scan` only read files
+on disk. Rendering a saved cut uses the routes it already picked.
 
-Use your own account on a private installation. Pick either service or both.
+### Get a personal key
 
-- **Garmin Connect**. Create a [Personal API key](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
-  Copy it before closing the page. Put its expiry date in `tracks.garmin.expires_on` for a warning
-  in the last week. Garmin allows [personal, non-commercial use](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).
-- **Intervals.icu**. Generate a key under [Developer Settings](https://intervals.icu/settings).
-  It reads your activities. Intervals.icu [leaves Strava activities out](https://forum.intervals.icu/t/api-access-to-intervals-icu/609/1).
+Use your own account on a private installation. One service is enough. If your Garmin rides
+already reach Intervals.icu, try that key first. With both connected, the same ride counts once.
+
+- **Garmin Connect**. Sign in to [Personal API Key](https://connect.garmin.com/app/settings/personalApiToken)
+  in a browser. Choose **Create Key**, read and accept the terms, pick an expiry and press
+  **Create**. Copy the key before pressing **Done**. [Garmin shows it once](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
+  Note the expiry date too. The app gets its own access token from the key.
+  Garmin allows [personal, non-commercial use](https://developer.garmin.com/gc-developer-program/personal/personal-faq/).
+- **Intervals.icu**. Open [Settings](https://intervals.icu/settings), scroll down to
+  **Developer Settings** and generate an API key. You can leave the athlete ID out.
+  [Activities from Strava are left out](https://forum.intervals.icu/t/api-access-to-intervals-icu/609/1).
   [Multi-user apps need OAuth or another approved sign-in](https://www.intervals.icu/api-terms/).
   Keep any attribution required by the original source when you share a film.
 
-Enter the key under **Settings > Track files** if you have [encrypted settings](../run/config-file.md#secrets-in-the-database).
-Or use `config.yaml`, keeping the lines for the services you use and supplying the keys through the environment.
+### Connect the account
+
+In **Settings**, scroll past the list of track files to **Configuration**. Expand **Track files**,
+paste the key in the field for that service and press **Save** there. For Garmin, fill in
+**Garmin key expiry** (`tracks.garmin.expires_on`) as `YYYY-MM-DD` for a warning in the last week.
+**Test Connection** at the top checks Immich only.
+
+A greyed-out field tells you where its value comes from. Saving keys in the browser needs
+[`IMMICH_MEMORIES_SECRET_KEY`](../run/config-file.md#secrets-in-the-database).
+You can also put the key in the [environment](../run/environment-variables.md#the-pattern)
+of the process that makes the cut, or refer to it in `config.yaml`. Keep only the services you use.
 
 ```yaml
 tracks:
@@ -78,14 +94,60 @@ tracks:
     api_key: "${MY_INTERVALS_KEY}"
 ```
 
-Each service gets about 10 seconds per cut. If it times out or refuses the key, the film uses the
-files already there. The [report](./cli/report.md) gives the reason under `tracks.sync`. A later
-cut can pick up where it stopped. To import a whole history at once, use [a folder](#use-a-folder-you-already-have).
+With Docker Compose, put the keys in `.env` and [pass them to the container](../run/environment-variables.md#env-and-exampleenv).
+For the example above, add the lines you need to the service's existing `environment:` block
+and run `docker compose up -d`.
 
-To disconnect, remove the key from the environment or file and revoke it at the service.
-A blank password box in Settings keeps a saved key. To override that key, put `api_key: ""`
-under that service in `config.yaml`. Disconnecting leaves the files in place. If you also want
-to delete a recording, disconnect first or another cut covering the same day can fetch it again.
+```yaml
+      MY_GARMIN_KEY: ${MY_GARMIN_KEY}
+      MY_INTERVALS_KEY: ${MY_INTERVALS_KEY}
+```
+
+### Check one outing
+
+Pick an existing Immich album from one day with several pictures taken along a recorded
+ride, run or walk. Under **Memory**, choose **Album**, pick it and press **Cut**.
+In **Runs**, open that cut and press **Download report**. Unzip it and look for `tracks` in `report.json`.
+
+Or replace the album name below and run the same check in a terminal.
+`--no-render` makes the cut and stops before encoding. `--dry-run` skips the download.
+
+```bash
+immich-memories generate --from-album "Sunday ride" --include-photos --no-render --no-upload-to-immich
+immich-memories report --json
+immich-memories tracks list
+```
+
+Read [the report](./cli/report.md) of the **cut**. A separate render has its own run ID.
+If you already rendered it, use `immich-memories report RUN_ID --json` with the cut's full ID.
+
+1. **Did the service answer?** Look under `tracks.sync.garmin` or `tracks.sync.intervals`.
+   `failed: ""` means the service finished without an error. `added: 1` means one new recording.
+   `duplicates` counts downloads already on disk. A second cut can show zero for both because
+   the app remembers which files it fetched. `skipped` counts files it couldn't read or use.
+2. **Did the cut pick it?** `tracks.found` counts recordings in the period, `tracks.used` the
+   ones it picked. If it found one and used none, look at `tracks.not_used`.
+   A custom date range can give `ordinary_outing` even for a single day.
+   To see the [map](#the-route-in-a-film), set [`effects.level`](../reference/config-reference.md#effects)
+   to `auto` before making the cut and render it with privacy mode off. The map still needs
+   two suitable shots and room in the film.
+
+Each service gets about 10 seconds per cut. A failed download leaves the local files available.
+
+| What you see | What to check |
+|---|---|
+| No entry for the service | Check the key on the server that made the cut. Make a new cut after saving it. |
+| `authorization` | Check the key and, for Garmin, its expiry. Replace it if needed. |
+| `rate_limit` or `busy` | Wait for the service to allow requests again or for the other cut to finish. |
+| `timed_out` or `unavailable` | Try another cut later. It keeps what it already downloaded. For years of files, [use a folder](#use-a-folder-you-already-have). |
+| No new files and no error | Check the activity's local start date, the [file list](./cli/tracks.md#list-them) and whether the recording has outdoor GPS points. |
+
+### Disconnect
+
+Remove the key from the environment or file. Revoke it at the service if nothing else uses it. A blank password
+box in Settings keeps a saved key. To override a saved key, put `api_key: ""` under that
+service in `config.yaml`. Disconnecting leaves the files in place. If you also want to
+delete a recording, disconnect first or another cut covering the same day can fetch it again.
 
 ## Use a folder you already have
 
@@ -194,7 +256,7 @@ Then the app decides what the recordings are to this film:
 |---|---|
 | A journey: a hike or a ride from place to place, on at least 3 days that follow each other (2 when that is the whole trip) | Every day of the journey |
 | A stay of up to 3 days around an event, such as a race | The event |
-| One day or one event | The outing that stood out most that day, whatever it was |
+| A special day or an album covering one day or two consecutive days | The outing that stood out most, whatever it was |
 | Any other film: another trip, a month, a year | Every event, then the outing that stood out most, when it stood out enough, and others that add something to it: three at most |
 
 Four things make an outing stand out, and each counts as much as the others: how long it was for you,
