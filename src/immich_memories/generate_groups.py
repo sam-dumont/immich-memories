@@ -37,8 +37,9 @@ from immich_memories.photos.photo_pipeline import (
 )
 from immich_memories.processing.drawn_file import CannotDraw
 from immich_memories.processing.encoding_plan import HdrTransfer
+from immich_memories.processing.group_burst import steadied
 from immich_memories.processing.group_frames import GroupPainter, blurred_canvas, group_frames
-from immich_memories.processing.group_grids import ONE_PERSON, frame_of
+from immich_memories.processing.group_grids import BURST, ONE_PERSON, frame_of
 from immich_memories.processing.group_layouts import (
     WHOLE_SCREEN,
     counted_size,
@@ -127,13 +128,16 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         frames / fps,
         asked.enters[0] or 0.0,
     )
+    look = dict(asked.unit.options)
+    if kind == BURST:
+        look["shifts"] = steadied([row.still.pixels for row in pictures])
     try:
         scene = lay_out(
             kind,
             canvas,
             [replace(row.to_place, pixels=row.still.pixels.shape[1]) for row in pictures],
             moments,
-            dict(asked.unit.options),
+            look,
             photo,
         )
     except NoPlace as error:

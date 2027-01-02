@@ -80,7 +80,9 @@ A film leaves most pictures out. Some of them come back as a group, around a pho
 
 If you took 5 photos a second apart and the film picked one, the other 4 can count as a burst. The app looks for the same camera make and model, with at most 3 seconds between pictures. It keeps 3 to 5 extra photos per burst, skipping copies, blurry shots and anything the film's privacy checks rule out. In the [report](cli/report.md), `burst` counts those extra photos. A photo that also fits a wall counts once in `usable`.
 
-With [effects on](../get-started/choose-your-setup.md#effects-by-machine), those 4 photos can play full screen in the order you took them, for 0.1 or 0.12 seconds each. Then the film holds on the photo it picked. The crop stays the same throughout. You get at most one burst every 40 seconds, with starred photos first in line.
+With [effects on](../get-started/choose-your-setup.md#effects-by-machine), those 4 photos can play full screen in the order you took them, for 0.1 or 0.12 seconds each. Then the film holds on the photo it picked. You get at most one burst every 40 seconds, with starred photos first in line.
+
+If your hand moved a bit, the app crops the edges to line up the background. If the pictures don't match, the camera moved more than 8% of the width or height, or the crop would cut into a face, the whole burst plays with the original crop.
 
 - **A wall** is a straight grid of 12, 16 or 20 pictures. On a landscape film, one with upright pictures around a wide photo has 9, 17 or 20. It opens on the film's photo, the view pulls back, and the others settle around it. Once in a film, a wall can show the face of whoever is on most of its shots, one from every part of the film's time, around a late photo of them. They are alone on each photo, and a face too dark to know beside their others stays out. Where a part of the time has no face, the wall is smaller, or it isn't there.
 - **A mosaic** is three leaning columns, 9 or 12 pictures. On a landscape film it has more columns, 8 to 18 pictures, and covers the whole screen. The columns glide in one after another, then the film's photo comes forward and fills the screen.
