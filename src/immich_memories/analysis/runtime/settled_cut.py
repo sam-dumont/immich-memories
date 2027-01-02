@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
 from immich_memories.analysis.clips.peak_action import Action
-from immich_memories.analysis.clips.shot_actions import ShotPart
+from immich_memories.analysis.clips.shot_actions import ShotActions, ShotPart
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -103,6 +103,7 @@ def settled_cut(
         divider_seconds=timeline.divider_duration,
         ending_seconds=timeline.ending_duration,
         action=cache(action),
+        camera_shifts=action_of.camera_shifts if isinstance(action_of, ShotActions) else None,
         photo=lambda asset_id: (
             None if played[asset_id][1].render_mode == "motion" else photo_of(assets[asset_id])
         ),

@@ -119,6 +119,7 @@ class SharedJoins:
 
     def _places(self, cut: SettledCut) -> Iterator[_Place]:
         numbers = cuts_of(cut)
+        pans = [numbers[int(at)] for at in cut.planned.where(WHIP)]
         for index, (before, after) in enumerate(pairwise(cut.shots)):
             # The film opens on its first shot before anything is done to it.
             if index == 0 or not may_join(cut, before, after):
@@ -127,6 +128,8 @@ class SharedJoins:
             if first is None or second is None or first.blank or second.blank:
                 continue
             kinds = tuple(k for k, fits in _KINDS.items() if fits((before, after), (first, second)))
+            if any(abs(numbers[index] - at) < CUTS_A_JOIN for at in pans):
+                kinds = tuple(kind for kind in kinds if kind != WHIP)
             if kinds:
                 yield _Place(index, numbers[index], kinds, first, second)
 

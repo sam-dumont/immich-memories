@@ -135,6 +135,9 @@ class SettledCut:
     walks: WalkReadings | None = field(default=None, compare=False)
     # The part of its clip a video shows and the action in it, the same way; None without one.
     action: Callable[[str], tuple[ShotPart, Action] | None] = field(default=_unseen, compare=False)
+    camera_shifts: Callable[[ShotPart], list[tuple[float, float]]] | None = field(
+        default=None, compare=False
+    )
 
     # The settled timeline may shorten cards. None keeps the configured times.
     title_seconds: float | None = None
