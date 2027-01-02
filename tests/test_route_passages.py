@@ -787,9 +787,37 @@ def test_with_less_time_the_map_comes_back_less_often_and_each_time_as_long():
     assert counts[0] == 4 and counts[-1] <= 1
 
 
-def test_a_film_that_ends_on_the_way_still_ends_on_its_last_shot():
-    _, _, units = journey(order=("start", "a", "c", "d"), others=8)
-    assert units[-1].beside == ("c", "d")
+def test_the_map_stops_at_the_last_shot_when_the_film_ends_on_the_way():
+    day, cut, units = journey({"start": 0.0, "a": 0.2, "b": 0.4, "c": 0.6}, others=8)
+    assert len(units) == 3
+    assert units[-1].beside == ("b", "c")
+    assert units[-1].options["piece"]["until"] == day.pictures[-1].at
+    # Even here a missing last piece must leave the film without a map.
+    assert not fit_units(cut, units[:-1], PLANNED_BEAT_SECONDS).effects
+
+
+@pytest.mark.parametrize("share", [0.9, 0.95])
+def test_the_map_finishes_when_the_last_shot_is_close_to_the_finish(share):
+    _, _, units = journey({"start": 0.0, "a": 0.2, "b": 0.4, "c": share}, others=8)
+    assert units[-1].beside == ("b", "c")
+    assert units[-1].options["piece"]["until"] is None
+
+
+def test_the_map_finishes_before_the_first_shot_after_the_finish():
+    _, cut, units = journey(others=8)
+    assert units[-1].beside == ("d", "medal")
+    assert units[-1].options["piece"]["until"] is None
+    saved = [stored_unit(unit) for unit in units]
+    film = fit_units(cut, saved, PLANNED_BEAT_SECONDS)
+    assert [row.unit for row in film.effects] == saved
+
+
+def test_a_card_after_the_last_shot_of_the_way_leaves_the_finish_for_the_next_gap():
+    day, cut, _ = journey(RACED | {"later": 1.0}, others=8)
+    *early, medal, later = cut.shots
+    cut = replace(cut, shots=(*early, replace(medal, card="location_1"), later))
+    units = planned(day, cut, one_event=True, automatic=True)
+    assert units[-1].beside == ("medal", "later")
     assert units[-1].options["piece"]["until"] is None
 
 

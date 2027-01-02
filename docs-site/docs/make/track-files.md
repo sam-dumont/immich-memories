@@ -246,8 +246,8 @@ film meant for people who shouldn't see that, use privacy mode: it draws no rout
 
 ## The route in a film
 
-An outing the film keeps, such as a race day or a long ride, shows its whole route between two of the
-film's photos of it. The marker rides from the start of the day to its finish while the camera pulls back, and the whole
+An outing the film keeps, such as a race day or a long ride, gets a map between photos.
+When the map plays in one go, the marker rides from start to finish while the camera pulls back, and the whole
 route stands still for a few seconds with the day's figures. Then the next photo opens from the place
 on it where it was taken. The film keeps its photos and their order, and ends on the last one.
 
@@ -260,17 +260,21 @@ Each day has its own map, with the way and the figures of that day. A commute or
 The route fills its side of the map, a short circuit too. Only one so small that the satellite picture would
 blur stays smaller.
 
-The map stands late in the outing, just before the first photo taken in the last 600 metres. Without
+A map in one piece stands late in the outing, just before the first photo taken in the last 600 metres. Without
 such a photo it stands before the outing's last one. It needs two shots of the outing that follow each
 other in the film, both at a place the app is sure of, with no title card between them. An outing
 without them has no map.
 
 In a film about one outing, such as a race or a day's hike, the map comes back through the whole film.
 The marker stops where you took the next photo or video, which then fills the screen. If you took
-several shots close together, they play one after the other. The map picks up at the same spot
-and carries on to the finish. With less time the map comes back less often, never faster. All the pieces together
+several shots close together, they play one after the other. The map picks up at the same spot.
+With less time the map comes back less often, never faster. All the pieces together
 take less time than the photos and videos. An outing without shots
 on the way has its map in one piece.
+
+The marker goes on to the finish in the first gap without a title card after your last shot on
+the route. If there's no such gap and your film ends at km 6 of a 10 km run, the marker stops at
+km 6 too. From km 9 on (90% of the route), it goes all the way.
 
 Everywhere else an outing has one map. A film about a journey has one a day. When time is short,
 the day that stood out least goes without.

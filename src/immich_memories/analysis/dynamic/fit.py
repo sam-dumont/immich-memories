@@ -438,7 +438,7 @@ def _refused(unit: Unit, error: Exception) -> list[Refused]:
 
 
 def _broken_routes(fit: _Fit) -> list[Unit]:
-    """The pieces of a map have to run from start to finish, in screen order. A lost
+    """The pieces of a map have to run from the start to the planned end, in screen order. A lost
     stop would leave a jump in the line, even if all the remaining pieces fit."""
     routes: dict[tuple[str, int], list[_Group]] = {}
     for group in fit.groups.values():
@@ -451,7 +451,8 @@ def _broken_routes(fit: _Fit) -> list[Unit]:
         pieces = [unit.options["piece"] for unit in units]
         starts = [piece["since"] for piece in pieces]
         ends = [piece["until"] for piece in pieces]
-        if [None, *ends] != [*starts, None]:
+        end = ends[-1] if pieces[-1].get("stops_here") else None
+        if [None, *ends] != [*starts, end]:
             broken.extend(units)
     return broken
 

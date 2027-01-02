@@ -7,8 +7,8 @@ each other: the shot before goes back to the place it was taken at, the marker r
 stands still with something to read, and the next shot opens at its own place. On its way the
 marker may stop where a picture was taken that the film left out, and show it.
 
-Each day gets a map of its whole route with the day's totals, ridden from its start to its
-finish, the most special day first, while there is time. It stands before the first shot taken at
+Each day gets a map with the day's totals, the most special day first, while there is time.
+A map in one piece shows the whole route. It stands before the first shot taken at
 the finish, or before the last one of the way when there is none; the film still ends on its last
 picture. All there is to tell of a way is told on that one map (`generate_route_map`).
 
@@ -93,6 +93,8 @@ class _At:
 # Of all of the way, what the marker rides at least on a piece of it: less isn't worth coming back
 # to the map for.
 _LEAST_RIDDEN = 0.05
+# A map with no gap left after the last shot on the way can still finish this close to the end.
+_NEAR_FINISH = 0.9
 # It stays a film of its pictures: all pieces together take this much of their time at the most.
 _OF_ITS_PICTURES = 0.95
 # And how much longer the pieces ride where the film has the time, of what they need.
@@ -118,6 +120,7 @@ class _Stop(NamedTuple):
     gap: _Gap
     share: float
     moment: float
+    finishes: bool = False
 
 
 def _fewer_and_fewer(stops: Sequence[_Stop]) -> Iterator[list[_Stop]]:
@@ -242,8 +245,8 @@ class RoutePassages:
         rng: random.Random,
     ) -> list[Unit]:
         """One map that comes back through a film about its outing: it rides to where the next
-        shot was taken, gives way to it, and goes on from there, up to the finish and the whole
-        way. None when there is only time or reason for one piece."""
+        shot was taken, gives way to it, and goes on from there. None when there is only time
+        or reason for one piece."""
         told = outing.told()
         left = min(left, _OF_ITS_PICTURES * cut.seconds)
         for stops in _fewer_and_fewer(outing.stops(cut)):
@@ -263,10 +266,13 @@ class RoutePassages:
         seed, units = rng.randrange(2**31), []
         since = None
         for number, (stop, seconds, weight) in enumerate(zip(stops, lasts, weights, strict=True)):
-            until = None if number == len(stops) - 1 else stop.moment
+            until = None if stop.finishes else stop.moment
             # The map goes on from where the marker is, and the next shot opens at its own place.
             unit = self._map(outing, replace(stop.gap, starts=None), rng)
             piece = {"number": number, "since": since, "until": until}
+            if number == len(stops) - 1 and not stop.finishes:
+                # The fitter must tell an intentional stop from a missing final piece.
+                piece["stops_here"] = True
             options = {**unit.options, "seed": seed, "follows": False, "piece": piece, **about}
             most = seconds + over * weight / sum(weights)
             need = Need(0, seconds / PLANNED_BEAT_SECONDS, most / PLANNED_BEAT_SECONDS)
@@ -333,8 +339,8 @@ class _Outing:
 
     def stops(self, cut: SettledCut) -> list[_Stop]:
         """The places between two screens where a map that comes back can stand, on the way in the
-        film's order: before each shot taken further along, and before the first one from after
-        the finish or, without one, the last of the way, where it rides to the finish."""
+        film's order: before each shot taken further along, then in the first free gap after
+        the last shot on the way. Without one the marker stays with that shot unless close."""
         gaps = [(one[-1], two[0]) for one, two in pairwise(cut.screens())]
         ways = [
             (before, after, self._on_the_way(before.asset_id), self._on_the_way(after.asset_id))
@@ -350,9 +356,11 @@ class _Outing:
             if comes is not None and comes.share > share:
                 share = comes.share
                 found.append(_Stop(_Gap(*names, starts, comes.moment, False), share, comes.moment))
-            elif comes is None and number == lasts:
-                return [*found, _Stop(_Gap(*names, starts, None, True), 1.0, 0.0)]
-        return [*found[:-1], found[-1]._replace(share=1.0)] if found else []
+            elif comes is None and 0 <= lasts <= number:
+                return [*found, _Stop(_Gap(*names, starts, None, True), 1.0, 0.0, finishes=True)]
+        if found and share >= _NEAR_FINISH:
+            found[-1] = found[-1]._replace(share=1.0, finishes=True)
+        return found
 
     def _on_the_way(self, asset_id: str) -> _At | None:
         """Where on the way a shot was taken, None before the start and from the finish on."""

@@ -1707,11 +1707,12 @@ features:
       - tests/integration/features/test_film_tracks.py::test_a_run_reports_its_recordings_in_counts_and_an_unreadable_one_stops_nothing
       - tests/integration/features/test_film_tracks.py::test_the_recordings_of_a_journey_lead_its_film
   - id: tracks.route-map
-    promise: "An outing that stood out, in a film about it or in a longer one, and each day of a journey rides the route of its recording between two photos, each at the place it was taken at, and shows all of it with its totals. Without map tiles the route is drawn on plain paper and nobody is asked. A server the owner names adds the unusual surface it was on, and a map in between that tells it."
+    promise: "An outing that stood out and each day of a journey get a map of the recorded route with its totals. A map that comes back between shots can end at the last photo on the way. Without map tiles the route is drawn on plain paper and nobody is asked. A server the owner names adds the unusual surface it was on, and a map in between that tells it."
     doc: make/track-files.md#the-route-in-a-film
     tests:
       - tests/integration/features/test_route_passages.py::test_a_race_rides_its_route_between_two_photos
       - tests/integration/features/test_route_passages.py::test_the_map_comes_back_between_the_photos_and_goes_on_from_where_it_was
+      - tests/integration/features/test_one_outing.py::test_one_map_keeps_every_shot_of_the_outing
       - tests/integration/features/test_route_passages.py::test_a_film_of_an_asked_length_has_a_map_when_there_is_time_for_one
       - tests/integration/features/test_route_passages.py::test_the_marker_stops_for_photos_the_film_left_out
       - tests/integration/features/test_route_lines.py::test_the_line_is_as_long_as_its_figure_however_the_photos_end
