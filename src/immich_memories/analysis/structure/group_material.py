@@ -24,6 +24,7 @@ from immich_memories.processing.group_scene import ScenePicture
 __all__ = [
     "THEMES",
     "ExtraPicture",
+    "ExtraVideo",
     "FilmPhoto",
     "FacesInTime",
     "GroupMaterial",
@@ -84,6 +85,21 @@ class ExtraPicture:
     dark: float = 0.0
     # What kind of picture it is, in the words of the film's `kinds`.
     kind: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ExtraVideo:
+    """A piece outside speech, in source seconds. A sound or a movement peaks at `peak`."""
+
+    asset_id: str
+    taken: datetime
+    begins: float
+    ends: float
+    peak: float
+    sound: bool
+    after: int
+    beside: str
+    starred: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +210,7 @@ class GroupMaterial:
     screen: GroupScreen | None = field(default=None, compare=False, repr=False)
     # Other frames in capture order, by the photo the film chose.
     bursts: dict[str, tuple[ExtraPicture, ...]] = field(default_factory=dict)
+    videos: tuple[ExtraVideo, ...] = ()
 
     @property
     def for_themes(self) -> tuple[ExtraPicture, ...]:
@@ -253,6 +270,7 @@ class GroupMaterial:
             self,
             photos=tuple(photo for photo in self.photos if photo.asset_id not in asset_ids),
             extras=tuple(extra for extra in self.extras if extra.asset_id not in gone),
+            videos=tuple(video for video in self.videos if video.asset_id not in gone),
             of_themes=tuple(extra for extra in self.of_themes if extra.asset_id not in gone),
             # A run that lost a picture to another unit is one no longer.
             person_runs=tuple(
@@ -281,6 +299,7 @@ class GroupMaterial:
         """What most films don't have, and their record doesn't name."""
         some = {
             "one_event": self.one_event,
+            "videos": [_row(video) for video in self.videos],
             "kinds": dict(self.kinds),
             "themes": [asdict(theme) for theme in self.themes],
             "of_themes": [_row(extra) for extra in self.of_themes],
@@ -306,6 +325,7 @@ class GroupMaterial:
             {reason: tuple(ids) for reason, ids in record.get("refused", {}).items()},
             tuple(record.get("not_looked_at", ())),
             bool(record.get("one_event")),
+            videos=tuple(ExtraVideo(**_dated(row)) for row in record.get("videos", ())),
             ties={asset_id: tuple(ties) for asset_id, ties in record.get("ties", {}).items()},
             person_runs=tuple(
                 PersonRun(
@@ -343,7 +363,7 @@ def _faces_from(record: Mapping[str, Any]) -> FacesInTime:
     )
 
 
-def _row(picture: FilmPhoto | ExtraPicture) -> dict[str, Any]:
+def _row(picture: FilmPhoto | ExtraPicture | ExtraVideo) -> dict[str, Any]:
     return asdict(picture) | {"taken": picture.taken.isoformat()}
 
 

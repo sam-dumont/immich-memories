@@ -10,6 +10,7 @@ film's days, starred and better pictures first, and what was left is counted.
 
 from __future__ import annotations
 
+import json
 import logging
 from bisect import bisect_left
 from collections import Counter, defaultdict
@@ -18,6 +19,8 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from functools import partial
 from itertools import chain, zip_longest
+from operator import itemgetter
+from statistics import median
 from typing import Any
 
 import numpy as np
@@ -29,6 +32,8 @@ from immich_memories.analysis.audience.verdicts import (
     AudienceGate,
     BankWithoutHolds,
 )
+from immich_memories.analysis.clips import clip_facts
+from immich_memories.analysis.clips.bound_sample import source_metadata_digest
 from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material, Wall
@@ -43,6 +48,7 @@ from immich_memories.analysis.structure.group_material import (
     THEMES,
     Box,
     ExtraPicture,
+    ExtraVideo,
     FacesInTime,
     FilmPhoto,
     GroupMaterial,
@@ -70,6 +76,7 @@ from immich_memories.store.asset_annotations import (
     AssetAnnotationFactRepository,
     StoredAssetAnnotationFacts,
 )
+from immich_memories.store.cut_measurements import banked_motion_residuals
 
 __all__ = ["GROUP_MATERIAL", "group_material"]
 
@@ -84,6 +91,11 @@ _MOST_LOOKS = 1000
 # Pictures prepared together: one round of the caption server and the privacy reader.
 _ROUND = 32
 _BURST_GAP = timedelta(seconds=3)
+_VIDEO_LOOKS = 24
+_SHORTEST_PIECE = 0.6
+_LONGEST_PIECE = 2.0
+_RISE_DB = 8
+_ACTIVITY_PEAK = 3
 
 Rows = Sequence[Mapping[str, Any]]
 
@@ -174,6 +186,7 @@ def group_material(
             )
             if faces
             else None,
+            videos=search.videos(shots, moment_of),
         )
     except Exception:  # WHY: extra pictures never cost a film; its shots stand without them
         logger.warning("Extra pictures could not be chosen; the film is made without them")
@@ -203,6 +216,15 @@ def _screen(source: StructurePlanningInput, ports: StructurePlannerPorts) -> Gro
     return GroupScreen(screen.canvas, picture)
 
 
+def _place(
+    asset: Asset, shots: Sequence[Asset], moment_of: Mapping[str, str]
+) -> tuple[int, str, bool]:
+    taken, moment = asset.local_taken_at, moment_of.get(asset.id, "")
+    same = [shot for shot in shots if moment and moment_of.get(shot.id) == moment]
+    beside = min(same or shots, key=lambda shot: (abs(shot.local_taken_at - taken), shot.id))
+    return sum(shot.local_taken_at <= taken for shot in shots), beside.id, bool(same)
+
+
 def _extra(
     asset: Asset,
     shots: Sequence[Asset],
@@ -210,15 +232,13 @@ def _extra(
     who: str,
     quality: float,
 ) -> ExtraPicture:
-    taken, moment = asset.local_taken_at, moment_of.get(asset.id, "")
-    same = [shot for shot in shots if moment and moment_of.get(shot.id) == moment]
-    beside = min(same or shots, key=lambda shot: (abs(shot.local_taken_at - taken), shot.id))
+    after, beside, same = _place(asset, shots, moment_of)
     return ExtraPicture(
         asset.id,
-        taken,
-        moment,
-        after=sum(shot.local_taken_at <= taken for shot in shots),
-        beside=beside.id,
+        asset.local_taken_at,
+        moment_of.get(asset.id, ""),
+        after=after,
+        beside=beside,
         purpose="moment" if same else "period",
         who=who,
         starred=asset.is_favorite,
@@ -257,6 +277,54 @@ def _around(taken: datetime, pictures: Sequence[Asset]) -> Sequence[Asset]:
         last = pictures[end].local_taken_at
         end += 1
     return pictures[start:end]
+
+
+def _peaks(facts: clip_facts.WindowFacts) -> Iterator[tuple[float, bool]]:
+    for sound, bins in ((True, facts.loudness), (False, facts.activity)):
+        if not bins:
+            continue
+        middle = median(value for _, value in bins)
+        threshold = middle + _RISE_DB if sound else middle * _ACTIVITY_PEAK
+        for peak, value in sorted(bins, key=itemgetter(1), reverse=True):
+            if value < threshold or value <= middle:
+                break
+            yield peak, sound
+
+
+def _piece(
+    asset: Asset, facts: clip_facts.WindowFacts, spoken: Sequence[tuple[float, float]] | None
+) -> tuple[float, float, float, bool] | None:
+    """Prefer a sound. Keep the whole half-second it was heard in, clear of speech."""
+    duration = asset.duration_seconds or 0.0
+    if facts.heard is None and facts.loudness and spoken is None:
+        # A soundtrack with no speech reading is no proof of silence.
+        return None
+    first, last = facts.heard or (0.0, duration)
+    words = (*facts.speech, *(spoken or ()))
+    for peak, sound in _peaks(facts):
+        span = _around_peak(peak, first, min(last, duration), words)
+        if span:
+            return *span, peak, sound
+    return None
+
+
+def _around_peak(
+    peak: float, first: float, last: float, words: Sequence[tuple[float, float]]
+) -> tuple[float, float] | None:
+    end = round(peak + clip_facts.LOUDNESS_BIN_SECONDS, 3)
+    if peak < first or end > last:
+        return None
+    for start, stop in words:
+        if stop <= peak:
+            first = max(first, stop)
+        elif start >= end:
+            last = min(last, start)
+        else:
+            return None
+    if round(last - first, 3) < _SHORTEST_PIECE:
+        return None
+    begins = max(first, min((peak + end - _LONGEST_PIECE) / 2, last - _LONGEST_PIECE))
+    return begins, min(last, begins + _LONGEST_PIECE)
 
 
 class _Search:
@@ -474,6 +542,60 @@ class _Search:
             logger.debug("Looking for runs of one person failed", exc_info=True)
             return []
 
+    def videos(
+        self, shots: Sequence[Asset], moment_of: Mapping[str, str]
+    ) -> tuple[ExtraVideo, ...]:
+        """Only windows another cut already measured. Never open a clip to find one."""
+        if not self._source.config.effects.enabled or not shots:
+            return ()
+        try:
+            return self._video_pieces(shots, moment_of)
+        except Exception:  # WHY: a failed video lookup must leave the stills alone
+            logger.debug("Looking for extra videos failed", exc_info=True)
+            return ()
+
+    def _video_pieces(
+        self, shots: Sequence[Asset], moment_of: Mapping[str, str]
+    ) -> tuple[ExtraVideo, ...]:
+        source = self._source
+        days = {shot.local_taken_at.date() for shot in shots}
+        left = (
+            a
+            for a in source.assets.values()
+            if a.is_video
+            and a.id not in self._in_film
+            and any(span.contains(a.local_taken_at) for span in source.case.ranges)
+        )
+
+        def priority(a: Asset) -> tuple:
+            taken = a.local_taken_at
+            return taken.date() not in days, not a.is_favorite, taken, a.id
+
+        candidates = sorted(left, key=priority)[:_VIDEO_LOOKS]
+        if not candidates:
+            return ()
+        speech = source.config.speech
+        settings = json.dumps(speech.model_dump(), sort_keys=True)
+        producer = clip_facts.facts_producer(settings if speech.enabled else "no-speech")
+        digests = {a.id: source_metadata_digest(a) for a in candidates}
+        bank = banked_motion_residuals(source.bank_store, digests, producer)
+        found = []
+        seen = list(self._in_film)
+        for asset in candidates:
+            key, taken = asset.id, asset.local_taken_at
+            row = bank.get(key)
+            if not row or self._rules.refusal(asset) not in (None, "weak"):
+                continue
+            try:
+                part = _piece(asset, clip_facts.WindowFacts(**row), source.speech_regions.get(key))
+            except (TypeError, ValueError):  # An incomplete window says nothing about this clip.
+                continue
+            if part and self._clear(asset, seen, burst=True):
+                after, beside, _ = _place(asset, shots, moment_of)
+                found.append(ExtraVideo(key, taken, *part, after, beside, asset.is_favorite))
+                seen.append(key)
+        return tuple(found)
+
     def bursts(self, photos: Sequence[FilmPhoto]) -> dict[str, list[Asset]]:
         """Other frames from the same camera, in capture order, for each photo of the film."""
         cameras: dict[tuple[str, str], list[Asset]] = defaultdict(list)
@@ -514,7 +636,7 @@ class _Search:
             return False
         if self._rules.blurred(asset) or not self._reads([asset]):
             return False
-        # A burst frame needn't stand alone. Preparation checks that again, alongside privacy.
+        # A burst frame or a short piece of video needn't stand alone. Privacy still applies.
         reason = self._rules.refusal_once_prepared(asset, self._exposure([asset.id]))
         return (reason is None or (burst and reason == "weak")) and self._allowed(asset)
 
@@ -657,8 +779,9 @@ def _texts(facts: StoredAssetAnnotationFacts | None) -> list[str]:
 
 
 def _unit(asset: Asset) -> dict[str, Any]:
-    """The picture as the gate reads a shot: the still alone, whatever clip came with it."""
-    return {"asset_id": asset.id, "kind": "still", "favourite": asset.is_favorite}
+    """The picture as the gate reads a shot. A Live Photo contributes its still alone."""
+    kind = "video" if asset.is_video else "still"
+    return {"asset_id": asset.id, "kind": kind, "favourite": asset.is_favorite}
 
 
 def _spread(items: Sequence[Any]) -> list[Any]:
