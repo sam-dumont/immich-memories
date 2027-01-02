@@ -109,9 +109,24 @@ The opening title always deblurs straight into the first clip, and the last clip
 
 A join needs room: a fade takes its length from both shots, so a shot shorter than twice that gets a plain fade instead of a long one, or a cut.
 
+### Effect levels
+
+Effects are off by default. Set [`effects.level`](../reference/config-reference.md#effects)
+to `auto` to let the app choose, or pick a level. Each level includes the ones below it.
+
+- **Light** has drawn joins and route maps from above. At full HD it also has walls,
+  mosaics, clouds, large and small, quick stills, bursts, speed ramps, Live Photo holds
+  and chains of sounds.
+- **Medium** adds one person through time. At full HD it also adds faces through time,
+  carousels, stacks and inset runs.
+- **Heavy** adds tilted route maps and all the full HD effects in 4K. Without a working
+  GPU or with hardware acceleration off, you see the route from above, even on Heavy.
+
+See [how much time each effect adds](../better/measured.md#effect-times).
+
 ### Joins made of the two pictures
 
-Effects are off unless you set [`effects.level`](../reference/config-reference.md#effects). With them on and no transition style chosen, a film cuts straight from shot to shot, and now and then a join is drawn from the two pictures themselves:
+With effects on and no transition style chosen, a film cuts straight from shot to shot. Every so often the app draws a join from the two pictures.
 
 - **a swing**: the camera whips sideways from one shot into the next;
 - **a dive**: the picture zooms in fast and comes out on the next one;
@@ -128,9 +143,9 @@ Without effects, a film has the fades described above. So does one made by a [re
 
 ### Speed ramps
 
-From `effects.level: medium` on, a video where somebody runs, jumps, swings or comes up to the camera can change speed: it runs up to the moment at more than twice its speed, then goes through it at about a third, and comes back to normal. The changes are eased, the fast part has the streaks of a photo of something moving, and the slow part gets new pictures in between, so it glides.
+Speed ramps start at **Light** in full HD and **Heavy** in 4K. A video where somebody runs, jumps, swings or comes up to the camera can change speed. It runs up to the moment at more than twice its speed, then goes through it at about a third, and comes back to normal. The changes are eased, the fast part has the streaks of a photo of something moving, and the slow part gets new pictures in between, so it glides.
 
-The film's seed picks among the clear moments of all its videos, never the first or last shot, never two ramps in a row, and always with a plain shot between a ramp and the next effect. The app follows the heads in the part of each video the film shows, against the background, so turning the camera doesn't count. It needs no language model and measures each clip once. A processor alone draws ramps at full HD; in 4K they are heavy, so `auto` plans them only with a graphics chip. A clip Immich can't play back, or a machine where OpenCV can't open the bundled face detector, gets no ramp, and the log says so.
+The film's seed picks among the clear moments of all its videos, never the first or last shot, never two ramps in a row, and always with a plain shot between a ramp and the next effect. The app follows the heads in the part of each video the film shows, against the background, so turning the camera doesn't count. It needs no language model and measures each clip once. A processor alone can draw a ramp. A clip Immich can't play back, or a machine where OpenCV can't open the bundled face detector, gets no ramp, and the log says so.
 
 If the ramp would make the film too long, the app tries a shorter run-up and less time in slow motion. That can fit a jump into a 2.5-second shot. If neither ramp fits, or if someone speaks anywhere in the shot, the video plays at normal speed.
 
@@ -330,7 +345,7 @@ In **Render**, choose **Automatic**, **No music**, or upload your own MP3, M4A o
 
 With effects on, the music drops another 6 dB for a sudden loud sound outside speech, like a laugh or a cheer. A door slamming counts too. The app goes by volume alone. The sound has to last half a second to 6 seconds and rise at least 8 dB above the video's median level.
 
-Three short sounds from the same day can play back to back, once per film, even on **Light**. A clap, a splash and a click each get two beats, in the order you recorded them. The music keeps playing underneath. The film uses up to five videos the cut left out and skips the sequence if there's too little time or someone would be talking over it.
+Three short sounds from the same day can play back to back, once per film, from **Light** in full HD or **Heavy** in 4K. A clap, a splash and a click each get two beats, in the order you recorded them. The music keeps playing underneath. The film uses up to five videos the cut left out and skips the sequence if there's too little time or someone would be talking over it.
 
 Untick **Keep original audio** to remove all sound recorded in videos and Live Photos, including speech. The film keeps its motion and plays only the soundtrack. With **No music** selected too, it is silent. Original audio stays on by default.
 

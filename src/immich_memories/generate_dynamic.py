@@ -24,7 +24,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
-from immich_memories.analysis.dynamic.cost import CHAIN, LIVE_HOLD, allowed, draws_slowly, is_4k
+from immich_memories.analysis.dynamic.cost import (
+    CHAIN,
+    LIVE_HOLD,
+    allowed,
+    can_tilt_map,
+    draws_slowly,
+    is_4k,
+)
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -157,6 +164,18 @@ def _changes_cut(plan: DynamicPlan) -> bool:
     return bool(plan.units or plan.lengths)
 
 
+def _map_view(params: GenerationParams, units: list[Unit]) -> list[Unit]:
+    """Keep the saved stops and timing when the new renderer can only look straight down."""
+    if not any(unit.effect == ROUTE_TILTED for unit in units) or can_tilt_map(params.config):
+        return units
+    if params.film_effects is not None:
+        # A worker whose GPU failed after planning can only omit units from the request.
+        return [unit for unit in units if unit.effect != ROUTE_TILTED]
+    return [
+        replace(unit, effect=ROUTE_ABOVE) if unit.effect == ROUTE_TILTED else unit for unit in units
+    ]
+
+
 def usable_plan(params: GenerationParams) -> DynamicPlan | None:
     """The cut's plan with the units and photo lengths this render can use.
 
@@ -170,6 +189,7 @@ def usable_plan(params: GenerationParams) -> DynamicPlan | None:
         return None
     in_4k = is_4k(_canvas(params))
     wanted = [unit for unit in plan.units if allowed(effects, unit.effect, in_4k=in_4k)]
+    wanted = _map_view(params, wanted)
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
     if render.enabled:
         units = [unit for unit in units if worker_abilities(render).draws(unit.effect)]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from immich_memories.route_map.names import ROUTE_TILTED
+from immich_memories.route_map.names import ROUTE_ABOVE
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import make_film, slice_library
@@ -51,12 +51,15 @@ def assert_route_alike(
         made = make_film(
             tmp_path / "film", server, *_DAY,
             effects=CAPTIONED + _BY_UUID + KNOWS_UUIDS + GROUND_FROM_HERE + ONLY_A_MAP,
-            env=tiles | HDR_OUTPUT | {"IMMICH_MEMORIES_EFFECTS__LEVEL": "heavy"},
+            env=tiles | HDR_OUTPUT | {
+                "IMMICH_MEMORIES_EFFECTS__LEVEL": "heavy",
+                "IMMICH_MEMORIES_HARDWARE__ENABLED": "false",
+            },
             prepare=recorded_by_the_owner(race_files(sensors=True)),
         )  # fmt: skip
         there = by_a_worker(made, before=GROUND_FROM_HERE, env=tiles)
 
-    assert ROUTE_TILTED in {unit.effect for unit in made.plan.units}
+    assert ROUTE_ABOVE in {unit.effect for unit in made.plan.units}
     assert_same_picture(made.film, there, transfer)
     # Neither the file nor a place of it is in what the worker wrote down.
     log = (made.home.root.with_name("worker") / "worker.log").read_text()

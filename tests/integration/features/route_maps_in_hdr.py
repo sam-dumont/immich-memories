@@ -54,6 +54,14 @@ _WHOLE = 1280, 720
 _SAME_LINE = 3
 # The two maps, and the machine each is chosen for.
 _DRAWN_ON = {ROUTE_TILTED: Level.HEAVY, ROUTE_ABOVE: Level.MEDIUM}
+# WHY: compare both views on CPU-only runners. Only the probes report a GPU.
+_GPU = """
+from immich_memories.analysis.dynamic import cost
+from immich_memories.titles import gpu_work
+
+cost.has_graphics_chip = lambda config: True
+gpu_work.kernels_run_on_a_gpu = lambda: True
+"""
 # Ten of the race's photos, from before the start to the medal: the map comes back between them.
 SOME = tuple(RACE[round(number * (len(RACE) - 1) / 9)] for number in range(10))
 _CLIP = next(p for p in LIBRARY if p.is_video and p.width > p.height)
@@ -170,7 +178,8 @@ def assert_a_route_map_is_as_bright_as_in_a_standard_film(
 ) -> None:
     make = race_films(tmp_path, fake_immich, outbound_trap)
     pictures = _pictures(transfer)
-    asked = {"again": False, "pictures": pictures, "effects": ONLY_A_MAP}
+    probes = _GPU if effect == ROUTE_TILTED else ""
+    asked = {"again": False, "pictures": pictures, "effects": ONLY_A_MAP + probes}
     asked |= {"originals": _originals(tmp_path, pictures, transfer), "level": _DRAWN_ON[effect]}
     bare, _, _ = make({}, name="bare", env=HDR_OUTPUT, **asked)
 

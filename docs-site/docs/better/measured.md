@@ -64,29 +64,45 @@ These are extra seconds you wait for one effect in a film, compared with plain s
 same total length. The 1.3.0 development build rendered 1080p SDR in software (H.264).
 The Celeron J4125 NAS had two cores and 4 GiB available. The M5 Max had 18 cores.
 
-| Effect | Film length (s) | J4125 extra (s) | M5 Max extra (s) |
-|---|---:|---:|---:|
-| Whip | 24 | 2.42 | -0.08 |
-| Crossing | 24 | 3.76 | 0.42 |
-| Colour | 24 | 3.87 | 0.46 |
-| Punch | 24 | 5.41 | 0.22 |
-| Inset | 24 | 7.63 | 0.84 |
-| Carry on | 24 | 12.49 | 0.47 |
-| Opening | 24 | 33.94 | 2.24 |
-| One person through time | 29.4 | 12.68 | 2.48 |
-| Large and small | 31.8 | 18.17 | 2.98 |
-| Mosaic | 31.8 | 19.70 | 2.68 |
-| Quick stills | 30.6 | 24.86 | 2.52 |
-| Wall | 30.6 | 25.84 | 3.38 |
-| Cloud | 33 | 29.36 | 3.81 |
-| Faces through time | 34.2 | 47.23 | 5.97 |
-| Inset run | 32.4 | 47.72 | 3.73 |
-| Carousel | 35.4 | 49.48 | 5.02 |
-| Speed ramp | 24 | 28.19 | 2.75 |
-| Map from above | 39 | 13.27 | 3.41 |
-| Tilted map | 39 | 17.97 | 5.72 |
+| Effect | Film length (s) | J4125 extra (s) | M5 Max extra (s) | Full HD | 4K |
+|---|---:|---:|---:|---|---|
+| Whip | 24 | 2.42 | -0.08 | Light | Light |
+| Crossing | 24 | 3.76 | 0.42 | Light | Light |
+| Colour | 24 | 3.87 | 0.46 | Light | Light |
+| Punch | 24 | 5.41 | 0.22 | Light | Light |
+| Inset | 24 | 7.63 | 0.84 | Light | Light |
+| Carry on | 24 | 12.49 | 0.47 | Medium | Medium |
+| Opening | 24 | 33.94 | 2.24 | Medium | Heavy |
+| One person through time | 29.4 | 12.68 | 2.48 | Medium | Medium |
+| Large and small | 31.8 | 18.17 | 2.98 | Light | Heavy |
+| Mosaic | 31.8 | 19.70 | 2.68 | Light | Heavy |
+| Quick stills | 30.6 | 24.86 | 2.52 | Light | Heavy |
+| Wall | 30.6 | 25.84 | 3.38 | Light | Heavy |
+| Cloud | 33 | 29.36 | 3.81 | Light | Heavy |
+| Faces through time | 34.2 | 47.23 | 5.97 | Medium | Heavy |
+| Inset run | 32.4 | 47.72 | 3.73 | Medium | Heavy |
+| Carousel | 35.4 | 49.48 | 5.02 | Medium | Heavy |
+| Speed ramp | 24 | 28.19 | 2.75 | Light | Heavy |
+| Map from above | 39 | 13.27 | 3.41 | Light | Light |
+| Tilted map | 39 | 17.97 | 5.72 | Heavy | Heavy |
+| Stack | | not measured | not measured | Medium | Heavy |
+| Burst | | not measured | not measured | Light | Heavy |
+| Live Photo hold | | not measured | not measured | Light | Heavy |
+| Chain of sounds | | not measured | not measured | Light | Heavy |
 
-Each effect ran once. Carry on and opening are benchmark samples only. The app leaves
+The level goes by the full time one effect adds on the NAS. At 1080p, up to 30 seconds
+is Light and anything over that is Medium. In 4K anything over 15 seconds is Heavy.
+Faces through time, one person through time and carry on start at Medium because the
+search can take hundreds of photos. A tilted map always needs Heavy and a working GPU.
+
+The four unmeasured rows use provisional estimates. A stack counts as a carousel,
+a burst as quick stills, and a Live Photo hold or a chain of sounds as a speed ramp.
+
+Take a wall of nine photos, one already in the cut. That's eight extra photos.
+At the reference cost of 25.84 seconds for a wall, that works out to 3.23 seconds per
+extra photo. A speed ramp costs 28.19 seconds and adds no new clip.
+
+Each measured effect ran once. Carry on and opening are benchmark samples only. The app leaves
 both out of films. Each sample starts with four stills and four moving shots, all synthetic.
 A join changes one of the seven cuts. A group or map adds footage, so the plain film gets
 extra shots to match. The groups use 5 to 12 pictures each, except faces through time,

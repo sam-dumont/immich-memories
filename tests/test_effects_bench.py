@@ -15,12 +15,13 @@ from scripts.effects_bench import Bench, measured, table, too_much
 from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic import cost
 from immich_memories.analysis.dynamic.cost import (
+    EXTRA_SECONDS,
     LEVELS,
     LIGHT_MEMORY_MB,
     Level,
     level_of,
 )
-from immich_memories.processing.group_grids import KINDS, ONE_PERSON
+from immich_memories.processing.group_grids import KINDS
 from immich_memories.route_map.pace import MAP_SECONDS
 
 REPOSITORY = Path(effects_bench.__file__).resolve().parents[1]
@@ -30,6 +31,7 @@ def test_every_effect_says_what_it_costs_and_can_be_measured():
     effects = set(generate_dynamic._DRAWERS) | generate_dynamic._JOINS
 
     assert set(LEVELS) == effects
+    assert set(EXTRA_SECONDS) == effects
     assert set(effects_bench.SAMPLES) == effects
 
 
@@ -52,10 +54,9 @@ def test_the_bench_draws_a_stack_of_seven_prints_in_hdr(tmp_path):
     assert measured("stack", bench)["film_seconds"] == pytest.approx(6.0, abs=0.05)
 
 
-@pytest.mark.parametrize("kind", [kind for kind in KINDS if kind != ONE_PERSON])
-def test_a_processor_draws_a_group_in_full_hd_and_leaves_it_out_in_4k(kind):
-    # Measured in every shape of film, each of them takes more than a plain photo in a wide HDR one.
-    assert level_of(kind) is Level.MEDIUM
+@pytest.mark.parametrize("kind", [kind for kind in KINDS if EXTRA_SECONDS[kind][0] > 15])
+def test_groups_above_fifteen_seconds_are_heavy_only_in_4k(kind):
+    assert level_of(kind) < Level.HEAVY
     assert level_of(kind, in_4k=True) is Level.HEAVY
 
 

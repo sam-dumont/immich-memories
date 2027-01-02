@@ -306,9 +306,9 @@ and videos already fill a short length has no map. When they leave too little, a
 
 The map is an [effect](../reference/config-reference.md#effects), and effects are off by default. Without
 [`network.map_tiles`](#the-ground-under-it) it is drawn on plain paper. A [render worker](../better/gpu-render.md#effects) draws it too: the app sends it the lines of those
-days, for that film only. The tilted map is
-heavy: at a lower `effects.level`, or with `auto` and no graphics chip, it is seen from straight above. In privacy mode there is
-none.
+days, for that film only. The tilted map needs Heavy and a working GPU on the machine that
+draws it. With hardware acceleration off or at a lower level, you see the route from above.
+In privacy mode there is no map.
 
 ### The maps of a trip
 

@@ -27,6 +27,7 @@ from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import (
     CHAIN,
     Level,
+    can_tilt_map,
     ceiling,
     is_4k,
     level_of,
@@ -356,6 +357,7 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
         ceiling=most,
         surfaces=partial(surfaces_along, config=config),
         maps_can_follow=partial(maps_can_follow, config),
+        can_tilt_map=cache(lambda: can_tilt_map(config)),
     )
 
     def built(builders: Iterable[MakerBuilder]) -> tuple[UnitMaker, ...]:

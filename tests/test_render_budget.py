@@ -79,7 +79,8 @@ def test_a_fast_processor_without_a_graphics_chip_can_afford_an_expensive_join(
     assert _plan(monkeypatch, tmp_path, cut, turn, cpus=18) == {"opening"}
     assert _plan(monkeypatch, tmp_path, cut, turn) == set()
     assert _plan(monkeypatch, tmp_path, cut, turn, level="heavy") == {"opening"}
-    assert _plan(monkeypatch, tmp_path, cut, turn, cpus=18, level="medium") == set()
+    assert _plan(monkeypatch, tmp_path, cut, turn, cpus=18, level="medium") == {"opening"}
+    assert _plan(monkeypatch, tmp_path, cut, turn, cpus=18, level="light") == set()
 
 
 def test_a_lighter_layout_can_still_take_the_same_shots(tmp_path, monkeypatch):
@@ -119,13 +120,6 @@ def test_a_passing_effects_check_describes_the_clock_allowance():
 
     config = Config(effects={"level": "auto"}, hardware={"enabled": False})
     assert "extra minute per minute" in check_effects(config).message
-
-
-def test_each_available_effect_has_a_matched_control():
-    from immich_memories.analysis.dynamic.cost import LEVELS
-    from immich_memories.analysis.dynamic.render_budget import EXTRA_SECONDS
-
-    assert set(LEVELS) == set(EXTRA_SECONDS)
 
 
 def test_a_map_that_returns_is_budgeted_in_one_go():

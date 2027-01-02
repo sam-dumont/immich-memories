@@ -6,35 +6,11 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from immich_memories.analysis.dynamic.cost import CHAIN, LIVE_HOLD
+from immich_memories.analysis.dynamic.cost import EXTRA_SECONDS
 from immich_memories.analysis.dynamic.fit import FittedFilm, fit_units
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.title_motion import title_length
 from immich_memories.processing import memory_budget
-from immich_memories.processing.drawn_joins import (
-    CARRY_ON,
-    COLOUR,
-    CROSSING,
-    INSET,
-    OPENING,
-    PUNCH,
-    WHIP,
-)
-from immich_memories.processing.face_run import FACE_RUN
-from immich_memories.processing.group_grids import (
-    BURST,
-    CAROUSEL,
-    CLOUD,
-    LARGE,
-    MOSAIC,
-    ONE_PERSON,
-    STACK,
-    STILLS,
-    WALL,
-)
-from immich_memories.processing.group_grids import INSET as INSET_RUN
-from immich_memories.processing.speed_ramp import SPEED_RAMP
-from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -43,35 +19,6 @@ if TYPE_CHECKING:
     from immich_memories.analysis.dynamic.fit import OnScreen, Refused
     from immich_memories.analysis.dynamic.units import Unit
     from immich_memories.config.loader import Config
-
-# Measured over a plain 1080p cut of the same length, on two and eighteen processors.
-# Price groups and maps by their time on screen. Joins and ramps cost once per use.
-# The whip came in 0.08 seconds under plain on the larger machine, within control noise.
-EXTRA_SECONDS = {
-    WHIP: (2.42, 0.0, None),
-    PUNCH: (5.41, 0.22, None),
-    COLOUR: (3.87, 0.46, None),
-    CROSSING: (3.76, 0.42, None),
-    INSET: (7.63, 0.84, None),
-    CARRY_ON: (12.49, 0.47, None),
-    OPENING: (33.94, 2.24, None),
-    SPEED_RAMP: (28.19, 2.75, None),
-    LIVE_HOLD: (28.19, 2.75, None),  # provisional, not measured
-    CHAIN: (28.19, 2.75, None),  # provisional, not measured
-    FACE_RUN: (47.23, 5.97, 10.2),
-    CLOUD: (29.36, 3.81, 9.0),
-    MOSAIC: (19.70, 2.68, 7.8),
-    INSET_RUN: (47.72, 3.73, 8.4),
-    LARGE: (18.17, 2.98, 7.8),
-    ONE_PERSON: (12.68, 2.48, 5.4),
-    WALL: (25.84, 3.38, 6.6),
-    CAROUSEL: (49.48, 5.02, 11.4),
-    STACK: (49.48, 5.02, 11.4),  # provisional, not measured
-    STILLS: (24.86, 2.52, 6.6),
-    BURST: (24.86, 2.52, 6.6),  # provisional, not measured
-    ROUTE_ABOVE: (13.27, 3.41, 15.0),
-    ROUTE_TILTED: (17.97, 5.72, 15.0),
-}
 
 
 @dataclass(frozen=True)

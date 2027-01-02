@@ -56,9 +56,17 @@ def test_an_arch_onto_the_sea_goes_into_a_photo_with_a_horizon():
     assert join.marks["people"] == [pytest.approx(BESIDE_IT)]
 
 
-@pytest.mark.parametrize(("most", "opened"), [(Level.MEDIUM, 0), (Level.HEAVY, 2)])
-def test_photos_are_only_looked_at_for_a_machine_that_gets_the_join(most, opened):
-    """The join is heavy to draw. A film that can't have it doesn't pay for the search either."""
+@pytest.mark.parametrize(
+    ("most", "canvas", "opened"),
+    [
+        (Level.LIGHT, (1920, 1080), 0),
+        (Level.MEDIUM, (1920, 1080), 2),
+        (Level.MEDIUM, (3840, 2160), 0),
+        (Level.HEAVY, (3840, 2160), 2),
+    ],
+)
+def test_photos_are_only_looked_at_for_a_machine_that_gets_the_join(most, canvas, opened):
+    """A film that can't have this join at its resolution doesn't pay for the search."""
     shots = (
         CutShot("first", 4.0, overlap_after=0.0, taken_at=DAY),
         CutShot("second", 4.0, overlap_after=0.0, taken_at=DAY + timedelta(days=9)),
@@ -69,7 +77,7 @@ def test_photos_are_only_looked_at_for_a_machine_that_gets_the_join(most, opened
         looked_at.append(key)
         return OpenedPhoto(ARCH if key == "first" else view(), lambda: ())
 
-    film = replace(FILM, ceiling=lambda: most)
+    film = replace(FILM, ceiling=lambda: most, canvas=canvas)
     found = list(goes_through(film)(SettledCut(shots, 7.5, look=lambda _key: None, photo=photo)))
 
     assert len(looked_at) == opened and len(found) == opened // 2
