@@ -24,16 +24,23 @@ from tests.integration.features.film_slice import (
     colour_share,
 )
 
-# WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
-_ONLY = """
-from immich_memories.analysis.dynamic import many_pictures, step
-# Other group makers have their own films and can take this group's photo or time.
+# WHY: other group makers have their own films and can take this group's photo or time.
+_WITHOUT_OTHER_GROUPS = """
+from immich_memories.analysis.dynamic import step
 _other_groups = (
     step.split_pair, step.closing_collage, step.day_run, step.comes_back, step.close_shots,
 )
 step._MAKERS = tuple(make for make in step._MAKERS if make not in _other_groups)
+"""
+
+# WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
+_ONLY = (
+    _WITHOUT_OTHER_GROUPS
+    + """
+from immich_memories.analysis.dynamic import many_pictures
 many_pictures._turns = lambda seed, **_: [[({kind!r},)], [({kind!r},)]]
 """
+)
 
 
 # WHY: these want an upright photo of the film's own on an upright screen. The library's days with

@@ -219,7 +219,9 @@ def assert_a_whole_map(film: FilmSlice, unit: Unit) -> None:
     assert order.index(after) == order.index(before) + 1
     assert _fills_screen(film, starts - 0.2, before)
     assert colour_share(film.frame_at(starts + 3), before) < 0.05
-    riding = [frame_of(film, starts + at) for at in (2.4, 3.4)]
+    # On a map in pieces, the marker takes longer to pick up speed on the last stretch.
+    sample = (3.4, 4.4) if unit.options.get("piece") else (2.4, 3.4)
+    riding = [frame_of(film, starts + at) for at in sample]
     assert np.abs(riding[0] - riding[1]).mean() > MOVES
     standing = [frame_of(film, at) for at in (ends - 2.6, ends - 1.8)]
     assert np.abs(standing[0] - standing[1]).mean() < MOVES / 2

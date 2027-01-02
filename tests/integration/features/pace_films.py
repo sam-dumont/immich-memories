@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories.analysis.dynamic.rules import whole_need
 from immich_memories.analysis.dynamic.units import Unit
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap, film_facts
@@ -35,9 +36,14 @@ def _groups(made: FilmSlice) -> list[Unit]:
 
 
 def _plays(made: FilmSlice) -> bool:
-    """Whether the finished film shows every group, compared while it stands whole: a quick move
-    falls between two of the frames that are compared."""
-    return all(made.drawn(unit) and made.shows(unit, 5, 8) for unit in _groups(made))
+    """Compare every group with its drawing between beats five and eight of the layout."""
+    for unit in _groups(made):
+        # A closing wall fits its whole move into the last video's running time.
+        assert unit.beats
+        scale = unit.beats / whole_need(unit).comfortable if unit.repeated else 1.0
+        if not made.drawn(unit) or not made.shows(unit, 5 * scale, 8 * scale):
+            return False
+    return True
 
 
 def _keeps_its_groups(calm: FilmSlice, lively: FilmSlice) -> None:

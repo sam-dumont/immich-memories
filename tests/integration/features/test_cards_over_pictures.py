@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+from functools import partial
 from pathlib import Path
 
 import cv2
@@ -36,8 +37,8 @@ from tests.integration.features.card_films import (
     rendered_again,
 )
 from tests.integration.features.cuts import story_of
-from tests.integration.features.real_editor import EditedFilm, generate
-from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION
+from tests.integration.features.real_editor import _REAL_EDITOR, EditedFilm, generate, run
+from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION, NO_GROUPS
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
@@ -51,9 +52,13 @@ def home(tmp_path_factory, fake_immich: FakeImmichServer, outbound_trap: Outboun
 
 @pytest.fixture(scope="module")
 def year(home: UserHome) -> EditedFilm:
+    # WHY: a sliding pair or closing wall can lengthen the cut. Only the cards and joins
+    # should differ from the plain film that tells us where to look for each card.
+    runner = partial(run, child=NO_GROUPS + _REAL_EDITOR)
     return generate(
-        home, "--memory-type", "year_in_review", "--year", YEAR, "--duration", "60", *RENDER
-    )
+        home, "--memory-type", "year_in_review", "--year", YEAR, "--duration", "60", *RENDER,
+        runner=runner,
+    )  # fmt: skip
 
 
 @pytest.fixture(scope="module")

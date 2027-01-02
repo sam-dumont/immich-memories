@@ -134,8 +134,12 @@ def test_a_named_server_adds_the_surface_and_a_failing_one_nothing(make, road_se
     # The film still ends on its last picture.
     order = shots_of(film)
     assert all(unit.beside[1] in order for unit in maps_of(film))
-    # For the surfaces and for the streets, each once, and no place finer than a tenth of a degree.
-    assert 1 <= len(asked) == len(set(asked)) <= 2
+    # Each question once, except for one retry of the same question after a 504.
+    if answers:
+        assert 1 <= len(asked) == len(set(asked)) <= 2
+    else:
+        assert len(asked) == 2 and asked[0] == asked[1]
+    # No place finer than a tenth of a degree.
     assert not any(re.search(r"\d\.\d\d", question) for question in asked)
 
 

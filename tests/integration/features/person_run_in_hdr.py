@@ -15,7 +15,7 @@ from tests.e2e.fake_library import HELD_PICTURES
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.cuts import story_of
 from tests.integration.features.film_slice import FilmSlice
-from tests.integration.features.group_films import _span
+from tests.integration.features.group_films import _WITHOUT_OTHER_GROUPS, _span
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
     assert_hdr,
@@ -75,8 +75,8 @@ def assert_everybody_has_their_own_colour(
 ) -> None:
     film, plain = (
         # The videos fill a film of a minute, and leave no time for a run.
-        _made(tmp_path / name, server, outbound_trap, *effects, seconds=75, **HDR_OUTPUT)
-        for name, effects in (("film", (_MODEL,)), ("plain", (_MODEL, _NOTHING)))
+        _made(tmp_path / name, server, outbound_trap, _MODEL, effects, seconds=75, **HDR_OUTPUT)
+        for name, effects in (("film", _WITHOUT_OTHER_GROUPS), ("plain", _NOTHING))
     )
 
     assert_hdr(film.film, transfer)
