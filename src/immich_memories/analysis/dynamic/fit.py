@@ -268,7 +268,8 @@ class _Fit:
         place = self._place_between(*unit.beside)
         self._check_free(place)
         shots = self.cut.shots
-        if place < len(shots) and shots[place].card:
+        # A recorded day without shots stands on the earlier side of the next day's card.
+        if place < len(shots) and shots[place].card and not unit.options.get("between_days"):
             raise ValueError("A card already stands between these shots")
         # It cuts from the one and into the other, so a fade between them plays no more.
         freed = -shots[place - 1].overlap_after if 0 < place < len(shots) else 0.0

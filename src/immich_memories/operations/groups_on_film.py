@@ -97,7 +97,9 @@ def _put_between(
         place = order.index(key) + (unit.at == AFTER or before is not None)
     else:
         return
-    near = film[min(place, len(film) - 1) if unit.at != AFTER else place - 1]
+    # Keep a day's standalone route before the following card, as in the fitted film.
+    previous = unit.at == AFTER or unit.options.get("between_days")
+    near = film[place - 1 if previous else min(place, len(film) - 1)]
     cuts = unit.kind == PASSAGE
     if cuts and place:
         film[place - 1] = replace(film[place - 1], outgoing_transition=CUT)

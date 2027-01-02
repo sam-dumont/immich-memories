@@ -107,17 +107,21 @@ def draw_route_map(
     render_route(painter, output, plan, held=asked.sketch)
     _, after = unit.beside
     landing, opening = unit.options["leans"]
+    # A returning map flies from its previous stop. A whole map may have no place for a shot.
+    whole = unit.options.get("whole")
     fps = painter.ride.fps
     return AssemblyClip(
         path=output,
         duration=len(painter) / fps,
         sketch=asked.sketch,
         asset_id=unit.key,
-        entered_by=DrawnJoin(
+        entered_by=None
+        if whole and unit.options["starts"] is None
+        else DrawnJoin(
             LANDING, unit.key, {"spots": painter.landing_spots(), "fps": fps, "tilt": landing}
         ),
         drawn_join=None
-        if after is None
+        if after is None or (whole and unit.options["ends"] is None)
         else DrawnJoin(
             TAKE_OFF,
             after,

@@ -134,6 +134,24 @@ def test_a_map_moves_and_its_way_grows(studio, inks):
     assert _is_a_whole_map(frames[200], inks[-1])
 
 
+@pytest.mark.usefixtures("ground")
+@pytest.mark.parametrize(("lands", "opens"), [(False, False), (False, True), (True, False)])
+def test_a_whole_route_cuts_plainly_on_each_unplaced_side(studio, inks, lands, opens):
+    asked = _asked(sketch=False)
+    options = dict(asked.unit.options)
+    if not lands:
+        options["starts"] = None
+    if not opens:
+        options["ends"] = None
+    unit = replace(asked.unit, options=options)
+
+    clip = draw_route_map(replace(asked, unit=unit), (), studio)
+
+    assert (clip.entered_by is not None) is lands
+    assert (clip.drawn_join is not None) is opens
+    assert _is_a_whole_map(_frames(clip)[200], inks[-1])
+
+
 @pytest.mark.parametrize("sketch", [True, False])
 @pytest.mark.parametrize("allowed", [True, False])
 def test_without_its_ground_the_same_map_is_on_plain_paper(

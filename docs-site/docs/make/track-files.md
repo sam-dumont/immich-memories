@@ -323,9 +323,13 @@ The route fills its side of the map, a short circuit too. Only one so small that
 blur stays smaller.
 
 A map in one piece stands late in the outing, just before the first photo taken in the last 600 metres. Without
-such a photo it stands before the outing's last one. It needs two shots of the outing that follow each
-other in the film, both at a place the app is sure of, with no title card between them. An outing
-without them has no map.
+such a photo it stands before the outing's last one. The app looks for two shots in a row that it can
+place on the route, with no title card between them.
+
+When the route is the subject of the film, two shots from that day will do. If the app can't place
+a shot, it cuts straight to or from the map on that side. A recorded day can have no shot in the cut.
+On a hike, for example, the full route for that day plays between the previous and following days,
+before the next day's card. Both sides use a plain cut. A side trip still needs two known positions.
 
 In a film about one outing, such as a race or a day's hike, the map comes back through the whole film.
 The marker stops where you took the next photo or video, which then fills the screen. If you took
@@ -338,10 +342,10 @@ The marker goes on to the finish in the first gap without a title card after you
 the route. If there's no such gap and your film ends at km 6 of a 10 km run, the marker stops at
 km 6 too. From km 9 on (90% of the route), it goes all the way.
 
-Everywhere else an outing has one map. A film about a journey has one a day. When time is short,
-the day that stood out least goes without.
+Everywhere else an outing has one map. A journey from place to place gets one per recorded day
+when the app sets the length, even if you filmed more at the stops than along the way.
 
-The film is about its outings if they fill at least half the screen time. For a single event,
+Other films are about their outings if they fill at least half the screen time. For a single event,
 more than half the shots or more than half the day's pictures will do too. If you took 22 of
 40 pictures along the course, the race can get its map even if only 5 of the film's 10 shots
 show it. A short walk in the middle of a party gets at most one brief map.
@@ -350,9 +354,12 @@ A map in one piece takes 13 seconds. In a film about its outings it takes 15, wi
 part the marker pauses to name. The film keeps every photo and video.
 
 A special day, a short album or a trip about its outings, at the length the app chose, simply gets
-longer. Every photo and video keeps its time, and the film may run half as long again as without
-effects, or a minute longer when that is more. It only gets what the map and the moments beside it
-need. At a length you set yourself, the maps take the time its pictures leave free, and a film whose photos
+longer. Every photo and video keeps its time. The app allows half the length of the cut or a minute
+extra, whichever is more. If that leaves out a day, it makes room for 15 seconds per map and the
+time the two shots would have overlapped. Five days can use 75 seconds of maps. The film only takes
+the time it needs and stays within ten minutes.
+
+At a length you set yourself, the maps take the time its pictures leave free, and a film whose photos
 and videos already fill a short length has no map. When they leave too little, and in any other film:
 
 - When the app chose the film's length, the film gets longer, by at most 16% with everything in it and

@@ -7,13 +7,14 @@ each other: the shot before goes back to the place it was taken at, the marker r
 stands still with something to read, and the next shot opens at its own place. On its way the
 marker may stop where a picture was taken that the film left out, and show it.
 
-Each day gets a map with the day's totals, the most special day first, while there is time.
+Each day gets a map with the day's totals, the most special day first. An automatically sized
+film about the journey reserves a whole map for every day with somewhere to put it.
 A map in one piece shows the whole route. It stands before the first shot taken at
 the finish, or before the last one of the way when there is none; the film still ends on its last
 picture. All there is to tell of a way is told on that one map (`generate_route_map`).
 
-The shots tell whether a film is about its outings (`_are_the_core`). For a single event the
-day's pictures count too. In a film about something else the map is as short as it can be
+The route of a journey is its subject. Otherwise the shots tell whether a film is about its outings
+(`_are_the_core`). For a single event the day's pictures count too. In a film about something else the map is as short as it can be
 and stops for one picture at most. Otherwise it stops for more, and for each part of the
 way it tells of. When there is less time those stops go first, and then the still view at its end
 gets shorter; the way is never ridden faster.
@@ -21,8 +22,7 @@ gets shorter; the way is never ridden faster.
 A film about its outings may run longer for them where the app chose its length, and up to a length
 somebody asked for where its pictures don't fill that. No shot then gives any time (`balance`). In any other film a
 map is paid like a group: the film may grow by a sixth, then nearby photos give
-a little (`balance`). When that isn't enough there is no map. Where the place of a shot is in doubt it has
-no map beside it. The plan keeps the day, the moments, what is told of them and the seed's choices,
+a little (`balance`). When that isn't enough there is no map. A central route may cut plainly beside a shot without a known position. The plan keeps the day, the moments, what is told of them and the seed's choices,
 never a position: a render reads the way again from the track files.
 """
 
@@ -112,6 +112,7 @@ class _Gap:
     ends: float | None
     # Whether the marker has already come in where the first of them was taken.
     after_finish: bool
+    between_days: bool = False
 
 
 class _Stop(NamedTuple):
@@ -173,18 +174,19 @@ class RoutePassages:
         film: FilmContext,
         *,
         one_event: bool = False,
-        trip: bool = False,
+        role: Role = Role.NONE,
     ) -> None:
-        """`days` in the order they get a map while there is time, in a film of `one_event`, of a
-        `trip`, or of neither."""
+        """`days` in map priority order, with the role the recordings play in the film."""
         self._days = [_Outing(day, film) for day in days]
-        self._film, self._one_event, self._trip = film, one_event, trip
+        self._film, self._one_event, self._role = film, one_event, role
 
     def units(self, cut: SettledCut) -> Iterator[Unit]:
         rng = random.Random(f"{cut.seed}|route")
         # Beside the rest of a film a map says what it has to and goes.
-        core = _are_the_core(self._days, cut, one_event=self._one_event)
-        longer = self._longer(cut) if core and (self._one_event or self._trip) else 0.0
+        trip = self._role in {Role.CENTRE, Role.HIGHLIGHTS}
+        central = self._role is Role.CENTRE and self._film.automatic_length
+        core = central or _are_the_core(self._days, cut, one_event=self._one_event)
+        longer = self._longer(cut) if core and (self._one_event or trip) else 0.0
         about = {ABOUT_OUTING: longer} if longer else {}
         left = (longer or cut.seconds * MAPS_SHARE / (1 - MAPS_SHARE)) + ROUNDING
         journey = []
@@ -210,11 +212,15 @@ class RoutePassages:
         # From one map of the film to the next the camera does the other thing.
         follows = cycle(random.Random(f"{cut.seed}|route camera").sample((True, False), 2))
         whole = MAP_SECONDS if core else SHORTEST_SECONDS
-        mapped = [(outing, gaps) for outing in self._days if (gaps := list(outing.gaps(cut)))]
-        for number, (outing, gaps) in enumerate(mapped, 1):
+        mapped = [
+            (outing, gap)
+            for outing in self._days
+            if (gap := outing.last_gap(cut, central=bool(about)))
+        ]
+        left, about = self._map_time(cut, mapped, left, about)
+        for number, (outing, last) in enumerate(mapped, 1):
             if left < SHORTEST_SECONDS:
                 return
-            last = ([gap for gap in gaps if not gap.after_finish] or gaps[:1])[-1]
             unit = self._map(outing, last, rng)
             # Each outing has its map before one of them stops for anything.
             spare = max(0.0, left - whole * (len(mapped) - number + 1))
@@ -235,6 +241,21 @@ class RoutePassages:
                 needs = _needs(many, whole, reads * READ_SECONDS)
                 yield replace(unit, pictures=tuple(rows), needs=needs)
             left -= min(left, whole + reads * READ_SECONDS + len(shown) * WAIT_SECONDS)
+
+    def _map_time(
+        self,
+        cut: SettledCut,
+        mapped: Sequence[tuple[_Outing, _Gap]],
+        left: float,
+        about: Mapping[str, float],
+    ) -> tuple[float, Mapping[str, float]]:
+        """Reserve a whole map per day, counting lost crossfades only in the film's length."""
+        if not about or not self._film.automatic_length:
+            return left, about
+        overlap = {shot.asset_id: shot.overlap_after for shot in cut.shots}
+        maps = MAP_SECONDS * len(mapped)
+        extra = maps + sum(overlap[gap.before] for _, gap in mapped)
+        return max(left, maps + ROUNDING), {ABOUT_OUTING: max(about[ABOUT_OUTING], extra)}
 
     def _journey(
         self,
@@ -301,6 +322,8 @@ class RoutePassages:
                 for between in ((2.0, 6.0), (3.0, 8.0))
             ],
         }
+        if gap.between_days:
+            options["between_days"] = True
         for name, fact in zip(("surface", "second_surface"), outing.facts(), strict=False):
             options[name] = _kept(fact)
         return Unit(
@@ -346,7 +369,15 @@ class _Outing:
             (before, after, self._on_the_way(before.asset_id), self._on_the_way(after.asset_id))
             for before, after in gaps
         ]
-        lasts = max((n for n, (_, _, goes, _) in enumerate(ways) if goes), default=-1)
+        # The final screen only ever stands on the right of a gap.
+        lasts = max(
+            (
+                n + int(comes is not None)
+                for n, (_, _, goes, comes) in enumerate(ways)
+                if goes or comes
+            ),
+            default=-1,
+        )
         found: list[_Stop] = []
         share = 0.0
         for number, (before, after, goes, comes) in enumerate(ways):
@@ -413,6 +444,55 @@ class _Outing:
                     )
                 )
         return shown
+
+    def last_gap(self, cut: SettledCut, *, central: bool) -> _Gap | None:
+        """The last gap on the way, or the first at the finish if all shots are there."""
+        gaps = list(self.gaps(cut))
+        if gaps:
+            return next((gap for gap in reversed(gaps) if not gap.after_finish), gaps[0])
+        if not central:
+            return None
+        return self._on_its_day(cut) or self._between_days(cut)
+
+    def _between_days(self, cut: SettledCut) -> _Gap | None:
+        """A day with no selected shot still goes before the following day's card."""
+        for one, two in pairwise(cut.screens()):
+            before, after = one[-1], two[0]
+            if (
+                before.taken_at
+                and after.taken_at
+                and before.taken_at.date() < self.day.day < after.taken_at.date()
+            ):
+                return _Gap(before.asset_id, after.asset_id, None, None, False, between_days=True)
+        return None
+
+    def _on_its_day(self, cut: SettledCut) -> _Gap | None:
+        """Prefer a gap with one known position. A missing position takes a plain cut."""
+        choices = []
+        for one, two in pairwise(cut.screens()):
+            before, after = one[-1], two[0]
+            if after.card or not before.taken_at or not after.taken_at:
+                continue
+            if before.taken_at.date() != self.day.day or after.taken_at.date() != self.day.day:
+                continue
+            goes = self._placed_at.get(before.asset_id)
+            comes = self._placed_at.get(after.asset_id)
+            if goes and comes:
+                continue
+            choices.append(
+                _Gap(
+                    before.asset_id,
+                    after.asset_id,
+                    goes.moment if goes else None,
+                    comes.moment if comes else None,
+                    False,
+                )
+            )
+        return max(
+            reversed(choices),
+            key=lambda gap: gap.starts is not None or gap.ends is not None,
+            default=None,
+        )
 
     def gaps(self, cut: SettledCut) -> Iterator[_Gap]:
         """The places between two screens of the outing, the second not taken before the first on
@@ -518,5 +598,5 @@ def route_passages(film: FilmContext) -> RoutePassages | None:
         routes.most_special_first,
         film,
         one_event=routes.one_event,
-        trip=routes.role in {Role.CENTRE, Role.HIGHLIGHTS},
+        role=routes.role,
     )

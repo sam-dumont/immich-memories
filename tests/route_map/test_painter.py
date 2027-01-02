@@ -216,7 +216,8 @@ def test_the_effort_label_stays_for_the_reading_pause_then_disappears():
 
 
 def test_a_place_that_comes_in_as_the_map_rises_is_not_held_at_the_edge(monkeypatch):
-    place = _beside("Setting off", 0.75 * TOTAL, 600)
+    # Leave enough travel past the edge even when RAQM shapes the name 11 pixels narrower.
+    place = _beside("Setting off", 0.75 * TOTAL, 800)
     one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0, follows=True)
     assert one.ride.follows and one._pins
     rests = one.still[0]

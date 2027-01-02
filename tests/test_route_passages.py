@@ -250,7 +250,7 @@ def test_a_short_film_about_its_outing_has_its_map_and_every_shot_keeps_its_time
     ("film", "maps"),
     [
         pytest.param({"one_event": True, "automatic": True}, 1, id="one-event"),
-        pytest.param({"trip": True, "automatic": True}, 1, id="a-trip-of-riding"),
+        pytest.param({"role": Role.HIGHLIGHTS, "automatic": True}, 1, id="a-trip-of-riding"),
         pytest.param({"one_event": True}, 0, id="a-length-somebody-asked-for"),
         pytest.param({"automatic": True}, 0, id="a-month"),
     ],
@@ -309,7 +309,7 @@ def test_an_outing_cannot_take_a_film_past_its_length_limit():
 def test_a_trip_with_an_outing_among_other_things_pays_as_before(others, maps):
     # The whole route gets at most 16% plus three seconds, like a month.
     cut = videos(film_of(others=others))
-    units = planned(outing(8.5, SHARES), cut, core=False, trip=True, automatic=True)
+    units = planned(outing(8.5, SHARES), cut, core=False, role=Role.HIGHLIGHTS, automatic=True)
     assert len(units) == maps
 
 
