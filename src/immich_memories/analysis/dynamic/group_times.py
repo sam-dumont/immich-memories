@@ -19,6 +19,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    SPLIT,
     STACK,
     STILLS,
     WALL,
@@ -61,6 +62,14 @@ def _shared(beats: Sequence[float], others: int) -> tuple[float, ...]:
     return tuple(beats[n * len(beats) // others] for n in range(others))
 
 
+def _print_times(count: int, beats_per_print: float) -> GroupTimes:
+    """The first print starts on screen. The last gets three more beats alone."""
+    comes = tuple(float(n) * beats_per_print for n in range(count - 1))
+    photo = (count - 1) * beats_per_print
+    leaves = count * beats_per_print
+    return GroupTimes(leaves + 3, leaves + 3, comes, photo, leaves)
+
+
 def group_times(kind: str, count: int) -> GroupTimes:
     """The times of a group of this kind with so many pictures, its photo included."""
     others = count - 1
@@ -74,16 +83,15 @@ def group_times(kind: str, count: int) -> GroupTimes:
         # Its last pictures lie still up to a beat after they come, and then for three seconds.
         return GroupTimes(15.0, 15.0, _shared((3.0, 4.0, 5.0), others), 2.0, 12.0)
     if kind == CAROUSEL:
-        # Two beats a card, the first one there from the start, and three for the photo alone.
-        comes = tuple(2.0 * n for n in range(others))
-        return GroupTimes(2.0 * count + 3, 2.0 * count + 3, comes, 2.0 * others, 2.0 * count)
+        return _print_times(count, 2.0)
     if kind == STACK:
-        # A beat per print, then three with the film's photo alone.
-        comes = tuple(float(n) for n in range(others))
-        return GroupTimes(count + 3, count + 3, comes, others, count)
+        return _print_times(count, 1)
     if kind == LARGE:
         comes = tuple(3.0 + 2 * n for n in range(others))
         return GroupTimes(2.0 * others + 5, 2.0 * others + 5, comes, 2.0)
+    if kind == SPLIT:
+        # Two beats alone at either end, one per slide and four together.
+        return GroupTimes(10.0, 10.0, (2.0,), leaves=8.0)
     if kind == ONE_PERSON:
         # Two beats to see who it is, one for each of the others, and two for the last.
         return GroupTimes(count + 2.0, count + 2.0, tuple(2.0 + n for n in range(others)))

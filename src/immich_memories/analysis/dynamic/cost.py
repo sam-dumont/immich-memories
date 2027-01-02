@@ -29,6 +29,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    SPLIT,
     STACK,
     STILLS,
     WALL,
@@ -98,6 +99,7 @@ EXTRA_SECONDS = {
     INSET_RUN: (47.72, 3.73, 8.4),
     INSET_BURST: (47.72, 3.73, 8.4),  # provisional, not measured
     LARGE: (18.17, 2.98, 7.8),
+    SPLIT: (18.17, 2.98, 7.8),  # provisional, not measured
     ONE_PERSON: (12.68, 2.48, 5.4),
     WALL: (25.84, 3.38, 6.6),
     CAROUSEL: (49.48, 5.02, 11.4),

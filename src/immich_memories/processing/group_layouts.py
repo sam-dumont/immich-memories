@@ -24,6 +24,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    SPLIT,
     STACK,
     STILLS,
     UPRIGHT,
@@ -44,6 +45,7 @@ from immich_memories.processing.group_scene import (
     ScenePicture,
     TooSmall,
 )
+from immich_memories.processing.group_split import split
 from immich_memories.processing.group_stack import stack
 from immich_memories.processing.group_wall import wall
 
@@ -61,6 +63,7 @@ _LAYOUTS: dict[str, Callable[..., Scene]] = {
     BURST: burst,
     INSET: inset_run,
     INSET_BURST: inset_burst,
+    SPLIT: split,
 }
 # These show every picture on the whole screen, from the first one on.
 WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS, BURST})

@@ -51,6 +51,59 @@ def _face(x: float, y: float, wide: float = 0.1) -> FaceBox:
     return FaceBox(x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2, named=False)
 
 
+def _split(canvas, rows, seed=7):
+    photo = full_screen(0, "chosen", rows[0], canvas)
+    moments = GroupMoments((2 * BEAT,), 8 * BEAT, 10 * BEAT)
+    return lay_out("split", canvas, rows, moments, {"seed": seed}, photo)
+
+
+@pytest.mark.parametrize(("canvas", "shape"), [((1920, 1080), 0.75), ((1080, 1920), 4 / 3)])
+def test_a_pair_slides_together_and_fills_both_halves_without_cutting_faces(canvas, shape):
+    rows = [ScenePicture(shape, (_face(0.35, 0.4),)), ScenePicture(shape, (_face(0.8, 0.7),))]
+    scene = _split(canvas, rows)
+    assert scene.alone == (0, 2 * BEAT)
+    assert scene.stands == pytest.approx((3 * BEAT, 7 * BEAT))
+    for beat in (0, 2, 8, 10):
+        (photo,) = scene.at(beat * BEAT).poses
+        assert photo.index == 0 and (photo.width, photo.height) == canvas
+    axis = 0 if canvas[0] > canvas[1] else 1
+    held = scene.at(5 * BEAT).poses
+    assert len(held) == 2 and held == _split(canvas, rows).at(5 * BEAT).poses
+    assert held != _split(canvas, rows, seed=2).at(5 * BEAT).poses
+    centres = sorted((pose.x, pose.y)[axis] for pose in held)
+    assert centres == [canvas[axis] / 4, 3 * canvas[axis] / 4]
+    for pose, row in zip(held, rows, strict=True):
+        assert (pose.width, pose.height)[axis] == canvas[axis] / 2
+        assert (pose.width, pose.height)[1 - axis] == canvas[1 - axis]
+        for face in row.faces:
+            visible = pose.crop.within(face).area * pose.crop.width * pose.crop.height
+            assert visible == pytest.approx(face.area)
+    widths = []
+    for at in np.linspace(2.01, 3, 10):
+        main, partner = scene.at(at * BEAT).poses
+        widths.append((main.width, main.height)[axis])
+        assert main.width / main.height == pytest.approx(shape * main.crop.width / main.crop.height)
+        edge = sorted([_corners(pose)[:, axis] for pose in (main, partner)], key=min)
+        assert max(edge[0]) == pytest.approx(min(edge[1]), abs=0.01)
+    assert all(a > b for a, b in pairwise(widths))
+
+
+@pytest.mark.parametrize(
+    ("canvas", "partner"),
+    [
+        ((1080, 1080), ScenePicture(0.75)),
+        ((1920, 1080), ScenePicture(1)),
+        ((1920, 1080), ScenePicture(1.5)),
+        ((1920, 1080), ScenePicture(0.5, (_face(0.5, 0.1), _face(0.5, 0.9)))),
+        ((1920, 1080), ScenePicture(0.5, (_face(0.5, 0.1, 0.03), _face(0.5, 0.9)))),
+        ((1920, 1080), ScenePicture(0.5, thing=_face(0.5, 0.5, 0.8))),
+    ],
+)
+def test_a_pair_without_two_safe_crops_stays_plain(canvas, partner):
+    with pytest.raises(NoPlace):
+        _split(canvas, [ScenePicture(0.75), partner])
+
+
 def _inset_burst(canvas, face, seed=7):
     rows = [ScenePicture(canvas[0] / canvas[1], (face,))]
     rows.extend(ScenePicture(shape) for shape in (0.75, 1.5, 0.75, 1.5))

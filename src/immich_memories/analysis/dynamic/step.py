@@ -51,6 +51,7 @@ from immich_memories.analysis.dynamic.render_budget import RenderBudget, budget_
 from immich_memories.analysis.dynamic.route_passages import route_passages
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.shot_effects import ShotEffects, shot_effects
+from immich_memories.analysis.dynamic.split_pair import split_pair
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import (
     ABOUT_OUTING,
@@ -335,7 +336,7 @@ def _may_show(unit: Unit, material: GroupMaterial, maker: UnitMaker) -> bool:
 
 # The makers of this version, asked in this order. The run of faces comes first: it has one place it
 # can end in. A join never stands beside a map or a group's own shots. The effects on single shots
-# come last and keep away from all of it, so they move nothing.
+# keep away from all of it. An existing pair can slide together with whatever time is still free.
 _MAKERS: tuple[MakerBuilder, ...] = (
     face_passage,
     face_wall,
@@ -349,6 +350,7 @@ _MAKERS: tuple[MakerBuilder, ...] = (
     found_joins,
     shared_joins,
     shot_effects,
+    split_pair,
 )
 
 

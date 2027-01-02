@@ -26,7 +26,9 @@ from tests.integration.features.film_slice import (
 
 # WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
 _ONLY = """
-from immich_memories.analysis.dynamic import many_pictures
+from immich_memories.analysis.dynamic import many_pictures, step
+# A split dresses an existing pair outside the rotation this test pins.
+step._MAKERS = tuple(make for make in step._MAKERS if make is not step.split_pair)
 many_pictures._turns = lambda seed, **_: [[({kind!r},)], [({kind!r},)]]
 """
 
@@ -88,6 +90,7 @@ _IN_FILMS_OF_THEIR_OWN = {
     "burst",
     "stack",
     "inset_burst",
+    "split",
 }
 
 

@@ -63,6 +63,7 @@ PHOTO, VIDEO = "photo", "video"
 SPEED_RAMP = "speed-ramp"
 LIVE_HOLD = "live_hold"
 CHAIN = "chain"
+SPLIT = "split"
 # The shots each join is made between, by its name: it never stands between two others.
 BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "whip": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
@@ -75,7 +76,7 @@ BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
 }
 GROUPS = (
     "wall", "mosaic", "carousel", "cloud", "large_and_small", "quick_stills", "inset_run",
-    "inset_burst", "one_person", "face_run", "burst", "stack",
+    "inset_burst", "one_person", "face_run", "burst", "stack", SPLIT,
 )  # fmt: skip
 # What the same two shots take with nothing drawn between them.
 CUT = "plain cut"
@@ -234,16 +235,17 @@ def _chain(bench: Bench) -> Path:
 
 
 def _group(kind: str) -> Callable[[Bench], Path]:
-    """A group as the planner times one, around a photo of the film with all the other pictures
-    extra ones. The kinds that show few pictures draw as many as they can. A run of one person has
-    no photo of the film."""
+    """Time groups as the planner does. A split uses two photos of the film, a run of one person
+    none. The other kinds use one and fill the remaining places with extra pictures."""
 
     def draw(bench: Bench) -> Path:
         from datetime import UTC, datetime, timedelta
 
         from immich_memories.analysis.dynamic import many_pictures as planned
+        from immich_memories.analysis.dynamic.cut import CutShot
         from immich_memories.analysis.dynamic.face_passage import face_unit
         from immich_memories.analysis.dynamic.person_passage import person_unit
+        from immich_memories.analysis.dynamic.split_pair import pair_unit
         from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS as BEAT
         from immich_memories.analysis.dynamic.units import Picture
         from immich_memories.analysis.structure.group_material import (
@@ -294,6 +296,8 @@ def _group(kind: str) -> Callable[[Bench], Path]:
                 bench.pictures, Face(((0.45, 0.4), (0.55, 0.4)), 0.5, (8.0, 12.0))
             )
             unit = face_unit(FacesInTime(tuple(extras), first, places))
+        elif kind == SPLIT:
+            unit = pair_unit(CutShot(first, 4), CutShot(between[0], 4), look)
         elif kind == ONE_PERSON:
             taken = ExtraPicture(first, day, "", 1, "", "period", "", False, 1.0, "unknown")
             body = (0.4, 0.1, 0.6, 0.95)
@@ -303,7 +307,7 @@ def _group(kind: str) -> Callable[[Bench], Path]:
         beats = unit.needs[0].comfortable
         transfer = HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE
         params = GenerationParams(
-            clips=[VideoClipInfo(asset=assets[name]) for name in (first,)],
+            clips=[VideoClipInfo(asset=assets[name]) for name in unit.chosen or (first,)],
             output_path=bench.folder / "film.mp4",
             config=Config(hardware={"enabled": bench.hardware}, output={"codec": "h265"}),
             photo_fps=30,
@@ -572,7 +576,12 @@ def _shown(of) -> str:
 
 
 def _run_task(task: dict, photos: Path) -> dict:
-    pictures = sorted(photos.glob("*.jpg"))[: task["count"]]
+    files = sorted(photos.glob("*.jpg"))
+    if task["effect"] == SPLIT:
+        # phone_pictures alternates upright and wide. Take two of the opposite shape.
+        width, height = SIZES[task["size"]]
+        files = files[int(width < height) :: 2]
+    pictures = files[: task["count"]]
     with tempfile.TemporaryDirectory(prefix="effects-bench-") as folder:
         bench = Bench(
             {path.stem: path for path in pictures},
@@ -652,13 +661,14 @@ def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tup
     What it is compared with comes first."""
     joins = [effect for effect in effects if effect in BETWEEN]
     cuts = sorted({(_plain_cut(effect), pair) for effect in joins for pair in BETWEEN[effect]})
-    groups = [effect for effect in effects if effect not in {*BETWEEN, *ROUTES, *ALONE}]
+    groups = [effect for effect in effects if effect not in {*BETWEEN, *ROUTES, *ALONE, SPLIT}]
     return [
         (PLAIN, 1),
         *cuts,
         *((effect, pair) for effect in joins for pair in BETWEEN[effect]),
         *((effect, 0) for effect in effects if effect in ROUTES),
         *((effect, ALONE[effect]) for effect in effects if effect in ALONE),
+        *((effect, 2) for effect in effects if effect == SPLIT),
         *product(groups, pictures),
     ]
 
@@ -686,8 +696,10 @@ def main() -> int:
         print(f"Machine: {machine}")
         photos = home / "photos"
         photos.mkdir()
-        phone_pictures(max(2, *args.pictures), photos)
+        phone_pictures(max(4 if SPLIT in args.effects else 2, *args.pictures), photos)
         for (effect, of), size, colour in product(asked, args.sizes, args.colours):
+            if effect == SPLIT and _shape(SIZES[size]) == "square":
+                continue
             hdr = colour == "hdr"
             row = {"effect": effect, "pictures": of, "size": size, "hdr": hdr}
             row |= _in_a_process(effect, of, size, hdr, args, photos)

@@ -46,7 +46,9 @@ The film never loses a shot to this: its shots, their order and their times are 
 
 Each shot fills its own cell: a photo is cropped around its faces, a video around its centre. A video whose centre crop would cut a face plays alone. Around the cells is a soft wash of the shots' own colours, never black.
 
-The cells fade, slide or drift in while the join plays, hold still, then leave the same way. With [effects](titles-maps-music.md#joins-made-of-the-two-pictures) on, the join brings the pair on instead: its pictures are in place from the first frame to the last. The photos in them make the same slow move a single photo makes. The place and date captions sit together in the bottom corner, one label for the pair.
+The cells fade, slide or drift in while the join plays, hold still, then leave the same way. With [effects](titles-maps-music.md#joins-made-of-the-two-pictures) on, the join usually brings the pair on together. The photos in them make the same slow move a single photo makes. The place and date captions sit together in the bottom corner, one label for the pair.
+
+With effects on, one pair of photos per film can get a **split screen**. The first photo has the screen to itself for 2 beats. Its partner slides in over 1 beat, stays for 4 and slides back out over 1. You get the first photo alone for another 2 beats. The app keeps the usual pair if there's too little time or the crop would cut a face or the subject. It skips the slide in square films.
 
 You hear one sound: the longest video's.
 

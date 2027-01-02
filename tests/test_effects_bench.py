@@ -41,6 +41,25 @@ def test_the_bench_plays_five_frames_and_holds_the_photo(tmp_path):
     assert measured("burst", bench)["film_seconds"] == pytest.approx(1.7, abs=0.05)
 
 
+@pytest.mark.parametrize("canvas", [(320, 180), (180, 320)])
+def test_the_bench_draws_both_photos_of_a_pair(tmp_path, canvas, monkeypatch):
+    # WHY: use small fixtures for the real sample.
+    monkeypatch.setattr(effects_bench, "_PHOTO_SIDE", 640)
+    monkeypatch.setitem(effects_bench.SIZES, "small", canvas)
+    effects_bench.phone_pictures(4, tmp_path)
+    _, (effect, count) = effects_bench.what_to_measure(["split"], [9, 12])
+    task = {
+        "effect": effect,
+        "count": count,
+        "size": "small",
+        "hdr": False,
+        "cpu": True,
+        "between": (),
+    }
+    row = effects_bench._run_task(task, tmp_path)
+    assert row["film_seconds"] == pytest.approx(6, abs=0.05)
+
+
 def test_the_bench_draws_six_insets_in_one_window(tmp_path):
     files = sorted(effects_bench.PICTURES.glob("*.jpg"))[:7]
     bench = Bench({path.stem: path for path in files}, (320, 180), True, False, tmp_path)

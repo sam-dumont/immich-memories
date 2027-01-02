@@ -44,6 +44,7 @@ from immich_memories.analysis.dynamic.units import (
     Picture,
     Unit,
 )
+from immich_memories.processing.group_grids import SPLIT
 
 __all__ = ["FittedFilm", "OnScreen", "Refused", "fit_units"]
 
@@ -214,6 +215,10 @@ class _Fit:
         check_moments(unit, self.beat)
         unit = self._with_what_is_left(unit)
         self._check_pictures(unit)
+        if unit.effect == SPLIT and (
+            len(unit.chosen) != 2 or any(self.shot(key).slot != unit.chosen for key in unit.chosen)
+        ):
+            raise ValueError("The photos no longer share a screen")
         need = need_of(unit, self.beat)
         # A stored length was settled for all the pictures; with fewer the need decides again.
         most = _most(unit, need) if need is whole else need.comfortable
