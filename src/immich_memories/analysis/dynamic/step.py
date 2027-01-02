@@ -3,8 +3,7 @@
 The cut is chosen before this runs and stays as it is. A maker proposes units: a group or a run
 names the photos of the cut that move into it and says how many beats its layout needs. A passage
 stands between two shots and moves none. Each unit is checked on its own (`fit`), and one that
-doesn't fit is left out. A film without anything to make has an empty plan, and every shot plays
-plainly.
+doesn't fit is left out. The photos on their own share their time once all the units fit.
 """
 
 from __future__ import annotations
@@ -36,6 +35,7 @@ from immich_memories.analysis.dynamic.face_wall import face_wall
 from immich_memories.analysis.dynamic.fit import FittedFilm, fit_units
 from immich_memories.analysis.dynamic.found_joins import found_joins
 from immich_memories.analysis.dynamic.many_pictures import many_pictures
+from immich_memories.analysis.dynamic.pace import paced
 from immich_memories.analysis.dynamic.passages import (
     PASSAGE_KINDS,
     arranged,
@@ -47,7 +47,14 @@ from immich_memories.analysis.dynamic.route_passages import route_passages
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.shot_effects import ShotEffects, shot_effects
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
-from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, Unit, stored_unit
+from immich_memories.analysis.dynamic.units import (
+    ABOUT_OUTING,
+    JOIN,
+    DynamicPlan,
+    Passage,
+    Unit,
+    stored_unit,
+)
 from immich_memories.analysis.dynamic.unready import is_ready
 from immich_memories.analysis.structure.group_material import SCENERY, THEMES, GroupMaterial
 from immich_memories.processing.face_run import FACE_RUN
@@ -168,11 +175,16 @@ class DynamicStep:
                 "%d kinds of effects could not be planned; the film goes without", failed
             )
         film = after.film
+        units = tuple(row.unit for row in film.effects)
+        lengths = film.lengths
+        # A film about its outing keeps every shot at its own length (Room.can_give).
+        if not any(unit.options.get(ABOUT_OUTING) for unit in units):
+            lengths = paced(replace(cut, taken=cut.taken | _taken_by(units)), lengths)
         return DynamicPlan(
-            tuple(row.unit for row in film.effects),
+            units,
             self.seed,
             PLANNED_BEAT_SECONDS,
-            film.lengths,
+            lengths,
             passages=passages,
             may_grow=self.may_grow,
         )

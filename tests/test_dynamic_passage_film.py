@@ -16,6 +16,7 @@ from tests.test_dynamic_film import (  # noqa: F401 -- the fixtures among them
     ALL,
     COUNT,
     Drawer,
+    Stills,
     _cards,
     _made,
     _music_request,
@@ -71,12 +72,17 @@ def test_a_passage_plays_between_its_shots_and_nobody_s_photo_pays(roomy, ride):
     names = [clip.asset_id for clip in made]
     assert names[5] == "passage-chosen-4-chosen-5"
     assert names[11] == "passage-chosen-9-chosen-10"
-    assert [clip for clip in made if not clip.extra] == [
-        replace(clip, outgoing_transition="cut")
-        if clip.asset_id in {"chosen-4", "chosen-9"}
-        else clip
-        for clip in clips
-    ]
+    lengths = read_dynamic_plan(roomy.editorial_attempt_dir).lengths
+    assert not {"chosen-4", "chosen-5", "chosen-9", "chosen-10"} & lengths.keys()
+    expected = []
+    for clip in clips:
+        if clip.asset_id in {"chosen-4", "chosen-9"}:
+            clip = replace(clip, outgoing_transition="cut")
+        if clip.asset_id in lengths:
+            clip = Stills()(replace(clip, duration=lengths[clip.asset_id]))
+        expected.append(clip)
+    assert [clip for clip in made if not clip.extra] == expected
+    assert sum(c.duration for c in expected) == pytest.approx(sum(c.duration for c in clips))
     assert [clip.outgoing_transition for clip in made if clip.extra] == ["cut", "cut"]
     assert (_shots(clip for clip in made if not clip.extra), shots_shown(made)) == (ALL, COUNT)
     # Two passages of 2.4 s, and the two fades between days that they end.

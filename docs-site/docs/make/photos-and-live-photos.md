@@ -70,7 +70,9 @@ To make a video-only film, untick **Include photos** under **Length and pictures
 
 ## How long a photo stays
 
-A photo stays 4 seconds, or what you set as `photos.duration`. With [effects on](../get-started/choose-your-setup.md#effects-by-machine), a lively film shows its photos for less time: 3.35 seconds in the liveliest, a concert or a match say. The shots stay the ones the film has without effects. The time this saves goes to its walls, mosaics and other [groups of pictures](#groups-of-pictures). Your setting is the most a photo gets: a lively film only ever goes below it. A calm or ordinary film keeps it.
+The starting point is 4 seconds per photo, or what you set as `photos.duration`. With [effects on](../get-started/choose-your-setup.md#effects-by-machine), a lively film starts lower, down to 3.35 seconds for a concert or a match. The shots stay the ones the film has without effects. The time this saves goes to its walls, mosaics and other [groups of pictures](#groups-of-pictures).
+
+With effects on, the first photo and the last two can stay a bit longer. If you starred two shots in a row, the photos either side of the second one get a bit more time too. The longest run of 4 or more photos taken close together goes by faster. Say you took most of the day's photos an hour apart. Each gap in that run has to be under 30 minutes. Only photos on their own trade time this way. The film stays the same length.
 
 How lively a film is, the app reads from its own shots: people posing or an empty view are calm, a crowd or a race is lively. This runs on any processor, on every tier, and the pictures stay on your machine. Shots nobody could read count as ordinary. The app picks the shots of a lively film twice, the second time for the shorter photos, so its selection takes longer.
 

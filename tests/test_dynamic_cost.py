@@ -122,10 +122,10 @@ def test_a_lighter_layout_takes_the_place_of_one_that_takes_too_much():
     assert [unit.effect for unit in planned(Level.MEDIUM).units] == ["light"]
 
 
-def test_nothing_is_planned_when_all_takes_too_much():
+def test_a_layout_over_budget_leaves_the_same_plan_as_no_layout():
     plan = DynamicStep(7, (Maker(HEAVY),), ceiling=lambda: Level.MEDIUM).plan(cut_of())
 
-    assert (plan.units, plan.lengths) == ((), {})
+    assert plan == DynamicStep(7).plan(cut_of())
 
 
 def _film(tmp_path):

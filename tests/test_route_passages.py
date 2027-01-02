@@ -313,13 +313,15 @@ def test_a_trip_with_an_outing_among_other_things_pays_as_before(others, maps):
     assert len(units) == maps
 
 
-def test_a_film_gets_longer_for_its_map_and_its_photos_are_seen_as_long_as_before():
+def test_a_film_gets_longer_for_its_map_and_its_photos_keep_their_total_time():
     cut = long_film(others=15)
     maker = RoutePassages((outing(8.5, SHARES),), FilmContext(Path(), "month", ()))
     plan = DynamicStep(7, (maker,)).plan(cut)
 
     [unit] = plan.units
-    assert not plan.lengths
+    assert sum(plan.lengths.get(s.asset_id, s.seconds) for s in cut.shots) == pytest.approx(
+        cut.seconds
+    )
     assert 0 < unit.beats * plan.beat_seconds <= cut.seconds * 0.16
 
 

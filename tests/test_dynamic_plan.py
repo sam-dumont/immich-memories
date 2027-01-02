@@ -57,15 +57,20 @@ def film(**changes):
     )
 
 
-def test_without_makers_the_plan_changes_nothing():
-    assert DynamicStep(7).plan(cut_of()) == DynamicPlan((), 7, 0.6)
+def test_without_makers_only_the_photo_lengths_change():
+    cut = cut_of()
+    plan = DynamicStep(7).plan(cut)
+
+    assert replace(plan, lengths={}) == DynamicPlan((), 7, 0.6)
+    assert sum(plan.lengths.values()) == pytest.approx(cut.seconds)
 
 
 def test_the_plan_holds_the_units_with_their_length():
     plan = DynamicStep(7, (Maker(WALL),)).plan(cut_of())
 
     assert plan.units == (replace(WALL, beats=10.0),)
-    assert plan.lengths == dict.fromkeys((f"p{n}" for n in range(20) if n not in {5, 6, 7}), 4.352)
+    assert plan.lengths.keys() == {f"p{n}" for n in range(20) if n not in {5, 6, 7}}
+    assert sum(plan.lengths.values()) == pytest.approx(17 * 4.352)
 
 
 def test_a_maker_s_smaller_layout_is_used_when_the_larger_does_not_fit(caplog):

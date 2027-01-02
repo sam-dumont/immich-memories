@@ -261,6 +261,7 @@ def test_a_ramp_does_not_shorten_photos_when_a_group_used_the_spare_time():
 
     before = DynamicStep(7, (wall,)).plan(cut)
     assert len(before.units) == 1
-    assert not before.lengths
+    holds = [before.lengths.get(shot.asset_id, shot.seconds) for shot in cut.shots]
+    assert sum(holds) == pytest.approx(cut.seconds)
     assert DynamicStep(7, (ramps,)).plan(cut).units
     assert DynamicStep(7, (wall, ramps)).plan(cut) == before

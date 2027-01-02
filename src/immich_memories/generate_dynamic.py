@@ -153,8 +153,12 @@ def _canvas(params: GenerationParams) -> tuple[int, int]:
     return canvas.width, canvas.height
 
 
+def _changes_cut(plan: DynamicPlan) -> bool:
+    return bool(plan.units or plan.lengths)
+
+
 def usable_plan(params: GenerationParams) -> DynamicPlan | None:
-    """The cut's plan with the units this render may and can draw, or None without any.
+    """The cut's plan with the units and photo lengths this render can use.
 
     Raises when the plan can't be read.
     """
@@ -180,7 +184,8 @@ def usable_plan(params: GenerationParams) -> DynamicPlan | None:
     # checks whether they still pay for the chain before settling them again.
     timed = tuple(at_tempo(unit, params.beat_period, plan.beat_seconds) for unit in units)
     lengths = plan.lengths if len(units) == len(plan.units) else {}
-    return replace(plan, units=timed, lengths=lengths) if units else None
+    usable = replace(plan, units=timed, lengths=lengths)
+    return usable if _changes_cut(usable) else None
 
 
 def ready_for_its_joins(params: GenerationParams) -> GenerationParams:
@@ -378,7 +383,7 @@ def cut_as_drawn(
     params: GenerationParams, drawn: DrawnEffects, cut: dict[str, Any], directory: Path
 ) -> dict[str, Any]:
     """The cut as a film that was drawn plays it, laid out from the shots and the units it had."""
-    if not drawn.plan.units:
+    if not _changes_cut(drawn.plan):
         return cut
     return _cut_with_units(params, drawn.plan, cut, directory, drawn)
 
@@ -643,7 +648,8 @@ def with_dynamic_units(
         if plan is None:
             return clips, 0.0
         drawings = directory / DRAWINGS_DIR
-        drawings.mkdir(parents=True, exist_ok=True)
+        if plan.units:
+            drawings.mkdir(parents=True, exist_ok=True)
         if draws_slowly(params.config, _canvas(params), {unit.effect for unit in plan.units}):
             logger.warning("Drawing heavy effects on the processor can add time to this film")
         extras = [key for unit in plan.units for key in unit.extra]

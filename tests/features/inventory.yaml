@@ -859,7 +859,7 @@ features:
       - tests/integration/features/test_film_render.py::test_a_still_moves_in_even_steps_at_the_films_own_rate
       - tests/integration/features/test_film_render.py::test_a_still_moves_between_the_whole_picture_and_what_the_film_is_about
   - id: photos.pace
-    promise: "With effects on, a film of lively shots shows its photos for less time and keeps its length; the photo time you set is the most any photo gets, a calm film keeps it, and a lively film keeps its groups of pictures."
+    promise: "With effects on, lively films shorten the base photo time and keep their groups. Photos taken close together go by faster and the last two stay longer, with the same shots and the same total photo time."
     doc: make/photos-and-live-photos.md#how-long-a-photo-stays
     tests:
       - tests/integration/features/test_photo_pace.py::test_a_lively_film_has_the_shots_and_the_length_of_a_calm_one
@@ -867,6 +867,7 @@ features:
       - tests/integration/features/test_photo_pace.py::test_short_photos_over_many_days_make_a_film_of_the_length_asked
       - tests/integration/features/test_photo_pace.py::test_a_photo_time_set_shorter_is_never_made_longer
       - tests/integration/features/test_photo_pace.py::test_without_effects_a_lively_film_keeps_its_photo_time
+      - tests/integration/features/test_pace_on_the_beat.py::test_the_film_quickens_then_settles_on_the_beat
       - tests/integration/features/test_photo_pace_in_hdr.py::test_the_shorter_photos_of_a_lively_film_keep_their_colours
       - tests/integration/features/test_pace_and_groups.py::test_a_lively_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_a_long_film.py::test_a_long_lively_film_keeps_the_groups_of_a_calm_one
