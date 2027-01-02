@@ -115,11 +115,11 @@ def test_the_only_frame_with_both_says_so():
     assert shot_reason(line, siblings=siblings) == "Pat and Lou · the only one with both"
 
 
-def test_the_clearest_view_of_its_people_says_so():
+def test_the_best_framed_view_of_its_people_says_so():
     line = f"{_KIT} | {_FRAMING}"
     sibling = f"{_KIT} | subject-framing:1 (0.10% of the frame, at the frame's edge, ...)"
 
-    assert shot_reason(line, siblings=[sibling]) == "Kit at Ixelles · the clearest view of Kit"
+    assert shot_reason(line, siblings=[sibling]) == "Kit at Ixelles · better framing"
 
 
 def test_the_sharpest_of_a_run_says_so():
@@ -197,3 +197,17 @@ def test_a_row_the_owner_required_says_so():
     row = {"kind": "still", "line": _KIT, "owner_required": True}
 
     assert shot_reason_of_row(row) == "Kit at Ixelles · kept by the owner"
+
+
+def test_a_starred_photo_can_have_better_framing_even_when_it_is_blurry():
+    line = f"{_KIT} | {_FRAMING} | SOFT (blurry)"
+    sibling = f"{_KIT} | subject-framing:1 (0.10% of the frame, at the frame's edge, ...)"
+
+    assert (
+        shot_reason(line, starred=True, siblings=[sibling])
+        == "Kit at Ixelles · starred · better framing"
+    )
+
+
+def test_an_unmeasured_frame_is_no_evidence_of_worse_framing():
+    assert shot_reason(f"{_KIT} | {_FRAMING}", siblings=[_KIT]) == "Kit at Ixelles"

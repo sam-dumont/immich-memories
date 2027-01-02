@@ -1383,6 +1383,14 @@ msgid ""
 "unchanged, until you delete them."
 msgstr "時計、サイクルコンピューター、スマートフォンの GPX、TCX、FIT ファイルです。削除するまで、変更されずにサーバーに残ります。"
 
+#: web/lib/settingLabels.ts:166
+msgid "Garmin Connect personal API key"
+msgstr "Garmin Connect の個人用 API キー"
+
+#: web/lib/settingLabels.ts:167
+msgid "Garmin key expiry (YYYY-MM-DD)"
+msgstr "Garmin キーの有効期限 (YYYY-MM-DD)"
+
 #: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
@@ -1616,6 +1624,10 @@ msgstr "画面の言語"
 #: web/lib/labels.ts:33
 msgid "Interrupted"
 msgstr "中断"
+
+#: web/lib/settingLabels.ts:168
+msgid "Intervals.icu personal API key"
+msgstr "Intervals.icu の個人用 API キー"
 
 #: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"
@@ -2999,6 +3011,10 @@ msgstr "リビジョン {number}"
 #: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Revisions"
 msgstr "リビジョン"
+
+#: web/lib/settingLabels.ts:172
+msgid "Fallback Overpass server URL"
+msgstr "予備の Overpass サーバーの URL"
 
 #: web/lib/settingLabels.ts:168
 msgid "Road surface lookup URL"

@@ -460,6 +460,10 @@ def render_local(
             params = anonymized_params(params)
 
         assembly_clips = _apply_final_content_budget(params, assembly_clips)
+        if assembly_clips:
+            # A shot the squeeze left out is as gone as one that failed to prepare. It never
+            # leaves out all of them: then something is lost, which the next check says.
+            params = with_departed_sources(params, assembly_clips)
         validate_certified_content(params, assembly_clips)
         params = with_film_rate(params, prepared, probe_cache)
 

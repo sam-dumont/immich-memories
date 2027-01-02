@@ -16,7 +16,15 @@ In Docker, prefix commands with `docker compose exec immich-memories` (the expor
 
 Choose the first year you want scanned. `--until` defaults to the current year. It works on a plain NAS from library facts; Full selection can check proposed occasions using its text reader.
 
-A scan resumes by default, skipping years already catalogued. It can take time across a large library. Set [People and home](../../get-started/who-is-who.md) first so the scan can distinguish family activity and time away.
+With [track files](../track-files.md), a standout outing can count even close to home. Any activity
+can qualify. The same rule that picks outings for a map skips routine ones. You need at least one
+picture along the way and enough material during the outing for a 30-second film. The entry covers
+the outing, with the event's name if known or the date otherwise. Trips and holidays keep their days.
+
+`discover-days` reads track files already on disk and never downloads them from Garmin or Intervals.icu.
+
+A scan resumes by default. With recordings, years scanned before outings counted get another look.
+It can take time across a large library. Set [People and home](../../get-started/who-is-who.md) first so the scan can distinguish family activity and time away.
 
 ## See what is due
 
@@ -36,7 +44,7 @@ immich-memories discover-days --replace --since 2024 --until 2024
 ```
 
 This can remove old entries. Export the catalogue first if you want a copy of what it held.
-Without a text model the scan can only judge births and birthdays, so `--replace` keeps that year's
+Without a text model the scan can judge births, birthdays and recorded outings. It keeps that year's
 other entries (events, days you added by hand) and says how many it kept.
 
 ## Edit the catalogue
@@ -63,4 +71,4 @@ docker compose exec immich-memories immich-memories days-import --from /app/outp
 `--to days.json` would write inside the container. The shipped output mount makes the edited
 host file available at `/app/output/days.json`.
 
-[Special-day discovery rules](../../reference/special-days.md) covers what counts as an occasion (births, birthdays, events), which dates stay out (trips, holidays) and how each is named. [CLI reference](../../reference/cli-reference.md#discover-days) lists the options.
+[Special-day discovery rules](../../reference/special-days.md) covers what counts as an occasion (births, birthdays, events, outings), which dates stay out (trips, holidays) and how each is named. [CLI reference](../../reference/cli-reference.md#discover-days) lists the options.

@@ -771,7 +771,8 @@ src/immich_memories/
 │   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run, passage) over the settled cut. Off by default (`effects.enabled`)
 │   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer, 16% with a route map
 │   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
-│   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
+│   │   ├── cost.py             # Effect levels the settings and rendering machine allow
+│   │   ├── render_budget.py    # Local auto planning uses measured wall time over a plain film of equal length
 │   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
 │   │   ├── fit.py              # Which units fit a cut and for how long, at planning and again at render
 │   │   ├── group_choice.py     # What each kind asks for by the shape of the film: how many pictures, which shape, whether it leans
@@ -1251,7 +1252,7 @@ src/immich_memories/
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
 │   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, for cuts on the beat
 │   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
-│   ├── bar_start.py            # Which half of a bar the chords and the bass open on, for a song with a clear beat
+│   ├── bar_start.py            # Which beat opens the bar, from chords and bass, for a song with a clear beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
 │   ├── film_shape.py           # The film's biggest moment (the story, or on a one-story trip the day, with clearly the most screen time, opening while the song is heard) and the calm stretch before it
@@ -1315,6 +1316,7 @@ src/immich_memories/
 │   ├── gpu_kernel_backend.py   # The only `import quadrants as ti` in the tree (behind the probe)
 │   ├── kernels.py              # GPU kernels + lazy compilation (init_kernels)
 │   ├── kernel_thread.py        # The one thread every kernel call runs on (CUDA binds the runtime to its starting thread)
+│   ├── gpu_work.py             # Work kept with the kernels between calls: the gate, the kernel thread, letting go; photo moves and route maps use it
 │   ├── kernel_backend_probe.py # The gate: which arch can dispatch here, asked without loading
 │   ├── kernel_video.py         # GPU title video creation
 │   ├── hlg_frames.py           # HLG title frames: the zscale SDR->HLG chain reproduced, qualified on this FFmpeg
@@ -1467,6 +1469,23 @@ src/immich_memories/
 │   ├── plane.py                # Flat ground around a map's middle
 │   ├── ink.py                  # Colour and letters laid straight onto a frame
 │   ├── marks.py                # The places on a map
+│   ├── journey.py              # One route map by frame: the marker, and a camera that stands still or follows and rises
+│   ├── series.py               # What changes along the way (height, speed, power, heart rate), and which of it changes most
+│   ├── totals.py               # The figures of an outing: as the marker goes, and at the end
+│   ├── highlights.py           # The climb, the descent, the fastest and the hardest part of an outing
+│   ├── grounds.py              # How cobbles, loose ground and paths look on the line
+│   ├── buckets.py              # The shades of a way, from slow to fast or easy to hard
+│   ├── named_ways.py           # The passes, mountains, climbs, sectors and circuits with a name, from a file that ships
+│   ├── climbs.py               # Which of those names belongs to a climb that is in the heights
+│   ├── laps.py                 # Which circuit was ridden, by the length of its lap
+│   ├── splits.py               # A steady way in equal parts, a bar for each
+│   ├── close_up.py             # The ground right in front of a camera, in finer cells than the rest
+│   ├── view.py                 # The painted ground from a camera: tilted, or from straight above
+│   ├── sight.py                # What a tilted camera meets: the distance in every direction, and each hill's edge below a pixel
+│   ├── gpu_view.py             # Whether the tilted ground is drawn with kernels, on the GPU or the processor, else view.py's way
+│   ├── view_kernels.py         # sight.py and view.py's colours as kernels; imported only once the kernel probe passed
+│   ├── side_by_side.py         # Pieces of a map's ground worked on at once, as many as the memory and processors allow
+│   ├── block.py                # The figures and their small graphs in a corner of the map
 │   └── words.py                # The credits
 │
 ├── tracks/                     # GPX, TCX and FIT files: the app's own `tracks/` folder and the read-only ones of `tracks.folders`
@@ -1479,7 +1498,10 @@ src/immich_memories/
 │   ├── kept_files.py           # The reading side: a film's listing, the page, years and sports
 │   ├── files.py                # TrackFile, Span, Listing, folder states; two files with one activity
 │   ├── kept_lines.py           # A recording's exact line as a compressed blob for the store
+│   ├── power.py                # The average power, and whether the device agrees with it
+│   ├── heart.py                # The heart rate, where it was a heart's
 │   ├── line.py                 # A recorded line and the distances along it
+│   ├── fetch.py                # A cut can import its days from the owner's Garmin Connect and Intervals.icu accounts through TrackLibrary.add
 │   ├── film.py                 # find_film_tracks(): called once per cut, never fails a film, counts for the report
 │   ├── matching.py             # Which recordings belong to a film, and its role: centre, highlights, single outing, none
 │   ├── rules.py                # Every threshold of the matching, in one place

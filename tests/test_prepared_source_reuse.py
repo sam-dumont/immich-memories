@@ -542,9 +542,9 @@ def test_the_live_motion_floor_changes_a_short_bursts_route_and_key(tmp_path):
     from immich_memories.generate_downloads import preparation_route
 
     short = _live()
-    short.live_burst_trim_points = [(0.0, 0.7), (0.2, 0.9), (0.1, 0.8)]  # 2.1 s stitched
+    short.live_burst_trim_points = [(0.0, 0.6), (0.2, 0.8), (0.1, 0.7)]  # 1.8 s stitched
     low = _request(short, tmp_path)
-    low.params.config.analysis.live_photo_min_clip_seconds = 2.0
+    low.params.config.analysis.live_photo_min_clip_seconds = 1.5
     default = _request(short, tmp_path)
 
     assert preparation_route(short, None, low.params.config) == "motion"

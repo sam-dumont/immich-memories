@@ -7,11 +7,14 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
-from immich_memories.analysis.dynamic.saved import read_dynamic_plan
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.structure.extra_picture_rules import REFUSALS
 from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.analysis.structure.group_material import GroupMaterial
+from immich_memories.operations.groups_in_cut import effects_in_cut
 from immich_memories.operations.storyboard import PLAN_FILE
+from immich_memories.processing.face_run import FACE_RUN
+from immich_memories.processing.group_grids import KINDS
 
 _FOR = {
     "moment": "more of the moment of a shot in the film",
@@ -27,10 +30,13 @@ def extra_picture_note(attempt_dir: Path | None, asset_id: str) -> str:
     row = next((r for r in found.get("extras", ()) if r["asset_id"] == asset_id), None)
     if attempt_dir is None or not found:
         return ""
+    # A run of faces can show a photo that was too like another for a wall.
+    about = ""
     if row is not None:
         about = f": {_FOR[row['purpose']]}" + (f", {row['who']}" if row["who"] else "")
-        if _in_a_group(attempt_dir, asset_id):
-            return f"  shown in a group{about}"
+    if role := _group_role(attempt_dir, asset_id):
+        return f"  {role}{about}"
+    if row is not None:
         return f"  could support a group{about}; no group of this film uses it"
     reason = GroupMaterial.from_record(found).why_not(asset_id)
     if reason is None or reason == "unknown":
@@ -46,8 +52,16 @@ def _found(attempt_dir: Path | None) -> dict[str, Any]:
     return {}
 
 
-def _in_a_group(attempt_dir: Path, asset_id: str) -> bool:
-    with suppress(OSError, ValueError):
-        plan = read_dynamic_plan(attempt_dir)
-        return plan is not None and any(asset_id in unit.extra for unit in plan.units)
-    return False
+def _group_role(attempt_dir: Path, asset_id: str) -> str:
+    plan = effects_in_cut(attempt_dir)
+    if plan is None:
+        return ""
+    for unit in plan.units:
+        for picture in unit.pictures:
+            if picture.role == "chosen" or picture.asset_id != asset_id:
+                continue
+            role = "kept as a spare" if picture.options.get(SPARE) else "shown in a group"
+            if unit.effect and unit.effect in (*KINDS, FACE_RUN):
+                return f"{role} ({unit.effect.replace('_', ' ')})"
+            return role
+    return ""

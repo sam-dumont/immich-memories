@@ -1,10 +1,10 @@
 """How far what a photo shows reaches: its main person with whatever they ride, carry or lean on, the
-hair or hat on a head, or with nobody there the thing it was taken of.
+hair or hat on a head, and the thing it was taken of.
 
 A face box says nothing about legs or a bicycle, so a crop placed by heads alone cuts them where
 there was room beside them. The patches already read to find the heads tell: what touches the main
-head and is unlike the photo's own background belongs to that person, whatever it is. Without a
-person, the background is what the photo's rim shows: people keep what they photograph off it.
+head and is unlike the photo's own background belongs to that person, whatever it is. For
+the thing, the background is what the photo's rim shows: people keep what they photograph off it.
 """
 
 from __future__ import annotations
@@ -32,12 +32,15 @@ _LOOSE = 0.04
 _WIDEST = 12
 
 
-def main_thing(features: np.ndarray) -> Box | None:
-    """The box around the largest thing unlike the photo's rim, an animal as well as a boat or a
-    flower; a speck where nothing stands out, None where not even that does."""
+def main_thing(features: np.ndarray, heads: Sequence[Box] = ()) -> Box | None:
+    """The box around the largest thing unlike the photo's rim, an animal as well as a boat, a
+    flower or the people on it; a speck where nothing stands out, None where not even that does."""
     import cv2
 
-    marked = _unlike(features, _rim(features, ()))
+    rim = _rim(features, heads)
+    if rim.sum() < _NEAREST:
+        return None
+    marked = _unlike(features, rim)
     count, pieces = cv2.connectedComponents(marked.astype(np.uint8), connectivity=4)
     if count < 2:
         return None

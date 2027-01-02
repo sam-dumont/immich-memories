@@ -5,8 +5,9 @@ from __future__ import annotations
 import math
 from datetime import datetime, time, timedelta
 
-from immich_memories.analysis.clips.budget import MIN_MOTION_SECONDS
+from immich_memories.analysis.dynamic.cost import LIVE_HOLD, PARALLAX
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.live_holds import MAX_HOLD, MIN_HOLD
 from immich_memories.analysis.dynamic.timing import (
     LEAST_EXTRA_SECONDS,
     LEAST_MEMBER_SECONDS,
@@ -14,6 +15,8 @@ from immich_memories.analysis.dynamic.timing import (
 )
 from immich_memories.analysis.dynamic.units import GROUP, RUN, Need, Unit
 from immich_memories.processing.join_policy import parse_taken_at
+from immich_memories.processing.speed_ramp import SPEED_RAMP
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 __all__ = [
     "LOOKS_BACK",
@@ -40,13 +43,34 @@ def shot_seconds(unit: Unit, shot: CutShot, shortest_photo: float) -> tuple[floa
     seconds = shot.seconds if unit.seconds is None else unit.seconds
     speed = 1.0 if unit.speed is None else unit.speed
     shortest = min(shot.seconds, MIN_MOTION_SECONDS if shot.moving else shortest_photo)
-    if not shortest - ROUNDING <= seconds <= shot.seconds + ROUNDING:
-        raise ValueError("A shot lasts longer than the cut gave it, or too short to see")
+    if not math.isfinite(seconds) or seconds < shortest - ROUNDING:
+        raise ValueError("A shot must last long enough to see")
+    if unit.effect == LIVE_HOLD:
+        _check_live_hold(unit, shot, seconds, speed)
+        return seconds, seconds
+    if unit.effect == PARALLAX:
+        _check_parallax(shot, seconds, speed)
+        return shot.seconds, shot.seconds
+    if seconds > shot.seconds + ROUNDING and unit.effect != SPEED_RAMP:
+        raise ValueError("Only a speed ramp or Live Photo hold may last longer than its shot")
     if not math.isfinite(speed) or speed <= 0 or (speed != 1 and not shot.moving):
         raise ValueError("Only a moving shot has a speed")
     if seconds * speed > shot.seconds + ROUNDING:
         raise ValueError("A shot plays past the part of its source the cut chose")
     return seconds, shortest
+
+
+def _check_parallax(shot: CutShot, seconds: float, speed: float) -> None:
+    if shot.moving or speed != 1 or abs(seconds - shot.seconds) > ROUNDING:
+        raise ValueError("A photo with parallax keeps its length")
+
+
+def _check_live_hold(unit: Unit, shot: CutShot, seconds: float, speed: float) -> None:
+    hold = float(unit.options.get("hold", 0.0))
+    if not (shot.moving and shot.can_stand and not shot.overlap_after and speed == 1):
+        raise ValueError("Only a playing Live Photo without speech may hold")
+    if not MIN_HOLD <= hold <= MAX_HOLD or abs(seconds - hold - shot.seconds) > ROUNDING:
+        raise ValueError("The Live Photo must play in full after its hold")
 
 
 def need_of(unit: Unit, beat_seconds: float) -> Need:
@@ -112,12 +136,16 @@ def check_dates(unit: Unit, cut: SettledCut, start: int, end: int, *, after: boo
     A group in which `TIME_PASSES` stands where its last picture was taken, or ends on a shot of the
     film; the ones before it are from any time since the film began.
     """
+    repeated = unit.repeated
+    if repeated:
+        # The closing wall spans the film, including any fillers for its last row.
+        start, end = 0, len(cut.shots)
     earliest, latest = _span(cut, start, end, after)
     earliest = min(earliest, _looks_back_to(unit, cut, start) or earliest)
     leads_up = unit.kind == GROUP and unit.options.get(TIME_PASSES)
     began = opens_on(cut.shots[0]) if leads_up else earliest
     for row in unit.pictures:
-        if row.role == "chosen":
+        if row.role == "chosen" or row.asset_id in repeated:
             continue
         taken = wall_clock(row.taken_at)
         if taken is None:

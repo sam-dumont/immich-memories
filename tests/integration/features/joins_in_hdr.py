@@ -94,7 +94,7 @@ def assert_a_fade_goes_evenly(hdr_film: Film, transfer: str) -> None:
 
 
 def assert_the_ending_goes_evenly_to_white(hdr_film: Film, transfer: str) -> None:
-    way = way_to_white(hdr_film(FADES, transfer).film, transfer)
+    way = way_to_white(hdr_film(FADES, transfer), transfer)
     print("ending", transfer, way)
     assert abs(way) <= 0.25, way
 

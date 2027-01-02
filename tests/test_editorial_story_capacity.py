@@ -10,7 +10,7 @@ unfolded allocation untouched, so a clean film (nothing the final review would r
 changes.
 """
 
-from immich_memories.analysis.facts.subject_framing import SubjectVisibility
+from immich_memories.analysis.facts.clearest_face import no_faces
 from immich_memories.analysis.selection.capacity import capacity_choices, distinct_choices
 from immich_memories.analysis.stories.shortlist import DepictedChoice
 from immich_memories.analysis.stories.slots import PartitionedSlots
@@ -144,7 +144,7 @@ def test_a_story_whose_grant_never_reaches_past_its_distinct_count_keeps_its_raw
         flagged=lambda _a: False,
         life=lambda _a: True,
         plays=lambda _u: False,
-        subject=lambda _a: SubjectVisibility(0, 0.0),
+        faces=no_faces,
         rank=None,
         withhold=None,
     )
@@ -174,7 +174,7 @@ def test_a_story_whose_grant_would_exceed_its_distinct_count_is_folded():
         flagged=lambda _a: False,
         life=lambda _a: True,
         plays=lambda _u: False,
-        subject=lambda _a: SubjectVisibility(0, 0.0),
+        faces=no_faces,
         rank=None,
         withhold=None,
     )
@@ -243,7 +243,7 @@ def test_a_fold_never_changes_a_neighbours_own_grant(monkeypatch):
         flagged=lambda _a: False,
         life=lambda _a: True,
         plays=lambda _u: False,
-        subject=lambda _a: SubjectVisibility(0, 0.0),
+        faces=no_faces,
         rank=None,
         withhold=None,
     )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
 
@@ -14,8 +14,13 @@ from immich_memories.processing.assembly_config import (
     transition_type,
 )
 from immich_memories.processing.assembly_engine import decide_transitions
-from immich_memories.processing.film_timeline import ShotTimes, lay_out, measure_film_timeline
-from immich_memories.processing.join_policy import fit_joins, overlap_seconds
+from immich_memories.processing.film_timeline import (
+    ShotTimes,
+    fit_finished_film,
+    lay_out,
+    measure_film_timeline,
+)
+from immich_memories.processing.join_policy import CHAPTER_CARDS, fit_joins, overlap_seconds
 from immich_memories.processing.map_move_timing import StillMapTiming
 from immich_memories.processing.shot_layout import SharedSlot, grouped
 from immich_memories.processing.slot_timing import SlotTiming, slot_entrances
@@ -211,6 +216,8 @@ class PlannedLayout:
     opening: float
     ending: float
     seconds: float
+    # First shot after a chapter card -> the second the card cuts in.
+    cards: Mapping[str, float] = field(default_factory=dict)
 
 
 def _laid_out(
@@ -227,7 +234,10 @@ def _laid_out(
         [clip.duration for clip in sequence],
         transition_duration,
     )
-    return _slots_at_length(sequence, transitions, transition_duration), transitions
+    sequence = _slots_at_length(sequence, transitions, transition_duration)
+    return fit_finished_film(
+        sequence, transitions, transition_duration, requested=plan.target_duration
+    ), transitions
 
 
 def preview_layout(
@@ -243,11 +253,19 @@ def preview_layout(
         clips, plan, titles, transition, transition_duration, shared_slots
     )
     joins: dict[str, float] = {}
+    cards: dict[str, float] = {}
+    card_at = None
     start = overlap = 0.0
     for index, clip in enumerate(sequence):
-        if not clip.is_title_screen:
+        join = start + overlap / 2
+        if clip.is_title_screen and clip.asset_id.startswith(CHAPTER_CARDS):
+            card_at = join
+        elif not clip.is_title_screen:
+            if card_at is not None:
+                cards[clip.asset_id] = card_at
+                card_at = None
             for shot in clip.cells or (clip,):
-                joins[shot.asset_id] = start + overlap / 2
+                joins[shot.asset_id] = join
         overlap = (
             overlap_seconds(transitions[index], transition_duration)
             if index < len(transitions)
@@ -259,7 +277,7 @@ def preview_layout(
         card.duration if card.asset_id == name else 0.0
         for card, name in zip(ends, ("title_screen", "ending_screen"), strict=False)
     ] or (0.0, 0.0)
-    return PlannedLayout(joins, opening, ending, max(0.0, start))
+    return PlannedLayout(joins, opening, ending, max(0.0, start), cards)
 
 
 def preview_timeline(

@@ -25,7 +25,14 @@ from immich_memories.tracks.files import FolderState, Span
 from immich_memories.tracks.reading import TrackKind, TrackProblem
 
 # Raise it when `read_track` starts to read a file differently: every file is then read again.
-READER_VERSION = 1
+# 2: the power of a ride.
+# 4: check the recording before counting its climb and distance.
+# 5: check the device climb against the recorded heights.
+# 6: check device climb against a smoothed profile before trusting noisy heights.
+# 7: check sustained speed by sport and cap the climb missing between points.
+# 8: keep the recorded sport's speed limit even when the average rules out that sport.
+# 9: prefer Stryd on runs and keep heart rate across recording pauses.
+READER_VERSION = 9
 _WRITE_LOCK_CLASS = 871_0022
 
 
@@ -135,7 +142,8 @@ class TrackIndex:
             _delete(connection, folder, deleted)
 
     def to_read(self, paths: Sequence[str]) -> list[Waiting]:
-        """The files to read: new, changed, not opened last time, or read by an older version."""
+        """The files to read: new, changed or not opened last time, and after them those an older
+        version read, which are of use as they are."""
         columns = (
             files.c.size,
             files.c.modified_ns,
@@ -152,7 +160,12 @@ class TrackIndex:
                     files.c.away.is_(False),
                     sa.or_(files.c.track_id.is_(None), tracks.c.reader != READER_VERSION),
                 )
-                .order_by(files.c.noticed_at, files.c.folder, files.c.name)
+                .order_by(
+                    files.c.track_id.is_not(None),
+                    files.c.noticed_at,
+                    files.c.folder,
+                    files.c.name,
+                )
             )
             return [Waiting(*row) for row in rows]
 

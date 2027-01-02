@@ -14,6 +14,8 @@ import numpy as np
 import pytest
 
 from immich_memories.tracks import reading, sieve
+from immich_memories.tracks.files import spans_of
+from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.reading import (
     MAX_TRACK_BYTES,
     TrackKind,
@@ -50,8 +52,41 @@ def test_each_format_gives_the_same_route(kind):
     assert recording.sport in {"cycling", "biking"}
 
 
+@pytest.mark.parametrize(
+    ("sport", "usual", "fast", "source"),
+    [
+        ("running", 10, 90, Source.DOUBTFUL),
+        ("cycling", 25, 75, Source.LINE),
+        ("hiking", 4, 30, Source.LINE),
+    ],
+)
+def test_five_fast_minutes_in_the_middle_of_an_outing(sport, usual, fast, source):
+    fixes = ride(hours=20 / 60, kmh=usual)
+    for minutes, kmh in ((5, fast), (20, usual)):
+        last = fixes[-1]
+        fixes.extend(ride(start=last.time, lat=last.lat, hours=minutes / 60, kmh=kmh)[1:])
+
+    _, recordings = read_track(gpx(fixes, sport=sport))
+    (span,) = spans_of(recordings)
+
+    assert span.length_by is source
+
+
+def test_a_drive_home_cannot_make_a_running_recording_trustworthy_again():
+    # The five-minute drive takes the average above the 25 km/h limit for a run.
+    run = ride(hours=20 / 60, kmh=10)
+    last = run[-1]
+    drive = ride(start=last.time, lat=last.lat, hours=5 / 60, kmh=90)
+    data = gpx(run + drive[1:], sport="running", metres=10_833, seconds=1500)
+
+    _, recordings = read_track(data)
+    (span,) = spans_of(recordings)
+
+    assert span.length_by is Source.DOUBTFUL
+
+
 @pytest.mark.parametrize("kind", [TrackKind.GPX, TrackKind.TCX])
-def test_names_and_heart_rate_are_gone_before_a_reader_sees_the_file(kind, monkeypatch):
+def test_names_are_gone_before_a_reader_sees_the_file(kind, monkeypatch):
     """The libraries would keep them; they get a document that no longer has them."""
     seen: list[bytes] = []
     real = reading._route_only
@@ -64,8 +99,7 @@ def test_names_and_heart_rate_are_gone_before_a_reader_sees_the_file(kind, monke
     monkeypatch.setattr(reading, "_route_only", spy)
     read_track(WRITERS[kind](ride(hours=0.1)))
 
-    assert seen and b"151" not in b"".join(seen)
-    assert b"Secret" not in b"".join(seen)
+    assert seen and b"Secret" not in b"".join(seen)
 
 
 @pytest.mark.parametrize("kind", [TrackKind.GPX, TrackKind.TCX])
@@ -289,3 +323,15 @@ def test_a_packed_file_has_the_same_limits_unpacked(packed, problem):
     with pytest.raises(TrackUnreadable) as refused:
         read_track(packed)
     assert refused.value.problem is problem
+
+
+@pytest.mark.parametrize("count", [3, 20])
+def test_points_without_power_or_heart_rate_keep_their_own_positions(count):
+    points = ((float(m), 1.0 + m, 2.0, None) for m in range(count))
+
+    line = reading.Line.of(points)
+
+    np.testing.assert_array_equal(line.times, np.arange(count))
+    np.testing.assert_array_equal(line.latitudes, np.arange(count) + 1.0)
+    assert np.isnan(line.powers).all()
+    assert np.isnan(line.hearts).all()

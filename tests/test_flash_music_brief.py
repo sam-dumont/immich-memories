@@ -7,6 +7,8 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 from immich_memories.audio.film_mood import FilmFacts, facts_for_render, read_plan
 from immich_memories.audio.generators.base import GenerationRequest
 from immich_memories.audio.generators.flash_backend import take_fields, worker_request
@@ -20,7 +22,7 @@ from immich_memories.audio.music_brief import (
 )
 from immich_memories.audio.music_pipeline import MusicPipeline
 from immich_memories.config.loader import Config
-from immich_memories.generate_music import resolve_music
+from immich_memories.generate_music import music_evidence, resolve_music
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.tracking import timing
 from immich_memories.tracking.models import RunMetadata
@@ -31,7 +33,7 @@ from tests.test_music_one_piece import RecordingGenerator, _photo_film
 _PRIVATE = ("Casper", "Placeville", "asset-7", "Summer Album")
 
 
-def _attempt(root: Path) -> Path:
+def _attempt(root: Path, memory_type: str = "trip", occasion: str | None = None) -> Path:
     carriers = [
         {
             "asset_id": f"asset-{n}",
@@ -43,13 +45,16 @@ def _attempt(root: Path) -> Path:
         }
         for n in range(24)
     ]
+    episode = {"episode": "s1", "weight": "dominant", "title": "Summer Album"}
+    if occasion:
+        episode["occasion"] = occasion
     plan = {
         "story": {
             "thesis": "Casper in Placeville",
-            "episodes": [{"episode": "s1", "weight": "dominant", "title": "Summer Album"}],
+            "episodes": [episode],
         },
         "carriers": carriers,
-        "render_timing": {"policy": {"memory_type": "trip"}},
+        "render_timing": {"policy": {"memory_type": memory_type}},
     }
     (root / "plan.private.json").write_text(json.dumps(plan))
     return root
@@ -110,8 +115,23 @@ def test_a_flash_service_accepts_every_genres_take(tmp_path):
         assert parse_take(fields).fields()["bpm_band"] == list(genre.tempo)
 
 
-def test_the_run_report_and_the_attempt_say_what_music_was_asked_for(tmp_path):
-    brief = _film(tmp_path)
+@pytest.mark.parametrize(
+    ("memory_type", "occasion", "theme"),
+    [
+        ("trip", None, "a summer trip"),
+        ("special_day", "birthday", "a birthday"),
+        ("monthly_highlights", None, "everyday summer life"),
+        ("year_in_review", None, "a year looking back"),
+    ],
+)
+def test_the_run_report_and_the_attempt_say_what_music_was_asked_for(
+    tmp_path, memory_type, occasion, theme
+):
+    config = Config(tier="basic")
+    config.cache.directory = str(tmp_path / "cache")
+    attempt = _attempt(tmp_path, memory_type, occasion)
+    _, mood, detail, facts = music_evidence(config, _clips(), attempt, memory_type)
+    brief = film_brief(facts, attempt, mood=mood, detail=detail).draw(7)
     with timing.collecting() as collected:
         record_brief(brief, tmp_path)
     run = RunMetadata(run_id="run-1", created_at=datetime(2024, 8, 1))
@@ -120,7 +140,10 @@ def test_the_run_report_and_the_attempt_say_what_music_was_asked_for(tmp_path):
         run, collected, privacy=ReportPrivacy(), diagnostics=collected.diagnostics
     )
 
-    music = report.data["music"]
+    music = json.loads(report.json())["music"]
+    assert music["chosen_by"] == "facts"
+    assert music["theme"] == theme
+    assert brief.genre_label in report.markdown()
     assert music["genre"] == brief.genre
     assert music["energy_curve"] == list(brief.energy_curve)
     assert brief.genre_label in music_brief_note(tmp_path)

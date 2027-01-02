@@ -19,9 +19,8 @@ from immich_memories.analysis.runtime.duration_advisory import editorial_duratio
 from immich_memories.cli._editorial_context import (
     build_editorial_context,
     film_screen_for,
-    narrow_to_special_event,
     resolve_editorial_pool,
-    with_the_days_occasion,
+    special_day_sources,
 )
 from immich_memories.cli._helpers import (
     print_error,
@@ -33,6 +32,7 @@ from immich_memories.cli._helpers import (
 from immich_memories.cli._run_inputs import ResolvedRunInputs
 from immich_memories.cli._run_summary import render_run_summary
 from immich_memories.cli._run_timeline import configure_timeline, final_timeline
+from immich_memories.cli.asked_for import warn_of_missing_asked_for
 from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.empty_cut import stop_for_empty_cut
@@ -41,7 +41,11 @@ from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
 from immich_memories.cli.termination import stop_on_signals
-from immich_memories.cli.thin_film import automation_chose_this_film, stop_for_thin_cut
+from immich_memories.cli.thin_film import (
+    automation_chose_this_film,
+    selected_content_seconds,
+    stop_for_thin_cut,
+)
 from immich_memories.cli.tracks_cmd import say_film_tracks
 from immich_memories.db import open_store
 from immich_memories.filename_builder import name_after_recipe
@@ -119,6 +123,32 @@ def _stops_before_rendering(*, dry_run: bool, no_render: bool) -> bool:
     return dry_run or no_render
 
 
+def _final_duration(
+    config: Config,
+    duration: float,
+    timeline_plan: TimelinePlan,
+    duration_realization: dict | None,
+    *,
+    memory_type: str | None = None,
+    attempt: Path | None = None,
+) -> float:
+    """Report the final decision after automation has checked the original estimate."""
+    if duration_realization and duration_realization.get("settled_seconds"):
+        duration = timeline_plan.target_duration
+        if memory_type == "trip" and attempt is not None:
+            from immich_memories.operations.storyboard import read_storyboard
+
+            # The trip's flights depend on the home base saved with its title.
+            board = read_storyboard(attempt, title_extras=title_extras_of(config, attempt))
+            if board and board.film_seconds:
+                duration_realization["settled_seconds"] = board.film_seconds
+        shown = duration_realization["settled_seconds"]
+        print_info(f"Estimated film duration {shown:.1f}s including titles and effects")
+    if duration_warning := editorial_duration_warning(duration_realization):
+        print_warning(worded_for(config, duration_warning))
+    return duration
+
+
 def _finish_without_rendering(
     *,
     pipeline_result: PipelineResult,
@@ -180,7 +210,10 @@ def _finish_without_rendering(
         photo_candidates=len(photo_assets or []),
         selected_videos=len(selected_clips) - selected_photos,
         selected_photos=selected_photos,
-        selected_duration=sum(end - start for start, end in pipeline_result.clip_segments.values()),
+        selected_duration=selected_content_seconds(pipeline_result),
+        settled_seconds=(pipeline_result.stats.get("editorial_duration_realization") or {}).get(
+            "settled_seconds"
+        ),
         timeline=timeline_plan,
         canvas=output_canvas,
         # A web cut's output path tracks progress; saved-cut renders use the configured directory.
@@ -212,6 +245,11 @@ def _finish_without_rendering(
     if cut_album is not None:
         album_after_generate(config, client, run_id, cut_album)
     print_cut_ending(_attempt_dir_of(pipeline_result), run_id)
+    warn_of_missing_asked_for(
+        _attempt_dir_of(pipeline_result),
+        lookup=client.get_asset if client is not None else None,
+        date_range=date_range,
+    )
     return output_path, should_upload, album_name
 
 
@@ -359,14 +397,14 @@ def run_pipeline_and_generate(
     from immich_memories.operations.phases import OperationalPhase
     from immich_memories.tracking.models import normalize_memory_people
 
-    assets, photo_assets = narrow_to_special_event(
+    assets, photo_assets, memory_preset_params = special_day_sources(
+        owner_required_asset_ids=owner_required_asset_ids,
+        config=config,
+        dry_run=dry_run,
         memory_type=memory_type,
         assets=assets,
         photo_assets=photo_assets,
         memory_preset_params=memory_preset_params,
-    )
-    memory_preset_params = with_the_days_occasion(
-        memory_type, memory_preset_params, (assets, photo_assets), config
     )
 
     resolved = ResolvedRunInputs.from_arguments(
@@ -402,8 +440,9 @@ def run_pipeline_and_generate(
         accept_any_provenance=accept_any_provenance,
         checks=partial(copy_checks, client, config),
     )
+    prefix = "Before selection · " if duration is None else ""
     duration = duration_decision.seconds
-    print_info(duration_decision.sentence())
+    print_info(prefix + duration_decision.sentence())
 
     import logging
     import time as _time
@@ -592,14 +631,13 @@ def run_pipeline_and_generate(
 
     print_success(f"Selected {len(selected_clips)} clips for final video")
     duration_realization = pipeline_result.stats.get("editorial_duration_realization")
-    if duration_warning := editorial_duration_warning(duration_realization):
-        print_warning(worded_for(config, duration_warning))
 
     should_upload = resolved.should_upload
     album_name = album or config.upload.album_name
     person_name = resolved.person_name
 
     from immich_memories.analysis.events.film import event_reader
+    from immich_memories.analysis.events.recording import cut_recording
     from immich_memories.titles.film_stories import read_film_stories
     from immich_memories.titles.film_subtitle import subtitle_reader
     from immich_memories.titles.film_title import resolve_film_title
@@ -613,7 +651,11 @@ def run_pipeline_and_generate(
             scope=FilmScope(start=date_range.start, end=date_range.end, pool=pool),
         )
 
+    recording = cut_recording(
+        _attempt_dir_of(pipeline_result), selected_clips, config, privacy_mode
+    )
     resolved_title, resolved_subtitle, title_source = resolve_film_title(
+        recording=recording,
         enabled=llm_title,
         title_override=title_override,
         subtitle_override=subtitle_override,
@@ -626,10 +668,28 @@ def run_pipeline_and_generate(
         album_lookup=album_of_the_cut,
         stories=read_film_stories(_attempt_dir_of(pipeline_result)),
         subtitle_reader=subtitle_reader(config, _attempt_dir_of(pipeline_result)),
-        event=event_reader(selected_clips, photo_assets, config, client, privacy_mode),
+        event=event_reader(
+            selected_clips,
+            photo_assets,
+            config,
+            client,
+            privacy_mode,
+            recording=recording,
+            model_titles=llm_title,
+        ),
+        privacy_mode=privacy_mode,
     )
     _keep_cut_titles(
         pipeline_result, resolved_title, resolved_subtitle, title_source, resolved.preset_params
+    )
+
+    duration = _final_duration(
+        config,
+        duration,
+        timeline_plan,
+        duration_realization,
+        memory_type=memory_type,
+        attempt=_attempt_dir_of(pipeline_result),
     )
 
     if _stops_before_rendering(dry_run=dry_run, no_render=no_render):
@@ -781,6 +841,12 @@ def run_pipeline_and_generate(
     )
     _album_after_film(config, client, attempt_dir, cut_album)
     warn_of_lost_shots(config, attempt_dir)
+    warn_of_missing_asked_for(
+        attempt_dir,
+        gen_params.asked_left_out_for_duration,
+        lookup=client.get_asset,
+        date_range=date_range,
+    )
 
     _send_notification(
         config,

@@ -11,16 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 __all__ = [
+    "BURST",
     "CELLS",
     "CAROUSEL",
     "CLOUD",
     "Grid",
     "INSET",
+    "INSET_BURST",
     "KINDS",
     "LARGE",
     "MOSAIC",
     "ONE_PERSON",
+    "SPLIT",
     "SQUARE",
+    "STACK",
     "STILLS",
     "UPRIGHT",
     "WALL",
@@ -35,11 +39,15 @@ __all__ = [
 WALL = "wall"
 MOSAIC = "mosaic"
 CAROUSEL = "carousel"
+STACK = "stack"
 CLOUD = "cloud"
 LARGE = "large_and_small"
 ONE_PERSON = "one_person"
 STILLS = "quick_stills"
+BURST = "burst"
 INSET = "inset_run"
+INSET_BURST = "inset_burst"
+SPLIT = "split"
 
 # The shapes of a film, and of the places of a grid.
 UPRIGHT = "upright"
@@ -84,11 +92,15 @@ _IN_GRIDS = (WALL, MOSAIC)
 # that lost pictures.
 _PLACES: dict[str, tuple[int, int]] = {
     CAROUSEL: (4, 8),
+    STACK: (5, 7),
     CLOUD: (5, 10),
     LARGE: (3, 5),
     ONE_PERSON: (3, 7),
-    STILLS: (3, 5),
+    STILLS: (3, 6),  # Only a return to one place plans a sixth picture.
+    BURST: (4, 6),
     INSET: (2, 5),
+    INSET_BURST: (4, 7),
+    SPLIT: (2, 2),
 }
 KINDS = (*_IN_GRIDS, *_PLACES)
 

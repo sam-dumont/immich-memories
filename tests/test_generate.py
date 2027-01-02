@@ -279,7 +279,7 @@ def test_final_content_budget_trims_all_clips_proportionally(tmp_path: Path) -> 
 
     trimmed = _apply_final_content_budget(params, clips)
 
-    assert [clip.duration for clip in trimmed] == [4.0, 4.0, 4.0]
+    assert [clip.duration for clip in trimmed] == pytest.approx([4.0, 4.0, 4.0])
     assert [clip.asset_id for clip in trimmed] == ["0", "1", "2"]
 
 
@@ -301,10 +301,10 @@ def test_short_budget_keeps_temporal_variety_without_micro_clips(tmp_path: Path)
 
     trimmed = _apply_final_content_budget(params, clips)
 
-    assert len(trimmed) == 8
+    assert len(trimmed) == 6
     assert trimmed[0].asset_id == "0"
     assert trimmed[-1].asset_id == "19"
-    assert all(clip.duration >= 1.5 for clip in trimmed)
+    assert all(clip.duration >= 2.0 for clip in trimmed)
     assert sum(clip.duration for clip in trimmed) == pytest.approx(12.0)
 
 

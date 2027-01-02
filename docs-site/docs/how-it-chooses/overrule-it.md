@@ -31,6 +31,10 @@ A pool tick can include a picture held for family viewing: you have reviewed it 
 
 To steer a new cut with the CLI, use `generate --include ASSET_ID` or `--exclude ASSET_ID`. New-cut inclusions still pass the sharing checks. [Exact inclusion rules](../reference/generation-contract.md).
 
+If a picture you asked for is missing, the CLI tells you why. If the cut never saw it, the CLI asks
+Immich once. A date outside the film shows up in the warning. If Immich can't find the picture,
+check the bin and which account you're using. A failed lookup leaves the film alone.
+
 ## Star it in Immich
 
 Favourite the pictures that matter before cutting. A favourite wins over other frames of its moment, but does not guarantee a place in every film: sharing and the available length still matter. [Exact favourite rules](../reference/selection-internals/picking-shots.md#favourite-guarantees).

@@ -1,7 +1,7 @@
-"""The files of the extra pictures a film's groups and maps show, asked for when it is drawn.
+"""The files of the extra pictures and videos a film shows, asked for when it is drawn.
 
 `picture_files` is the one way a drawer gets a picture the cut doesn't have. The film's plan
-already vetted it (`GroupMaterial.picture`); a render may come months later, so this asks again
+already vetted it (`GroupMaterial`). A render may come months later, so this asks again
 whether the owner ruled it out since, and whether Immich still has it on the timeline. What
 comes back is the picture as Immich gives it, its edit when it has one, downloaded once per run
 to the folder photos are rendered from. A picture that isn't in the answer is not available:
@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from immich_memories.analysis.audience.shareability import load_flags, never_auto_ids
 from immich_memories.analysis.corpus.name_filter import not_on_the_timeline
+from immich_memories.analysis.dynamic.cost import CHAIN
 from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.api.immich import ImmichNotFoundError
@@ -38,8 +39,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class PictureFile:
-    """A picture that may be shown: what Immich says of it now, and its file, still to be
-    decoded and turned upright (`photos.animator.prepare_photo_source`)."""
+    """A still or video that may be shown, with its current metadata and source file."""
 
     asset: Asset
     path: Path
@@ -59,7 +59,7 @@ def picture_files(
     files: dict[str, PictureFile] = {}
     lost: Counter[str] = Counter()
     try:
-        refused = _refused(params, wanted)
+        refused, videos = _checked(params, wanted)
         folder = directory / "photos"
         folder.mkdir(parents=True, exist_ok=True)
     except Exception:  # WHY: what can't be checked isn't shown, and the film goes on without
@@ -68,7 +68,9 @@ def picture_files(
         wanted = []
     for asset_id in wanted:
         try:
-            files[asset_id] = _file(params, asset_id, refused.get(asset_id), folder)
+            files[asset_id] = _file(
+                params, asset_id, refused.get(asset_id), folder, asset_id in videos
+            )
         except _NotAvailable as why:
             lost[str(why)] += 1
         except Exception:  # WHY: one picture costs its place in a group, never the film
@@ -88,26 +90,31 @@ def pictures_let_through(params: GenerationParams, asset_ids: Iterable[str]) -> 
     checked. Whether Immich still has them is asked when they are drawn."""
     wanted = tuple(asset_ids)
     try:
-        return frozenset(wanted) - _refused(params, wanted).keys()
+        refused, _ = _checked(params, wanted)
+        return frozenset(wanted) - refused.keys()
     except Exception:  # WHY: what can't be checked isn't shown, and the film goes on without
         logger.debug("The extra pictures could not be checked", exc_info=True)
         return frozenset()
 
 
-def _refused(params: GenerationParams, wanted: Collection[str]) -> dict[str, str]:
-    """Which of these pictures the film may not show, and why."""
+def _checked(params: GenerationParams, wanted: Collection[str]) -> tuple[dict[str, str], set[str]]:
+    """Which pictures the film may not show, and which it expects to be videos."""
     if params.film_effects is not None:
         sent = params.film_effects.pictures
-        return dict.fromkeys(set(wanted) - sent, "the app didn't let them through")
+        plan = params.film_effects.plan
+        units = plan.units if plan else ()
+        videos = {key for unit in units if unit.effect == CHAIN for key in unit.extra}
+        return dict.fromkeys(set(wanted) - sent, "the app didn't let them through"), videos
     # A run may show what a wall may not repeat: the plan held each unit to its own rule.
     vetted = vetted_pictures(params)
     never = "the film's checks never let them through"
-    refused = {key: never for key in wanted if vetted.picture(key) is None}
+    videos = {piece.asset_id for piece in vetted.videos}
+    refused = {key: never for key in wanted if key not in videos and vetted.picture(key) is None}
     store = opened_store(params.config)
     if store is None:
         raise _NotAvailable("no store is open")
     ruled_out = never_auto_ids(load_flags(store, wanted))
-    return dict.fromkeys(ruled_out, "you asked never to use them") | refused
+    return dict.fromkeys(ruled_out, "you asked never to use them") | refused, videos
 
 
 def vetted_pictures(params: GenerationParams) -> GroupMaterial:
@@ -124,6 +131,7 @@ def _file(
     asset_id: str,
     refused: str | None,
     folder: Path,
+    video: bool,
 ) -> PictureFile:
     if refused is not None:
         raise _NotAvailable(refused)
@@ -134,9 +142,15 @@ def _file(
         asset = params.client.get_asset(asset_id)
     except ImmichNotFoundError:
         raise _NotAvailable("they are gone from Immich") from None
-    if asset.is_trashed or asset.is_video or not_on_the_timeline(asset):
+    if asset.is_trashed or not_on_the_timeline(asset):
         raise _NotAvailable("they are in the trash, archived, hidden or locked")
+    if asset.is_video != video:
+        raise _NotAvailable("the type of picture changed")
     path = source_photo_path(asset, folder)
     if not path.is_file():
-        download_photo(params.client.download_asset, asset, path)
+        if video:
+            # The measured window is on the original video's clock.
+            params.client.download_asset(asset.id, path)
+        else:
+            download_photo(params.client.download_asset, asset, path)
     return PictureFile(asset, path)

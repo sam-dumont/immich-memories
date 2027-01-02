@@ -90,6 +90,21 @@ msgstr "{distance} of gravel"
 msgid "surface.sand"
 msgstr "{distance} of sand"
 
+msgid "part.road"
+msgstr "Road — {name}"
+
+msgid "part.climb"
+msgstr "Climb"
+
+msgid "part.descent"
+msgstr "Descent"
+
+msgid "part.speed"
+msgstr "Fastest part"
+
+msgid "part.power"
+msgstr "Hardest part"
+
 msgid "figure.average_speed"
 msgstr "{speed} on average"
 
@@ -367,3 +382,45 @@ msgstr "Error: {error}"
 
 msgid "notify.body.warning"
 msgstr "Warning: {warning}"
+
+msgid "outing.ride"
+msgstr "Bike ride"
+
+msgid "outing.run"
+msgstr "Run"
+
+msgid "outing.walk"
+msgstr "Walk"
+
+msgid "outing.hike"
+msgstr "Hike"
+
+msgid "outing.ski"
+msgstr "Skiing"
+
+msgid "outing.other"
+msgstr "Outing"
+
+msgid "venue.ride_circuit"
+msgstr "Cycling at {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Driving course"
+
+msgid "venue.circuit"
+msgstr "Circuit"
+
+msgid "venue.stadium"
+msgstr "Stadium"
+
+msgid "venue.velodrome"
+msgstr "Velodrome"
+
+msgid "venue.ski"
+msgstr "Ski area"
+
+msgid "venue.climbing"
+msgstr "Climbing gym"
+
+msgid "venue.park"
+msgstr "Theme park"

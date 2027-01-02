@@ -20,6 +20,7 @@ from immich_memories.operations.storyboard import (
     PLAN_FILE,
     PROJECTION_FILE,
     Storyboard,
+    playback_rows,
     read_storyboard,
     storyboard_from_plan,
 )
@@ -137,13 +138,12 @@ def _at_film_times(board: Storyboard | None, run: RunMetadata | None) -> Storybo
 
 
 def film_carriers(attempt_dir: Path, edits: Mapping[str, Any] | None) -> list[dict[str, Any]]:
-    """The plan rows of what the film plays, in capture order; empty when there is no plan.
+    """The plan rows of what the film plays, in play order; empty when there is no plan.
 
     A row keeps the plan's `kind` and, for a Live Photo burst, the `members` it stitches.
     """
     revised = _film_plan(attempt_dir, edits)
-    rows = (revised[0].get("carriers") or ()) if revised is not None else ()
-    return sorted((dict(row) for row in rows), key=lambda row: str(row.get("taken") or ""))
+    return [row.copy() for row in playback_rows(revised[0])] if revised else []
 
 
 def film_intervals(

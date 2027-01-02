@@ -2,13 +2,39 @@
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 import pytest
 
-from immich_memories.audio.beat_grid import beats_in
+from immich_memories.audio.beat_grid import beats_in, beats_on
+from tests.test_bar_start import ROUND, _grid, _song
 
 RATE = 48_000
 FIRST = 0.2
+
+
+def test_faint_drums_explain_why_the_cuts_stay_put(caplog: pytest.LogCaptureFixture) -> None:
+    song = _song(kicks=(0.1, 0.2), snare=0.0, chords=ROUND)
+    grid = _grid(song)
+
+    assert not grid.clear.any()
+    assert grid.reason in {
+        "the drums fit two places in the beat as well",
+        "the drums do not stand out from the rest of the music",
+        "no passage is clear enough",
+    }
+    with caplog.at_level(logging.INFO):
+        assert beats_on(grid, song) == ((), 0.0)
+    message = f"No clear beat in the music ({grid.reason}): its cuts stay where they are"
+    assert message in caplog.messages
+
+
+def test_a_clear_beat_needs_no_explanation() -> None:
+    grid = _grid(_song(kicks=(0.7, 0.4), chords=ROUND))
+
+    assert grid.clear.any()
+    assert grid.reason == ""
 
 
 class Band:

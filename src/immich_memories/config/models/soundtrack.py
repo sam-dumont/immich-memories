@@ -33,8 +33,9 @@ class AudioConfig(BaseModel):
     soundtrack: Literal["auto", "recordings", "song"] = Field(
         default="auto",
         description=(
-            "What a film plays when a run doesn't say. `auto` and `song`: a song. `recordings`: the "
-            "music recorded in its videos, for every film with enough of it"
+            "With `auto`, a film plays its recorded music when a performance fills more than half "
+            "the film and there is enough music. Otherwise it gets a song. `recordings` tries the "
+            "recordings for every film. `song` always picks a song"
         ),
     )
     local_music_dir: str = Field(

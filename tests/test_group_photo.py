@@ -20,6 +20,7 @@ from immich_memories.processing.group_grids import (
     INSET,
     LARGE,
     MOSAIC,
+    STACK,
     STILLS,
     WALL,
     WIDE,
@@ -37,6 +38,7 @@ from immich_memories.processing.group_scene import (
     ScenePicture,
     full_screen,
 )
+from immich_memories.processing.group_stack import stack
 from immich_memories.processing.group_wall import wall
 
 CANVASES = {"upright": (1080, 1920), "wide": (1920, 1080), "square": (1080, 1080)}
@@ -46,6 +48,7 @@ LAYOUTS = {
     WALL: (wall, 16),
     MOSAIC: (mosaic, 9),
     CAROUSEL: (carousel, 6),
+    STACK: (stack, 7),
     CLOUD: (cloud, 8),
     LARGE: (large_and_small, 5),
     STILLS: (quick_stills, 5),
@@ -53,7 +56,7 @@ LAYOUTS = {
 }
 # These hand the screen over from the photo to the group, or back, without a cut.
 SHAPES = {"upright": 0.75, "wide": 4 / 3, "square": 4 / 3}
-HAND_OVER = [WALL, MOSAIC, CAROUSEL, CLOUD, LARGE]
+HAND_OVER = [WALL, MOSAIC, CAROUSEL, CLOUD, LARGE, STACK]
 FACE = (FaceBox(0.4, 0.3, 0.55, 0.42, named=False),)
 FACES = {
     "nobody": (),

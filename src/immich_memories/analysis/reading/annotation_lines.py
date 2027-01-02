@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 ANNOTATION_LINE_RENDERER_VERSION = "annotation-line-v1"
 
-_DARK_BRIGHTNESS = 40.0
+DARK_BRIGHTNESS = 40.0
 _DARK_FRACTION = 0.5
 _BLOWN_BRIGHTNESS = 215.0
 _BLOWN_FRACTION = 0.4
@@ -531,7 +531,7 @@ def _pixel_warnings(facts: StoredAssetAnnotationFacts) -> tuple[str, ...]:
         warnings.append("SOFT (blurry)")
     if (
         pixel.brightness is not None
-        and pixel.brightness < _DARK_BRIGHTNESS
+        and pixel.brightness < DARK_BRIGHTNESS
         or pixel.dark_fraction is not None
         and pixel.dark_fraction > _DARK_FRACTION
     ):

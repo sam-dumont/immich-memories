@@ -23,5 +23,7 @@ __all__ = [
     "records",
     "trace",
     "validation",
+    "video_displays",
     "visual_atlas",
+    "written_pages",
 ]

@@ -17,9 +17,9 @@ class EffectsConfig(BaseModel):
     # (`tests/integration/features/test_film_without_effects.py`).
     level: Literal["off", "auto", "light", "medium", "heavy"] = Field(
         default="off",
-        description="Which effects a film may have. Off renders every shot plainly; auto goes by "
-        "this machine; light, medium and heavy are for you to say how long drawing may take. "
-        "None of them needs a language model",
+        description="Off (Classic) keeps Smart transitions and white fades by default, "
+        "moving photos and title backgrounds, shared screens, Live Photos and cuts on the beat. "
+        "Auto estimates time and checks memory. Light, medium and heavy set the highest level allowed.",
     )
 
     @field_validator("level", mode="before")

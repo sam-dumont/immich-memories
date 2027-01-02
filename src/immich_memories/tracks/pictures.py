@@ -44,6 +44,7 @@ class PlacedBy(StrEnum):
     """What a picture's place on the route rests on."""
 
     TIME_AND_PLACE = "time_and_place"
+    TIME_AND_ZONE = "time_and_zone"
     TIME = "time"
     PLACE = "place"
     PLACE_AND_CAPTION = "place_and_caption"
@@ -159,17 +160,24 @@ def _own(line: Line, fixes: Sequence[PictureFix]) -> Iterable[tuple[PictureFix, 
         elif fix.asset_id in confirmed:
             yield fix, (Confidence.SURE, PlacedBy.TIME_AND_PLACE, When.ON_THE_WAY, fix.taken)
         elif fix.position is None:
-            yield fix, (Confidence.LIKELY, PlacedBy.TIME, When.ON_THE_WAY, fix.taken)
+            by = PlacedBy.TIME_AND_ZONE if fix.zoned else PlacedBy.TIME
+            yield fix, (Confidence.LIKELY, by, When.ON_THE_WAY, fix.taken)
 
 
 def _theirs(
     route: _Route, fixes: Sequence[PictureFix], shows: Mapping[str, EventShot | None]
 ) -> Iterable[tuple[PictureFix, _Place]]:
-    """By time and place when they agree, by place when they don't, never by time alone."""
+    """By time and place when they agree, by place when they don't, and by a time alone only when
+    its zone is known."""
     line = route.line
-    agreeing = {fix.asset_id for fix in pictures_along(line, fixes)} - in_a_batch(fixes)
+    batched = in_a_batch(fixes)
+    agreeing = {fix.asset_id for fix in pictures_along(line, fixes)} - batched
     for fix in fixes:
         if fix.position is None:
+            # Another camera of the household may have been at home.
+            known = fix.zoned and fix.camera is None and fix.asset_id not in batched
+            if known and line.start <= fix.taken <= line.end:
+                yield fix, (Confidence.LIKELY, PlacedBy.TIME_AND_ZONE, When.ON_THE_WAY, fix.taken)
             continue
         if fix.asset_id in agreeing and line.start <= fix.taken <= line.end:
             # A tool may have written the place from the time, so this is no second proof.

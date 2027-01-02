@@ -38,6 +38,9 @@ knows. In order:
 3. **An event the pictures show.** Either a stretch at one place that holds at least half the day's pictures
    (the circuit inside a long day out), or a day where most of the located pictures sit further from home than
    `trips.min_distance_km`. The reader names it.
+4. **A recorded outing.** The same rule that picks outings for [maps](../make/track-files.md)
+   picks these, even near home. The outing needs a picture along the way and enough material
+   during it for a 30-second film. It gets the event's name if known, otherwise the date.
 
 A day with none of these is not proposed, and registry dates win over the pictures. Titles use first names,
 like person films: "Kit", not "Kit Example". Turn `title_screens.use_first_name_only` off for full names.
@@ -49,14 +52,13 @@ pictures over how many hours, near home or away, the towns, what the activity he
 captions. Nobody's name is in it. It answers whether that was an event (a race, a concert, a wedding) or an
 ordinary stretch (play, meals, a walk with family), and if it was an event, a title of up to six words. The
 stretch it calls an event becomes the entry's window: the title comes from it and the film is cut from it, so a
-birthday party after a long walk gets a film of the party. If no stretch was an event, the day is dropped. If
+birthday party after a long walk gets a film of the party. If no stretch was an event, a recorded outing can still count. If
 two were, the entry keeps the one with more pictures and the scan log names the other. So is a title that names someone or claims a place or a fact the pictures don't hold: there is
 no "a day in `town`" fallback. When the reader can't be reached, the day stays in the catalogue unjudged, and
 the scan prints why.
 
-**On Basic and GPU** (no reader) events are skipped, since nothing can name them. Births and birthdays still
-come through, at most `advanced.automation.special_days_per_year` (6) a year, births first. Without birth
-dates in the people registry, Basic finds nothing.
+**On Basic and GPU** (no reader) the scan keeps births, birthdays and recorded outings, in that order,
+up to `advanced.automation.special_days_per_year` (6) a year. Events from pictures need a reader.
 
 Titles are written in the film language (`title_screens.locale`) at scan time, and each entry records that
 language and its occasion. A film in another language names a birth or birthday again in its own
@@ -76,10 +78,10 @@ time is when they were saved.
 
 Either way a day is kept only if a film of it can run 30 seconds.
 
-The scan resumes by default: years already in the catalogue are skipped. `--rescan` starts over.
+The scan resumes by default. With recordings, years scanned before outings counted get another look. `--rescan` starts over.
 `--replace --since 2024 --until 2024` re-scans those years and replaces what they hold, which is how you clean
 rows `days-due` marks `stale` (found by an older version of the scan). With no text model,
-only births and birthdays are judged again: the period's other rows stay as they were, unless the scan finds a
+the scan checks births, birthdays and recorded outings again. Other rows stay as they were unless it finds a
 birth or a birthday on the same day. Without either flag the scan only ever adds to the catalogue.
 
 ```bash

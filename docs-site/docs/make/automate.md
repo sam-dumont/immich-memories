@@ -122,12 +122,12 @@ Besides those, it can propose the season that just ended, a holiday your picture
 
 ### When a film comes out too thin
 
-A candidate can look fine by its count and still hold two usable pictures. Automation checks the finished cut before it renders: a cut that shows less than half of what its film type aims for is not made, and 30 seconds is always enough. A 60-second month needs about 26 seconds of pictures, On This Day about 19, a small special day 15 to 20.
+Automation checks the cut before it renders. A special day needs 30 seconds of pictures and video. Titles and maps don't count. Other films need half their target length once you take off the titles, up to 30 seconds. A 60-second month needs about 26 seconds of pictures, On This Day about 19.
 
 The run then tries its next best candidate, up to three in one run. If all three are too thin, there is no film that day and the run says so. A candidate passed over sits out for 7 days, and `auto run`, `auto status` and the log say why:
 
 ```text
-Passed over Special Day: 2016-06-12: nothing worth a film: the cut holds 2 shots and 9 s, an automatic film like this one needs 20 s
+Passed over Special Day: 2016-06-12: nothing worth a film: the cut holds 2 shots and 9 s, an automatic film like this one needs 30 s
 ```
 
 This only applies to films automation chooses, `auto run --force` included. A film you ask for yourself, with `generate`, in the web UI or with **Run this suggestion**, is made however short it comes out.

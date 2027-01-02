@@ -43,9 +43,7 @@ _COLOURS += [(34, 26, 40), (226, 220, 200)]
 # What a still is: its colour, and whether it has a gain map. Seven and two have no common factor,
 # so all kinds occur.
 KIND = {picture.asset_id: (n % len(_COLOURS), n % 2 == 1) for n, picture in enumerate(_STILLS)}
-# The photo most groups of these films open on or end on. It is the bright one, and the soft
-# background of a group is made of it.
-LEAD = "north-0727-0718"
+BRIGHT = len(_COLOURS) - 1
 # The still behind the first colour shape is the dark one, and the bands round it are made of it.
 KIND["cast-0707-pat-in-his-reading-glasses"] = (5, False)
 # The group of large and small ones stands in the last week. No film without effects shows a red
@@ -80,13 +78,14 @@ def hdr_library(
     library: FakeImmichServer,
     *,
     with_video: bool = False,
-    lead: tuple[Colour, bool] | None = None,
+    flat_video: bool = False,
+    sunny: Colour | None = None,
     clip: Path | None = None,
     more: tuple[Picture, ...] = (),
 ) -> Iterator[FakeImmichServer]:
     """A fake Immich of the test's own with the stills described above. With `clip` every one is a
-    Live Photo that has this one. `lead` is another colour for the photo the groups open on, and
-    whether it has a gain map. `more` are pictures it has besides."""
+    Live Photo that has this one. `sunny` replaces the bright sample with a sunlit
+    photo with a gain map. `more` are pictures it has besides."""
     folder = root / "originals"
     folder.mkdir(parents=True)
     originals = {}
@@ -95,14 +94,19 @@ def hdr_library(
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
         kind, gain_map = (HLG_KIND if with_video else KIND)[picture.asset_id]
         colour = _COLOURS[kind]
-        if lead and picture.asset_id == LEAD:
-            colour, gain_map = lead
+        if sunny and kind == BRIGHT:
+            colour, gain_map = sunny, True
         Image.new("RGB", size, colour).save(path, quality=95)
         if gain_map:
             _add_gain_map(path)
     if with_video:
         video = folder / "hlg.mp4"
-        hlg_video(video)
+        if flat_video:
+            # The ending can borrow a frame from near the end of a clip. Its colour
+            # must match the midpoint that the fade test takes as the reference.
+            flat_hlg_video(video, 500, 500)
+        else:
+            hlg_video(video)
         originals |= {key: video for key, picture in SERVED.items() if picture.is_video}
     plays = {p.asset_id: clip for p in _STILLS if clip and not p.live_video_id}
     held = (*HELD_PICTURES, *more)

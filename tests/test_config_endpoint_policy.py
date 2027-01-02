@@ -14,6 +14,7 @@ from immich_memories.settings_store import nest_dotted
         "editorial.preparation.caption_base_url",
         "network.geocoding_url",
         "network.overpass_url",
+        "network.overpass_fallback_url",
         "musicgen.base_url",
         "ace_step.api_url",
         "ace_step.flash_api_url",

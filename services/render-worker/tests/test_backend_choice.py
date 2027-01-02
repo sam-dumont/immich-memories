@@ -11,6 +11,7 @@ from immich_memories_render_worker.settings import WorkerSettings
 from conftest import WORKER_TOKEN, render_request_body
 from immich_memories.generate_dynamic import drawn_effects
 from immich_memories.processing.hardware_detection import HWAccelBackend, HWAccelCapabilities
+from immich_memories.route_map.names import ROUTE_TILTED
 
 
 def _settings(**overrides) -> WorkerSettings:
@@ -66,9 +67,26 @@ def test_capabilities_name_the_detected_backend_and_its_encoders(backend, encode
         "encoders": encoders,
         "backend": backend.value,
         "fallback_from": fallback_from,
-        "effects": sorted(drawn_effects()),
+        "effects": sorted(drawn_effects() - {ROUTE_TILTED}),
         "effects_machine": "cpu",
     }
+
+
+@pytest.mark.parametrize(
+    ("machine", "kernels", "tilted"),
+    [("gpu", "CUDA", True), ("gpu", "CPU", False), ("cpu", "Metal", False)],
+)
+def test_only_a_worker_with_a_gpu_and_working_kernels_offers_tilted_maps(machine, kernels, tilted):
+    # WHY: choose the frame and kernel backends independently of the test host.
+    with (
+        patch(
+            "immich_memories_render_worker.native.detect_hardware_acceleration",
+            return_value=HWAccelCapabilities(HWAccelBackend.NVIDIA),
+        ),
+        patch("immich_memories_render_worker.native.title_kernel_backend", return_value=kernels),
+        patch("immich_memories_render_worker.native._effects_machine", return_value=machine),
+    ):
+        assert (ROUTE_TILTED in gpu_capabilities()["effects"]) is tilted
 
 
 def test_an_intel_host_reports_itself_accelerated():

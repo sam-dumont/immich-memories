@@ -227,13 +227,28 @@ def _broken_plan(params) -> None:
 @pytest.mark.parametrize(
     "change", [_effects_off, _on_an_older_worker, _cut_before_plans, _broken_plan]
 )
-def test_any_other_film_renders_as_it_always_did(film, change) -> None:
+def test_without_a_plan_title_backgrounds_move_but_the_fade_stays_white(film, change) -> None:
     params, settings = film
     change(params)
     assert _look(params, settings) == (None, "white")
+    assert settings.title_screens.cpu_title_motion is True
 
 
 def test_blur_is_white_wherever_it_cannot_be_drawn() -> None:
     assert TitleScreenConfig().fade_color == "blur"
     assert TitleScreenConfig().plain_fade_color == "white"
     assert TitleScreenConfig(fade_color="black").plain_fade_color == "black"
+
+
+@pytest.mark.parametrize("level", ["auto", "light", "medium", "heavy"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_title_motion_follows_the_background_setting_at_every_effect_level(film, level, enabled):
+    params, settings = film
+    params.config.effects.level = level
+    settings.title_screens.animated_background = enabled
+    with_soft_look(params, settings)
+
+    assert settings.soft_look is not None
+    assert settings.title_screens.animated_background is enabled
+    assert settings.title_screens.cpu_title_motion is enabled
+    assert settings.title_screens.fade_color == ("blur" if enabled else "white")

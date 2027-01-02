@@ -13,16 +13,26 @@ from immich_memories.titles.map_colours import MapInk
 from immich_memories.titles.map_look import contrast
 from immich_memories.tracks.line import Floats
 
-__all__ = ["Corner", "credit_lines", "in_corner", "quietest", "write"]
+__all__ = [
+    "BELOW",
+    "CORNERS",
+    "LEADING",
+    "MARGIN",
+    "Corner",
+    "credit_lines",
+    "in_corner",
+    "quietest",
+    "write",
+]
 
 # Whether words stand on the right, and at the top.
 Corner = tuple[bool, bool]
-_CORNERS: tuple[Corner, ...] = ((False, False), (True, False), (False, True), (True, True))
+CORNERS: tuple[Corner, ...] = ((False, False), (True, False), (False, True), (True, True))
 
 # In pixels of a frame 1080 on its short side. The credit is only a credit: as small as it reads.
 _LARGE, _SMALL, _CREDIT = 112, 80, 13
-_MARGIN, _ABOVE, _BELOW = 96, 64, 80
-_LEADING, _CREDIT_LEADING = 1.18, 1.35
+MARGIN, _ABOVE, BELOW = 96, 64, 80
+LEADING, _CREDIT_LEADING = 1.18, 1.35
 # The credit's part of a wide frame's width: rather two lines than one right across.
 _CREDIT_WIDE = 0.30
 # The contrast words need on the ground itself.
@@ -35,17 +45,17 @@ def in_corner(words: Sequence[str], size: tuple[int, int], corner: Corner) -> li
     unit = min(size) / 1080
     lines = []
     # Long units in a narrow film: smaller, and all of it.
-    room = wide - 2 * _MARGIN * unit
+    room = wide - 2 * MARGIN * unit
     for number, line in enumerate(words):
         text = Text(line, (0, 0), round((_SMALL if number else _LARGE) * unit))
         text = text._replace(weight="SemiBold" if number else "Bold")
         lines.append(text._replace(size=min(text.size, math.floor(text.size * room / text.wide))))
-    tall = _LEADING * sum(line.size for line in lines)
-    top = _ABOVE * unit if at_the_top else high - _BELOW * unit - tall
+    tall = LEADING * sum(line.size for line in lines)
+    top = _ABOVE * unit if at_the_top else high - BELOW * unit - tall
     for number, text in enumerate(lines):
-        left = wide - _MARGIN * unit - text.wide if on_the_right else _MARGIN * unit
+        left = wide - MARGIN * unit - text.wide if on_the_right else MARGIN * unit
         lines[number] = text._replace(at=(left, top))
-        top += _LEADING * text.size
+        top += LEADING * text.size
     return lines
 
 
@@ -55,7 +65,7 @@ def quietest(
     """The corner for words: without the way in it if there is one, then one they read on, then
     one on the wanted side, then the one with the calmest ground."""
     if not words:
-        return _CORNERS[0]
+        return CORNERS[0]
     size = ground.shape[1], ground.shape[0]
     room = 30 * min(size) / 1080
 
@@ -74,7 +84,7 @@ def quietest(
             float(light.std()),
         )
 
-    return min(_CORNERS, key=worth)
+    return min(CORNERS, key=worth)
 
 
 def credit_lines(credit: str, size: tuple[int, int], taken: Corner = (False, False)) -> list[Text]:

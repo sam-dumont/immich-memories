@@ -10,27 +10,29 @@ enough for one map.
 Effects show more pictures, so the film pays for them first and its photos only for what is
 missing. A film somebody asked a length for doesn't grow (`SettledCut.may_grow`): it has the
 seconds its cut was allowed and didn't use, and its photos.
+An outing can use its own allowance for the map without shortening any shot.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 
 from immich_memories.analysis.clips.budget import (
     MIN_CARRIER_SECONDS,
-    MIN_MOTION_SECONDS,
     NOMINAL_STILL_SECONDS,
 )
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.timing import (
     LEAST_SHARE,
+    MAPS_SHARE,
     MOST_EXTRA_SHARE,
     MOST_EXTRA_WITH_MAP,
     MOST_SECONDS_FOR_A_MAP,
     ROUNDING,
 )
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 __all__ = ["Ask", "Room", "balanced"]
 
@@ -49,6 +51,7 @@ class Ask:
     `most` is the same at the longest the unit may get. It stands on the shots from `start` up
     to `end`, or between two shots when they are the same. `least` is the same at the shortest
     it may be, and `whole_map` is what the map of a whole route takes at its shortest.
+    `about` is the allowance for a film about its outings.
     """
 
     seconds: float
@@ -58,6 +61,9 @@ class Ask:
     passage: bool = False
     least: float = 0.0
     whole_map: float = 0.0
+    about: float = 0.0
+    # A video breaking a run of photos may borrow only from that run.
+    photo_run: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,18 +81,26 @@ class Room:
     @property
     def most_extra(self) -> float:
         """The seconds the film may run past its cut."""
+        available = self.cut.unused_seconds + self.cut.may_grow
+        if self.about_outing:
+            return min(available, max(ask.about for ask in self.asked.values()))
         groups = (ask.least for ask in self.asked.values() if not ask.passage)
         for_one = (least for least in groups if least <= self.cut.seconds * MOST_EXTRA_WITH_MAP)
         most = max(self.cut.seconds * MOST_EXTRA_SHARE, *for_one, 0.0)
         # What goes past that is there for the passages alone.
         most += min(max(0.0, self._most_with_a_map - most), self._passages_want)
-        return min(most, self.cut.unused_seconds + self.cut.may_grow)
+        return min(most, available)
 
     @property
     def _most_with_a_map(self) -> float:
         share = self.cut.seconds * MOST_EXTRA_WITH_MAP
         whole_map = max((ask.whole_map for ask in self.asked.values()), default=0.0)
         return max(share, min(share + MOST_SECONDS_FOR_A_MAP, whole_map))
+
+    @property
+    def about_outing(self) -> bool:
+        """Whether the film is about the outing on its map: no shot then gives time for it."""
+        return any(ask.about > 0 for ask in self.asked.values())
 
     @property
     def _passages_want(self) -> float:
@@ -97,6 +111,8 @@ class Room:
         return shot.asset_id not in self.kept and still and not shot.slot
 
     def can_give(self, shot: CutShot) -> float:
+        if self.about_outing:
+            return 0.0
         least = self.cut.shortest_photo
         if shot.moving:
             least = max(MIN_MOTION_SECONDS, shot.seconds - _ENDS_EARLIER)
@@ -113,7 +129,23 @@ class Room:
         """Whether the film can pay for its units at the length they have now."""
         given = sum(self.can_give(shot) for shot in self.cut.shots)
         wanted = sum(ask.seconds for ask in self.asked.values())
-        return wanted - given <= self.most_extra + ROUNDING
+        extra = self.most_extra
+        # The photos can give time to a map, so counting all of them at full length
+        # would give the map more than its share of the finished film.
+        maps = sum(ask.seconds for ask in self.asked.values() if ask.whole_map)
+        length = self.cut.seconds + min(extra, wanted)
+        if not self.about_outing and maps > length * MAPS_SHARE + ROUNDING:
+            return False
+        if wanted - given > extra + ROUNDING:
+            return False
+        if not any(ask.photo_run for ask in self.asked.values()):
+            return True
+        return all(
+            not self.cut.may_grow
+            and seconds <= sum(self.can_give(shot) for shot in _outwards(self, ask)) + ROUNDING
+            for ask, seconds in _from_photos(self)
+            if ask.photo_run
+        )
 
     @property
     def stays_full(self) -> bool:
@@ -149,25 +181,32 @@ class Room:
         return self._most_missing - unspent <= over <= self.most_extra + ROUNDING
 
 
+def _from_photos(room: Room) -> Iterator[tuple[Ask, float]]:
+    """Reserve time for the runs first. Other units can borrow from any photo."""
+    free = room.most_extra + sum(-ask.seconds for ask in room.asked.values() if ask.seconds < 0)
+    for ask in sorted(room.asked.values(), key=lambda row: not row.photo_run):
+        if ask.seconds > 0:
+            paid = min(ask.seconds, free)
+            free -= paid
+            if ask.seconds > paid:
+                yield ask, ask.seconds - paid
+
+
 def balanced(room: Room, lasts: float | None = None) -> dict[str, float]:
     """The new length of every photo that changes, by asset id.
 
     What one unit leaves pays for another, and then the film gets longer. A unit that needs more
     than it may takes it from the photos nearest to it, then further out. Time nobody needs goes to the shortest photos of the
     whole film, so none drags beside the others. So does what the film is shorter than `lasts`,
-    the seconds past its cut it was planned to run.
+    the seconds past its cut it was planned to run. In a film about an outing nobody takes over what
+    a unit left: it is longer than its cut as it is.
     """
-    spare = sum(-ask.seconds for ask in room.asked.values() if ask.seconds < 0)
-    grows = room.most_extra
     changes: dict[str, float] = {}
-    for ask in room.asked.values():
-        if ask.seconds > 0:
-            paid = min(ask.seconds, spare)
-            spare -= paid
-            longer = min(ask.seconds - paid, grows)
-            grows -= longer
-            _take(room, ask, ask.seconds - paid - longer, changes)
-    _hand_out(room, spare, changes)
+    for ask, seconds in _from_photos(room):
+        _take(room, ask, seconds, changes)
+    if not room.about_outing:
+        spare = -sum(ask.seconds for ask in room.asked.values())
+        _hand_out(room, spare, changes)
     if lasts is not None:
         runs = sum(ask.seconds for ask in room.asked.values()) + sum(changes.values())
         _hand_out(room, min(lasts, room.most_extra) - runs, changes)
@@ -221,5 +260,7 @@ def _outwards(room: Room, ask: Ask) -> list[CutShot]:
     """The shots outside a unit, the nearest first."""
     shots = room.cut.shots
     outside = [n for n in range(len(shots)) if not ask.start <= n < ask.end]
+    if ask.photo_run:
+        outside = [n for n in outside if shots[n].asset_id in ask.photo_run]
     outside.sort(key=lambda n: ask.start - n if n < ask.start else n - ask.end + 1)
     return [shots[n] for n in outside]

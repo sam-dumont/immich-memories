@@ -73,16 +73,13 @@ def test_a_title_with_no_stated_source_is_an_override(tmp_path):
     assert settings.title_source == "override"
 
 
-def _resolve(*, title_override=None, memory_type="year", preset_params=None, ask=None, config=None):
+def _resolve(
+    *, title_override=None, memory_type="year", preset_params=None, config=None, translator=None
+):
     from datetime import datetime
-    from types import SimpleNamespace
 
     from immich_memories.timeperiod import DateRange
     from immich_memories.titles.film_title import resolve_film_title
-
-    def reader(**_kwargs):
-        # WHY: the title reader is an LLM call, the one boundary this crosses.
-        return SimpleNamespace(title="A summer by the sea", subtitle=None)
 
     return resolve_film_title(
         enabled=None,
@@ -93,7 +90,7 @@ def _resolve(*, title_override=None, memory_type="year", preset_params=None, ask
         date_range=DateRange(start=datetime(2025, 7, 1), end=datetime(2025, 7, 14)),
         person_names=[],
         memory_preset_params=preset_params,
-        ask=ask or reader,
+        subtitle_reader=translator,
     )
 
 
@@ -140,16 +137,27 @@ def test_a_special_days_catalogue_title_is_never_shown_as_a_ready_override_in_fr
     assert source != "occasion"
 
 
-def test_a_title_the_model_wrote_is_the_models():
+def test_a_translated_catalogue_title_records_the_translator():
+    from tests.test_catalogue_translation import Reader
+
+    reader = Reader("A summer by the sea", "", back_title="Un été à la mer", back_subtitle="")
+
     config = Config(
         tier="full",
         llm={"enabled": True, "base_url": "http://llm.test/v1", "model": "some-model"},
         title_screens={"llm_titles": True},  # model-written titles are opt-in
     )
 
-    title, _subtitle, source = _resolve(memory_type="special_day", config=config)
+    title, _subtitle, source = _resolve(
+        memory_type="special_day",
+        config=config,
+        preset_params={"title": "Un été à la mer", "title_locale": "fr"},
+        # WHY: use the configured reader boundary without a model call.
+        translator=lambda: reader,
+    )
 
     assert (title, source) == ("A summer by the sea", "model")
+    assert len(reader.prompts) == 2
 
 
 def test_a_typed_film_is_titled_by_the_app_and_says_so():

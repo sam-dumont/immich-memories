@@ -9,6 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+import numpy as np
+
 __all__ = [
     "Land",
     "PLAINS_LAND",
@@ -21,6 +23,8 @@ __all__ = [
 ]
 
 Colour = tuple[int, int, int]
+# How much of the ink is in its lightest shade.
+_LIGHTEST = 0.3
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,12 @@ class MapInk:
     letters: Colour
     # Behind the letters.
     around: Colour
+
+    def steps(self, many: int) -> list[Colour]:
+        """Shades of the line's ink, from nearly the light around it to the ink itself."""
+        light, dark = (np.array(colour, float) for colour in (self.rim, self.line))
+        shades = light + (dark - light) * np.linspace(_LIGHTEST, 1.0, many)[:, None]
+        return [(int(red), int(green), int(blue)) for red, green, blue in np.rint(shades)]
 
 
 # A satellite map whose tiles didn't come, and the card of a place in a film without maps.

@@ -18,7 +18,6 @@ from typing import Any
 
 from immich_memories.analysis.clips.budget import (
     MIN_CARRIER_SECONDS,
-    MIN_MOTION_SECONDS,
 )
 from immich_memories.analysis.polish.catalogue import ThinCatalogue
 from immich_memories.analysis.polish.pages import (
@@ -34,6 +33,7 @@ from immich_memories.analysis.selection.lookalike import MOTION_KINDS
 from immich_memories.analysis.selection.picture_admission import GateRefusal, PictureAdmission
 from immich_memories.analysis.selection.vote import pick_story_moments
 from immich_memories.analysis.stories.shortlist import DepictedChoice
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 NOTABLE = "notable"
 VOTE_BAD = "vote-bad"

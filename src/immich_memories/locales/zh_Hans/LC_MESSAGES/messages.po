@@ -93,6 +93,21 @@ msgstr "砾石路 {distance}"
 msgid "surface.sand"
 msgstr "沙路 {distance}"
 
+msgid "part.road"
+msgstr "道路 — {name}"
+
+msgid "part.climb"
+msgstr "上坡"
+
+msgid "part.descent"
+msgstr "下坡"
+
+msgid "part.speed"
+msgstr "最快路段"
+
+msgid "part.power"
+msgstr "最吃力路段"
+
 msgid "figure.average_speed"
 msgstr "平均 {speed}"
 
@@ -366,3 +381,45 @@ msgstr "错误：{error}"
 
 msgid "notify.body.warning"
 msgstr "警告：{warning}"
+
+msgid "outing.ride"
+msgstr "骑行"
+
+msgid "outing.run"
+msgstr "跑步"
+
+msgid "outing.walk"
+msgstr "散步"
+
+msgid "outing.hike"
+msgstr "徒步"
+
+msgid "outing.ski"
+msgstr "滑雪"
+
+msgid "outing.other"
+msgstr "出游"
+
+msgid "venue.ride_circuit"
+msgstr "在{name}骑行 · {year}"
+
+msgid "venue.driving"
+msgstr "驾驶培训"
+
+msgid "venue.circuit"
+msgstr "赛车场"
+
+msgid "venue.stadium"
+msgstr "体育场"
+
+msgid "venue.velodrome"
+msgstr "自行车馆"
+
+msgid "venue.ski"
+msgstr "滑雪场"
+
+msgid "venue.climbing"
+msgstr "攀岩馆"
+
+msgid "venue.park"
+msgstr "主题公园"

@@ -48,7 +48,7 @@ it crossfades over a fade and dips with a dip. [How shots join](../make/titles-m
 lists the other styles.
 
 All of this works on a plain NAS. Titles come from templates, the special-day catalogue and your album
-names. A model writes a title only when you opt in ([When a model names the film](#when-a-model-names-the-film)).
+names. An optional [reader](#when-a-model-names-the-film) can refine a catalogue entry.
 
 A configured LLM picks the music mood from the cut's text on every tier, Basic included. It gets no
 pictures and needs no local GPU. If the model is missing or fails, the facts pick the mood instead.
@@ -77,10 +77,10 @@ same cut again and its titles look the same.
 `style_mode: random` picks a named style for each render. Set `title_screens.style_mode: elegant_minimal` to choose one
 explicitly; all five names in the table are accepted. In the web UI, use **Render → Title style**.
 
-The renderer is picked for you: GPU kernels where Metal, CUDA or Vulkan start. On a CPU or a NAS, Pillow
-draws the background and text once, and FFmpeg slides, scales and fades the text at the film's frame
-rate. Font, layout and palette stay the same. Bokeh, moving gradients and animated deblur need a GPU;
-hardware video encoding still works on the NAS. See [Hardware encoding](../run/hardware.md#title-kernels).
+The app uses GPU kernels when Metal, CUDA or Vulkan starts. On a CPU or a NAS, Pillow draws the
+letters once and FFmpeg moves them over the background. The gradient turns and the opening
+picture comes into focus on either renderer. Bokeh needs a GPU. A NAS can still use
+[hardware encoding](../run/hardware.md#title-kernels).
 
 Preview a title card without selecting a film:
 
@@ -349,23 +349,17 @@ Final timeline: 163.5s content + 16.5s titles + 21.0s map extra
 
 ## When a model names the film
 
-Model-written titles are experimental and off by default. With a [reader](../better/reader.md) configured
-and `title_screens.llm_titles: true`, the model names a special day from what the catalogue saw, and
-writes the film's summary (the second half of its Immich description). `--llm-title` turns it on for one
-run and adds trips; `--no-llm-title` keeps the app's title for one run. `--title` always wins.
+With a [reader](../better/reader.md) configured and `title_screens.llm_titles: true`, the reader
+can choose between names, clean up a catalogue entry or translate it. It also writes the
+film's summary (the second half of its Immich description). The setting is experimental
+and off by default. `--llm-title` and `--no-llm-title` decide for one run. `--title` always wins.
 
-Years, months, seasons, people, birthdays, holidays and "on this day" films are always titled by the app,
-by what they are and when ("Kit's birthday · 2026", "Christmas · 2019–2025"). Under it goes the subtitle you
-type, else, with `title_screens.llm_titles` on, a few words the reader writes from the period thesis when they
-pass its checks, else nothing. An album film opens on the album's name.
+The reader can't invent a title or a subtitle. A saved title can stay when it still agrees
+with the cut. A saved subtitle has to cover the film, such as a trip's start and finish.
+A line about one scene in a year drops out. A subtitle you type takes priority.
 
-The title reader gets facts, never pictures and never coordinates: first names, birth dates and ages, the
-relations your [people registry](../get-started/who-is-who.md) confirms, the special-day catalogue's words, the
-album that holds most of the cut, the cut's named stories and summary, and the place names by day. The
-app refuses the model's title, and keeps the template, when it holds a capitalised word found in none of
-those facts, a country, island or region the facts don't name (even as its first word), or misses a year
-the template would show. A trip title has to name the trip's place. A refusal only costs a plainer
-title, so the check leans towards refusing.
+[Event recognition](../make/titles-maps-music.md#races-festivals-and-other-events) works
+without a model. A second reading of signs uses [cached previews on this machine only](../run/privacy.md#event-search).
 
 ### Where the title came from
 
@@ -376,22 +370,19 @@ as **Title From**:
 |---|---|
 | `override` | what you typed: `--title`, or your edit in the web UI |
 | `album` | the album's name, for an album film or a trip made from an album |
-| `occasion` | a holiday's name, or the special-day catalogue's title in a film of the same language |
-| `event` | the race, festival or fair the film shows, read from [its signs](../make/titles-maps-music.md#races-festivals-and-other-events) or named by you |
-| `model` | what the title reader wrote |
+| `occasion` | a holiday, a recorded outing or the catalogue title in the film's language |
+| `event` | the race, festival or fair the film shows, recognised from [the outing](../make/titles-maps-music.md#races-festivals-and-other-events) or named by you |
+| `model` | a checked catalogue translation or a saved model title that still fits |
 | `place` | a trip title, built from where it went |
 | `fallback` | the app's own: the period, the people, the birthday, the day across the years |
 
-Each special-day catalogue entry records the language its title was written in (English for an
-entry from an older scan). A film in that language shows the catalogue title verbatim (`occasion`).
-A film in any other language sends that title through the reader when model titles are on
-(`model`). With model titles off, or an answer the app refuses, the film is titled by the holiday
-the day fell on and its year ("Noël · 2021", `occasion`), else by its date ("24 juin 2021",
-`fallback`). The holidays are the app's own, your home country's calendar when it speaks the
-film's language, and your `automation.extra_holidays`. So editing a catalogue title changes the film's title word for word only in films of the entry's language.
-
-`fallback` on a special day or a trip you expected the model to name means the reader wasn't asked (model
-titles off, or no `--llm-title` for a trip), failed, or had its title refused.
+Each special-day catalogue entry records its language. A film in that language can show
+the catalogue title verbatim (`occasion`). A verified event takes priority. For another
+language the reader can translate the entry (`model`). If the name can't be established,
+a special day can still use a celebration shown in the pictures (`occasion`), its place
+and date (`place`) or its date alone (`fallback`).
+The holidays come from the app, your home country's calendar when it speaks the film's
+language, and `automation.extra_holidays`.
 
 ## Music
 
@@ -401,7 +392,7 @@ flowchart TD
     nomusic -- yes --> silent["No music"]
     nomusic -- no --> file{"A track you chose?<br/>--music FILE, or an upload"}
     file -- yes --> yours["Your file, as you made it"]
-    file -- no --> stage{"Recordings asked for, and enough<br/>music in the videos?"}
+    file -- no --> stage{"Recordings requested or a performance<br/>in auto, with enough music?"}
     stage -- yes --> recorded["The recordings, all through"]
     stage -- no --> mood["A mood for the cut"]
     mood --> gen{"A music generator<br/>enabled?"}
@@ -416,6 +407,9 @@ flowchart TD
     yours --> duck
 ```
 
+With `audio.soundtrack: auto`, a performance must fill more than half the cut for the app to use
+the recordings. Music in the chosen passages must cover at least three quarters of the film
+without counting repeats. The app needs the original sound turned on.
 With `--music recordings` or `audio.soundtrack: recordings`, a film plays its recordings when the music heard in
 its videos covers the film with at most a quarter of it repeated.
 Up to 24 videos are listened to: the film's own first, then others of its days, nearest in time to
@@ -490,6 +484,9 @@ the soundtrack steps aside while that sound can be heard, then comes back evenly
 on a beat when the song's beats are known. If the clip falls silent for 1.3 seconds or more, the soundtrack plays there. That's for music recorded there: an edited export (a video that names no
 camera, under a name no camera writes) already has a soundtrack an app added, so it plays without its own sound under
 the film's music. A star on it in Immich keeps its sound. None of the ducking constants is a config key.
+
+The mixer sets the volume of each video separately. If a door slams mid-sentence, the limiter catches
+the bang and the rest of the sentence stays audible. A laugh that lasts a second counts towards the clip's volume.
 
 Every finished film plays at the same loudness, -14 LUFS, with a song, with your own `--music` file or without any
 music. That is one gain on the whole mix, so speech, song and quiet passages keep their distances. Silence is left

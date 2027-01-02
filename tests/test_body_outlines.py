@@ -5,7 +5,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from immich_memories.photos.body_outlines import Body, body_of, likeness, read_body, written_body
+from immich_memories.photos.body_outlines import (
+    Body,
+    body_of,
+    how_large,
+    likeness,
+    read_body,
+    written_body,
+)
 
 _GRID = 78
 
@@ -87,3 +94,14 @@ def test_no_body_without_one_the_model_is_sure_of_or_under_the_face():
 def test_a_body_comes_back_as_it_was_written():
     body = _standing()
     assert read_body(written_body(body)) == body
+
+
+def test_how_large_the_people_are_counts_each_of_them_once():
+    boxes = [
+        [0.5, 0.5, 0.2, 0.8],
+        [0.51, 0.5, 0.2, 0.78],
+        [0.2, 0.4, 0.1, 0.1],
+        [0.8, 0.5, 0.3, 0.3],
+    ]
+    seen = np.array([0.9, 0.7, 0.8, 0.1]), np.array(boxes), np.zeros((4, 2, 2))
+    assert how_large(seen) == pytest.approx([0.4, 0.1])

@@ -1,15 +1,8 @@
 """Which effects a film may use, asked before it is planned.
 
-Each effect has a level, by what it takes to find its pictures and to draw it, and a film has a
-ceiling (`effects.level`). With `auto` the ceiling is what the machine does well: the `tier`
-setting says so when the user chose one, else the machine that renders does. That is not what
-`tier: auto` resolves to: it says gpu because an inference service answers, and the film may still
-be drawn by the processor of a small NAS. A level somebody chose counts on any machine.
-
-A film's beats, its photos' lengths and its song are fitted to the planned effects, so an effect
-that is too much is never planned: dropping it at the render would leave a song made for another
-film. `LEVELS` is the one place where an effect says what it takes, and `make effects-bench`
-measures whether that is true.
+Explicit levels keep their effects on replay, subject to the renderer's capabilities. For local
+automatic selection this ceiling only decides what can be proposed. The fitted plan in
+render_budget.py charges the measured time of each effect before the song is made.
 """
 
 from __future__ import annotations
@@ -28,7 +21,20 @@ from immich_memories.processing.drawn_joins import (
     WHIP,
 )
 from immich_memories.processing.face_run import FACE_RUN
-from immich_memories.processing.group_grids import KINDS, ONE_PERSON
+from immich_memories.processing.group_grids import (
+    BURST,
+    CAROUSEL,
+    CLOUD,
+    INSET_BURST,
+    LARGE,
+    MOSAIC,
+    ONE_PERSON,
+    SPLIT,
+    STACK,
+    STILLS,
+    WALL,
+)
+from immich_memories.processing.group_grids import INSET as INSET_RUN
 from immich_memories.processing.render_worker_abilities import draws_effects, worker_abilities
 from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
@@ -38,20 +44,31 @@ if TYPE_CHECKING:
     from immich_memories.config.models.effects import EffectsConfig
 
 __all__ = [
+    "CHAIN",
+    "CHAIN_BEATS",
+    "EXTRA_SECONDS",
     "LEVELS",
     "LIGHT_MEMORY_MB",
+    "LIVE_HOLD",
+    "PARALLAX",
     "Level",
     "allowed",
+    "can_tilt_map",
     "ceiling",
     "draws_slowly",
     "has_graphics_chip",
     "is_4k",
     "level_of",
+    "maps_can_follow",
 ]
 
 # The most memory a light effect may take at full HD, FFmpeg's included: the app holds some of a
 # small NAS's 4 GB itself.
 LIGHT_MEMORY_MB = 1500
+LIVE_HOLD = "live_hold"
+PARALLAX = "parallax"
+CHAIN = "chain"
+CHAIN_BEATS = 2
 _LARGEST_HD_SIDE = 2560
 
 
@@ -59,35 +76,58 @@ class Level(IntEnum):
     """What an effect takes, and the most a film may have. Each one holds those before it."""
 
     NONE = 0
-    # Nothing but the pictures and what every install knows of them, and on processors alone no
-    # more work than the same seconds of a plain photo.
     LIGHT = 1
-    # Up to twice that, or a small model of the app's own that has to look at many pictures first.
     MEDIUM = 2
-    # More than that. The processor draws it on any machine, so `auto` takes a graphics chip only as
-    # a sign of a fast one.
     HEAVY = 3
 
 
-# Every effect this version can draw or play, by name: its level at full HD and in 4K, where
-# reading and writing that many frames is too much for a processor by itself.
+# Measured over a plain 1080p cut of the same length, on two and eighteen processors.
+# Price groups and maps by their time on screen. Joins and ramps cost once per use.
+# The whip came in 0.08 seconds under plain on the larger machine, within control noise.
+EXTRA_SECONDS = {
+    WHIP: (2.42, 0.0, None),
+    PUNCH: (5.41, 0.22, None),
+    COLOUR: (3.87, 0.46, None),
+    CROSSING: (3.76, 0.42, None),
+    INSET: (7.63, 0.84, None),
+    CARRY_ON: (12.49, 0.47, None),
+    OPENING: (33.94, 2.24, None),
+    SPEED_RAMP: (28.19, 2.75, None),
+    LIVE_HOLD: (28.19, 2.75, None),  # provisional, not measured
+    PARALLAX: (28.19, 2.75, None),  # provisional, not measured
+    CHAIN: (28.19, 2.75, None),  # provisional, not measured
+    FACE_RUN: (47.23, 5.97, 10.2),
+    CLOUD: (29.36, 3.81, 9.0),
+    MOSAIC: (19.70, 2.68, 7.8),
+    INSET_RUN: (47.72, 3.73, 8.4),
+    INSET_BURST: (47.72, 3.73, 8.4),  # provisional, not measured
+    LARGE: (18.17, 2.98, 7.8),
+    SPLIT: (18.17, 2.98, 7.8),  # provisional, not measured
+    ONE_PERSON: (12.68, 2.48, 5.4),
+    WALL: (25.84, 3.38, 6.6),
+    CAROUSEL: (49.48, 5.02, 11.4),
+    STACK: (49.48, 5.02, 11.4),  # provisional, not measured
+    STILLS: (24.86, 2.52, 6.6),
+    BURST: (24.86, 2.52, 6.6),  # provisional, not measured
+    ROUTE_ABOVE: (13.27, 3.41, 15.0),
+    ROUTE_TILTED: (17.97, 5.72, 15.0),
+}
+
+
+def _levels(effect: str, seconds: float) -> tuple[Level, Level]:
+    # The tilted view needs a GPU even when its camera stands still.
+    if effect == ROUTE_TILTED:
+        return Level.HEAVY, Level.HEAVY
+    # Thirty seconds is a fifth of the NAS render of a one-minute film.
+    hd = Level.LIGHT if seconds <= 30 else Level.MEDIUM
+    # The clock misses the search through hundreds of pictures.
+    if effect in {FACE_RUN, ONE_PERSON, CARRY_ON}:
+        hd = Level.MEDIUM
+    return hd, Level.HEAVY if seconds > 15 else hd
+
+
 LEVELS: Mapping[str, tuple[Level, Level]] = {
-    WHIP: (Level.LIGHT, Level.LIGHT),
-    PUNCH: (Level.LIGHT, Level.LIGHT),
-    COLOUR: (Level.LIGHT, Level.LIGHT),
-    INSET: (Level.LIGHT, Level.LIGHT),
-    CROSSING: (Level.LIGHT, Level.LIGHT),
-    ROUTE_ABOVE: (Level.LIGHT, Level.LIGHT),
-    **dict.fromkeys(KINDS, (Level.MEDIUM, Level.HEAVY)),
-    SPEED_RAMP: (Level.MEDIUM, Level.HEAVY),
-    # Looks for eyes on up to 450 photos.
-    FACE_RUN: (Level.MEDIUM, Level.MEDIUM),
-    # Looks for the person's outline on up to 300.
-    ONE_PERSON: (Level.MEDIUM, Level.MEDIUM),
-    CARRY_ON: (Level.MEDIUM, Level.MEDIUM),
-    OPENING: (Level.HEAVY, Level.HEAVY),
-    # Marched over the heights once for every frame.
-    ROUTE_TILTED: (Level.HEAVY, Level.HEAVY),
+    effect: _levels(effect, seconds) for effect, (seconds, _, _) in EXTRA_SECONDS.items()
 }
 
 
@@ -115,7 +155,27 @@ def has_graphics_chip(config: Config) -> bool:
     return gpu_backend(detect_hardware_acceleration(config.hardware.backend)) is not None
 
 
-def ceiling(config: Config) -> Level:
+def can_tilt_map(config: Config) -> bool:
+    """Whether the renderer has both hardware acceleration and working GPU map kernels."""
+    if config.render.enabled:
+        worker = worker_abilities(config.render)
+        return worker.on_gpu and worker.draws(ROUTE_TILTED)
+    from immich_memories.titles.gpu_work import kernels_run_on_a_gpu
+
+    return has_graphics_chip(config) and kernels_run_on_a_gpu()
+
+
+def maps_can_follow(config: Config) -> bool:
+    """Whether the camera of a map may ride along where these settings render: drawn slowly, it
+    takes many times the still one."""
+    if config.render.enabled:
+        return worker_abilities(config.render).on_gpu
+    from immich_memories.route_map.gpu_view import draws_quickly
+
+    return config.hardware.enabled and draws_quickly()
+
+
+def ceiling(config: Config, canvas: tuple[int, int] | None = None) -> Level:
     """The most this film's effects may take: the level somebody chose, else what the chosen tier
     or the machine that renders does well."""
     if not draws_effects(config):
@@ -124,12 +184,15 @@ def ceiling(config: Config) -> Level:
         return Level[config.effects.level.upper()]
     if config.chosen_tier is not None:
         return Level.MEDIUM if config.chosen_tier == "basic" else Level.HEAVY
+    # On a local HD cut the measured time decides, even on a processor alone.
+    # A worker does not report its processor allowance, and 4K needs the old safeguards.
+    if not config.render.enabled and canvas and not is_4k(canvas):
+        return Level.HEAVY
     return Level.HEAVY if has_graphics_chip(config) else Level.MEDIUM
 
 
 def allowed(effects: EffectsConfig, effect: str | None, *, in_4k: bool = False) -> bool:
-    """Whether the setting alone allows an effect, whatever the machine: a saved film keeps its
-    effects when it is rendered on another one."""
+    """Whether the setting allows an effect. The renderer checks GPU support separately."""
     if effects.level in ("off", "auto"):
         return effects.enabled
     return level_of(effect, in_4k=in_4k) <= Level[effects.level.upper()]

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.route_map.names import GROUND_FOLDER
-from immich_memories.route_map.roads import roads_around
+from immich_memories.route_map.roads import MapServer, roads_around
 from immich_memories.route_map.stretches import Surfaces
 from immich_memories.route_map.town import Town, town_around
 from immich_memories.tracks.line import Line
@@ -20,7 +20,7 @@ from immich_memories.tracks.rules import SportFamily
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
 
-__all__ = ["asking_nobody", "ground_folder", "surfaces_along", "town_of"]
+__all__ = ["asking_nobody", "ground_folder", "map_server", "surfaces_along", "town_of"]
 
 
 def ground_folder(config: Config) -> Path:
@@ -29,19 +29,21 @@ def ground_folder(config: Config) -> Path:
 
 def surfaces_along(lines: Sequence[Line], sport: SportFamily, config: Config) -> Surfaces:
     """The surfaces a way was on, none where nobody may be asked or nobody knows."""
-    address = _server(config)
+    address = map_server(config)
     roads = roads_around(address, Line.joined(lines), ground_folder(config)) if address else []
     return Surfaces.under(lines, sport, roads)
 
 
 def town_of(lines: Sequence[Line], config: Config) -> Town:
     """The streets around a way, none where nobody may be asked or nobody knows."""
-    return town_around(_server(config), Line.joined(lines), ground_folder(config))
+    return town_around(map_server(config), Line.joined(lines), ground_folder(config))
 
 
-def _server(config: Config) -> str:
+def map_server(config: Config) -> str:
     network = config.network
-    return network.overpass_url.strip() if network.map_tiles else ""
+    if not network.map_tiles or not network.overpass_url.strip():
+        return ""
+    return MapServer(network.overpass_url.strip(), network.overpass_fallback_url.strip())
 
 
 def asking_nobody(config: Config, *, privacy_mode: bool = True) -> Config:
@@ -49,5 +51,5 @@ def asking_nobody(config: Config, *, privacy_mode: bool = True) -> Config:
     doesn't draw."""
     if not privacy_mode:
         return config
-    network = config.network.model_copy(update={"overpass_url": ""})
+    network = config.network.model_copy(update={"overpass_url": "", "overpass_fallback_url": ""})
     return config.model_copy(update={"network": network})

@@ -14,15 +14,17 @@ import pytest
 
 from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.dynamic.units import Unit
+from immich_memories.processing.group_grids import CAROUSEL, LARGE, MOSAIC
 from immich_memories.processing.group_grids import KINDS as KINDS_OF_GROUP
-from immich_memories.processing.group_grids import MOSAIC
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import FilmSlice, make_film
 from tests.integration.features.group_films import (
     _IN_TURN,
+    _OVER_THE_SCREEN,
     Film,
     _film_with,
+    _group_level,
     _groups,
     _only,
     _span,
@@ -34,6 +36,7 @@ from tests.integration.features.hdr_films import (
     KIND,
     PQ,
     STANDARD,
+    Colour,
     assert_hdr,
     assert_standard,
     frame_at,
@@ -82,6 +85,12 @@ FADES = "fades"
 _TO_WHITE = {"IMMICH_MEMORIES_TITLE_SCREENS__FADE_COLOR": "white"}
 _IN_STANDARD = {"IMMICH_MEMORIES_OUTPUT__HDR_MODE": "sdr"}
 KINDS = {PQ: KIND, HLG: HLG_KIND}
+# These layouts can fill every place from photos without a gain map.
+_EXTRA_GAIN_MAPS = {
+    "portrait": _OVER_THE_SCREEN | {LARGE},
+    "landscape": _OVER_THE_SCREEN | {LARGE, CAROUSEL},
+    "square": {LARGE, MOSAIC, CAROUSEL},
+}
 # How far a soft background may be from its lightness in a standard film, of 100. How much of the
 # light the shadows on it leave in a standard film, and how far from that an HDR film may be.
 AS_LIGHT = 5
@@ -114,7 +123,9 @@ def films_in_hdr(
             if clip:
                 live_clip(clip, transfer)
             server = libraries.enter_context(
-                hdr_library(root, fake, with_video=transfer == HLG, clip=clip)
+                hdr_library(
+                    root, fake, with_video=transfer == HLG, flat_video=effect == FADES, clip=clip
+                )
             )
             only = _only(effect, orientation) if effect in KINDS_OF_GROUP else _EVERYWHERE
             made[which] = make_film(
@@ -122,17 +133,31 @@ def films_in_hdr(
                 *(_WHOLE if effect in ("", FADES) else ()),
                 *(("--transition", "crossfade") if effect == FADES else ()),
                 effects=_NOTHING if effect in ("", FADES) else only + (_NEAR if near else ""),
-                env=trap.env() | HDR_OUTPUT | (_TO_WHITE if effect == FADES else {})
+                env=trap.env() | HDR_OUTPUT | _group_level(effect, orientation)
+                | (_TO_WHITE if effect == FADES else {})
                 | (_IN_STANDARD if transfer == STANDARD else {}),
             )  # fmt: skip
         if transfer == STANDARD:
             assert_standard(made[which].film)
         else:
             assert_hdr(made[which].film, transfer)
+        if effect in KINDS_OF_GROUP:
+            assert {unit.effect for unit in _groups(made[which])} == {effect}
         return made[which]
 
     with libraries:
         yield of
+
+
+def alternate_gain_maps_on_extras(plain: FilmSlice, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Keep the cut's balance of HLG videos and gain maps. The square carousel picks
+    # every card from the plain half of the alternating stills, so include blue extras
+    # too. Blue is the gain-map colour the film without effects shows.
+    selected = {row["asset_id"] for row in plain.cut["carriers"]}
+    blue = 2
+    for key, (colour, gain_map) in KIND.items():
+        if key not in selected and (gain_map or colour == blue):
+            monkeypatch.setitem(HLG_KIND, key, (blue, True))
 
 
 def assert_shows_each_picture_as_it_is_on_its_own(
@@ -142,9 +167,18 @@ def assert_shows_each_picture_as_it_is_on_its_own(
     orientation: str = "portrait",
     **asked: bool,
 ) -> None:
-    colours = plain_colours(film("", transfer, orientation), KINDS[transfer])
-    made = film(effect, transfer, orientation, **asked)
+    plain = film("", transfer, orientation)
+    colours = plain_colours(plain, KINDS[transfer])
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        if transfer == HLG and effect in _EXTRA_GAIN_MAPS[orientation]:
+            alternate_gain_maps_on_extras(plain, monkeypatch)
+        made = film(effect, transfer, orientation, **asked)
+        _assert_group_colours(made, colours, transfer)
 
+
+def _assert_group_colours(
+    made: FilmSlice, colours: dict[tuple[int, bool], Colour], transfer: str
+) -> None:
     for unit in _groups(made):
         frames = [frame_at(made.film, second) for second in _seconds(made, unit)]
         kinds, spare = (

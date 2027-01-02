@@ -232,6 +232,7 @@ def _searching_home(tmp_path: Path, immich: FakeImmichServer, web: EventWeb) -> 
     home = home_on(tmp_path / "home", immich, {})
     config = yaml.safe_load(home.config_path.read_text())
     config["network"] = {"event_search": "duckduckgo"}
+    config.setdefault("title_screens", {})["llm_titles"] = True
     config["llm"] = {
         "enabled": True,
         "provider": "openai-compatible",

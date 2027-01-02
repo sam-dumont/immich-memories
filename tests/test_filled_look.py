@@ -859,3 +859,83 @@ def test_the_crop_leaves_the_hat_on():
     )
 
     assert _worst_cut(kept, whole) <= 0.01 < _worst_cut(unknown, whole)
+
+
+def _of_people_and(thing, *faces, picture, canvas=WIDE_SCREEN):
+    shown = FaceBox(*thing, named=False, outline=thing) if thing else None
+    size = prepared_size(picture, FILLED, canvas, has_faces=True)
+    seen = PictureFaces(faces, frozenset(), thing=shown)
+    return still_framing(
+        "with-a-thing", seen, FilmSubject.OTHER, size, canvas, FILLED, fps=30, duration=4.0
+    ).window
+
+
+def test_what_hangs_on_people_stays_on_a_wide_screen():
+    """Three heads in the middle, and what they show off on their chests."""
+    faces = [_face(x, 0.42, x + 0.1, 0.59) for x in (0.36, 0.52, 0.72)]
+
+    window = _of_people_and(None, *faces, picture=WIDE_PHOTO)
+
+    assert window.height == pytest.approx(0.75)  # no band for it
+    assert window.top + window.height > 0.9
+    assert all(window.holds(face) for face in faces)
+
+
+def test_a_few_small_faces_do_not_make_the_main_thing_go():
+    """People at the foot of a tower: it is what the photo was taken of."""
+    tower, small = (0.3, 0.1, 0.7, 0.62), _face(0.48, 0.56, 0.51, 0.59)
+
+    kept = _of_people_and(tower, small, picture=(3600, 3600))
+
+    assert kept.top <= 0.12 and kept.top + kept.height >= 0.6
+    assert kept.holds(small)
+
+
+def test_a_tower_taller_than_the_screen_moves_the_crop_without_adding_bands():
+    tower, small = (0.3, 0.1, 0.7, 0.62), _face(0.48, 0.56, 0.51, 0.59)
+
+    before = _of_people_and(None, small, picture=PHONE)
+    kept = _of_people_and(tower, small, picture=PHONE)
+
+    assert kept.height == pytest.approx(before.height)
+    assert kept.top < before.top
+    assert kept.holds(small)
+
+
+def test_a_thing_that_is_the_people_themselves_adds_nothing():
+    face = _face(0.35, 0.3, 0.6, 0.5)
+    body = (0.3, 0.25, 0.7, 0.9)
+
+    assert _of_people_and(body, face, picture=PHONE) == _of_people_and(None, face, picture=PHONE)
+
+
+def test_a_body_below_a_close_face_makes_no_bands():
+    """What they wear can't fit under a head this large: then the head decides, as ever."""
+    close = _face(0.2, 0.18, 0.65, 0.56)
+
+    window = _of_people_and(None, close, picture=PHONE)
+
+    assert window.height == pytest.approx(PHONE[0] / PHONE[1] / (16 / 9), abs=0.01)
+    assert window.holds(close)
+
+
+def test_moving_a_crop_towards_the_waist_keeps_a_subject_it_already_held():
+    face = _face(0.35, 0.4, 0.55, 0.6)
+    subject = (0.1, 0.20, 0.9, 0.8)
+
+    window = _of_people_and(subject, face, picture=WIDE_PHOTO)
+
+    assert window.holds(face)
+    assert window.holds(FaceBox(*subject, named=False))
+    assert window.height == pytest.approx(0.75)
+    assert window.top == pytest.approx(subject[1])
+
+
+def test_a_tighter_waist_crop_cannot_cut_off_what_someone_rides():
+    subject = (0.2, 0.15, 0.8, 0.75)
+    rider = replace(_face(0.45, 0.15, 0.5, 0.2, "rider"), outline=subject, crown=0.1)
+
+    window = _of_people_and(subject, rider, picture=(800, 1000))
+
+    assert window.holds(rider)
+    assert window.holds(FaceBox(*subject, named=False))

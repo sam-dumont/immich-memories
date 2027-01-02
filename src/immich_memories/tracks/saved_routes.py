@@ -15,6 +15,7 @@ from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.outings import Special
 from immich_memories.tracks.pictures import Confidence, PlacedBy, RoutePicture, When
+from immich_memories.tracks.power import power_for_map
 from immich_memories.tracks.reading import TrackUnreadable
 from immich_memories.tracks.routes import (
     ROUTES_FILE,
@@ -41,7 +42,10 @@ def load_film_routes(folder: Path, library: TrackLibrary) -> FilmRoutes:
     # WHY: a film without its routes is the film it was before there were any.
     except (OSError, ValueError, KeyError, TypeError):
         return FilmRoutes()
-    return FilmRoutes(role, tuple(rebuilt)) if rebuilt else FilmRoutes()
+    if not rebuilt:
+        return FilmRoutes()
+    # A cut of before didn't say.
+    return FilmRoutes(role, tuple(rebuilt), one_event=saved.get("one_event") is True)
 
 
 def _sport(name: str) -> SportFamily:
@@ -71,6 +75,7 @@ def day_from_record(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]
         event=_event_from_json(event) if event else None,
         event_checked=day["event_checked"],
         pictures_taken=day["pictures_taken"],
+        most_of_its_day=day.get("most_of_its_day", False),
         pictures=tuple(_picture_from_json(picture) for picture in day["pictures"]),
         others=tuple(_picture_from_json(picture) for picture in day["others"]),
         # A cut from before places were kept has none.
@@ -104,7 +109,10 @@ def _lines_of(library: TrackLibrary, wanted: set[str]) -> dict[str, list[Line]]:
 
 def _lines_in(library: TrackLibrary, file: TrackFile) -> list[Line]:
     try:
-        return [recording.line for recording in library.recordings(file)]
+        return [
+            power_for_map(recording.line, recording.sport, recording.detail)
+            for recording in library.recordings(file)
+        ]
     except TrackUnreadable:
         return []
 

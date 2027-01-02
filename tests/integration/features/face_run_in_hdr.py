@@ -105,7 +105,14 @@ def _put_a_window(number: int, path) -> None:
 def _shown(film: FilmSlice, run: Unit) -> tuple[int, list[tuple[int, int]]]:
     """The film's frame a run starts on, and which of its faces it shows for how many."""
     near = film.starts_at(run)
-    shown = run_of(len(run.pictures) - 1, round((film.enters_at(run)[-1] - near) * _RATE))
+    opens = film.enters_at(run)[-1] - near
+    frames = round(opens * _RATE)
+    shown = run_of(len(run.pictures) - 1, frames)
+    # The run takes the nearest frame to count out its faces. The opening waits for its
+    # time, so the face before it sometimes stays one frame longer.
+    if frames / _RATE + 1e-6 < opens:
+        number, stay = shown[-1]
+        shown[-1] = number, stay + 1
     return _first_frame(film.film, round(near * _RATE), [stay for _, stay in shown]), shown
 
 

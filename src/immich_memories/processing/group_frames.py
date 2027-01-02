@@ -10,7 +10,7 @@ once.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from functools import lru_cache
 
@@ -97,6 +97,10 @@ class GroupPainter:
         self._pictures = [_smaller_ones(picture) for picture in pictures]
         self._backgrounds = backgrounds
         self._alone = backgrounds[0] if alone is None else alone
+
+    def show(self, index: int, pixels: np.ndarray) -> None:
+        """Advance a playing picture without changing its place on the wall."""
+        self._pictures[index] = _smaller_ones(pixels)
 
     def frame(self, moment: Moment) -> np.ndarray:
         drawn = self._drawn(moment)
@@ -319,12 +323,19 @@ def _mix(part: np.ndarray, drawn: np.ndarray, cover: np.ndarray, presence: float
 
 
 def group_frames(
-    painter: GroupPainter, scene: Scene, fps: int, frames: int
+    painter: GroupPainter,
+    scene: Scene,
+    fps: int,
+    frames: int,
+    playing: Mapping[int, Iterator[np.ndarray]] | None = None,
 ) -> Iterator[np.ndarray]:
     """The group's frames in turn; one that shows the same as the last is not drawn again."""
     last: tuple[Moment, np.ndarray] | None = None
     for number in range(frames):
         moment = scene.at(number / fps)
-        if last is None or last[0] != moment:
+        if playing:
+            for index, stream in playing.items():
+                painter.show(index, next(stream))
+        if playing or last is None or last[0] != moment:
             last = moment, painter.frame(moment)
         yield last[1]

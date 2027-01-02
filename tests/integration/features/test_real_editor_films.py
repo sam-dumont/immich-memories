@@ -35,6 +35,7 @@ from tests.integration.features.film_slice import stretches_apart
 from tests.integration.features.real_editor import (
     SERVED,
     EditedFilm,
+    cut_of,
     generate,
     home_on,
     library_with_held,
@@ -72,6 +73,8 @@ def home_with_effects(tmp_path: Path, held_immich: FakeImmichServer, outbound_tr
         # WHY a named style: "auto" draws one by lot for every render, and a film is compared
         # with its re-render here.
         "IMMICH_MEMORIES_TITLE_SCREENS__STYLE_MODE": "modern_warm",
+        # Compare joins over identical cards. Auto can animate the opening on CPU.
+        "IMMICH_MEMORIES_TITLE_SCREENS__ANIMATED_BACKGROUND": "false",
         # The title and the ending go through a blur of the pictures otherwise.
         "IMMICH_MEMORIES_TITLE_SCREENS__FADE_COLOR": "white",
         # Photos filling the screen would differ from the plain re-render in every shot.
@@ -360,6 +363,24 @@ def _away(picture: Picture) -> bool:
     return place is not None and (
         abs(place.latitude - HOME.latitude) > 1 or abs(place.longitude - HOME.longitude) > 1
     )
+
+
+@pytest.mark.feature("cut.include-exclude", "memory-type.trip")
+def test_trip_keeps_requested_photos_and_leaves_out_excluded_favourites(home):
+    # Two unstarred photos on different days, and the two favourites the trip normally shows.
+    keep = ("north-0716-0184", "north-0722-0411")
+    leave = ("north-0716-0196", "north-0721-0339")
+    plan = cut_of(
+        home,
+        "--memory-type", "trip", "--year", YEAR, "--trip-index", "1",
+        "--duration", "60", *_RENDER,
+        "--include", keep[0], "--include", keep[1],
+        "--exclude", leave[0], "--exclude", leave[1],
+    )  # fmt: skip
+
+    shown = {row["asset_id"] for row in plan["carriers"]}
+    assert set(keep) <= shown
+    assert shown.isdisjoint(leave)
 
 
 @pytest.mark.feature("selection.real-editor-rules", "privacy.documents-held", "memory-type.trip")

@@ -43,6 +43,7 @@ from immich_memories.analysis.polish.layer import (
 )
 from immich_memories.analysis.polish.short import ShortReads
 from immich_memories.analysis.preparation.demanded_previews import DemandedPreviewReader
+from immich_memories.analysis.preparation.face_views import FaceViews
 from immich_memories.analysis.preparation.scene_prints import (
     SCENE_PRINTS_FILE,
     CachedScenePrints,
@@ -118,6 +119,7 @@ class ProductionPostCardBackend:
         bank_root: Path,
         ports: EditorialRuntimePorts,
         fetch_preview: Callable[[str], bytes | None] | None = None,
+        download_original: Callable[[str, Path], Path] | None = None,
         attached_sources: Callable[[], Sequence[Asset | VideoClipInfo]] | None = None,
         episode_demand: DemandEpisodeReadings | None = None,
         prepare_refinement: Callable[
@@ -152,6 +154,7 @@ class ProductionPostCardBackend:
         self._annotations: Mapping[str, Any] = {}
         self._episode_demand = episode_demand
         self._fetch_preview = fetch_preview
+        self.download_original = download_original
         self._attached_sources = attached_sources
         self._config = config
         self._context = context
@@ -471,7 +474,9 @@ class ProductionPostCardBackend:
     ) -> StructurePlannerPorts:
         config = source.config
         rules = config.editorial.resolve_reader(config.llm.model) == "rules"
-        resolve_windows, resolve_speech = production_cut_resolvers(source, resources=resources)
+        resolve_windows, resolve_speech, moments = production_cut_resolvers(
+            source, resources=resources
+        )
         demanded_previews = (
             DemandedPreviewReader(
                 self._thumbnail_cache, self._fetch_preview, allowed_ids=_previewed(source)
@@ -479,9 +484,11 @@ class ProductionPostCardBackend:
             if self.allow_live_motion is not None and self._fetch_preview is not None
             else None
         )
-        read_preview = demanded_previews or (
-            lambda asset_id: cached_preview_bytes(self._thumbnail_cache, asset_id)
-        )
+
+        def cached_preview(asset_id: str) -> bytes | None:
+            return cached_preview_bytes(self._thumbnail_cache, asset_id)
+
+        read_preview = demanded_previews or cached_preview
         thumbnail_hasher = CachedThumbnailHasher(
             source.bank_dir.parent / "thumbnail-hashes.sqlite", read_preview
         )
@@ -493,16 +500,23 @@ class ProductionPostCardBackend:
         )
         resources.callback(scene_prints.close)
         # Previews the run already prepared, never a fetch: the collage check asks no one.
-        composed = preview_collage_check(
-            lambda asset_id: cached_preview_bytes(self._thumbnail_cache, asset_id)
-        )
+        composed = preview_collage_check(cached_preview)
 
         moving = {
             asset
             for asset, measured in source.motion_residuals.items()
             if float(measured.get("residual") or 0.0) >= RESIDUAL_MIN
         }
-        read_subject = subject_reading(self._store, read_preview, self._face_boxes, moving)
+        read_subject = subject_reading(read_preview, self._face_boxes, moving)
+
+        face_view = FaceViews(
+            self._store,
+            source.assets,
+            read_preview,
+            source.case.people,
+            self._face_boxes or (lambda _asset: ()),
+        )
+        resources.callback(face_view.flush)
 
         def thumbnail_metrics():
             metrics = thumbnail_hasher.metrics()
@@ -527,6 +541,7 @@ class ProductionPostCardBackend:
                 scene_print=scene_prints,
                 thumbnail_metrics=thumbnail_metrics,
                 composed=composed,
+                cached_preview=cached_preview,
                 # Narrowed so a violator never names a story or episode title (#1954);
                 # `_plan_structure` narrows the same way, idempotently, before planning.
                 rules=RuleStructureReader(
@@ -538,7 +553,9 @@ class ProductionPostCardBackend:
                 document_ocr_text=self._document_ocr_text,
                 face_boxes=self._face_boxes,
                 subject_reading=read_subject,
+                face_view=face_view,
                 resolve_windows=resolve_windows,
+                moments=moments,
                 resolve_speech=resolve_speech,
                 resolve_motion=production_motion_resolver(source),
                 clock_offsets=self.clock_offsets(source, resources),
@@ -553,8 +570,10 @@ class ProductionPostCardBackend:
             scene_print=scene_prints,
             thumbnail_metrics=thumbnail_metrics,
             composed=composed,
+            cached_preview=cached_preview,
             resolve_motion=production_motion_resolver(source),
             resolve_windows=resolve_windows,
+            moments=moments,
             resolve_speech=resolve_speech,
             observe_story_motion=story_motion.observe,
             story_motion_metrics=story_motion.metrics,
@@ -564,6 +583,7 @@ class ProductionPostCardBackend:
             document_ocr_text=self._document_ocr_text,
             face_boxes=self._face_boxes,
             subject_reading=read_subject,
+            face_view=face_view,
             **self._thin_polish(source),
         )
 
@@ -776,6 +796,7 @@ def _cut_straight(
         film, timeline, [shot["asset_id"] for shot in shots]
     )
     plan["content_cap_seconds"] = timeline.content_budget
+    plan["content_seconds"] = round(seconds, 6)
     if plan.get("duration_realization"):
         plan["duration_realization"] |= {
             "content_budget_seconds": timeline.content_budget,
@@ -885,7 +906,10 @@ def _validate_structure_carriers(result: StructurePlanningResult, *, allowed_ids
         raise ValueError("structure planner selected the same source more than once")
     if not set(selected_ids).issubset(allowed_ids):
         raise ValueError("structure planner selected outside the conserved input")
-    if carriers != sorted(carriers, key=itemgetter("taken")):
+    from immich_memories.analysis.structure.people_and_views import play_order
+
+    ordered = sorted(carriers, key=itemgetter("taken"))
+    if carriers != ordered and carriers != play_order(ordered):
         raise ValueError("structure planner carriers must be chronological")
 
 

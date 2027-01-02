@@ -87,6 +87,16 @@ class TestFireRedSpeechDetector:
         assert singing_fraction > speech_fraction
 
 
+def _heard(monkeypatch, scores, **settings):
+    detector = FireRedSpeechDetector(**settings)
+    # WHY: supply overlapping scores at the model boundary without needing recorded audio.
+    monkeypatch.setattr(detector, "_probs", lambda _audio, _rate: np.array(scores))
+    audio = np.zeros(160 * len(scores), dtype=np.float32)
+    regions, fraction = detector.detect_with_music(audio, 16000)
+    assert detector.detect(audio, 16000) == regions
+    return regions, fraction
+
+
 class TestFireRedSpeechDetectorContract:
     """Guards that hold with or without the optional packages installed."""
 
@@ -95,6 +105,23 @@ class TestFireRedSpeechDetectorContract:
         detector._available = False
 
         assert detector.detect(np.zeros(16000, dtype=np.float32), 16000) == []
+
+    def test_a_song_with_words_is_not_an_utterance(self, monkeypatch):
+        assert _heard(monkeypatch, [[0.6, 0.8, 0.7]] * 200) == ([], 1.0)
+
+    def test_talk_either_side_of_music_survives_even_with_a_long_pause_setting(self, monkeypatch):
+        talk, music, voice_over_music = [0.8, 0.0, 0.0], [0.5, 0.1, 0.7], [0.9, 0.1, 0.8]
+        heard = [talk] * 100 + [music] * 100 + [voice_over_music] * 100
+
+        regions, fraction = _heard(monkeypatch, heard, min_silence_ms=2000)
+
+        assert regions == [SpeechRegion(0.0, 1.0), SpeechRegion(2.0, 3.0)]
+        assert fraction == pytest.approx(1 / 3)
+
+    def test_a_short_sung_sound_does_not_break_a_sentence(self, monkeypatch):
+        talk, note = [0.8, 0.0, 0.0], [0.4, 0.8, 0.0]
+        heard = [talk] * 100 + [note] * 75 + [talk] * 100
+        assert _heard(monkeypatch, heard) == ([SpeechRegion(0.0, 2.75)], 0.0)
 
     def test_wrong_sample_rate_is_rejected(self):
         with pytest.raises(ValueError, match="16000 Hz"):
@@ -239,24 +266,20 @@ class TestFireRedSpeechDetectorMocked:
         assert len(regions) == 1
         assert fraction == pytest.approx(0.5)
 
-    def test_a_sound_heard_more_as_speech_than_as_music_is_no_music(self):
-        from immich_memories.speech.fireredvad import _music_fraction
-
+    def test_a_sound_heard_more_as_speech_than_as_music_is_no_music(self, monkeypatch):
         speech_over_a_toy_horn = [0.9, 0.05, 0.6]
         a_song_with_words = [0.6, 0.8, 0.7]
 
-        heard = np.array([speech_over_a_toy_horn] * 200 + [a_song_with_words] * 200)
-        assert _music_fraction(heard) == 0.5
+        heard = [speech_over_a_toy_horn] * 200 + [a_song_with_words] * 200
+        assert _heard(monkeypatch, heard) == ([SpeechRegion(0.0, 2.0)], 0.5)
 
-    def test_drawn_out_calls_are_no_music_but_a_held_melody_is(self):
-        from immich_memories.speech.fireredvad import _music_fraction
-
+    def test_drawn_out_calls_are_no_music_but_a_held_melody_is(self, monkeypatch):
         silence, sung = [0.1, 0.0, 0.0], [0.2, 0.8, 0.0]
         three_calls = ([sung] * 50 + [silence] * 50) * 3
         a_melody_with_breaths = ([sung] * 60 + [silence] * 15) * 4
 
-        assert _music_fraction(np.array(three_calls)) == 0.0
-        assert _music_fraction(np.array(a_melody_with_breaths)) == pytest.approx(0.95)
+        assert _heard(monkeypatch, three_calls) == ([], 0.0)
+        assert _heard(monkeypatch, a_melody_with_breaths) == ([], pytest.approx(0.95))
 
     def test_detect_with_music_on_an_unavailable_detector_is_silent(self):
         detector = FireRedSpeechDetector()

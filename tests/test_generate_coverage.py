@@ -431,12 +431,12 @@ class TestBuildTitleSettings:
 
 class TestAssetsToClipsEdgeCases:
     def test_exactly_at_threshold_is_excluded(self):
-        # MIN_CLIP_DURATION = 1.5 — a clip of exactly 1.4s should be excluded
-        assets = [make_asset("a1", duration="0:00:01.400")]
+        # MIN_MOTION_SECONDS = 2.0 — a clip of 1.9s should be excluded
+        assets = [make_asset("a1", duration="0:00:01.900")]
         assert assets_to_clips(assets) == []
 
     def test_at_threshold_is_included(self):
-        assets = [make_asset("a1", duration="0:00:01.500")]
+        assets = [make_asset("a1", duration="0:00:02.000")]
         assert len(assets_to_clips(assets)) == 1
 
     def test_none_duration_treated_as_zero(self):
@@ -1193,6 +1193,7 @@ class TestRunMusicPhase:
             0.7,
             encoding_plan,
             mute_windows=None,
+            lift_windows=None,
             stems=None,
             ending_seconds=ENDING_SECONDS,
         )

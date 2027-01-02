@@ -74,9 +74,15 @@ Going back is the same step with 1.2.1 or later.
 
 ## What to try
 
-Everything new that changes how a film looks is off at first, so begin with a film you already have and compare
-the pictures. Then turn on the effects under **Settings** and make it again.
-The [upgrade notes](./maintenance/upgrading.md) list what is different.
+Effects are off by default. Pick a film you know and make it again for the same dates. Even with
+effects off, the beta can pick different pictures and HDR photos can look brighter in a standard
+film. The [upgrade notes](./maintenance/upgrading.md) cover the changes.
+
+Now turn on effects under **Settings** and make the same film again.
+
+We picked the first rules for effects by watching films from one library. Tell us what went wrong
+in yours. Give us the shot number and a bit of context, such as whether you mostly take photos
+or videos and whether you name people in Immich. Keep the pictures private.
 
 Say the fourth shot cuts off just before the jump. In **Runs**, open the film and expand
 **What did you think of the film?** Enter `4` under **Shot number or time**, choose **What** and

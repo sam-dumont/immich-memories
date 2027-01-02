@@ -51,7 +51,7 @@ def effects_for_worker(
 
     ids = {clip.asset.id for clip in params.clips}
     standing = sorted(ids & set(standing_photos(params))) if plan is not None else []
-    extras = {key for unit in plan.units for key in unit.extra} if plan is not None else set()
+    extras = {key for unit in plan.units for key in unit.added} if plan is not None else set()
     return {
         "settings": params.config.effects.model_dump(),
         "plan": None if plan is None else plan_record(plan),

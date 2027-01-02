@@ -22,7 +22,7 @@ from unittest.mock import patch
 import pytest
 
 from immich_memories.automation.models import AutoOutcome
-from tests.auto_library_fake import FakeGenerateChild, last_month
+from tests.auto_library_fake import DISCOVERY_DAY, FakeGenerateChild, last_month
 from tests.features.automation_library import (
     Library,
     LocalHttp,
@@ -30,11 +30,19 @@ from tests.features.automation_library import (
     immich_holding,
     record_film,
     suggest_text,
+    today_is,
     write_config,
 )
 
 # A fresh strong token per run: the server refuses weak ones, and no literal sits in the source.
 TOKEN = secrets.token_hex(32)
+
+
+@pytest.fixture(autouse=True)
+def _after_last_month_synced() -> Iterator[None]:
+    """The monthly suggestion must be ready. Only discovery uses this clock."""
+    with today_is(DISCOVERY_DAY):
+        yield
 
 
 class _FailingChild(FakeGenerateChild):
@@ -66,7 +74,7 @@ def failing_child(tmp_path: Path) -> Iterator[_FailingChild]:
 def _two_candidates() -> Library:
     """Last month (a monthly film) and a year two years back (a year film)."""
     start, _ = last_month()
-    old = date.today().year - 2
+    old = DISCOVERY_DAY.year - 2
     return Library().month(f"{start:%Y-%m}", 80).month(f"{old}-05", 60).month(f"{old}-09", 60)
 
 
@@ -196,7 +204,7 @@ def test_force_makes_a_film_inside_the_cooldown(tmp_path: Path, child: FakeGener
 
 
 def _an_auto_film_hours_ago(config: Path, hours: float) -> None:
-    old = date.today().year - 5
+    old = DISCOVERY_DAY.year - 5
     record_film(
         config,
         "year_in_review",
@@ -342,7 +350,7 @@ def test_the_previous_category_cannot_repeat_and_the_day_is_skipped(
     tmp_path: Path, child: FakeGenerateChild
 ) -> None:
     config = write_config(tmp_path)
-    old = date.today().year - 5
+    old = DISCOVERY_DAY.year - 5
     record_film(
         config,
         "monthly_highlights",
@@ -369,7 +377,7 @@ def test_a_person_from_the_last_two_person_films_waits(
 ) -> None:
     # Only the person detectors: last year's pictures would also make a year and a month.
     config = write_config(tmp_path, automation={"detect_yearly": False, "backfill_months": False})
-    last_year = date.today().year - 1
+    last_year = DISCOVERY_DAY.year - 1
     library = Library().person("p-kid", "Kid").across(date(last_year, 3, 1), 20, 80, ("p-kid",))
     record_film(
         config,
@@ -393,7 +401,7 @@ def test_a_category_twice_in_the_last_six_films_waits(
     tmp_path: Path, child: FakeGenerateChild
 ) -> None:
     config = write_config(tmp_path)
-    old = date.today().year - 2
+    old = DISCOVERY_DAY.year - 2
     library = Library().month(f"{old}-05", 60)
     for back, category in ((96, "year_in_review"), (72, "year_in_review"), (48, "trip")):
         record_film(

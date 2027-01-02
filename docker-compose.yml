@@ -3,7 +3,7 @@
 # URLs/models stay editable in Settings. Sign-in is on: the first start generates a password (docker logs immich-memories).
 services:
   immich-memories:
-    image: ghcr.io/sam-dumont/immich-memories:${IMMICH_MEMORIES_VERSION:-1.2.0}
+    image: ghcr.io/sam-dumont/immich-memories:${IMMICH_MEMORIES_VERSION:-1.2.1}
     container_name: immich-memories
     ports:
     - ${UI_BIND_ADDRESS:-127.0.0.1}:22830:8080
@@ -16,7 +16,7 @@ services:
       IMMICH_URL: ${IMMICH_URL:-http://immich-server:2283}
       IMMICH_API_KEY: ${IMMICH_API_KEY:-}
       TZ: ${TZ:-Etc/UTC}
-      IMAGE_TAG: ${IMMICH_MEMORIES_VERSION:-1.2.0}
+      IMAGE_TAG: ${IMMICH_MEMORIES_VERSION:-1.2.1}
       # IMMICH_MEMORIES_TRACKS__FOLDERS: '["/tracks"]'
       IMMICH_MEMORIES_AUTH_USERNAME: ${IMMICH_MEMORIES_AUTH_USERNAME:-}
       IMMICH_MEMORIES_AUTH_PASSWORD: ${IMMICH_MEMORIES_AUTH_PASSWORD:-}

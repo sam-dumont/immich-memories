@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
 from immich_memories.analysis.clips.peak_action import Action
-from immich_memories.analysis.clips.shot_actions import ShotPart
+from immich_memories.analysis.clips.shot_actions import ShotActions, ShotPart
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -37,6 +38,21 @@ if TYPE_CHECKING:
     from immich_memories.api.models import Asset
 
 
+def _has_depth(asset: Asset, download: Callable[[str, Path], Path] | None) -> bool:
+    from immich_memories.photos.parallax import may_have_depth
+
+    if download is None or not may_have_depth(asset):
+        return False
+    from immich_memories.photos.depth import own_depth
+
+    try:
+        # Immich previews have no auxiliary images. Keep only the answer in the cut.
+        with tempfile.TemporaryDirectory() as folder:
+            return own_depth(download(asset.id, Path(folder) / "photo.heic")) is not None
+    except Exception:  # WHY: losing a depth read costs only this move.
+        return False
+
+
 def settled_cut(
     carriers: Sequence[Mapping[str, Any]],
     projected: EditorialSourcePlan,
@@ -46,6 +62,7 @@ def settled_cut(
     walks: WalkReadings | None = None,
     action_of: Callable[[ShotPart], Action | None] = lambda _part: None,
     photo_of: Callable[[Asset], OpenedPhoto | None] = lambda _asset: None,
+    download_original: Callable[[str, Path], Path] | None = None,
 ) -> SettledCut:
     """The cut selection settled, with everything it wrote about each shot."""
     if projected.render_timing is None:
@@ -91,6 +108,7 @@ def settled_cut(
         else 0.0,
         smart_fade=policy["transition_duration"] if policy["transition"] == "smart" else None,
         look=cache(lambda asset_id: look_of(assets[asset_id])),
+        has_depth=cache(lambda asset_id: _has_depth(assets[asset_id], download_original)),
         video=cache(
             lambda asset_id: _video(
                 assets[asset_id], *played[asset_id], described, tuple(assets.values())
@@ -98,7 +116,12 @@ def settled_cut(
         ),
         walks=walks,
         allowed_seconds=timeline.shots_on_screen,
+        target_seconds=timeline.target_duration,
+        title_seconds=timeline.title_duration,
+        divider_seconds=timeline.divider_duration,
+        ending_seconds=timeline.ending_duration,
         action=cache(action),
+        camera_shifts=action_of.camera_shifts if isinstance(action_of, ShotActions) else None,
         photo=lambda asset_id: (
             None if played[asset_id][1].render_mode == "motion" else photo_of(assets[asset_id])
         ),

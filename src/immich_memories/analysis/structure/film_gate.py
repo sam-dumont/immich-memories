@@ -10,7 +10,7 @@ from immich_memories.analysis.audience.shareability import SHAREABLE
 from immich_memories.analysis.audience.tiers import audience_check_for
 from immich_memories.analysis.audience.verdicts import AudienceBank, AudienceGate
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
-from immich_memories.analysis.film.material import Material, refresh_candidates
+from immich_memories.analysis.film.material import Material, refresh_candidates, starred_of
 
 
 def film_gate(
@@ -44,4 +44,5 @@ def film_gate(
         else None,
         ocr_text_of=ports.document_ocr_text,
         protected=source.owner_required_asset_ids,
+        starred=starred_of(source.assets),
     )

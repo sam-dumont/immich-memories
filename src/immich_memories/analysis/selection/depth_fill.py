@@ -25,6 +25,7 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Any, Protocol
 
+from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
 from immich_memories.analysis.lookahead import Lookahead
 from immich_memories.analysis.selection.depth import depth_ladder, neighbours
 from immich_memories.analysis.selection.lookalike import LookAlikeCheck
@@ -73,6 +74,7 @@ class DepthFillHost(Protocol):
     def pages(self) -> int: ...
 
     def free(self, asset: str) -> bool: ...
+    def _line_of(self, asset: str) -> str: ...
     def _crowds_its_place(self, s, choice, index, asset) -> bool: ...
     def _carrier_row(self, unit, family, s, choice, index, asset) -> dict: ...
     def _admit(self, s, choice, carrier, alternatives: list[str]) -> None: ...
@@ -202,11 +204,7 @@ class DepthFill:
         carried = {row["asset_id"] for row in host.carriers}
         offerable = []
         for c in choices:
-            good = [
-                a
-                for a in c.members
-                if a in carried or (host.free(a) and host.gate.stands(a, s["weight"], s["key"]))
-            ]
+            good = [a for a in c.members if a in carried or self._can_be_a_shot(a, s)]
             if not good:
                 continue
             kept = [row["taken"] for row in host.carriers if row["depicted_moment"] == c.key]
@@ -221,6 +219,15 @@ class DepthFill:
             members = [*(a for a in good if a in carried), *spare]
             offerable.append(replace(c, primary=members[0], alternatives=members[1:]))
         return offerable
+
+    def _can_be_a_shot(self, asset: str, s) -> bool:
+        """A dark or blurred picture is no more a moment's second shot than its first, unless it
+        is starred."""
+        host = self._host
+        if not (host.free(asset) and host.gate.stands(asset, s["weight"], s["key"])):
+            return False
+        starred = host._unit_by_asset[asset][1].get("favourite")
+        return bool(starred) or not disqualifies_as_lone_carrier(host._line_of(asset))
 
     def _deepens(self, s) -> bool:
         """A story the cut already shows deepens when it is weighed, or when every era of the
@@ -260,7 +267,7 @@ class DepthFill:
         for choice, asset in ladder:
             if self._depth_budget_met():
                 break
-            if not (host.free(asset) and host.gate.stands(asset, s["weight"], s["key"])):
+            if not self._can_be_a_shot(asset, s):
                 continue
             ahead.reach(position_of[asset])
             # A place-refused depth frame joins the same readmission ledger a place-refused

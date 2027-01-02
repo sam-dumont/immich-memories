@@ -1,9 +1,9 @@
 """The roads around a route by their surface, from OpenStreetMap through a server the owner chose.
 
 No server is asked unless its address is in the settings. The request names whole squares of a
-tenth of a degree, never the route. One request covers a day's route, its answer is kept with the
-ground, and a server that fails isn't asked again for an hour. Without an answer the map says
-nothing of the surface, and the film goes on.
+tenth of a degree, never the route. One question covers a day's route, its answer is kept with the
+ground, and a server that still fails after a retry is left alone for an hour. Without an answer
+the map says nothing of the surface, and the film goes on.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import logging
 import os
 import time
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeVar
@@ -26,7 +27,21 @@ from immich_memories.route_map.failures import failed_lately, remember_failure
 from immich_memories.route_map.surfaces import WORDS
 from immich_memories.tracks.line import Floats, Line
 
-__all__ = ["CREDIT", "Road", "answer_kept", "boxes", "roads_around", "squares_of"]
+__all__ = [
+    "MOST_SQUARES",
+    "roads",
+    "local_name",
+    "CREDIT",
+    "MapServer",
+    "Road",
+    "answer_kept",
+    "answer_file",
+    "hold_large_group",
+    "keep_elements",
+    "boxes",
+    "roads_around",
+    "squares_of",
+]
 
 _Got = TypeVar("_Got")
 
@@ -37,9 +52,21 @@ _UNSAID = "A route map says nothing of the surface: %s"
 
 _SQUARES_A_DEGREE = 10
 # A route over more squares than this asks too much of a server that others use.
-_MOST_SQUARES = 80
+MOST_SQUARES = 80
 _SERVER_S, _WAIT_S = 25, 30.0
 _LARGEST_ANSWER = 32_000_000
+_OVER_LIMIT = "this question exceeded the answer size limit"
+
+
+class MapServer(str):
+    """The first address stays the cache key for single and combined requests alike."""
+
+    fallback: str
+
+    def __new__(cls, address: str, fallback: str = "") -> MapServer:
+        server = super().__new__(cls, address)
+        server.fallback = fallback
+        return server
 
 
 @dataclass(frozen=True)
@@ -55,6 +82,17 @@ class _NoAnswer(Exception):
     """The server can't say. It never says where."""
 
 
+class _TooLarge(_NoAnswer):
+    """The reply exceeded our limit. The server itself still answers."""
+
+
+def local_name(tags: dict[str, Any], locale: str, key: str = "name") -> str:
+    """Use a mapped translation when it exists, else the spelling on the ground."""
+    language = locale.replace("_", "-").split("-")[0].lower()
+    value = tags.get(f"{key}:{locale}") or tags.get(f"{key}:{language}") or tags.get(key)
+    return value.strip() if isinstance(value, str) else ""
+
+
 def roads_around(
     address: str, line: Line, folder: Path, *, client: httpx.Client | None = None
 ) -> list[Road]:
@@ -62,13 +100,52 @@ def roads_around(
     squares = squares_of(line)
     if not address:
         return []
-    if len(squares) > _MOST_SQUARES:
+    if len(squares) > MOST_SQUARES:
         logger.warning(_UNSAID, "it goes over too large an area to ask about")
         return []
     question = "(" + "".join(f"{_ROADS}{box};" for box in boxes(squares)) + ");"
     return answer_kept(
-        address, question, folder, lambda found: list(_roads(found)), _UNSAID, client=client
+        address, question, folder, lambda found: list(roads(found)), _UNSAID, client=client
     )
+
+
+def _query(question: str) -> str:
+    return f"[out:json][timeout:{_SERVER_S}];{question}out tags geom;"
+
+
+def answer_file(address: str, question: str, folder: Path) -> Path:
+    """The same cache key for a day's answer whether asked alone or with other days."""
+    name = hashlib.sha256(f"{address}|{_query(question)}".encode()).hexdigest()
+    return folder / f"{name}.roads"
+
+
+def keep_elements(file: Path, elements: Sequence[dict[str, Any]]) -> None:
+    """Save just one day's part of an already checked reply, including an empty answer."""
+    _keep(file, json.dumps({"elements": elements}, ensure_ascii=False).encode())
+
+
+def _servers(address: str) -> list[str]:
+    if isinstance(address, MapServer) and address.fallback:
+        return [address, address.fallback]
+    return [address]
+
+
+def _limit_file(server: str, question: str, folder: Path) -> Path:
+    return answer_file(server, question, folder).with_suffix(".failed")
+
+
+def hold_large_group(address: str, question: str, folder: Path, days: Sequence[str]) -> bool:
+    """Hold the days of a group that exceeded our limit so drawing won't ask for each alone."""
+    limited = False
+    for server in _servers(address):
+        if not failed_lately(_limit_file(server, question, folder)):
+            continue
+        limited = True
+        for day in days:
+            file = _limit_file(server, day, folder)
+            if not failed_lately(file):
+                remember_failure(file)
+    return limited
 
 
 def answer_kept(
@@ -82,26 +159,33 @@ def answer_kept(
 ) -> list[_Got]:
     """What `parse` makes of the server's answer, kept for the next film. Nothing where nobody can
     say; the log then says `unsaid` and never where."""
-    whole = f"[out:json][timeout:{_SERVER_S}];{question}out tags geom;"
-    name = hashlib.sha256(f"{address}|{whole}".encode()).hexdigest()
-    kept, failed = folder / f"{name}.roads", folder / _failed_name(address)
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        content = _kept(kept)
-        if content is None:
+    kept = answer_file(address, question, folder)
+    reason = "the server failed less than an hour ago"
+    for number, server in enumerate(_servers(address)):
+        ask = _asked if number else _asked_with_retry
+        failed = folder / _failed_name(server)
+        too_large = _limit_file(server, question, folder)
+        try:
+            if server == address and (content := _kept(kept)) is not None:
+                return parse(_elements(content))
+            if failed_lately(too_large):
+                reason = _OVER_LIMIT
+                continue
             if failed_lately(failed):
-                logger.warning(unsaid, "the server failed less than an hour ago")
-                return []
-            content = _asked(address, whole, client)
+                continue
+            content = ask(server, _query(question), client)
             got = parse(_elements(content))
             _keep(kept, content)
             return got
-        return parse(_elements(content))
-    # The kind of error alone: its message could hold a place.
-    except (_NoAnswer, httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
-        logger.warning(unsaid, type(error).__name__)
-        remember_failure(failed)
-        return []
+        except _TooLarge:
+            reason = _OVER_LIMIT
+            remember_failure(too_large)
+        except (_NoAnswer, httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
+            # The kind of error alone: its message could hold a place.
+            reason = type(error).__name__
+            remember_failure(failed)
+    logger.warning(unsaid, reason)
+    return []
 
 
 def squares_of(line: Line) -> list[tuple[int, int]]:
@@ -126,20 +210,35 @@ def _degrees(square: int) -> str:
     return f"{square / _SQUARES_A_DEGREE:.1f}"
 
 
+def _asked_with_retry(address: str, question: str, client: httpx.Client | None) -> bytes:
+    try:
+        return _asked(address, question, client)
+    except (httpx.TimeoutException, TimeoutError):
+        wait = 3
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code not in (429, 502, 503, 504):
+            raise
+        delay = error.response.headers.get("Retry-After", "").strip()
+        wait = min(int(delay), 10) if delay.isdecimal() else 3
+    time.sleep(wait)
+    return _asked(address, question, client)
+
+
 def _asked(address: str, question: str, client: httpx.Client | None) -> bytes:
     """One request. It is posted, so that the squares stand in no log of addresses."""
     until = time.monotonic() + _WAIT_S
     with (
-        client
-        or httpx.Client(headers={"User-Agent": "immich-memories"}, timeout=_WAIT_S) as server,
+        nullcontext(client)
+        if client is not None
+        else httpx.Client(headers={"User-Agent": "immich-memories"}, timeout=_WAIT_S) as server,
         answer_by(until, server, "POST", address, data={"data": question}) as answer,
     ):
         answer.raise_for_status()
         body = bytearray()
         for part in answer.iter_bytes():
+            if len(body) + len(part) > _LARGEST_ANSWER:
+                raise _TooLarge
             body += part
-            if len(body) > _LARGEST_ANSWER:
-                raise _NoAnswer
     return bytes(body)
 
 
@@ -151,7 +250,7 @@ def _elements(content: bytes) -> list[dict[str, Any]]:
     return list(answer["elements"])
 
 
-def _roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
+def roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
     for way in elements:
         surface = way.get("tags", {}).get("surface", "")
         corners = [corner for corner in way.get("geometry", ()) if corner]
@@ -165,6 +264,7 @@ def _roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
 
 
 def _kept(file: Path) -> bytes | None:
+    file.parent.mkdir(parents=True, exist_ok=True)
     try:
         content = file.read_bytes()
         os.utime(file)

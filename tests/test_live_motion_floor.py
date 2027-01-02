@@ -1,7 +1,7 @@
 """A Live Photo plays as motion only from a clip that lasts the motion floor and moves (#2453).
 
 The clip is a stitch of nearby Live Photos when their joins measure, or one Live Photo's own
-clip. Either way it plays only when it lasts `MIN_LIVE_MOTION_SECONDS` (2.5 s) and passes the
+clip. Either way it plays only when it lasts `MIN_MOTION_SECONDS` (2 s) and passes the
 motion discriminant; anything shorter is half a sentence and plays as its still.
 
 The September cases are synthetic stand-ins for three shots of a real monthly film: an ordinary
@@ -32,8 +32,8 @@ from immich_memories.config.loader import Config
 from immich_memories.generate_downloads import _try_merge_burst, download_clip
 from immich_memories.operations.storyboard import storyboard_from_plan, storyboard_lines
 from immich_memories.processing.download_coordinator import DownloadResult
-from immich_memories.processing.live_material import MIN_LIVE_MOTION_SECONDS
 from immich_memories.processing.preparation_fallbacks import watching_fallbacks
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 from tests.annotation_rows import annotation_store
 from tests.conftest import make_asset, make_clip
 from tests.test_editorial_duration_planner_integration import source
@@ -106,9 +106,9 @@ def the_rendering(captured, offsets):
     return rendering
 
 
-def test_the_floor_is_two_and_a_half_seconds_and_the_config_default():
-    assert MIN_LIVE_MOTION_SECONDS == 2.5
-    assert Config().analysis.live_photo_min_clip_seconds == MIN_LIVE_MOTION_SECONDS
+def test_the_floor_is_two_seconds_and_the_config_default():
+    assert MIN_MOTION_SECONDS == 2.0
+    assert Config().analysis.live_photo_min_clip_seconds == MIN_MOTION_SECONDS
 
 
 @pytest.mark.parametrize(
@@ -122,7 +122,7 @@ def test_a_clip_may_play_only_when_it_lasts_the_floor(tmp_path, burst, plays):
     rendering = the_rendering(captured, true_gaps(shutters))
 
     assert rendering.may_play is plays
-    assert (rendering.duration_seconds >= 2.5) is plays
+    assert (rendering.duration_seconds >= MIN_MOTION_SECONDS) is plays
     assert (rendering.still_reason is None) is plays
 
 
@@ -132,7 +132,7 @@ def test_a_short_clip_says_why_it_is_a_still(tmp_path):
     reason = the_rendering(captured, true_gaps(shutters)).still_reason
 
     assert reason is not None
-    assert "1.2 s" in reason and "2.5 s" in reason
+    assert "1.2 s" in reason and "2 s" in reason
 
 
 def test_the_liked_lone_clip_plays_as_motion(tmp_path):
@@ -153,7 +153,7 @@ def test_the_tight_triple_plays_as_one_stitch_when_its_joins_measure(tmp_path):
     assert carrier["kind"] == "live-motion"
     assert len(carrier["video_ids"]) == 3
     # The measured joins place the stitch at ~2.9 s (metadata alone estimates 3.48 s).
-    assert carrier["seconds"] >= MIN_LIVE_MOTION_SECONDS
+    assert carrier["seconds"] >= MIN_MOTION_SECONDS
 
 
 def test_the_tight_triple_never_plays_its_short_own_clip_when_its_joins_refuse(tmp_path):
@@ -175,7 +175,7 @@ def test_a_refused_burst_still_plays_an_own_clip_that_lasts_the_floor(tmp_path):
 
     assert carrier["kind"] == "live-motion"
     assert len(carrier["video_ids"]) == 1
-    assert carrier["seconds"] >= 2.5
+    assert carrier["seconds"] >= MIN_MOTION_SECONDS
 
 
 def test_a_lone_short_clip_holds_its_still_for_a_photos_hold(tmp_path):
@@ -187,6 +187,27 @@ def test_a_lone_short_clip_holds_its_still_for_a_photos_hold(tmp_path):
     assert carrier["motion_candidate"] is False
     assert is_still_hold(captured, carrier["seconds"])
     assert carrier["live_note"]
+
+
+def test_a_short_live_photo_needs_a_measurement_or_a_way_to_get_one(tmp_path):
+    captured, shutters = library(tmp_path, [[(0.0, 2.1)]])
+    unmeasured = replace(captured, motion_residuals={})
+    offline = ports(true_gaps(shutters))
+
+    def unit_of(source, readers):
+        ((unit,),) = build_material(source, readers, read_wall(source)).units.values()
+        return unit
+
+    still = unit_of(unmeasured, offline)
+    assert still["kind"] == "live-still"
+    assert is_still_hold(captured, still["seconds"])
+
+    pending = unit_of(unmeasured, replace(offline, resolve_motion=lambda carriers: carriers))
+    measured = unit_of(captured, offline)
+    assert not pending["motion_assessed"] and measured["motion_assessed"]
+    for clip in (pending, measured):
+        assert clip["kind"] == "live-motion"
+        assert clip["seconds"] == pytest.approx(2.1, abs=0.01)
 
 
 @pytest.mark.parametrize("burst", [LONE_LIKED, TIGHT_TRIPLE], ids=["lone", "stitch"])
@@ -240,7 +261,7 @@ def test_runs_story_and_why_say_why_a_live_photo_held_its_still(tmp_path):
 # --- the render side: the clip that actually remains must last the floor, or the still ---
 
 BURST = ["burst-1", "burst-2", "burst-3"]
-SECOND_EACH = [(0.0, 1.0)] * 3  # 3.0 s whole, 2.0 s after losing one
+SECOND_EACH = [(0.0, 0.9)] * 3  # 2.7 s whole, 1.8 s after losing one
 SECOND_AND_A_HALF_EACH = [(0.0, 1.5)] * 3  # 4.5 s whole, 3.0 s after losing one
 
 
@@ -409,7 +430,7 @@ def test_a_burst_that_falls_short_at_render_plays_its_photo(tmp_path, monkeypatc
 
 @pytest.mark.parametrize(
     ("seconds", "shown"),
-    [(2.47, "2.4 s"), (2.4999999, "2.4 s"), (2.3, "2.3 s"), (1.21, "1.2 s")],
+    [(1.97, "1.9 s"), (1.9999999, "1.9 s"), (1.8, "1.8 s"), (1.21, "1.2 s")],
 )
 def test_a_clip_just_under_the_floor_never_reads_as_reaching_it(tmp_path, seconds, shown):
     captured, shutters = library(tmp_path, [LONE_SHORT])
@@ -418,4 +439,4 @@ def test_a_clip_just_under_the_floor_never_reads_as_reaching_it(tmp_path, second
     reason = rendering.still_reason
 
     assert reason is not None
-    assert f"only {shown}, under the 2.5 s motion needs" in reason
+    assert f"only {shown}, under the 2 s motion needs" in reason

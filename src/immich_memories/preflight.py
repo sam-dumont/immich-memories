@@ -148,7 +148,7 @@ def check_title_rendering(config: Config, inference_gpu: bool = False) -> CheckR
 # The tier's design, not a fault: the GPU lives in the inference service, the app pod has none.
 TITLES_ON_CPU_ON_GPU_TIER = "Titles render on the CPU; the GPU is for picture preparation"
 
-_PIL_RENDERER_MESSAGE = "CPU titles (Pillow + FFmpeg); moving backgrounds need a GPU"
+_PIL_RENDERER_MESSAGE = "CPU titles (Pillow + FFmpeg)"
 
 
 def _kernel_library_check(inference_gpu: bool = False) -> CheckResult:

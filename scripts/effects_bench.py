@@ -3,9 +3,9 @@
 For every effect it draws one unit for each number of pictures, film size and colour, each in a
 process of its own, and gives the processor and clock seconds one second of film takes, the peak
 memory of everything that runs at once, and the encoder. "In a film" counts that a film mostly
-draws a unit twice. A plain photo of the film is measured
-beside them. No Immich, library or network, and a home of its own: it never sees your config or
-store.
+draws a unit twice. Each join also reports the extra clock seconds for the whole sample film
+over plain cuts of the same shots at the same length. Groups, ramps and maps are timed alone.
+The bench runs offline with its own home, away from your config and store.
 
     make effects-bench                                   # this machine as the settings find it
     make effects-bench BENCH_ARGS="--cpu"                # processors alone
@@ -61,6 +61,10 @@ class Bench:
 
 PHOTO, VIDEO = "photo", "video"
 SPEED_RAMP = "speed-ramp"
+LIVE_HOLD = "live_hold"
+PARALLAX = "parallax"
+CHAIN = "chain"
+SPLIT = "split"
 # The shots each join is made between, by its name: it never stands between two others.
 BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "whip": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
@@ -73,14 +77,15 @@ BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
 }
 GROUPS = (
     "wall", "mosaic", "carousel", "cloud", "large_and_small", "quick_stills", "inset_run",
-    "one_person", "face_run",
+    "inset_burst", "one_person", "face_run", "burst", "stack", SPLIT,
 )  # fmt: skip
 # What the same two shots take with nothing drawn between them.
 CUT = "plain cut"
+_LONG_CUT = "plain cut (long)"
 SHOT_SECONDS = 2.0
 # The walk through an opening takes nearly two before its cut, and somebody who walks on needs more
 # than one and a half after it.
-LONG_SHOTS = {"opening": 4.0, "carry_on": 4.0}
+LONG_SHOTS = dict.fromkeys(("opening", "carry_on", _LONG_CUT), 4.0)
 _FILE_SECONDS = 6.5
 # What a join knows about its two pictures: an ellipse in the middle, a level horizon through it,
 # and a pole that passes from right to left.
@@ -177,7 +182,7 @@ def _join(effect: str) -> Callable[[Bench], Path]:
                 bench.folder / f"shot-{n % 2}.mp4", seconds, asset_id=f"shot-{n}",
                 outgoing_transition="cut", input_seek=1.5, head_reach=1.5, tail_reach=1.0,
                 is_photo=bench.between[n % 2] == PHOTO, place=whole,
-                drawn_join=None if effect == CUT else DrawnJoin(effect, f"shot-{n + 1}", options),
+                drawn_join=None if effect in _CONTROLS else DrawnJoin(effect, f"shot-{n + 1}", options),
             )
             for n in range(8)
         ]  # fmt: skip
@@ -199,17 +204,90 @@ def _speed_ramp(bench: Bench) -> Path:
     return film
 
 
+def _live_hold(bench: Bench) -> Path:
+    """A three-second Live Photo with a 1.2 second hold on its first frame."""
+    from immich_memories.generate_live_hold import hold_first_frame
+    from immich_memories.processing.assembly_config import AssemblyClip
+
+    film = bench.folder / "film.mp4"
+    clip = AssemblyClip(bench.folder / "shot-0.mp4", duration=3.0)
+    hold_first_frame(clip, film, 1.2, hardware=bench.hardware)
+    return film
+
+
+def _parallax(bench: Bench) -> Path:
+    """One photo with a synthetic depth ramp, tilted away from the camera."""
+    import numpy as np
+
+    from immich_memories.analysis.facts.framing_target import PictureFaces
+    from immich_memories.config.loader import Config
+    from immich_memories.generate_groups import Loaded
+    from immich_memories.generate_parallax import encode_parallax
+    from immich_memories.photos.photo_pipeline import film_still
+    from immich_memories.processing.encoding_plan import HdrTransfer
+    from immich_memories.processing.hardware import (
+        HWAccelCapabilities,
+        detect_hardware_acceleration,
+    )
+
+    path = next(iter(bench.pictures.values()))
+    still = film_still(
+        path,
+        bench.canvas,
+        bench.folder,
+        film_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
+        encoding_config=Config(hardware={"enabled": bench.hardware}, output={"codec": "h265"}),
+        capabilities=detect_hardware_acceleration() if bench.hardware else HWAccelCapabilities(),
+    )
+    if still is None:
+        raise RuntimeError("The parallax photo could not be read")
+    depth = np.tile(np.linspace(0, 1, 512, dtype=np.float32), (384, 1))
+    film = bench.folder / "film.mp4"
+    encode_parallax(
+        Loaded(path.stem, still, PictureFaces()),
+        depth,
+        film,
+        bench.canvas,
+        seconds=3.0,
+        fps=30,
+        seed=7,
+        hardware=bench.hardware,
+    )
+    return film
+
+
+def _chain(bench: Bench) -> Path:
+    """Three two-beat pieces taken from different windows of a moving video."""
+    from immich_memories.generate_chain import play_chain
+    from immich_memories.processing.assembly_config import (
+        AssemblySettings,
+        standalone_assembly_encoding_plan,
+    )
+    from immich_memories.processing.encoding_plan import HdrTransfer
+
+    plan = replace(
+        standalone_assembly_encoding_plan(),
+        target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
+        pixel_format="yuv420p10le" if bench.hdr else "yuv420p",
+    )
+    film = bench.folder / "film.mp4"
+    windows = [(bench.folder / "shot-0.mp4", at, at + 1.25) for at in (0.5, 2.5, 4.5)]
+    play_chain(windows, film, AssemblySettings(plan), bench.canvas)
+    return film
+
+
 def _group(kind: str) -> Callable[[Bench], Path]:
-    """A group as the planner times one, around a photo of the film with all the other pictures
-    extra ones. The kinds that show few pictures draw as many as they can. A run of one person has
-    no photo of the film."""
+    """Time groups as the planner does. A split uses two photos of the film, a run of one person
+    none. The other kinds use one and fill the remaining places with extra pictures."""
 
     def draw(bench: Bench) -> Path:
         from datetime import UTC, datetime, timedelta
 
         from immich_memories.analysis.dynamic import many_pictures as planned
+        from immich_memories.analysis.dynamic.cut import CutShot
         from immich_memories.analysis.dynamic.face_passage import face_unit
         from immich_memories.analysis.dynamic.person_passage import person_unit
+        from immich_memories.analysis.dynamic.split_pair import pair_unit
         from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS as BEAT
         from immich_memories.analysis.dynamic.units import Picture
         from immich_memories.analysis.structure.group_material import (
@@ -260,6 +338,8 @@ def _group(kind: str) -> Callable[[Bench], Path]:
                 bench.pictures, Face(((0.45, 0.4), (0.55, 0.4)), 0.5, (8.0, 12.0))
             )
             unit = face_unit(FacesInTime(tuple(extras), first, places))
+        elif kind == SPLIT:
+            unit = pair_unit(CutShot(first, 4), CutShot(between[0], 4), look)
         elif kind == ONE_PERSON:
             taken = ExtraPicture(first, day, "", 1, "", "period", "", False, 1.0, "unknown")
             body = (0.4, 0.1, 0.6, 0.95)
@@ -269,7 +349,7 @@ def _group(kind: str) -> Callable[[Bench], Path]:
         beats = unit.needs[0].comfortable
         transfer = HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE
         params = GenerationParams(
-            clips=[VideoClipInfo(asset=assets[name]) for name in (first,)],
+            clips=[VideoClipInfo(asset=assets[name]) for name in unit.chosen or (first,)],
             output_path=bench.folder / "film.mp4",
             config=Config(hardware={"enabled": bench.hardware}, output={"codec": "h265"}),
             photo_fps=30,
@@ -306,6 +386,7 @@ def _route(*, tilted: bool) -> Callable[[Bench], Path]:
 
         from immich_memories.processing.assembly_config import standalone_assembly_encoding_plan
         from immich_memories.processing.encoding_plan import HdrTransfer, intermediate_encoding_plan
+        from immich_memories.route_map.block import Graph, Row
         from immich_memories.route_map.course import Course, Plane
         from immich_memories.route_map.journey import Moment, Ride
         from immich_memories.route_map.pace import MAP_SECONDS
@@ -330,7 +411,11 @@ def _route(*, tilted: bool) -> Callable[[Bench], Path]:
         grid = Grid.over((left - by, top - by, right + by, bottom + by), 3 * by / 1400)
         flat = np.zeros((grid.rows, grid.columns), np.float32)
         paper = np.full((*flat.shape, 3), 225, np.uint8)
-        said = Said(("60 km · 2 h 47", "+640 m"), "From open map data")
+        # Two graphs beside it, as on most outings.
+        graph = Graph(course.along, 0.5 + 0.5 * np.sin(course.along / 5_000))
+        rows = [Row(lambda metre: f"{metre / 1000:.0f} km", "60 km")]
+        rows += [Row(lambda metre: f"{metre / 50:.0f} m", "+640 m", graph)] * 2
+        said = Said(rows, "From open map data")
         plan = replace(
             standalone_assembly_encoding_plan(),
             target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
@@ -349,9 +434,17 @@ SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **{kind: _group(kind) for kind in GROUPS},
     **ROUTES,
     SPEED_RAMP: _speed_ramp,
+    LIVE_HOLD: _live_hold,
+    PARALLAX: _parallax,
+    CHAIN: _chain,
 }
 # What is drawn from one shot of its own, and the kind of shot.
-ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,)}
+ALONE: Mapping[str, tuple[str, ...]] = {
+    SPEED_RAMP: (VIDEO,),
+    LIVE_HOLD: (VIDEO,),
+    PARALLAX: (PHOTO,),
+    CHAIN: (VIDEO,),
+}
 
 
 def _shape(canvas: tuple[int, int]) -> str:
@@ -395,6 +488,11 @@ def _photo(bench: Bench) -> Path:
 
 # What the film draws anyway, to compare with.
 PLAIN = "(a photo)"
+_CONTROLS = {PLAIN: _photo, CUT: _join(CUT), _LONG_CUT: _join(_LONG_CUT)}
+
+
+def _plain_cut(effect: str) -> str:
+    return _LONG_CUT if effect in LONG_SHOTS else CUT
 
 
 def measured(effect: str, bench: Bench) -> dict[str, float | str]:
@@ -416,13 +514,14 @@ def measured(effect: str, bench: Bench) -> dict[str, float | str]:
     return {
         "film_seconds": round(seconds, 2),
         "cpu_per_second": round(cpu / seconds, 2),
+        "clock_seconds": clock,
         "clock_per_second": round(clock / seconds, 2),
         "codec": f"{stream['codec_name']} {stream.get('color_transfer', '')}".strip(),
     }
 
 
 def _drawing_of(effect: str) -> Callable[[Bench], Path]:
-    return {PLAIN: _photo, CUT: _join(CUT)}.get(effect) or SAMPLES[effect]
+    return _CONTROLS.get(effect) or SAMPLES[effect]
 
 
 def _cpu_seconds() -> float:
@@ -461,6 +560,8 @@ def too_much(row: Mapping[str, object], photo: Mapping[str, object]) -> bool:
     at full HD."""
     from immich_memories.analysis.dynamic.cost import LIGHT_MEMORY_MB, Level, level_of
 
+    if row["effect"] in _CONTROLS:
+        return False
     in_4k = str(row["size"]).startswith("4k")
     level = level_of(str(row["effect"]), in_4k=in_4k)
     if level is Level.HEAVY:
@@ -523,7 +624,12 @@ def _shown(of) -> str:
 
 
 def _run_task(task: dict, photos: Path) -> dict:
-    pictures = sorted(photos.glob("*.jpg"))[: task["count"]]
+    files = sorted(photos.glob("*.jpg"))
+    if task["effect"] == SPLIT:
+        # phone_pictures alternates upright and wide. Take two of the opposite shape.
+        width, height = SIZES[task["size"]]
+        files = files[int(width < height) :: 2]
+    pictures = files[: task["count"]]
     with tempfile.TemporaryDirectory(prefix="effects-bench-") as folder:
         bench = Bench(
             {path.stem: path for path in pictures},
@@ -552,7 +658,7 @@ def _machine(cpu: bool) -> str:
 # the film and a join are drawn once.
 _HEAD = (
     "effect", "of", "size", "colour",
-    "CPU s/s", "in a film", "over a cut", "clock s/s", "memory MB", "codec", "",
+    "CPU s/s", "in a film", "over a cut", "clock s/s", "extra clock s", "memory MB", "codec", "",
 )  # fmt: skip
 
 
@@ -567,6 +673,7 @@ def table(rows: Sequence[Mapping[str, object]]) -> str:
             f"{row['cpu_per_second'] * (2 if isinstance(row['pictures'], int) and row['effect'] != PLAIN else 1):.2f}",
             f"{row['over_a_cut']:+.2f}" if "over_a_cut" in row else "",
             f"{row['clock_per_second']:.2f}",
+            f"{row['clock_over_cut_seconds']:+.2f}" if "clock_over_cut_seconds" in row else "",
             str(row["memory_mb"]),
             str(row["codec"]),
             "MORE THAN ITS LEVEL SAYS" if row["too_much"] else "",
@@ -601,14 +708,15 @@ def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tup
     """Each effect with what it is made of: numbers of pictures, or the shots it is drawn from.
     What it is compared with comes first."""
     joins = [effect for effect in effects if effect in BETWEEN]
-    pairs = sorted({pair for effect in joins for pair in BETWEEN[effect]})
-    groups = [effect for effect in effects if effect not in {*BETWEEN, *ROUTES, *ALONE}]
+    cuts = sorted({(_plain_cut(effect), pair) for effect in joins for pair in BETWEEN[effect]})
+    groups = [effect for effect in effects if effect not in {*BETWEEN, *ROUTES, *ALONE, SPLIT}]
     return [
         (PLAIN, 1),
-        *((CUT, pair) for pair in pairs),
+        *cuts,
         *((effect, pair) for effect in joins for pair in BETWEEN[effect]),
         *((effect, 0) for effect in effects if effect in ROUTES),
         *((effect, ALONE[effect]) for effect in effects if effect in ALONE),
+        *((effect, 2) for effect in effects if effect == SPLIT),
         *product(groups, pictures),
     ]
 
@@ -636,18 +744,24 @@ def main() -> int:
         print(f"Machine: {machine}")
         photos = home / "photos"
         photos.mkdir()
-        phone_pictures(max(2, *args.pictures), photos)
+        phone_pictures(max(4 if SPLIT in args.effects else 2, *args.pictures), photos)
         for (effect, of), size, colour in product(asked, args.sizes, args.colours):
+            if effect == SPLIT and _shape(SIZES[size]) == "square":
+                continue
             hdr = colour == "hdr"
             row = {"effect": effect, "pictures": of, "size": size, "hdr": hdr}
             row |= _in_a_process(effect, of, size, hdr, args, photos)
-            if effect in {PLAIN, CUT}:
-                plain[size, hdr, of if effect == CUT else None] = row
+            if effect in _CONTROLS:
+                plain[size, hdr, effect, of] = row
             elif effect in BETWEEN:
-                row["over_a_cut"] = round(
-                    row["cpu_per_second"] - plain[size, hdr, of]["cpu_per_second"], 2
+                cut = plain[size, hdr, _plain_cut(effect), of]
+                if row["film_seconds"] != cut["film_seconds"]:
+                    raise RuntimeError(f"{effect} and its plain cut differ in length")
+                row["over_a_cut"] = round(row["cpu_per_second"] - cut["cpu_per_second"], 2)
+                row["clock_over_cut_seconds"] = round(
+                    row["clock_seconds"] - cut["clock_seconds"], 2
                 )
-            rows.append(row | {"too_much": args.cpu and too_much(row, plain[size, hdr, None])})
+            rows.append(row | {"too_much": args.cpu and too_much(row, plain[size, hdr, PLAIN, 1])})
     print(table(rows))
     if args.json:
         args.json.write_text(json.dumps({"machine": machine, "rows": rows}, indent=2) + "\n")

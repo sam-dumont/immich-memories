@@ -35,7 +35,7 @@ from immich_memories.processing.render_worker_abilities import (
     forget_abilities,
     remember_abilities,
 )
-from immich_memories.route_map.names import ROUTE_TILTED
+from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.routes import FilmRoutes, RouteDay, RoutePiece, TrackPart
@@ -49,7 +49,7 @@ DAYS = [date(2024, 2, 4), date(2024, 2, 9)]
 HOME = 50.123456
 NEW = {
     "contract_version": 4,
-    "effects": ["wall", "punch", ROUTE_TILTED],
+    "effects": ["wall", "punch", ROUTE_TILTED, ROUTE_ABOVE],
     "effects_machine": "cpu",
 }
 
@@ -75,7 +75,9 @@ def drawn(monkeypatch):
 
     # WHY: drawing needs FFmpeg and real files, which the feature tests have; this is about
     # which film is asked for, and which one is expected.
-    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": draw, ROUTE_TILTED: draw})
+    monkeypatch.setattr(
+        generate_dynamic, "_DRAWERS", {"wall": draw, ROUTE_TILTED: draw, ROUTE_ABOVE: draw}
+    )
     monkeypatch.setattr(generate_dynamic, "check_plays", lambda _path, _seconds: None)
     monkeypatch.setattr(
         generate_dynamic, "picture_files", lambda params, ids, _directory: _files(params, ids)
@@ -359,6 +361,7 @@ def test_only_the_line_of_a_day_with_a_map_is_sent(tmp_path, monkeypatch, drawn)
 
     request, body = sent(params)
 
+    assert body["effects"]["plan"]["units"][0]["effect"] == ROUTE_ABOVE
     [day] = body["effects"]["routes"]["days"]
     assert day["day"] == DAYS[1].isoformat()
     assert "private-" not in json.dumps(body["effects"]["routes"])

@@ -144,6 +144,7 @@ features:
       - tests/integration/features/test_shared_joins.py::test_the_app_finds_a_join_by_itself_and_the_film_shows_it
       - tests/integration/features/test_shared_joins_over_faces.py::test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts
       - tests/integration/features/test_lively_joins.py::test_a_film_of_play_dives_or_swings_without_a_language_model_or_a_graphics_chip
+      - tests/integration/features/test_pan_in_a_film.py::test_a_whip_follows_the_pan_in_both_videos
       - tests/integration/features/test_shared_joins.py::test_effects_off_leaves_the_film_without_any
   - id: render.found-joins
     promise: "Not in any film yet: somebody who walks in two videos of different days walks out of one into the other, or the film goes through an arch on a photo into the next one. Both are found and drawn, and wait in one list of what isn't ready."
@@ -212,6 +213,7 @@ features:
     covers: ["cli:generate --include", "cli:generate --exclude"]
     tests:
       - tests/integration/features/test_memory_types.py::test_include_and_exclude_reach_the_cut
+      - tests/integration/features/test_real_editor_films.py::test_trip_keeps_requested_photos_and_leaves_out_excluded_favourites
       - tests/features/test_editor_pool.py::test_the_editor_keeps_what_the_owner_includes_and_drops_what_they_exclude
   - id: selection.trace
     promise: "--trace-selection writes a stage-by-stage report of how the clips were chosen."
@@ -367,6 +369,7 @@ features:
     tests:
       - tests/integration/features/test_memory_types.py::test_trip_lists_what_the_gps_found_and_films_the_one_picked
       - tests/integration/features/test_memory_types.py::test_all_trips_films_every_trip_found
+      - tests/integration/features/test_real_editor_films.py::test_trip_keeps_requested_photos_and_leaves_out_excluded_favourites
       - tests/integration/features/test_real_editor_films.py::test_a_trip_through_the_real_editor_films_the_time_away_by_its_rules
   - id: trip.crosses-new-year
     promise: "A trip over New Year stays one trip."
@@ -506,6 +509,7 @@ features:
     covers: ["cli:discover-days", "cli:discover-days --since", "cli:discover-days --until", "cli:discover-days --also-skip", "cli:discover-days --replace"]
     tests:
       - tests/integration/features/test_special_days.py::test_discover_days_catalogues_named_occasions_resumes_and_replaces_one_year
+      - tests/integration/features/test_special_days.py::test_discover_days_revisits_a_year_with_a_recorded_outing
   - id: special-days.rescan-with-reader
     promise: "discover-days --rescan rechecks catalogue entries with the text reader."
     doc: reference/film-types.mdx#with-a-model
@@ -792,6 +796,8 @@ features:
     tests:
       - tests/integration/features/test_film_sound.py::test_your_own_track_plays_and_drops_under_the_clips_own_sound
       - tests/integration/features/test_film_sound.py::test_music_volume_sets_how_loud_your_track_plays
+      - tests/integration/features/test_action_chain_in_a_film.py::test_three_video_clicks_land_two_beats_apart
+      - tests/integration/features/test_action_chain_in_a_film.py::test_a_starred_video_plays_with_its_sound_between_photos
       - tests/integration/features/test_film_sound.py::test_your_own_song_shorter_than_the_film_plays_on_in_step
       - tests/integration/features/test_film_sound.py::test_the_track_steps_aside_for_a_concert_and_plays_on_over_an_edited_export
   - id: music.mood
@@ -853,8 +859,13 @@ features:
       - tests/integration/features/test_film_render.py::test_a_still_moves_while_it_is_on_screen
       - tests/integration/features/test_film_render.py::test_a_still_moves_in_even_steps_at_the_films_own_rate
       - tests/integration/features/test_film_render.py::test_a_still_moves_between_the_whole_picture_and_what_the_film_is_about
+  - id: photos.parallax
+    promise: "With effects on, near and far details in a portrait-mode HEIC move at different speeds."
+    doc: make/photos-and-live-photos.md#ken-burns-and-where-the-pan-lands
+    tests:
+      - tests/integration/features/test_parallax_in_a_film.py::test_a_portrait_photo_moves_at_two_depths
   - id: photos.pace
-    promise: "With effects on, a film of lively shots shows its photos for less time and keeps its length; the photo time you set is the most any photo gets, a calm film keeps it, and a lively film keeps its groups of pictures."
+    promise: "With effects on, lively films shorten the base photo time and keep their groups. Photos taken close together go by faster and the last two stay longer, with the same shots and the same total photo time."
     doc: make/photos-and-live-photos.md#how-long-a-photo-stays
     tests:
       - tests/integration/features/test_photo_pace.py::test_a_lively_film_has_the_shots_and_the_length_of_a_calm_one
@@ -862,6 +873,7 @@ features:
       - tests/integration/features/test_photo_pace.py::test_short_photos_over_many_days_make_a_film_of_the_length_asked
       - tests/integration/features/test_photo_pace.py::test_a_photo_time_set_shorter_is_never_made_longer
       - tests/integration/features/test_photo_pace.py::test_without_effects_a_lively_film_keeps_its_photo_time
+      - tests/integration/features/test_pace_on_the_beat.py::test_the_film_quickens_then_settles_on_the_beat
       - tests/integration/features/test_photo_pace_in_hdr.py::test_the_shorter_photos_of_a_lively_film_keep_their_colours
       - tests/integration/features/test_pace_and_groups.py::test_a_lively_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_a_long_film.py::test_a_long_lively_film_keeps_the_groups_of_a_calm_one
@@ -871,7 +883,7 @@ features:
       - tests/integration/features/test_pace_beside_a_calm_film_in_hlg.py::test_a_lively_hlg_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_hlg.py::test_the_groups_of_a_lively_hlg_film_show_each_picture_in_its_colours
   - id: photos.groups
-    promise: "With effects on, a film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel, as small ones around a large one, as quick stills or over a photo without people, with its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
+    promise: "With effects on, a film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel, on a turning stack of prints, as small ones around a large one, as quick stills or over a photo. An inset burst flips through 3 to 6 photos of the same moment in one window. A burst plays in capture order before holding on the film's photo. A split screen slides one photo of an existing pair beside the other. The closing wall can bring earlier shots back around the last one, with motion in every video tile. The film keeps every shot. With effects off, pairs and trios still share the screen."
     doc: make/photos-and-live-photos.md#groups-of-pictures
     tests:
       - tests/integration/features/test_length_with_effects.py::test_a_film_of_a_minute_the_app_chose_has_time_for_a_carousel
@@ -885,6 +897,14 @@ features:
       - tests/integration/features/test_groups_in_wide_films.py::test_a_wide_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_wide_long_groups_in_a_film.py::test_a_wide_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_groups_in_square_films.py::test_a_square_film_shows_groups_around_its_own_photos
+      - tests/integration/features/test_burst_in_a_film.py::test_a_burst_steps_across_the_screen_then_stays_on_the_chosen_photo
+      - tests/integration/features/test_day_run_in_a_film.py::test_five_days_play_in_order_two_beats_apart
+      - tests/integration/features/test_comes_back_in_a_film.py::test_quick_stills_revisit_one_place_near_the_end
+      - tests/integration/features/test_close_shots_in_a_film.py::test_quick_stills_show_the_small_things_before_the_film_photo
+      - tests/integration/features/test_stack_in_a_film.py::test_the_stack_plays_one_print_a_beat_then_the_film_photo
+      - tests/integration/features/test_inset_burst_in_a_film.py::test_one_window_flips_through_the_photos_of_a_moment
+      - tests/integration/features/test_split_in_a_film.py::test_a_partner_slides_beside_the_photo_the_cut_already_paired_it_with
+      - tests/integration/features/test_closing_collage_in_a_film.py::test_last_video_draws_back_into_playing_tiles
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_group_plays_between_the_shots_its_photos_stood_between
@@ -951,6 +971,7 @@ features:
       - tests/integration/features/test_detector_heads.py::test_a_live_photo_reads_its_people_off_its_still
       - tests/integration/features/test_live_photos.py::test_nearby_live_photos_stitch_into_one_clip_that_never_rewinds
       - tests/integration/features/test_live_photos.py::test_no_live_photos_keeps_every_live_photo_a_still
+      - tests/integration/features/test_live_hold_in_a_film.py::test_a_live_photo_holds_its_first_frame_then_plays_to_the_next_cut
   - id: hdr.end-to-end
     promise: "Gain-mapped HDR photos keep HDR in an HDR H.265 film and are tone-mapped in an SDR one."
     doc: make/photos-and-live-photos.md#hdr-end-to-end
@@ -1704,10 +1725,14 @@ features:
       - tests/integration/features/test_film_tracks.py::test_a_run_reports_its_recordings_in_counts_and_an_unreadable_one_stops_nothing
       - tests/integration/features/test_film_tracks.py::test_the_recordings_of_a_journey_lead_its_film
   - id: tracks.route-map
-    promise: "An outing that stood out, in a film about it or in a longer one, and each day of a journey rides the route of its recording between two photos, each at the place it was taken at, and shows all of it with its totals. Without map tiles the route is drawn on plain paper and nobody is asked. A server the owner names adds the unusual surface it was on, and a map in between that tells it."
+    promise: "An outing that stood out and each day of a journey get a map of the recorded route with its totals. A map that comes back between shots can end at the last photo on the way. Without map tiles the route is drawn on plain paper and nobody is asked. A server the owner names adds the unusual surface it was on, and a map in between that tells it."
     doc: make/track-files.md#the-route-in-a-film
     tests:
       - tests/integration/features/test_route_passages.py::test_a_race_rides_its_route_between_two_photos
+      - tests/integration/features/test_route_passages.py::test_the_map_comes_back_between_the_photos_and_goes_on_from_where_it_was
+      - tests/integration/features/test_one_outing.py::test_one_map_keeps_every_shot_of_the_outing
+      - tests/integration/features/test_route_passages.py::test_a_film_of_an_asked_length_has_a_map_when_there_is_time_for_one
+      - tests/integration/features/test_route_passages.py::test_the_marker_stops_for_photos_the_film_left_out
       - tests/integration/features/test_route_lines.py::test_the_line_is_as_long_as_its_figure_however_the_photos_end
       - tests/integration/features/test_route_passages.py::test_the_map_changes_no_shot_and_a_broken_file_or_privacy_mode_has_none
       - tests/integration/features/test_route_hosts.py::test_a_film_whose_ground_may_not_be_asked_for_or_does_not_come_has_its_map_on_paper

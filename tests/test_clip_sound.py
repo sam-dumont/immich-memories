@@ -15,6 +15,33 @@ from immich_memories.audio.clip_sound import Heard, gap_filter, short_gaps, whil
 RATE = 48000
 
 
+@pytest.mark.parametrize(
+    ("levels", "speech", "expected"),
+    [
+        ([-28, -28, -20, -20, -28], (), [(1.0, 2.0)]),
+        ([-28, -28, -20, -20, -28], ((1.0, 2.0),), []),
+        ([-20] * 5, (), []),
+        ([], (), []),
+        ([-28, -20, -20.1, -28, -28], (), [(0.5, 1.0)]),
+        ([-28] * 14 + [-20] * 12, (), [(7.0, 13.0)]),
+        ([-28] * 14 + [-20] * 13, (), []),
+    ],
+    ids=["one second", "speech", "constant", "unheard", "half second", "six seconds", "long"],
+)
+def test_only_a_short_rise_outside_speech_gets_room(levels, speech, expected):
+    from immich_memories.audio.clip_sound import loud_moments
+
+    loudness = [(i / 2, db) for i, db in enumerate(levels)]
+    assert loud_moments(loudness, speech) == expected
+
+
+def test_a_minute_heard_from_partway_through_a_video_keeps_one_continuous_rise():
+    from immich_memories.audio.clip_sound import loud_moments
+
+    levels = [(0.506, -30), (1.006, -30), (1.506, -20), (2.006, -20), (2.506, -30)]
+    assert loud_moments(levels, ()) == [(1.506, 2.506)]
+
+
 def _film(path: Path, sounds: list[tuple[float, float]], seconds: float) -> Path:
     time = np.arange(int(seconds * RATE)) / RATE
     heard = np.any([(time >= start) & (time < end) for start, end in sounds], axis=0)

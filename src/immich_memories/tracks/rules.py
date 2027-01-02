@@ -28,6 +28,13 @@ WALKS_KMH = 8.0
 # Faster than this on average the file's word can't be right: on foot, and in any other way.
 FOOT_MOST_KMH = 25.0
 MOST_KMH = 60.0
+# How fast somebody can go for a stretch, even downhill.
+TOP_KMH = {
+    SportFamily.FOOT: 45.0,
+    SportFamily.RUN: 45.0,
+    SportFamily.RIDE: 130.0,
+    SportFamily.SKI: 160.0,
+}
 
 # --- One outing in several recordings ---
 # A break: the same sport goes on within this long, about where it stopped.
@@ -37,6 +44,11 @@ SAME_OUTING_M = 500.0
 SAME_OUTING_OVERLAP_S = 300.0
 # Longer than this is several days, however short the nights.
 SAME_OUTING_MOST_S = 24 * 3600.0
+# How much longer, faster and harder a race has to be to leave out a warm-up or the ride home.
+RACE_LENGTH_RATIO = 1.1
+RACE_SPEED_RATIO = 1.2
+RACE_EFFORT_RATIO = 1.05
+EFFORT_READINGS = 30
 
 # --- The days of a trip ---
 # A first or last day with fewer pictures than this, and no recording, is a stray one's.
@@ -60,8 +72,12 @@ EVENT_STAY_DAYS = 3
 # --- The outings that stood out ---
 # The average of four shares, from 0 to 1, that an outing needs (`standing_out`)...
 BAR = 2 / 3
-# ...and at most the best one of each of so many parts of the film.
-PARTS = 3
+# ...or the share that nothing ordinary about one more may be under, when it adds something: it isn't
+# among their shortest third, nor done more than twice before, nor one of more than three alike.
+ORDINARY = 1 / 3
+STOOD_OUT_MOST = 3
+# Metres up for a metre of way: this much apart is another landscape.
+OTHER_LANDSCAPE = 0.025
 # Outings compare with those up to so many times as fast or as slow.
 SIMILAR_SPEED = 1.5
 # "Long" and "high" are more than this share of the person's own.
@@ -69,6 +85,13 @@ LONG_SHARE = 0.9
 # The same route: about as long, between about the same places.
 SAME_ROUTE_M = 1_000.0
 SAME_ROUTE_LENGTH_SHARE = 0.15
+
+# --- An outing on a requested date ---
+DAY_PICTURE_SHARE = 0.5
+DAY_LENGTH_RANK = 0.5
+# Without another recording to compare with, every distance ranks halfway.
+DAY_ON_FOOT_M = 3_000.0
+DAY_OTHER_M = 10_000.0
 
 # --- Events ---
 EVENT_AROUND_S = 2 * 3600.0

@@ -15,17 +15,18 @@ import numpy as np
 
 from immich_memories.route_map.plane import Plane
 from immich_memories.route_map.roads import Road
+from immich_memories.route_map.series import SAYS_NOTHING
 from immich_memories.route_map.surfaces import BAR, WORDS, bits_of, score_of
 from immich_memories.tracks.line import Floats, Line
 from immich_memories.tracks.measuring import holes_in
 from immich_memories.tracks.moving import moving_clock
 from immich_memories.tracks.rules import SportFamily
 
-__all__ = ["Surfaced", "Surfaces"]
+__all__ = ["NEAR_M", "EVERY_M", "stretches", "surfaces_under", "Surfaced", "Surfaces"]
 
-_EVERY_M = 10.0
+EVERY_M = 10.0
 # As far from the middle of a road as a position may be, and as far from its direction (a sine).
-_NEAR_M, _ASTRAY = 9.0, 0.5
+NEAR_M, _ASTRAY = 9.0, 0.5
 _SHORTEST_M = 300.0
 # A gap this short, a crossing or a corner of another road, doesn't end a stretch.
 _GAP_M = 60.0
@@ -68,26 +69,29 @@ class Surfaces:
         rows = [_read(line, sport, plane, drawn) for line in lines]
         return cls(*(np.concatenate(column) for column in zip(*rows, strict=True)))
 
-    def worth_telling(self, since: float = -math.inf, until: float = math.inf) -> list[Surfaced]:
-        """What is worth it between two moments, the most first. The time on the move on all
+    def worth_telling(self) -> list[Surfaced]:
+        """What is worth it, the most first. The time on the move on all
         the surfaces that share a word counts together, at what they are worth on average."""
-        inside = (self.since >= since) & (self.until <= until)
         found = []
-        for word in sorted(set(self.words[inside].tolist()) - {""}):
-            on = np.flatnonzero(inside & (self.words == word))
+        for word in sorted(set(self.words.tolist()) - {""}):
+            on = np.flatnonzero(self.words == word)
             minutes = self.minutes[on]
             known = self.bits[on] > 0
             if not minutes[known].sum():
                 continue
             bits = float(np.average(self.bits[on][known], weights=minutes[known]))
             score = score_of(bits, float(minutes.sum()))
-            if score < BAR:
+            share = len(on) / len(self.words)
+            # Rare ground is worth it wherever it is, any ground where a way is a mix of several.
+            # What all of the way was on is no part of it.
+            mixed = 2 * min(share, 1 - share) >= SAYS_NOTHING
+            if not mixed and (score < BAR or share > 0.5):
                 continue
             parts = np.split(on, np.flatnonzero(np.diff(on) > 1) + 1)
             stretches = tuple(
                 (float(self.since[part[0]]), float(self.until[part[-1]])) for part in parts
             )
-            found.append(Surfaced(word, stretches, len(on) / len(self.words), score))
+            found.append(Surfaced(word, stretches, share, score))
         return sorted(found, key=lambda surfaced: -surfaced.score)
 
 
@@ -96,15 +100,15 @@ def _read(
 ) -> tuple[Floats, Floats, Floats, np.ndarray, Floats]:
     """One piece of the way, a row for each column of `Surfaces`."""
     along = line.along()
-    at = np.arange(0, float(along[-1]), _EVERY_M)
+    at = np.arange(0, float(along[-1]), EVERY_M)
     x, y = plane.metres(np.interp(at, along, line.latitudes), np.interp(at, along, line.longitudes))
     times = np.interp([*at, along[-1]], along, line.times)
     moving = np.interp(times, *moving_clock(line, sport))
-    under = _surfaces_under(x, y, roads)
+    under = surfaces_under(x, y, roads)
     of_each = np.array([WORDS.get(surface, "") for surface in under], object)
     bits = np.array([bits_of(surface) if surface else 0.0 for surface in under])
     words = np.full(len(at), "", object)
-    for word, first, after in _stretches(of_each):
+    for word, first, after in stretches(of_each):
         # A part that wasn't recorded may have gone another way.
         if not _has_hole(line, times[first], times[after]):
             words[first:after] = word
@@ -112,12 +116,16 @@ def _read(
     return times[:-1], times[1:], np.diff(moving) / 60, words, worth
 
 
-def _surfaces_under(
-    px: Floats, py: Floats, roads: Sequence[tuple[str, Floats, Floats]]
+def surfaces_under(
+    px: Floats,
+    py: Floats,
+    roads: Sequence[tuple[str, Floats, Floats]],
+    *,
+    unambiguous: bool = False,
 ) -> np.ndarray:
     """The surface of the nearest road at each place of a way, "" where there is none."""
     headings = np.arctan2(np.gradient(py), np.gradient(px)) if len(px) > 1 else np.zeros(len(px))
-    nearest = np.full(len(px), _NEAR_M)
+    nearest = np.full(len(px), NEAR_M)
     under = np.full(len(px), "", object)
     for surface, x, y in roads:
         around = _between(px, x) & _between(py, y)
@@ -127,13 +135,17 @@ def _surfaces_under(
             away, heading = _from_segment(px[close], py[close], x[ends], y[ends])
             along = np.abs(np.sin(headings[close] - heading)) < _ASTRAY
             nearer = along & (away < nearest[close])
+            if unambiguous:
+                tied = along & np.isclose(away, nearest[close])
+                under[close[tied & (under[close] != surface)]] = ""
+                nearer &= ~tied
             nearest[close[nearer]] = away[nearer]
             under[close[nearer]] = surface
     return under
 
 
 def _between(values: Floats, ends: Floats) -> np.ndarray:
-    return (values > ends.min() - _NEAR_M) & (values < ends.max() + _NEAR_M)
+    return (values > ends.min() - NEAR_M) & (values < ends.max() + NEAR_M)
 
 
 def _from_segment(px: Floats, py: Floats, x: Floats, y: Floats) -> tuple[Floats, float]:
@@ -145,14 +157,14 @@ def _from_segment(px: Floats, py: Floats, x: Floats, y: Floats) -> tuple[Floats,
     return away, math.atan2(up, across)
 
 
-def _stretches(words: np.ndarray) -> Iterator[tuple[str, int, int]]:
+def stretches(words: np.ndarray) -> Iterator[tuple[str, int, int]]:
     """Every stretch long enough, with its word and its places, short gaps bridged."""
     for word in sorted(set(words.tolist()) - {""}):
         on = words == word
         places = np.flatnonzero(on)
-        parts = np.split(places, np.flatnonzero(np.diff(places) > _GAP_M / _EVERY_M) + 1)
+        parts = np.split(places, np.flatnonzero(np.diff(places) > _GAP_M / EVERY_M) + 1)
         for first, last in ((int(part[0]), int(part[-1])) for part in parts):
-            long_enough = (last - first) * _EVERY_M >= _SHORTEST_M
+            long_enough = (last - first) * EVERY_M >= _SHORTEST_M
             if long_enough and on[first : last + 1].mean() >= _MOSTLY:
                 yield word, first, last + 1
 

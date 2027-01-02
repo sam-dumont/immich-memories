@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 from immich_memories.processing.memory_budget import MemoryBudget, memory_budget
+from immich_memories.route_map.close_up import blocks_for
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.failures import GROUND_FAILED, failed_lately, remember_failure
 from immich_memories.route_map.journey import HeightAt, Ride
@@ -28,7 +29,7 @@ from immich_memories.route_map.sources import (
     surface_of,
 )
 from immich_memories.route_map.terrain import (
-    WATER_CLASSES,
+    Printed,
     Style,
     Surface,
     Terrain,
@@ -61,7 +62,12 @@ _AROUND_M, _ROUGH_CELL_M, _ROUGH_CELLS = 40_000.0, 200.0, 1_200
 _COARSEST_CELL_M, _STREETS_CELL_M = 13.0, 8.0
 _MOST_CELLS, _UNKNOWN_CELLS = 16_000_000, 4_000_000
 _BYTES_A_CELL, _SHARE_OF_MEMORY = 45, 4
+# The ground close to a camera is drawn in as many cells more, for each of the map's: they are
+# painted a few blocks at a time and take a tenth of the memory.
+_CLOSE_CELLS = 1.5
 _LOOKED_AT = 10
+# What a camera comes close to is looked at more often: these many seconds apart.
+_PASSES_S = 0.2
 # Between two of the looks the camera sees a little more than on either.
 _MORE_M = 500.0
 
@@ -76,6 +82,12 @@ class Country:
 
     def __init__(self, ride: Ride, terrain: Terrain, credit: str) -> None:
         self.ride, self.terrain, self.credit = ride, terrain, credit
+
+    def under(self, make: MakeRide) -> Country | None:
+        """The same ground under another ride, None when its camera sees another part of it."""
+        ride = make(self.terrain.style, self.terrain.height_at)
+        same = set(ride.poses) == set(self.ride.poses)
+        return Country(ride, self.terrain, self.credit) if same else None
 
 
 def ground_for_all(
@@ -120,7 +132,14 @@ def _looked_up(
     # Closer than usual the cells are finer, so that a frame shows as many of them.
     finest = FINE_CELL_M * min(1.0, round(ride.narrowest / CLOSEST_M, 6))
     grid = _grid_of(seen, course, rough, style.edge, finest)
-    return grid, surface_of(store, plane, grid, seen), style, tone
+    blocks = None
+    if ride.moment.tilted:
+        poses = dict.fromkeys(ride.poses[:: max(1, round(_PASSES_S * ride.fps))])
+        near = [visible_ground(tall, rough, style, pose, tilted=True) for pose in poses]
+        most = int(_most_cells(memory_budget()) * _CLOSE_CELLS)
+        passed = [(spots.x, spots.y, spots.covers) for spots in near]
+        blocks = blocks_for(grid, passed, picture_metres(plane), most)
+    return grid, surface_of(store, plane, grid, seen, blocks), style, tone
 
 
 def mapped_country(
@@ -146,17 +165,11 @@ def mapped_country(
     credit = [CREDIT]
     if surface.fine is not None:
         credit.append(PICTURE_CREDIT)
-    streets = None
+    streets: Printed | None = None
     # Streets are only told apart from close by.
     if town is not None and grid.cell <= _STREETS_CELL_M and (found := town()):
         credit.append(ROADS_CREDIT)
-        streets = partial(
-            found.print_on,
-            grid=grid,
-            plane=plane,
-            look=look,
-            water=np.isin(surface.land, WATER_CLASSES),
-        )
+        streets = partial(found.print_on, plane=plane, look=look)
     terrain = Terrain.painted(grid, surface, style, tone, streets)
     # The camera stands on the fine heights now, which can differ from the rough ones.
     return Country(make(style, terrain.height_at), terrain, " · ".join(credit))

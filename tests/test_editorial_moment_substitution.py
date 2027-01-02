@@ -38,6 +38,7 @@ def _builder(assets, moments, *, rules):
         companion_detectors={},
         speech_regions={},
         config=Config(),
+        annotations={},
         pixel_facts={a.id: (900.0, 118.0) for a in assets},
     )
     wall = SimpleNamespace(

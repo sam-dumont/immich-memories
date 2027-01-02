@@ -96,6 +96,21 @@ msgstr "{distance} po štěrku"
 msgid "surface.sand"
 msgstr "{distance} po písku"
 
+msgid "part.road"
+msgstr "Silnice — {name}"
+
+msgid "part.climb"
+msgstr "Stoupání"
+
+msgid "part.descent"
+msgstr "Klesání"
+
+msgid "part.speed"
+msgstr "Nejrychlejší úsek"
+
+msgid "part.power"
+msgstr "Nejtěžší úsek"
+
 msgid "figure.average_speed"
 msgstr "průměr {speed}"
 
@@ -380,3 +395,45 @@ msgstr "Chyba: {error}"
 
 msgid "notify.body.warning"
 msgstr "Upozornění: {warning}"
+
+msgid "outing.ride"
+msgstr "Výlet na kole"
+
+msgid "outing.run"
+msgstr "Běh"
+
+msgid "outing.walk"
+msgstr "Procházka"
+
+msgid "outing.hike"
+msgstr "Túra"
+
+msgid "outing.ski"
+msgstr "Lyžování"
+
+msgid "outing.other"
+msgstr "Výlet"
+
+msgid "venue.ride_circuit"
+msgstr "Na kole po okruhu {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Kurz řízení"
+
+msgid "venue.circuit"
+msgstr "Okruh"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Velodrom"
+
+msgid "venue.ski"
+msgstr "Lyžařský areál"
+
+msgid "venue.climbing"
+msgstr "Lezecká hala"
+
+msgid "venue.park"
+msgstr "Zábavní park"

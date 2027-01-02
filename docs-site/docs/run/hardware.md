@@ -208,7 +208,11 @@ SSIM measurements and bitrate comparisons are in [Encoder calibration](./referen
 
 ## Without a GPU
 
-The CPU still prepares, selects and renders films. HEVC is the slow part, and an HDR film needs it: x265 encodes one frame at a time here, which costs some speed. For a faster film on a CPU, keep the default, H.264. Preflight reports `Software encoding (libx264)` as OK when no GPU is available. Titles use a static background and text drawn once by Pillow; FFmpeg slides, scales and fades the text. Hardware encoding can still encode those title frames. Moving gradients, bokeh and animated deblur need a rendering GPU. [Measured](../better/measured.md) separates picture analysis from rendering costs.
+The CPU still prepares, selects and renders films. HEVC is the slow part, and an HDR film needs it: x265 encodes one frame at a time here, which costs some speed. For a faster film on a CPU, keep the default, H.264. Preflight reports `Software encoding (libx264)` as OK when no GPU is available.
+
+Pillow draws the letters once and FFmpeg slides, scales and fades them. The background moves
+too, including the opening shot as it comes into focus. Bokeh needs a rendering GPU. Hardware
+encoding still works for titles. [Measured](../better/measured.md) separates picture analysis from rendering costs.
 
 ## Title kernels
 
@@ -218,7 +222,7 @@ The CPU still prepares, selects and renders films. HEVC is the slow part, and an
 ### CPUs without AVX
 
 Older Celerons and Atoms can lack AVX. The app tests the kernel renderer in a child process, then
-uses Pillow raster text animated by FFmpeg if the probe cannot start. Preflight reports this supported path as OK: `CPU titles (Pillow + FFmpeg); moving backgrounds need a GPU`. Font, layout, palette, duration and frame rate remain; moving gradients and kernel effects do not.
+uses Pillow and FFmpeg if the probe fails. Preflight reports `CPU titles (Pillow + FFmpeg)` as OK.
 
 ## What the card is actually worth
 

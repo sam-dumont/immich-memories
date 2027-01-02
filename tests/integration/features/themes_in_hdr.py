@@ -65,7 +65,7 @@ def themed_films(
                 *(() if effect else _WHOLE),
                 *(_FADES if effect == _FADING else ()),
                 effects=_DESCRIBED if effect else _NOTHING,
-                env=_library_says(outbound_trap, _CAPTIONS) | HDR_OUTPUT,
+                env=_library_says(outbound_trap, _CAPTIONS, square=orientation == "square") | HDR_OUTPUT,
             )  # fmt: skip
         assert_hdr(made[which].film, transfer)
         return made[which]

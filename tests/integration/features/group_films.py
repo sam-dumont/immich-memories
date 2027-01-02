@@ -17,18 +17,30 @@ from immich_memories.analysis.dynamic.group_times import BOTH, CLOSES, OPENS, SH
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.operations.cut_revisions import CutEdits, save_revision
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
-from tests.e2e.fake_library import LIBRARY
+from tests.e2e.fake_library import HELD_PICTURES, LIBRARY
 from tests.integration.features.film_slice import (
     COLOURS,
     FilmSlice,
     colour_share,
 )
 
+# WHY: other group makers have their own films and can take this group's photo or time.
+_WITHOUT_OTHER_GROUPS = """
+from immich_memories.analysis.dynamic import step
+_other_groups = (
+    step.split_pair, step.closing_collage, step.day_run, step.comes_back, step.close_shots,
+)
+step._MAKERS = tuple(make for make in step._MAKERS if make not in _other_groups)
+"""
+
 # WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
-_ONLY = """
+_ONLY = (
+    _WITHOUT_OTHER_GROUPS
+    + """
 from immich_memories.analysis.dynamic import many_pictures
 many_pictures._turns = lambda seed, **_: [[({kind!r},)], [({kind!r},)]]
 """
+)
 
 
 # WHY: these want an upright photo of the film's own on an upright screen. The library's days with
@@ -78,9 +90,21 @@ _BESIDE_LONG_FILMS = _IN_LONG_FILMS | {"large_and_small"}
 # `test_stills_and_insets_in_a_film.py`, and the same in PQ and in HLG. A square film has none of them:
 # no picture has its shape, which quick stills need, and an inset run has no room beside faces there.
 _OVER_THE_SCREEN = {"quick_stills", "inset_run"}
-# Their films are about somebody, need a recording or have a video with a runner:
-# person_run_in_hdr.py, face_run_in_hdr.py, route_maps_in_hdr.py and runner_films.py measure them.
-_IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run", ROUTE_TILTED, ROUTE_ABOVE, "speed-ramp"}
+# These have their own film tests.
+_IN_FILMS_OF_THEIR_OWN = {
+    "one_person",
+    "face_run",
+    ROUTE_TILTED,
+    ROUTE_ABOVE,
+    "speed-ramp",
+    "chain",
+    "live_hold",
+    "parallax",
+    "burst",
+    "stack",
+    "inset_burst",
+    "split",
+}
 
 
 # The library's one long journey, by the names of its pictures.
@@ -96,6 +120,13 @@ def _film_with(kind: str) -> tuple[str, ...]:
     """A film long enough for a group of this kind: a cloud takes nine seconds, which a film of
     one minute has no room for."""
     return (*_FILM, "--duration", "90") if kind == "cloud" else _FILM
+
+
+def _group_level(kind: str, orientation: str) -> dict[str, str]:
+    """The drawing tests need the group even where Auto omits it on a small CPU."""
+    if kind == "inset_run" or (kind == "carousel" and orientation == "square"):
+        return {"IMMICH_MEMORIES_EFFECTS__LEVEL": "medium"}
+    return {}
 
 
 def _only(kind: str, orientation: str = "portrait") -> str:
@@ -188,7 +219,10 @@ def _assert_plays(made: FilmSlice, unit: Unit) -> None:
         assert len(together) >= len(planned)
     alone = _full_screen(unit)
     if OPENS in alone:
-        assert _shown(made, unit, starts + _DISSOLVE) == _colours([alone[OPENS]])
+        # The large print starts drawing back before beat two. At a second the exposed
+        # background can already have a spare picture's colour. Beat one is past the fade.
+        opening = beat if unit.effect == "large_and_small" else _DISSOLVE
+        assert _shown(made, unit, starts + opening) == _colours([alone[OPENS]])
     if CLOSES in alone:
         assert _shown(made, unit, ends - _DISSOLVE) == _colours([alone[CLOSES]])
 
@@ -224,7 +258,11 @@ def _have_one_thing_in_common(asset_ids: Iterable[str]) -> bool:
 def _assert_belong_together(film: Film, kind: str, orientation: str) -> None:
     """Nobody tells this film what it is about. Its groups have a subject all the same: pictures
     that only have their days in common are none."""
-    for unit in _groups(film(kind, orientation)):
+    made = film(kind, orientation)
+    private = {picture.asset_id for picture in HELD_PICTURES}
+    assert private.isdisjoint(row["asset_id"] for row in made.cut["carriers"])
+    assert private.isdisjoint(row["asset_id"] for row in made.cut["group_material"]["extras"])
+    for unit in _groups(made):
         assert _have_one_thing_in_common(row.asset_id for row in unit.pictures), unit
 
 

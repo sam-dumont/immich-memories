@@ -34,16 +34,38 @@ order. Each key only breaks the ties of the one before it.
 2. **A frame an earlier model reading named** for its episode. Empty on a library no model has
    read; on one that has, the no-model draft reads it for free.
 3. **It moves**: a video, or a Live Photo whose clip measured at least 1.5 (see below).
-4. **More people Immich knows** in it, or more faces.
-5. **The frame shows the person**: a subject rung from 1 to 3, one point for having a face's width
-   of air to every border and one for being the largest face in the picture
-   (`facts/subject_framing.py`). In a person film only that person's face counts, and a bigger face of
-   someone else costs the rung.
-6. **More of the frame** is that person.
-7. **No pixel warning**: `SOFT (blurry)`, `DARK`, `BLOWN OUT` or `OBSTRUCTED (edge)` lose.
-8. **The `people` head saw somebody.**
-9. **The middle of the burst** over its first and last frames.
-10. **The clock.**
+4. **It shows somebody Immich knows clearest**, then anybody ([below](#the-clearest-face)).
+5. **No pixel warning**: `SOFT (blurry)`, `DARK`, `BLOWN OUT` or `OBSTRUCTED (edge)` lose.
+6. **The `people` head saw somebody.**
+7. **The middle of the burst** over its first and last frames.
+8. **The clock.**
+
+### The clearest face
+
+One measure compares two frames of a moment (`facts/clearest_face.py`). Every face gets a value from
+0 to 1, three things multiplied:
+
+- its size: the square root of its length, so two people beat one of them twice as large;
+- the room it has: half when the box touches the frame's edge, where it is most likely cut;
+- how sharp that face is, not the whole photo, read from the preview at one size for near and far
+  faces alike.
+
+The known people's values are added up, so a group photo wins over a larger view of one of them. In a
+person film only the people it is about are known. With nobody known in either frame, the best face
+decides, and without any face nothing changes. A small face at the edge can't beat a large sharp one of
+the same person, nor a large blurred one a sharp one of nearly its size.
+
+Seconds apart, the same face already reads up to a fifth clearer or less clear. So frames within a
+factor of 1.2 of the clearest count as equally clear, and then two older questions decide: whether the
+named face has a face's width of air around it and is the largest one, and how much of the frame it is.
+
+The store knows where the faces are in photos that name somebody. For people without a name, Immich is
+asked, once per photo that is compared.
+
+The same measure decides first which of several near-identical photos is kept, before light and
+sharpness: a photo with somebody you named never goes for one without them that is better lit. A
+starred photo still comes first. Previews are read only for photos that have another one to be
+compared with, and what was measured is kept for the next film.
 
 On a story with more moments than `max(6, 3 × its shots)`, the moments offered to it are also sorted
 first: starred ones, then moving ones, then lively ones, and it reaches for a few more moving
@@ -70,6 +92,10 @@ close-up, medical care or a grid of identical items.
 The detector was trained on documents, not photographs, so it calls streets and water seen from a
 summit, a plane or a drone a map. A map label counts only when the `frame_kind` head isn't all but
 certain (0.99) the frame is a place; when it is, the picture is a photograph.
+It also calls a child under a sign or a driver behind a race number a logo or a screenshot. When
+`frame_kind` is sure (0.90) that it sees people, the picture is a photograph too, unless it is as
+long as a phone screen (twice as long as wide, or more): a post or a music player with a face on it
+stays out.
 The check covers every burst member and motion clip, before standing is scored. New evidence
 from preparing a replacement runs through the same check; a refusal leaves its slot open for
 another eligible candidate. A refused companion does not mark its clean lead as permanently bad.
@@ -186,7 +212,10 @@ per-picture read only runs on the few pictures worth it, plus a direct read for 
 head already calls a document (a keyword search can't find an MRZ line or a card number). On an older
 server, or when a read fails, that signal is off for the run and every other check still applies.
 
-For a new cut, an explicit `generate --include` bypasses this document check; a favourite star does not. A saved owner revision can also include a picture from the pool.
+A favourite skips the part about screens and documents: a starred concert, sign or poster can play. A personal
+document, medical care, a close-up of a face and a grid of identical portraits stay out, starred or not.
+For a new cut, a picture asked for with `generate --include` skips this document check whole.
+The sharing check still judges it. When it stays out, the run ends with a warning that names the picture and the reason. A saved owner revision can also include a picture from the pool.
 
 ## Videos and Live Photos
 
@@ -195,18 +224,37 @@ A video always plays, from 2 seconds long (shorter clips are stubs and never bec
 say, never more than 12 seconds from the start.
 
 The six seconds don't have to be the first six. Once a film's videos are picked, each one is read
-once for where to cut, and the answer is banked for every later film. The picture decides first:
-every predicted frame in the clip's encoding stores only what changed since the one before it, so
-frame sizes jump when something moves across an otherwise still shot. That size is in the clip's
-own frame index, so nothing needs decoding to read it; from a static camera the jump marks the
-action (riders crossing a finish line, not the empty road before them). Each second inside a
-candidate window that the finger check flagged costs that window half a second of score, so of two
-equally busy windows the clean one plays; a clip flagged everywhere pays the same everywhere and
-keeps its window. The sound decides next for
-a handheld clip, which changes everywhere: the loudest moment (the cheer when the candles go out, a
-squeal) with a second and a half of build-up before it, or, with no standout moment, the stretch
-with the most talking. Only the sound is fetched, a minute of it at most, so a five-minute clip
-costs what a one-minute one does. A clip with nothing that stands out keeps its opening.
+once for where to cut, and the answer is banked for every later film. The picture decides first
+(`clips/happening.py`). At most a minute of the clip, around its busiest spot, is read as small
+frames, eight a second. Between two frames the shift, zoom and turn of the camera are fitted and
+taken out (`clips/own_movement.py`). The bundled detector looks for faces twice a second. If the
+outline model is installed, it also looks for people once a second. That catches people moving
+with the camera, even when their faces point away.
+
+Each half second gets a score for movement, faces and people in view. Each is measured against
+its own peak in the clip. Faces count twice when the clip shows somebody named in Immich.
+A second the finger check flagged counts half.
+
+Of two videos of the same moment, the one that shows clearly more can take the other's place.
+The comparison uses the peaks across both clips. A favourite, a named person, a picture requested
+with `--include` or a cut you set yourself keeps its place. If only the first clip has speech
+while a face is in view, it stays. The app can't tell who spoke.
+
+The first read can be expensive on a NAS. On two Celeron J4125 cores, analysing a 12-second
+720p test clip took about 53 seconds with the outline model and 2.8 seconds without it.
+Those times include decoding. Later films reuse the measurements.
+
+The part with the highest value plays when it's worth 1.25 times what would play otherwise, or when
+that one starts or ends inside the clip's biggest movement. What plays otherwise is what the sound
+picks: the loudest moment (the cheer when the candles go out, a squeal) with a second and a half of
+build-up before it, or the stretch with the most talking, or the opening. Only a minute of sound is
+fetched, so a five-minute clip costs about what a one-minute one does.
+
+A short film's spare seconds go to its videos, up to 12 s each, but only while the next half second is
+worth at least half of what the part shows.
+
+A clip whose pictures can't be read falls back on its frame index: a predicted frame stores only what
+changed since the one before it, so its size says roughly where something moves.
 
 A Live Photo plays as motion on every tier, Basic included, when the clip it would play lasts at
 least 2.5 seconds, moves and shows its subject. That clip is a stitch of nearby Live Photos, or its
@@ -262,7 +310,8 @@ reuses its rules draft without consuming them, so that pass does not report them
 Every shot in a cut carries a reason, written from its own facts (`analysis/facts/shot_reason.py`): who is
 on it, what its caption shows or else where it was taken, and what made it beat the rest of its
 moment. That last part is at most two of: a star, you kept it, it moves (a video or a Live Photo),
-the only frame with its people, the clearest view of them, the sharpest of its run. A reason stays
+the only frame with its people, better framing, the sharpest of its run. Better framing means a
+face sits farther from the edge or stands out more among the faces in the picture. A reason stays
 under 80 characters, never repeats the story's name, and names a place only when the story's name
 doesn't already.
 

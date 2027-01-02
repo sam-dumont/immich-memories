@@ -504,7 +504,9 @@ class TestTheCatalogue:
 class TestTheFilmTitle:
     _RANGE = DateRange(start=datetime(2024, 7, 3), end=datetime(2024, 7, 3, 23, 59))
 
-    def _title(self, locale: str, params: dict, *, ask=lambda **_kwargs: None, clips=()) -> tuple:
+    def _title(
+        self, locale: str, params: dict, *, ask=lambda **_kwargs: None, clips=(), translator=None
+    ) -> tuple:
         return resolve_film_title(
             enabled=True,
             title_override=params["title"],
@@ -520,6 +522,7 @@ class TestTheFilmTitle:
             person_names=[],
             memory_preset_params={"day": date(2024, 7, 3), **params},
             ask=ask,
+            subtitle_reader=translator,
         )
 
     def test_a_row_written_in_the_films_language_is_its_title(self) -> None:
@@ -555,20 +558,21 @@ class TestTheFilmTitle:
 
         assert title == "Kit turns three"
 
-    def test_an_event_reworded_by_the_model_hears_of_nobody_from_the_pictures(self) -> None:
-        asked: dict = {}
+    def test_an_event_translation_hears_of_nobody_from_the_pictures(self) -> None:
+        from tests.test_catalogue_translation import Reader
 
-        def model(**kwargs):
-            asked.update(kwargs)
-
+        # WHY: collect both translation prompts at the model boundary.
+        reader = Reader("Cycling race", "", back_title="Course cycliste", back_subtitle="")
         guest = SimpleNamespace(asset=SimpleNamespace(people=[_PAT], exif_info=None))
         params = {"title": "Course cycliste", "title_locale": "fr", "occasion": {"kind": "event"}}
+        title, _, source = self._title("en", params, clips=[guest], translator=lambda: reader)
+        assert (title, source) == ("Cycling race", "model")
+        prompt, check = reader.prompts
+        assert "Course cycliste" in prompt
+        assert "Cycling race" in check
+        assert "Pat" not in prompt and "Pat" not in check
 
-        self._title("en", params, ask=model, clips=[guest])
-
-        assert asked["person_names"] is None
-
-    def test_an_event_the_model_cannot_reword_gets_no_place_filler(self) -> None:
+    def test_an_event_without_a_translation_keeps_its_town_and_date(self) -> None:
         clip = SimpleNamespace(
             asset=SimpleNamespace(
                 people=[],
@@ -580,7 +584,7 @@ class TestTheFilmTitle:
 
         title, _subtitle, _source = self._title("en", params, clips=[clip])
 
-        assert title == "3 July 2024"
+        assert title == "Racetown, 3 July 2024"
 
 
 class TestARowFromBeforeOccasions:
@@ -685,3 +689,57 @@ class TestARowFromBeforeOccasions:
         given = {"day": _KIT_BORN}
 
         assert with_the_days_occasion("on_this_day", given, ([], None), Config()) is given
+
+
+def test_an_outing_takes_its_known_event_title_without_a_text_reader(tmp_path):
+    from immich_memories.analysis.events.records import Event, name_by_owner
+    from immich_memories.db import open_store
+    from immich_memories.tracks.film import RecordedOutings
+    from immich_memories.tracks.library import TrackLibrary
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import LAT, LON, START, gpx
+    from tests.tracks.test_film import assets
+
+    store = open_store()
+    library = TrackLibrary(tmp_path / "tracks", store=store)
+    course = loop(32, kmh=8)
+    library.add(gpx(course, sport="rowing"), "outing.gpx")
+    pictures = assets(course, 24)
+    span = (START.replace(tzinfo=None), course[-1].time.replace(tzinfo=None))
+    name_by_owner(store, Event(*span), "Island Cup", [p.id for p in pictures], span)
+
+    [day] = scan_year(
+        pictures,
+        home=(LAT, LON),
+        llm_config=None,
+        reader="rules",
+        tracks=RecordedOutings(library),
+        judgments=store,
+    )
+    assert day.title == "Island Cup · 2024"
+    assert day.window == (START, course[-1].time)
+    [saved] = entries_from([record_for(day)])
+    assert saved.occasion.kind == "outing"
+    assert saved.title == day.title
+
+
+def test_a_named_picture_event_keeps_its_day_and_a_declined_one_can_still_be_an_outing(
+    tmp_path, reader
+):
+    from immich_memories.tracks.film import RecordedOutings
+    from immich_memories.tracks.library import TrackLibrary
+    from tests.tracks.outings import loop
+    from tests.tracks.synthetic import gpx
+    from tests.tracks.test_film import assets
+
+    library = TrackLibrary(tmp_path / "tracks")
+    course = loop(24)
+    library.add(gpx(course), "outing.gpx")
+    pictures = assets(course, 18)
+    tracks = RecordedOutings(library)
+    [existing] = _scan(pictures)
+    assert existing.occasion.kind == "event"
+    assert _scan(pictures, tracks=tracks) == [existing]
+    reader.title = ""
+    [day] = _scan(pictures, tracks=tracks)
+    assert day.occasion.kind == "outing"

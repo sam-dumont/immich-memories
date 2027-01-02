@@ -99,6 +99,11 @@ class SongCues(Contract):
     peak: float | None = Field(default=None, ge=0)
     # A clip of the cut, or an effect that has none of them: a map, or a wall of other pictures.
     moment: str | None = Field(default=None, max_length=100)
+    chapters: list[tuple[Annotated[str, Field(max_length=100)], float]] = Field(
+        default_factory=list, max_length=500
+    )
+    quiet: list[tuple[float, float]] = Field(default_factory=list, max_length=100)
+    chorus: list[tuple[float, float]] = Field(default_factory=list, max_length=100)
 
 
 class RenderPlan(Contract):

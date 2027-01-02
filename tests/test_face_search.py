@@ -4,16 +4,23 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from operator import eq
 from random import Random
 
 import pytest
 
+from immich_memories.analysis.audience.shareability import FlagRow
+from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.face_passage import FacePassage
 from immich_memories.analysis.reading.case import Case
 from immich_memories.analysis.structure.face_search import FaceSearch, whose_time
 from immich_memories.api.models import Asset, AssetType, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.photos.face_eyes import SeenEyes
+from immich_memories.processing.shot_layout import FilmScreen
 from immich_memories.timeperiod import DateRange
+from tests.test_editorial_depth_fill import _apart
+from tests.test_extra_pictures import heads, library, on_a_nas, searched
 
 _BORN = datetime(2024, 3, 1, tzinfo=UTC)
 _UNTIL = _BORN + timedelta(days=365)
@@ -81,7 +88,7 @@ _CHOSEN = (
 
 
 def _found(eyes, photos=_YEAR, shots=_SHOTS, may_show=lambda _asset: True) -> list[str]:
-    search = FaceSearch(shots, photos, (1080, 1920), eyes, may_show)
+    search = FaceSearch(shots, photos, (1080, 1920), eyes, may_show, eq)
     return [face.asset_id for face in search.found("kit", _SINCE_LOCAL, _UNTIL_LOCAL)]
 
 
@@ -204,7 +211,7 @@ def test_a_life_so_far_and_a_year_to_a_birthday_have_a_run_and_nothing_else_does
 
 
 def _clear(eyes, photos, shots=_SHOTS):
-    search = FaceSearch(shots, photos, (1920, 1080), eyes, lambda _asset: True)
+    search = FaceSearch(shots, photos, (1920, 1080), eyes, lambda _asset: True, eq)
     return search.clear("kit", _SINCE_LOCAL, _UNTIL_LOCAL)
 
 
@@ -236,3 +243,62 @@ def test_a_wall_of_faces_shows_nobody_beside_them():
 
 def test_without_a_detector_there_are_no_faces():
     assert _clear(_Eyes(there=False), [_photo(40)]) == {}
+
+
+def _month_of_faces(tmp_path):
+    source = library(tmp_path, days=31, product="person_spotlight")
+    for asset in source.assets.values():
+        asset.people = [_KIT]
+        asset.width, asset.height = 1500, 2000
+    case = replace(
+        source.case,
+        people=("Kit",),
+        celebrated_birthday="05-31",
+        resolved_person_condition=PersonExpression("person", value="kit"),
+    )
+    return replace(source, case=case, film_screen=FilmScreen((1080, 1920), "blur"))
+
+
+def _passage(source, preview=_apart):
+    # A settled film with a few photos each week, including one on the last day.
+    keys = [f"d{day:03d}-m0-p0" for day in range(0, 31, 3)]
+    cut = [{"asset_id": key, "kind": "still", "seconds": 4.0} for key in keys]
+    material = searched(source, cut, eyes=_Eyes(), thumbnail_hash=preview)
+    shots = tuple(CutShot(key, 4.0, taken_at=source.assets[key].local_taken_at) for key in keys)
+    return next(FacePassage().units(SettledCut(shots, 6.5, material=material)))
+
+
+def test_a_face_does_not_show_the_same_photo_on_two_days(tmp_path):
+    source = _month_of_faces(tmp_path)
+    before = _passage(source)
+    first, later = before.extra[3], before.extra[-3]
+
+    # Different IDs and dates for two copies of the very same photo.
+    def preview(key):
+        return _apart(first if key == later else key)
+
+    after = _passage(source, preview)
+    assert len({preview(key) for key in after.extra}) == len(after.extra)
+    assert len(after.extra) == len(before.extra)
+    assert after.chosen == before.chosen
+
+
+def test_faces_replacing_a_copy_still_have_to_pass_the_films_checks(tmp_path):
+    source = on_a_nas(_month_of_faces(tmp_path), audience="shareable")
+    before = _passage(source)
+    early, later = before.extra[3], before.extra[-3]
+
+    def preview(key):
+        return _apart(early if key == later else key)
+
+    after = _passage(source, preview)
+    [replacement] = set(after.extra) - set(before.extra)
+    hidden, private, blurred = before.extra[6:9]
+    source.assets[hidden].visibility = "hidden"
+    heads(source, private, venue="bedroom")
+    source.annotations[blurred] += " | SOFT (blurry)"
+    source.shareability_flags[replacement] = (FlagRow(replacement, "review", "", "owner"),)
+
+    shared = _passage(source, preview)
+    assert not {hidden, private, blurred, replacement, later}.intersection(shared.extra)
+    assert shared.chosen == before.chosen

@@ -16,6 +16,7 @@ from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.preparation_fallbacks import note_fallback
 from immich_memories.processing.render_control import check_render_stopped
 from immich_memories.progress_text import Stage, coded
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -34,9 +35,6 @@ if TYPE_CHECKING:
     from immich_memories.processing.probe_cache import ProbeCache
 
 logger = logging.getLogger(__name__)
-
-# Minimum clip duration filter (matches UI pipeline)
-MIN_CLIP_DURATION = 1.5
 
 
 def _reject(message: str, offenders: Iterable[str]) -> None:
@@ -841,7 +839,7 @@ def cleanup_temp_dirs(output_dir: Path) -> None:
             mastered.unlink()
 
 
-def assets_to_clips(assets: list, *, min_duration: float = MIN_CLIP_DURATION) -> list:
+def assets_to_clips(assets: list, *, min_duration: float = MIN_MOTION_SECONDS) -> list:
     """Convert metadata to timed clips; a zero minimum leaves admission to the editor."""
     from immich_memories.api.models import VideoClipInfo
 

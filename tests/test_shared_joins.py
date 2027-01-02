@@ -209,6 +209,29 @@ def _jpeg(picture):
     return cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tobytes()
 
 
+@pytest.mark.parametrize("blank_at", [1, 2], ids=["outgoing", "incoming"])
+def test_a_blank_shot_gets_a_plain_cut_but_a_dark_picture_with_detail_can_have_a_join(blank_at):
+    # The only possible join is between shots 1 and 2. Both previews average the same grey.
+    flat = np.full((180, 320), 20, np.uint8)
+    stripes = flat.copy()
+    stripes[:, :160], stripes[:, 160:] = 0, 40
+    dark = look_of(_jpeg(stripes), (), ())
+    blank = look_of(_jpeg(flat), (), ())
+
+    assert _units(_cut(dark, count=3))
+    assert not _units(_cut(lambda n: blank if n == blank_at else dark, count=3))
+
+
+def test_a_join_needs_more_than_sensor_noise_in_the_dark():
+    night = np.random.default_rng(42).integers(0, 16, (180, 320), np.uint8)
+    noise = look_of(_jpeg(night), (), ())
+    night[60:100, 120:180] = 170
+    lit = look_of(_jpeg(night), (), ())
+
+    assert _units(_cut(lit, count=3))
+    assert not _units(_cut(lambda n: noise if n == 2 else lit, count=3))
+
+
 def test_a_picture_is_read_for_its_shape_its_faces_and_what_goes_on():
     noise = np.random.default_rng(1).integers(90, 200, (300, 600, 1), np.uint8).repeat(3, axis=2)
     dark = np.full((600, 300, 3), 20, np.uint8)

@@ -72,7 +72,7 @@ work in.
 ### Effects are there, and off
 
 1.3.0 can add effects to a film. They are off by default: set `effects.level: auto` to try them.
-The effects sections below say what they change; until you turn them on, your films stay as they are.
+Even with effects off, the app can pick different pictures and HDR photos can look brighter in a standard film.
 
 ### No genre is refused for you any more
 
@@ -217,6 +217,12 @@ old level, pass `--music-volume 0.5` or set the slider to 50%.
 A video an app already put a soundtrack on (it names no camera, under a name no camera writes) now plays
 without its own sound, under the film's song. Before, the song stepped aside for it. Star the video in
 Immich to keep its sound.
+
+### Every moving shot plays for at least 2 seconds
+
+Videos and Live Photos now share one shortest length, 2 seconds. A Live Photo used to need 2.5, so more
+of them move now. If you set `advanced.analysis.live_photo_min_clip_seconds` yourself, your value still
+applies. A film that doesn't fit its length leaves a shot out; it used to fail.
 
 ### Every film plays equally loud
 
@@ -370,8 +376,9 @@ its film as before. A film or request you start meanwhile stops it. See
 ### Automation skips a film that comes out too thin
 
 A scheduled run used to make whatever its candidate gave, down to two photos in 16 seconds. It now
-checks the cut before rendering: one that shows less than half of what its film type aims for is
-not made (30 seconds is always enough), and the run tries its next candidate, up to three. If all
+checks the cut before rendering. A special day needs 30 seconds of pictures and video, excluding
+titles and maps. Other films need half their target length after titles, up to 30 seconds.
+If a cut falls short, the run tries its next candidate, up to three in all. If all
 three are too thin, there is no film that day and the run says so. A candidate passed over sits out
 for 7 days. `auto run`, `auto status` and the log give the reason.
 
@@ -572,7 +579,7 @@ Mac builds after 2.2.2, and MLX runs on Apple Silicon only. So on an Intel Mac:
 
 - pictures are prepared from their metadata only: no picture checks, detectors or family-viewing
   pre-screen, and every picture is held to family viewing;
-- there is no Demucs, no local MLX model and no animated title effects;
+- there is no Demucs, no local MLX model and no GPU title effects.
 - rendering, titles, maps, the bundled music, upload and the web UI work as before.
 
 Upgrade with the extras that install there, keeping your version and any other options:
@@ -766,7 +773,7 @@ your value does until 2.0 depends on the key; in 2.0 none of them is read. Delet
 | `speech.vad_threshold` | your value still applies | fixed at 0.25 |
 | `speech.min_silence_ms` | your value still applies | fixed at 200 ms |
 | `analysis.live_photo_merge_window_seconds` | your value still applies | fixed at 10 s |
-| `analysis.live_photo_min_clip_seconds` | your value still applies | fixed at 2.5 s |
+| `analysis.live_photo_min_clip_seconds` | your value still applies | fixed at 2 s |
 | `photos.burst_window_seconds` | your value still applies | fixed at 300 s |
 | `photos.burst_hash_threshold` | your value still applies | fixed at 8 bits |
 | `title_screens.map_move_min_seconds` | your value still applies | fixed at 6 s |

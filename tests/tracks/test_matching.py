@@ -15,13 +15,13 @@ from immich_memories.timeperiod import DateRange
 from immich_memories.tracks.clocks import PictureFix
 from immich_memories.tracks.files import Span
 from immich_memories.tracks.library import TrackLibrary
-from immich_memories.tracks.matching import match_tracks
+from immich_memories.tracks.matching import match_tracks, outing_of_the_day, standout_outings
 from immich_memories.tracks.outings import Special, outings_in
 from immich_memories.tracks.routes import day_record
 from immich_memories.tracks.rules import SportFamily
 from immich_memories.tracks.saved_routes import day_from_record, load_film_routes
 from immich_memories.tracks.standing_out import History
-from tests.tracks.outings import PHONE, days, film, keep, loop, out, photos
+from tests.tracks.outings import OFFICIAL, PHONE, days, film, keep, loop, out, photos
 from tests.tracks.synthetic import LAT, LON, START, Fix, fit, gpx, north, ride
 
 
@@ -43,6 +43,55 @@ def test_a_photographed_day_out_is_matched_by_itself(tracks):
     assert day.day == date(2024, 6, 1)
     assert day.metres == pytest.approx(25_000, rel=0.01)
     assert day.pieces[0].line.metres == pytest.approx(25_000, rel=0.01)
+
+
+@pytest.mark.parametrize(("on_the_way", "most"), [(22, True), (20, False), (5, False)])
+def test_the_walk_counts_against_all_forty_pictures_of_the_day(tracks, on_the_way, most):
+    walk = out(2)
+    keep(tracks, "walk", walk, "walking")
+    along = photos(walk, on_the_way)
+    party = photos(out(1, at_km=20, hour=4), 40 - on_the_way, name="party")
+    shown = frozenset(p.asset_id for p in along[:5] + party[:5])
+
+    routes, _ = match_tracks(tracks, replace(film(along + party), is_one_event=True, shown=shown))
+
+    (day,) = routes.days
+    assert day.pictures_taken == on_the_way
+    assert day.most_of_its_day is most
+
+
+def test_pictures_back_at_the_hotel_do_not_make_it_a_ride_day(tracks):
+    route = loop(120, kmh=24)
+    keep(tracks, "ride", route, "cycling")
+    along = photos(route, 20)
+    end = route[-1].time.timestamp()
+    hotel = [
+        PictureFix(f"hotel-{i}", end + (3 + 6 * i / 119) * 3600, 0, (LAT, LON), PHONE)
+        for i in range(120)
+    ]
+    recorded = outings_in(tracks.refresh().tracks)
+    day = film(along + hotel)
+
+    assert standout_outings(tracks, recorded, day) == {}
+    found = standout_outings(tracks, recorded, replace(day, is_one_event=True))
+    assert found[START.date()].members == {p.asset_id for p in along}
+    assert outing_of_the_day(tracks, recorded, day, START.date()) is None
+
+
+def test_a_known_photographers_export_counts_three_hours_late_but_not_six(tracks):
+    route = loop(120, kmh=24)
+    keep(tracks, "ride", route, "cycling")
+    along = photos(route, 20)
+    late = [
+        PictureFix(f"export-{h}", route[-1].time.timestamp() + h * 3600, 0, (LAT, LON), OFFICIAL)
+        for h in (3, 6)
+    ]
+    recorded = outings_in(tracks.refresh().tracks)
+    day = replace(film(along + late), is_one_event=True)
+
+    outing = standout_outings(tracks, recorded, day)[START.date()]
+
+    assert outing.members == {p.asset_id for p in [*along, late[0]]}
 
 
 def test_somebody_elses_ride_during_my_pictures_is_not_mine(tracks):
@@ -171,6 +220,88 @@ def test_an_outing_recorded_in_pieces_is_judged_as_one(tracks):
     assert shares[13] < 30 / 55 < shares[14]
 
 
+EASY_RIDE = (9, 16, 110)
+RACE = (40, 34, 228)
+
+
+def record_parts(tracks, *parts, sport="cycling"):
+    """Kilometres, km/h and watts for each recording, with a quarter hour between them."""
+    at_km = hour = 0.0
+    recorded = []
+    for km, kmh, watts in parts:
+        fixes = out(km, kmh=kmh, hour=hour, at_km=at_km)
+        fixes = [replace(f, watts=watts, bpm=0) for f in fixes]
+        data = gpx(fixes, sport=sport, metres=abs(km) * 1000, seconds=km / kmh * 3600)
+        tracks.add(data, f"part-{len(recorded)}.gpx")
+        recorded.append(fixes)
+        at_km += km
+        hour += km / kmh + 0.25
+    return recorded
+
+
+@pytest.mark.parametrize(
+    ("parts", "picture_before", "late"),
+    [
+        pytest.param((EASY_RIDE, RACE), False, 0, id="warm-up"),
+        pytest.param((EASY_RIDE, RACE), True, 0, id="photographed-warm-up"),
+        pytest.param((RACE, EASY_RIDE), False, 0, id="ride-home"),
+        pytest.param((EASY_RIDE, RACE, EASY_RIDE), False, 0, id="warm-up-and-cool-down"),
+        pytest.param((EASY_RIDE, RACE), False, 3600, id="camera-an-hour-ahead"),
+    ],
+)
+def test_only_the_race_counts(tracks, parts, picture_before, late):
+    recorded = record_parts(tracks, *parts)
+    race = recorded[parts.index(RACE)]
+    taken = photos(race, 12, late=late)
+    if picture_before:
+        taken += photos(recorded[0], 1)
+
+    routes, _ = match_tracks(tracks, replace(film(taken), is_one_event=True))
+
+    (day,) = routes.days
+    assert [round(piece.line.metres / 1000) for piece in day.pieces] == [40]
+    assert day.metres == 40_000
+    assert day.pieces[0].line.start == race[0].time.timestamp() + late
+    assert day.pieces[0].part.clock_difference == late
+
+
+@pytest.mark.parametrize(
+    ("race_pictures", "reason"),
+    [(0, "pictures_taken_elsewhere"), (1, "same_outing_recorded_twice")],
+)
+def test_only_pictures_on_the_race_count_against_an_overlapping_run(tracks, race_pictures, reason):
+    warm_up, race = record_parts(tracks, EASY_RIDE, RACE)
+    run = out(10, kmh=10, hour=1, at_km=100)
+    keep(tracks, "run", run, "running")
+    taken = photos(warm_up, 6) + photos(race, race_pictures) + photos(run, 5)
+
+    routes, tally = match_tracks(tracks, replace(film(taken), is_one_event=True))
+
+    (day,) = routes.days
+    assert (day.sport, day.pictures_taken) == (SportFamily.RUN, 5)
+    assert tally.not_used == {reason: 1}
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "sport", "one_event"),
+    [
+        pytest.param((7.5, 5, None), (12, 5.1, None), "hiking", True, id="hike"),
+        pytest.param((142, 20, None), (147, 27.8, None), "cycling", True, id="long-ride"),
+        pytest.param((9, 16, 260), RACE, "cycling", True, id="hard-climb"),
+        pytest.param(EASY_RIDE, (-9, -34, 228), "cycling", True, id="there-and-back"),
+        pytest.param(EASY_RIDE, RACE, "cycling", False, id="longer-film"),
+    ],
+)
+def test_both_parts_stay(tracks, first, second, sport, one_event):
+    _, last = record_parts(tracks, first, second, sport=sport)
+
+    routes, _ = match_tracks(tracks, replace(film(photos(last, 12)), is_one_event=one_event))
+
+    (day,) = routes.days
+    assert len(day.pieces) == 2
+    assert day.metres == (first[0] + abs(second[0])) * 1000
+
+
 @pytest.mark.parametrize(
     ("minutes", "metres", "second_sport"),
     [(125, 0, "cycling"), (60, 900, "cycling"), (60, 0, "hiking")],
@@ -266,6 +397,18 @@ def test_a_saved_way_to_move_nobody_knows_any_more_is_told_in_the_general_way(tr
     assert again.sport is SportFamily.OTHER
 
 
+def test_an_old_cut_leaves_the_subject_of_the_film_to_its_shots(tracks):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    routes, _ = match_tracks(tracks, film(photos(walk, 30)))
+    record = day_record(routes.days[0])
+    record.pop("most_of_its_day", None)
+
+    again = day_from_record(record, [(piece.line, piece.part) for piece in routes.pieces])
+
+    assert again.most_of_its_day is False
+
+
 def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
     walk = out(25)
     keep(tracks, "day", walk)
@@ -289,6 +432,7 @@ def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
         "event_checked",
         "pictures",
         "pictures_taken",
+        "most_of_its_day",
         "metres",
         "climb",
     ):
@@ -301,15 +445,15 @@ def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
 
 def test_a_day_climbs_what_its_files_say_and_nothing_once_one_is_gone(tracks, tmp_path):
     morning, afternoon = out(10), out(10, at_km=10, hour=3)
-    for name, fixes, climb in (("morning", morning, 640), ("afternoon", afternoon, 100)):
+    for name, fixes, climb in (("morning", morning, 240), ("afternoon", afternoon, 100)):
         (tracks.folder / f"{name}.gpx").write_bytes(gpx(fixes, sport="hiking", climb=climb))
 
     routes, _ = match_tracks(tracks, film(photos(morning + afternoon, 30)))
     routes.save(tmp_path)
 
     (day,) = routes.days
-    assert day.climb == 740
-    assert load_film_routes(tmp_path, tracks).days[0].climb == 740
+    assert day.climb == 340
+    assert load_film_routes(tmp_path, tracks).days[0].climb == 340
     tracks.delete(routes.pieces[1].part.track_id)
     (rest,) = load_film_routes(tmp_path, tracks).days
     assert (len(rest.pieces), rest.climb) == (1, None)

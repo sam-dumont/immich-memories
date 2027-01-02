@@ -95,6 +95,21 @@ msgstr "{distance} gravel"
 msgid "surface.sand"
 msgstr "{distance} zand"
 
+msgid "part.road"
+msgstr "Weg — {name}"
+
+msgid "part.climb"
+msgstr "Klim"
+
+msgid "part.descent"
+msgstr "Afdaling"
+
+msgid "part.speed"
+msgstr "Snelste stuk"
+
+msgid "part.power"
+msgstr "Zwaarste stuk"
+
 msgid "figure.average_speed"
 msgstr "gemiddeld {speed}"
 
@@ -372,3 +387,45 @@ msgstr "Fout: {error}"
 
 msgid "notify.body.warning"
 msgstr "Waarschuwing: {warning}"
+
+msgid "outing.ride"
+msgstr "Fietstocht"
+
+msgid "outing.run"
+msgstr "Hardlopen"
+
+msgid "outing.walk"
+msgstr "Wandeling"
+
+msgid "outing.hike"
+msgstr "Wandeltocht"
+
+msgid "outing.ski"
+msgstr "Skiën"
+
+msgid "outing.other"
+msgstr "Uitstap"
+
+msgid "venue.ride_circuit"
+msgstr "Fietsen op {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Rijtraining"
+
+msgid "venue.circuit"
+msgstr "Circuit"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Wielerbaan"
+
+msgid "venue.ski"
+msgstr "Skigebied"
+
+msgid "venue.climbing"
+msgstr "Klimhal"
+
+msgid "venue.park"
+msgstr "Pretpark"

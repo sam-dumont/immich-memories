@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
+from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.processing.group_curves import FRAME, Move, calm
 from immich_memories.processing.group_grids import WIDE, frame_of
 from immich_memories.processing.group_leans import own_lean, swung
@@ -22,6 +23,7 @@ from immich_memories.processing.group_scene import (
     GroupMoments,
     MainPicture,
     Moment,
+    NoPlace,
     Place,
     Pose,
     ScenePicture,
@@ -44,6 +46,10 @@ _FROM_FACES, _FROM_EDGE = 20.0, 40.0
 # With less room than this a picture is too small to be worth it.
 _LEAST_ROOM = 420.0
 _DARKER = 0.14
+
+
+class _Crowded(NoPlace):
+    why = "leaves no room for other pictures"
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,16 +123,24 @@ class _InsetRun:
         )
 
 
+def _faces(picture: ScenePicture, photo: MainPicture, lasts: float) -> list[FaceBox]:
+    # The window stays put while the photo moves. Each face edge travels between
+    # its positions at the ends of the move, so keep both clear.
+    return [
+        pose.crop.within(face)
+        for pose in (photo.alone(0, lasts), photo.alone(lasts, lasts))
+        for face in picture.faces
+    ]
+
+
 def _free_part(
     canvas: tuple[float, float], picture: ScenePicture, photo: MainPicture, lasts: float
 ) -> tuple[float, float]:
     """The middle of the largest free part, under or over the faces, and how high it is."""
-    seen = photo.alone(lasts, lasts)
-    top = seen.y - seen.height / 2
-    shown = [seen.crop.within(face) for face in picture.faces]
+    top = photo.whole.y - photo.height / 2
     rows = [
-        (top + face.y1 * seen.height, top + face.y2 * seen.height)
-        for face in shown
+        (top + face.y1 * photo.height, top + face.y2 * photo.height)
+        for face in _faces(picture, photo, lasts)
         if face.area > 0
     ] or [(0.0, canvas[1] / 2)]
     lowest = max(y2 + 0.12 * (y2 - y1) for y1, y2 in rows)
@@ -147,12 +161,10 @@ def _free_side(
 ) -> tuple[float, float]:
     """The same on a wide film: the middle of the larger free side, and how wide it is. Without a
     face the seed says which."""
-    seen = photo.alone(lasts, lasts)
-    left = seen.x - seen.width / 2
-    shown = [seen.crop.within(face) for face in picture.faces]
+    left = photo.whole.x - photo.width / 2
     sides = [
-        (left + face.x1 * seen.width, left + face.x2 * seen.width)
-        for face in shown
+        (left + face.x1 * photo.width, left + face.x2 * photo.width)
+        for face in _faces(picture, photo, lasts)
         if face.area > 0
     ] or [rng.choice([(0.0, canvas[0] / 2), (canvas[0] / 2, canvas[0])])]
     first = min(x1 - 0.2 * (x2 - x1) for x1, x2 in sides)
@@ -183,7 +195,7 @@ def inset_run(
     else:
         middle, room = _free_part(canvas, pictures[photo.index], photo, moments.seconds)
     if room < _LEAST_ROOM:
-        raise ValueError("The faces leave no room for other pictures")
+        raise _Crowded([photo.index])
     sizes = [_WIDE if row.aspect > 1 else _UPRIGHT for row in pictures]
     shapes = [width / height for width, height in sizes]
     shapes[photo.index] = pictures[photo.index].aspect

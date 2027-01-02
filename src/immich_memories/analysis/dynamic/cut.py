@@ -15,7 +15,10 @@ from immich_memories.analysis.dynamic.planned import PlannedEffects
 from immich_memories.analysis.dynamic.units import Passage
 from immich_memories.analysis.film.material import LONGEST_STILL_SECONDS
 from immich_memories.analysis.structure.group_material import GroupMaterial
+from immich_memories.planning.memory_length import LONGEST_FILM_SECONDS
 from immich_memories.processing.join_policy import ShotFacts, overlap_seconds, smart_join
+from immich_memories.processing.shot_layout import SharedSlot
+from immich_memories.processing.slot_timing import SlotTiming, slot_entrances
 
 if TYPE_CHECKING:
     from immich_memories.analysis.clips.peak_action import Action
@@ -128,10 +131,22 @@ class SettledCut:
     video: Callable[[str], MovingVideo | None] = field(default=_unseen, compare=False)
     # The pixels of a photo of the cut; None for a video, and without a preview.
     photo: Callable[[str], OpenedPhoto | None] = field(default=_unseen, compare=False)
+    # Only the original can say whether the photo has usable depth.
+    has_depth: Callable[[str], bool] = field(default=lambda _asset_id: False, compare=False)
     # Reads who walks through a video, for a maker that asks; None where nothing can.
     walks: WalkReadings | None = field(default=None, compare=False)
     # The part of its clip a video shows and the action in it, the same way; None without one.
     action: Callable[[str], tuple[ShotPart, Action] | None] = field(default=_unseen, compare=False)
+    camera_shifts: Callable[[ShotPart], list[tuple[float, float]]] | None = field(
+        default=None, compare=False
+    )
+
+    # The settled timeline may shorten cards. None keeps the configured times.
+    title_seconds: float | None = None
+    divider_seconds: float | None = None
+    ending_seconds: float | None = None
+    # The whole film, cards included. Slots may run past it up to ten minutes.
+    target_seconds: float | None = None
 
     @property
     def smart_joins(self) -> bool:
@@ -156,7 +171,26 @@ class SettledCut:
     @property
     def unused_seconds(self) -> float:
         """What selection was allowed and found no pictures for."""
-        return max(0.0, self.allowed_seconds - self.seconds)
+        left = self.allowed_seconds - self.seconds
+        target = self.target_seconds or self.allowed_seconds
+        if left <= 0 or target > LONGEST_FILM_SECONDS or not any(shot.slot for shot in self.shots):
+            return max(0.0, left)
+        # A slot frees all but its longest shot. Its entrance, exit and time to
+        # look at the other photos already have a claim on those seconds.
+        screens = self.screens()
+        slots = {
+            i: SharedSlot.of((s.asset_id, s.seconds, s.moving) for s in screen)
+            for i, screen in enumerate(screens)
+            if len(screen) > 1
+        }
+        entrances = slot_entrances(tuple(slots.values()))
+        extra = 0.0
+        for (i, slot), entrance in zip(slots.items(), entrances, strict=True):
+            before = screens[i - 1][-1].overlap_after if i else 0.0
+            after = screens[i][-1].overlap_after
+            extra += SlotTiming.of(slot, before, after, entrance).seconds - slot.seconds
+        beyond = max(0.0, LONGEST_FILM_SECONDS - target - self.may_grow)
+        return max(0.0, left - max(0.0, extra - beyond))
 
     def with_its_fades(self) -> SettledCut:
         """The cut with the fades its shots have where they stand now, in a film that reads them

@@ -1,6 +1,6 @@
 """Groups with extra pictures, from the search beside a real film to its finished file.
 
-No effect of this version makes one, so the child gets a throwaway maker and drawer: a group is
+The child gets a simple maker and drawer so the test knows exactly when each photo appears. A group is
 one photo of the film and one extra picture that comes in over its right half.
 """
 
@@ -31,6 +31,7 @@ from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic import step
 from immich_memories.analysis.dynamic.rules import wall_clock
 from immich_memories.analysis.dynamic.units import Need, Picture, Unit
+from tests.integration.features.film_slice import COLOURS
 
 
 class Groups:
@@ -40,7 +41,9 @@ class Groups:
     def units(self, cut):
         shots, last = cut.shots, None
         starred = {row.asset_id: row.starred for row in cut.material.photos}
-        for at, shot in enumerate(shots):
+        # Give each group a preceding shot. The opening title has a fixed length,
+        # so its cut to the first photo cannot move to the beat.
+        for at, shot in enumerate(shots[1:], 1):
             # The shots around a group stay, so that it stands beside them. A silent Live Photo could
             # be in a group: here it plays beside one.
             if shot.asset_id not in starred or shot.moving or at - 1 == last:
@@ -50,6 +53,8 @@ class Groups:
             # Past a place card on either side, an extra picture would be from another place.
             fits = [
                 row for row in cut.material.extras if row.beside == shot.asset_id
+                # The test reads the two photos by colour. The palette repeats after 24 stills.
+                and COLOURS.get(row.asset_id) != COLOURS.get(shot.asset_id)
                 and not (shot.card and wall_clock(row.taken.isoformat()) < shot.taken_at)
                 and not (ends and wall_clock(row.taken.isoformat()) > shot.taken_at)
             ]
@@ -85,7 +90,7 @@ def halves(asked, clips, studio):
     return replace(clips[0], path=path, duration=asked.seconds)
 
 
-# WHY: no maker or drawer of this version uses extra pictures, and without one nothing asks.
+# WHY: the right half must stay empty until the third beat of every group.
 step._MAKERS = (lambda _film: Groups(),)
 generate_dynamic._DRAWERS = {"halves": halves}
 """
@@ -114,7 +119,8 @@ def _assert_every_group_plays(film: FilmSlice) -> None:
 def test_groups_beside_a_photo_a_pair_and_a_card_play_in_the_film_and_when_it_is_made_again(
     tmp_path, library, outbound_trap: OutboundTrap
 ):
-    trip = ("--memory-type", "trip", "--year", "2025", "--trip-index", "1", "--duration", "60")
+    # The short trip can have only wide stills, leaving no pair beside a group.
+    trip = ("--memory-type", "trip", "--year", "2025", "--trip-index", "1", "--duration", "120")
     film = make_film(
         tmp_path, library, *trip, "--include-photos", effects=_GROUPS, env=outbound_trap.env()
     )
@@ -131,7 +137,8 @@ def test_groups_beside_a_video_come_in_on_the_beat_of_the_song(
 ):
     song = tmp_path / "song.wav"
     beats = click_track(song, bpm)
-    year = ("--memory-type", "year_in_review", "--year", "2025", "--duration", "30")
+    # Leave room for both video and groups in the year. A short cut can miss that join.
+    year = ("--memory-type", "year_in_review", "--year", "2025", "--duration", "75")
     film = make_film(
         tmp_path, library, *year, "--include-photos",
         effects=_GROUPS, music=song, env=outbound_trap.env(),

@@ -79,12 +79,14 @@ def film(tmp_path, monkeypatch):
     (tmp_path / "source-snapshot.private.json").write_text(
         json.dumps({"owner_excluded_asset_ids": ["excluded"]})
     )
+    config = Config()
+    config.cache.directory = str(tmp_path / "cache")
     params = SimpleNamespace(
         clips=[SimpleNamespace(asset=asset) for asset in assets],
         client=library,
         original_audio=True,
         recorded_music=True,
-        config=Config(),
+        config=config,
         editorial_attempt_dir=tmp_path,
         clip_segments={"shown": (2.0, 7.0)},
         editorial_selections=(),
@@ -132,7 +134,82 @@ def test_an_edited_video_and_one_the_owner_excluded_are_never_heard(film):
     assert params.client.fetched == ["shown", "unseen"]
 
 
-def test_a_film_nobody_chose_for_gets_a_song_and_downloads_nothing(film):
+def _performance(config, *names):
+    from immich_memories.cache.embedding_cache import HeadFactStore
+    from immich_memories.db import open_store
+    from immich_memories.triage.activity import ACTIVITY_HEAD
+    from immich_memories.triage.heads import HeadFact
+
+    version = config.editorial.active_head_versions[ACTIVITY_HEAD]
+    fact = HeadFact(ACTIVITY_HEAD, "performing", 0.9, version)
+    HeadFactStore(open_store(config)).remember_facts(
+        {name: [fact] for name in names}, encoder_key="test"
+    )
+
+
+def test_auto_plays_a_performance_that_fills_most_of_the_screen_time(film):
+    params, planned, folder = film
+    params.recorded_music = None
+    _performance(params.config, "shown", "p2")
+    planned.update(shown=(5.0, 7.0), p2=(12.0, 7.0), p3=(19.0, 1.0))
+
+    music = recorded_music(params, planned, 25.0, folder)
+
+    assert music is not None
+    assert ("shown", 2.0, 14.0) in _played(music, planned)
+
+
+@pytest.mark.parametrize(("heard_until", "plays"), [(9.0, False), (9.5, True)])
+def test_auto_needs_music_in_three_quarters_of_what_will_play(
+    film, monkeypatch, heard_until, plays
+):
+    params, _, folder = film
+    params.recorded_music = None
+    _performance(params.config, "shown")
+    # The clip starts at 2 s. Music before the cut and on other videos doesn't count.
+    monkeypatch.setitem(_LENGTHS, "shown", heard_until)
+
+    music = recorded_music(params, {"shown": (0.0, 10.0)}, 10.0, folder)
+
+    assert (music is not None) == plays
+
+
+def test_auto_counts_a_shared_slot_once_and_stops_at_the_next_cut(film):
+    params, planned, folder = film
+    params.recorded_music = None
+    _performance(params.config, "p1", "p2", "shown")
+    # Two pictures share 5 s. The video fades into the next photo after 7.5 s.
+    planned.update(p2=(0.0, 5.0), shown=(5.0, 8.0), p3=(12.5, 7.5))
+
+    assert recorded_music(params, planned, 25.0, folder) is None
+    assert params.client.fetched == []
+
+
+@pytest.mark.parametrize(("asked", "configured"), [(False, "auto"), (None, "song")])
+def test_one_song_wins_even_for_a_performance(film, asked, configured):
+    params, planned, folder = film
+    params.recorded_music = asked
+    params.config.audio.soundtrack = configured
+    _performance(params.config, *planned)
+
+    assert recorded_music(params, planned, 25.0, folder) is None
+    assert params.client.fetched == []
+
+
+def test_auto_never_reopens_a_store_to_check_for_a_performance(film):
+    from immich_memories.db import close_stores, opened_store
+
+    params, planned, folder = film
+    params.recorded_music = None
+    _performance(params.config, *planned)
+    close_stores()
+
+    assert recorded_music(params, planned, 25.0, folder) is None
+    assert opened_store(params.config) is None
+    assert params.client.fetched == []
+
+
+def test_auto_without_performance_evidence_gets_a_song_and_downloads_nothing(film):
     params, planned, folder = film
     params.recorded_music = None
 
@@ -166,12 +243,16 @@ def test_a_film_without_its_clips_sound_gets_a_song(film):
     assert recorded_music(params, planned, 25.0, folder) is None
 
 
-def test_too_little_music_leaves_the_film_to_a_song(film):
+@pytest.mark.parametrize("asked", [None, True])
+def test_too_little_music_leaves_the_film_to_a_song(film, asked):
     params, planned, folder = film
+    params.recorded_music = asked
+    _performance(params.config, *planned)
     params.client.videos = params.client.videos[:1]
     long = {name: (start * 6, held * 6) for name, (start, held) in planned.items()}
 
     assert recorded_music(params, long, 150.0, folder) is None
+    assert params.client.fetched == ["shown"]
 
 
 def test_cuts_count_from_the_beat_where_each_recording_starts(monkeypatch, tmp_path):

@@ -24,6 +24,8 @@ def _recorded(start: datetime, hours: float, start_lon: float, end_lon: float) -
             50.0 + 0.2 * np.sin(np.pi * m / minutes),
             start_lon + (end_lon - start_lon) * m / minutes,
             None,
+            None,
+            None,
         )
         for m in range(minutes + 1)
     )

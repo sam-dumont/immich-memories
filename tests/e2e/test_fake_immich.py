@@ -6,6 +6,7 @@ import json
 import subprocess
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date, datetime
 from itertools import combinations
 from pathlib import Path
@@ -22,7 +23,8 @@ from immich_memories.api.compatibility import ResolvedApiVersion
 from immich_memories.api.generated_asset_tags import GENERATED_MEMORY_TAG
 from immich_memories.api.immich import ImmichAuthError, SyncImmichClient
 from immich_memories.api.models import Asset, AssetType
-from immich_memories.generate_clips import MIN_CLIP_DURATION, assets_to_clips
+from immich_memories.generate_clips import assets_to_clips
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 from immich_memories.timeperiod import calendar_year
 from tests.e2e import fake_immich
 from tests.e2e.fake_immich import FakeImmichServer
@@ -304,7 +306,7 @@ def test_the_generate_clip_conversion_keeps_every_fake_video(fake_immich_server)
     clips = assets_to_clips(_on_timeline(assets), min_duration=0.0)
 
     assert [clip.asset.id for clip in clips] == _VIDEO_IDS
-    assert all(clip.duration_seconds >= MIN_CLIP_DURATION for clip in clips)
+    assert all(clip.duration_seconds >= MIN_MOTION_SECONDS for clip in clips)
 
 
 def test_original_and_playback_downloads_are_valid_h264_sdr_media(
@@ -593,3 +595,27 @@ def test_the_edited_picture_answers_its_edit_and_others_none(fake_immich_server)
             fake_immich.IMMICH_EDIT
         )
         assert client.get_asset_edits(plain.asset_id) == []
+
+
+def test_a_held_copy_of_an_edited_picture_serves_the_mirror_and_its_preview(
+    fake_immich_server, tmp_path
+):
+    from tests.integration.features.film_probe import warm_side
+
+    source = next(p for p in LIBRARY if p.edited)
+    first = replace(source, asset_id="held-first", source_id=source.asset_id)
+    copy = replace(first, asset_id="held-copy", source_id=first.asset_id)
+    server = FakeImmichServer.start(tmp_path, media_of=fake_immich_server, held=(first, copy))
+    try:
+        with httpx.Client(
+            base_url=server.base_url, headers={"x-api-key": server.api_key}
+        ) as client:
+            url = f"/api/assets/{copy.asset_id}"
+            edited = client.get(f"{url}/original?edited=true").raise_for_status().content
+            preview = client.get(f"{url}/thumbnail?edited=true").raise_for_status().content
+        shown = tmp_path / "edited.jpg"
+        shown.write_bytes(edited)
+        assert warm_side(shown) * warm_side(server.original(copy.asset_id)) < 0
+        assert preview == edited
+    finally:
+        server.close()

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from itertools import chain
 from typing import Any
 
+from immich_memories.analysis.facts.clearest_face import no_faces
 from immich_memories.analysis.preparation.subject_sharpness import (
     FACE_BLURRED,
     FACE_SHARP,
@@ -33,6 +34,11 @@ from immich_memories.analysis.stories.rule_quality import SOFT
 from immich_memories.analysis.stories.rule_reader import NO_CLEAN_PICTURE
 from immich_memories.analysis.stories.slots import weight_caps
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
+from immich_memories.analysis.structure.people_and_views import (
+    mark_known_people,
+    needs_people,
+    offer_people,
+)
 from immich_memories.analysis.structure.unvouched_filler import (
     drop_unvouched_filler,
     filler_evidence,
@@ -140,14 +146,32 @@ def _carrier(moment: Sequence[Row], cut: list[Row], room: WaitingRoom) -> Row | 
     return None
 
 
-def fill_free_time(run, source, ports, material, selection, *, row_of, admits, partition_of, limit):
+def fill_free_time(run, source, ports, material, selection, *, gates, partition_of, limit):
     """Offer the waiting moments to a finished film; returns what was read, for its record.
 
     A film with no room asks nothing. One that grows is timed again on its own title budget; the
     shots it had keep their holds, since the new ones only fit the time nobody used.
     """
-    if ports.subject_reading is None:
-        return {}
+
+    def waiting_room():
+        return _waiting_room(run, source, ports, material, selection, gates, partition_of, limit)
+
+    room = None
+    if ports.subject_reading is not None or needs_people(run.carriers):
+        room = waiting_room()
+        seated = offer_people(run.carriers, room)
+        if ports.subject_reading is not None:
+            seated = seat_waiting_moments(seated, room)
+        _keep_additions(run, source, seated)
+
+    # Framing belongs to play_order, once shared screens are frozen. Trimming here
+    # can erase entire days and no waiting picture is guaranteed to fit.
+    for row in run.carriers:
+        mark_known_people(row, source, getattr(ports, "face_view", no_faces))
+    return room.read if room else {}
+
+
+def _waiting_room(run, source, ports, material, selection, gates, partition_of, limit):
     caps = weight_caps(selection.slots)
     # A quiet week with nothing but refused pictures weighs none: it is worth the one shot it
     # was turned down for.
@@ -175,12 +199,14 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
         part = partition_of(str(row["taken"])) if limit is not None else None
         if part is not None and sum(partition_of(str(c["taken"])) == part for c in cut) >= limit:
             return False
-        return bool(drop_unvouched_filler([row], evidence)[0]) and admits(row, cut)
+        if not drop_unvouched_filler([row], evidence)[0]:
+            return False
+        return gates.admits(row, cut=cut, tier_of={}) is None
 
-    room = WaitingRoom(
+    return WaitingRoom(
         units=list(chain.from_iterable(material.units.values())),
         line_of=lambda asset: source.annotations.get(asset, ""),
-        row_of=row_of,
+        row_of=run.row_of,
         resolved=resolved,
         admits=admitted,
         reading=lambda asset: ports.subject_reading(source.assets[asset]),
@@ -189,7 +215,9 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
         budget_of=budget_of,
         seconds_of=run.screen.seconds,
     )
-    seated = seat_waiting_moments(run.carriers, room)
+
+
+def _keep_additions(run, source, seated):
     if len(seated) > len(run.carriers):
         run.carriers = seated
         if source.render_timing is not None:
@@ -197,4 +225,3 @@ def fill_free_time(run, source, ports, material, selection, *, row_of, admits, p
                 seated, source.assets, run.screen_seconds()
             )
             run.final_content_cap = run.render_timeline.content_budget
-    return room.read

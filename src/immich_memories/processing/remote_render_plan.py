@@ -76,6 +76,7 @@ def build_render_request(
         look = _worker_look(look)
     elif effects["routes"] is not None:
         network["overpass_url"] = params.config.network.overpass_url
+        network["overpass_fallback_url"] = params.config.network.overpass_fallback_url
     request = {
         "version": 1,
         "render_attempt": str(uuid4()),
@@ -190,7 +191,14 @@ def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:
 
 def _song_cues(params: GenerationParams) -> dict:
     cues = params.song_cues
-    return {"bars": list(cues.bars), "peak": cues.peak, "moment": cues.moment}
+    return {
+        "bars": list(cues.bars),
+        "peak": cues.peak,
+        "moment": cues.moment,
+        "chapters": [list(chapter) for chapter in cues.chapters],
+        "quiet": [list(stretch) for stretch in cues.quiet],
+        "chorus": [list(stretch) for stretch in cues.chorus],
+    }
 
 
 def _shared_slots(params: GenerationParams) -> dict:

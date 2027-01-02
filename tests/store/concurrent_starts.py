@@ -107,8 +107,8 @@ def _stand_in_generate_child(role: str, config: Any, release: Event, events: Any
     from immich_memories.automation.models import ProcessResult
     from immich_memories.db import open_store
     from immich_memories.tracking.run_tracker import RunTracker
-    from tests.auto_library_fake import last_month
-    from tests.features.automation_library import Library, immich_holding
+    from tests.auto_library_fake import DISCOVERY_DAY, last_month
+    from tests.features.automation_library import Library, immich_holding, today_is
 
     def child(cmd: list[str]) -> ProcessResult:
         flags = dict(arg[2:].split("=", 1) for arg in cmd if arg.startswith("--") and "=" in arg)
@@ -132,6 +132,8 @@ def _stand_in_generate_child(role: str, config: Any, release: Event, events: Any
     library = Library().month(f"{start:%Y-%m}", 80)
     stack = ExitStack()
     stack.enter_context(immich_holding(library))
+    # The timer and trigger need a film to compete for, even on the first of a month.
+    stack.enter_context(today_is(DISCOVERY_DAY))
     # WHY: the `generate` child process; the stand-in opens its run with the real tracker.
     stack.enter_context(patch("immich_memories.automation.runner._execute_generate", child))
     _KEEP.append(stack)

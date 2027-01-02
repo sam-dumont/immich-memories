@@ -64,9 +64,10 @@ class NetworkConfig(BaseModel):
             "Where to look up which race, festival or fair a one-day film shows, when the signs in "
             f"its pictures don't settle it. duckduckgo asks {EVENT_SEARCH_HOST}, without a key: "
             "that site asks programs not to use this page, its terms are unclear and it can stop "
-            "working. Sends the date, up to three places away from home, the sport and the kind "
-            "of event the pictures show, and distances read on signs, then reads up to four public "
-            "pages. Needs a language model and a home base"
+            "working. Sends the date, up to two start or finish towns away from home and "
+            "the sport or kind of event, then reads up to four public "
+            "pages. Never sends your home town. Sends a neighbouring town within about 3 km "
+            "only when the pictures show an event. Needs a home base. A language model is optional"
         ),
     )
 
@@ -80,4 +81,15 @@ class NetworkConfig(BaseModel):
         ),
     )
 
-    _http_url = field_validator("geocoding_url", "overpass_url")(http_url_or_blank)
+    overpass_fallback_url: str = Field(
+        default="",
+        description=(
+            "A second OpenStreetMap (Overpass) server to ask once if the first fails. "
+            "Only read when map_tiles is on and overpass_url is set. Sends the same whole "
+            "squares of a tenth of a degree, never the route. Empty: no second server"
+        ),
+    )
+
+    _http_url = field_validator("geocoding_url", "overpass_url", "overpass_fallback_url")(
+        http_url_or_blank
+    )

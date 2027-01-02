@@ -18,6 +18,7 @@ from statistics import median
 from typing import Any, get_args
 
 from immich_memories import __version__
+from immich_memories.analysis.dynamic.cost import CHAIN, LIVE_HOLD, PARALLAX
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.analysis.stories.replies import WEIGHT_ROLE
 from immich_memories.audio.genre_roster import GENRES
@@ -47,15 +48,22 @@ _EFFECTS = frozenset(
         group_grids.WALL,
         group_grids.MOSAIC,
         group_grids.CAROUSEL,
+        group_grids.STACK,
         group_grids.CLOUD,
         group_grids.LARGE,
         group_grids.ONE_PERSON,
         group_grids.STILLS,
+        group_grids.BURST,
         group_grids.INSET,
+        group_grids.INSET_BURST,
+        group_grids.SPLIT,
         FACE_RUN,
         ROUTE_TILTED,
         ROUTE_ABOVE,
         SPEED_RAMP,
+        LIVE_HOLD,
+        PARALLAX,
+        CHAIN,
         *PLAYED_JOINS,
     }
 )

@@ -125,7 +125,10 @@ def test_a_film_that_fades_has_its_themed_moment_in_time_with_its_song(film: Fil
     """The film fades into the moment and out of it, not inside."""
     song = tmp_path / "song.wav"
     clicks = click_track(song, bpm=96, seconds=150)
-    made = film(*_FADES, music=song)
+    # Only the stills have known colours. Leave out the clips of the lake so both
+    # edges of the passage are changes between two colours we can measure.
+    clips = [p.asset_id for p in LIBRARY if p.is_video and "lake" in _CAPTIONS[p.asset_id]]
+    made = film(*_FADES, *(arg for key in clips for arg in ("--exclude", key)), music=song)
     assert made.plan.passages, made.result.explain()
     passage = made.plan.passages[0]
     group = _group_of(made, passage)

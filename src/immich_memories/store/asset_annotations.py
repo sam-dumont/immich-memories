@@ -20,6 +20,7 @@ from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.analysis.preparation.heads import PUBLIC_HEAD_VERSIONS
 from immich_memories.db import Store
 from immich_memories.db.tables import (
+    annotation_assets,
     asset_flags,
     asset_people,
     description_fields,
@@ -133,7 +134,9 @@ def corroborated_people(
 
 
 def corroborate_document_heads(
-    heads: Mapping[str, dict[str, str]], frame_confidence: Mapping[str, float | None]
+    connection: Connection,
+    heads: Mapping[str, dict[str, str]],
+    frame_confidence: Mapping[str, float | None],
 ) -> None:
     """Correct each picture's document head against its frame head, in place (#2544).
 
@@ -141,13 +144,25 @@ def corroborate_document_heads(
     annotation read and the clip rows a Live Photo's shareability reads share it, the way
     they share `corroborated_people`. Only the public frame head was measured for it.
     """
+    sizes = _sizes(
+        connection, [asset_id for asset_id, row in heads.items() if "doc_docling" in row]
+    )
     for asset_id, row in heads.items():
         if "doc_docling" in row:
             row["doc_docling"] = corroborated_document(
                 row["doc_docling"],
                 frame_kind=row.get("frame_kind"),
                 frame_confidence=frame_confidence.get(asset_id),
+                size=sizes.get(asset_id),
             )
+
+
+def _sizes(connection: Connection, asset_ids: Sequence[str]) -> dict[str, tuple[int, int]]:
+    a = annotation_assets
+    rows = _rows(
+        connection, sa.select(a.c.asset_id, a.c.width, a.c.height), a.c.asset_id, asset_ids
+    )
+    return {str(key): (width, height) for key, width, height in rows if width and height}
 
 
 class AssetAnnotationFactRepository:
@@ -364,6 +379,7 @@ class AssetAnnotationFactRepository:
                     frame_confidence[str(asset_id)] = _as_float(confidence)
         if self._head_versions.get("frame_kind") == PUBLIC_HEAD_VERSIONS["frame_kind"]:
             corroborate_document_heads(
+                connection,
                 {asset_id: record.heads for asset_id, record in records.items()},
                 frame_confidence,
             )

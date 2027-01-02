@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from immich_memories.automation.special_day_scan import DiscoveredDay
     from immich_memories.config import Config
     from immich_memories.db import Store
+    from immich_memories.tracks.film import RecordedOutings
 
 
 def register_special_day_commands(main: click.Group) -> None:
@@ -81,20 +82,18 @@ def _register_discover(main: click.Group) -> None:
         Days inside a trip and holidays are skipped, since the trip and holiday
         memories already tell those stories. A day is kept only when the library
         knows what it was the occasion of: a close family birth or birthday from
-        the people registry, with that person on the day's pictures, or an event
-        its pictures show (most of them at one place, or away from home). With a model reader, an event is titled from
-        its pictures; without one, only births and birthdays can be named, and
-        each year keeps its strongest few.
+        the people registry with that person on the day's pictures, an event
+        the pictures show, or a standout recorded outing with pictures along
+        the way. Only events from pictures need a text model.
 
-        Resumes by default: years already in the catalogue are not scanned
-        again, which matters for a command that runs for hours. --rescan
-        starts over.
+        Resumes by default. With recordings, a year scanned before outings
+        counted gets another look. --rescan starts over.
 
         --replace re-scans the years between --since and --until and replaces
         their catalogue rows with the newly qualifying days. It says how many rows it
         will replace before it starts, and it never touches a year outside the
-        period. Without a text model it judges births and birthdays only, so it keeps
-        the period's other rows as they were and says how many.
+        period. Without a text model it checks births, birthdays and outings
+        again, keeps the period's other rows and says how many.
 
         The catalogue lives in the store; `days-export` writes it to a file.
         """
@@ -200,7 +199,7 @@ def _print_anniversary(entry: DiscoveredDay, years: int) -> None:
         console.print(f"                {entry.subtitle}")
 
 
-def _years_in(catalogue: list[dict]) -> set[int]:
+def _years_in(catalogue: list[dict], *, version: str | None = None) -> set[int]:
     """Years the scan finished, so a resumed run does not repeat them.
 
     Recorded, not inferred from what was found. Reading finds as the record
@@ -209,7 +208,22 @@ def _years_in(catalogue: list[dict]) -> set[int]:
     scanned cleanly and simply held nothing left no entry at all and was
     re-scanned in full on every resume.
     """
-    return {int(entry["scanned"]) for entry in catalogue if isinstance(entry.get("scanned"), int)}
+    return {
+        entry["scanned"]
+        for entry in catalogue
+        if isinstance(entry.get("scanned"), int)
+        and (version is None or entry.get("scan_version") == version)
+    }
+
+
+def _mark_year(found: list[dict], year: int, tracks: RecordedOutings | None) -> None:
+    from immich_memories.automation.special_day_scan import SCAN_VERSION
+
+    found[:] = [row for row in found if row.get("scanned") != year]
+    marker: dict = {"scanned": year}
+    if tracks is not None:
+        marker["scan_version"] = SCAN_VERSION
+    found.append(marker)
 
 
 def _write_catalogue(found: list[dict], *, rescan: bool) -> None:
@@ -245,7 +259,7 @@ def _carried_forward(
     """What survives this run, and a word to the operator about what does not.
 
     A replace with no text model to judge events (`reads_events` off) re-judges births and
-    birthdays only, so it keeps every other row of the period as it was, and says so: one
+    birthdays and recorded outings, so it keeps other rows of the period. One
     replace without a model once turned a year's 21 rows into 2.
     """
     if rescan:
@@ -279,6 +293,7 @@ def _scan_one_year(
     also_skip: tuple[str, ...],
     home: tuple[float, float] | None,
     config: Config,
+    tracks: RecordedOutings | None = None,
 ) -> None:
     """Find one year's occasions, appending each to the catalogue."""
     from immich_memories.analysis.preparation.prepared_captions import prepared_captions
@@ -288,7 +303,10 @@ def _scan_one_year(
     from immich_memories.i18n import resolve_film_locale
 
     judgments = judgment_bank(config)
-    reader = config.editorial.resolve_reader(config.llm.model)
+    # Revisiting a finished year for recordings must leave hand edits and known events intact.
+    revisiting = year in _years_in(found)
+    kept = {row.get("day") for row in found}
+    reader = "rules" if revisiting else config.editorial.resolve_reader(config.llm.model)
     for day in scan_year(
         assets,
         llm_config=config.llm,
@@ -307,7 +325,13 @@ def _scan_one_year(
         activities=_activities(assets, judgments, config) if reader == "model" else None,
         household_holidays=config.automation.extra_holidays,
         first_names=config.title_screens.use_first_name_only,
+        tracks=tracks,
     ):
+        # A recorded outing never displaces a hand-written or model-named event.
+        if day.day.isoformat() in kept and (
+            revisiting or (day.occasion and day.occasion.kind == "outing")
+        ):
+            continue
         found[:] = without_rows_on(found, day.day)
         found.append(record_for(day))
         if day.judged:
@@ -320,7 +344,7 @@ def _scan_one_year(
     # at once, so a write per day only rewrote the catalogue as many times as the year has
     # days. An interrupted year writes no marker, and is scanned again rather than standing as
     # half an answer; a day the reader could not be asked about is recorded unjudged.
-    found.append({"scanned": year})
+    _mark_year(found, year, tracks)
     save_catalogue(found)
 
 
@@ -360,10 +384,23 @@ def _scan_library(
     """
     from immich_memories.analysis.corpus.name_filter import owned_by
     from immich_memories.api.sync_client import SyncImmichClient
+    from immich_memories.automation.special_day_scan import SCAN_VERSION
     from immich_memories.config import get_config
+    from immich_memories.tracks.film import RecordedOutings
+    from immich_memories.tracks.library import ScanRunning, track_library
 
     config = get_config()
     home = _homebase(config)
+    try:
+        outings = RecordedOutings(track_library())
+    except ScanRunning:
+        raise click.ClickException(
+            "A track scan is running. Run discover-days again when it finishes."
+        ) from None
+    if outings.waiting:
+        raise click.ClickException(
+            "Some track files are still waiting. Run tracks scan before discover-days."
+        )
     found = _carried_forward(
         since,
         until,
@@ -371,7 +408,8 @@ def _scan_library(
         replace=replace,
         reads_events=config.editorial.resolve_reader(config.llm.model) == "model",
     )
-    already = _years_in(found)
+    tracks = outings if outings.recorded else None
+    already = _years_in(found, version=SCAN_VERSION if tracks else None)
 
     with SyncImmichClient(base_url=config.immich.url, api_key=config.immich.api_key) as client:
         # A partner's shared pictures are their days, not this library's (#2352).
@@ -382,10 +420,10 @@ def _scan_library(
                 continue
             assets = list(owned_by(owner_id, _year_of_assets(client, year)))
             if not assets:
-                found.append({"scanned": year})
+                _mark_year(found, year, tracks)
                 continue
             console.print(f"[dim]{year}: {len(assets)} assets[/dim]")
-            _scan_one_year(year, assets, found, also_skip, home, config)
+            _scan_one_year(year, assets, found, also_skip, home, config, tracks)
     return found
 
 

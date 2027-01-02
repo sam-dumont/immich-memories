@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import replace
+from itertools import groupby
 
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import SettledCut
@@ -16,6 +17,7 @@ from immich_memories.analysis.dynamic.group_times import CLOSES, SHOWN
 from immich_memories.analysis.dynamic.rules import TIME_PASSES, opens_on
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import GROUP, Need, Picture, Unit
+from immich_memories.analysis.stories.shortlist import spread_evenly
 from immich_memories.analysis.structure.group_material import FacesInTime
 from immich_memories.processing.face_run import FACE_RUN, FACES
 
@@ -45,21 +47,27 @@ class FacePassage:
         # its own clock, as the film's shots do.
         began = opens_on(cut.shots[0])
         of_the_film = tuple(row for row in run.pictures if row.taken.replace(tzinfo=None) >= began)
-        # A film without time for all of them may have it for every other one.
-        for faces in (of_the_film, of_the_film[::-2][::-1]):
-            if len(faces) >= _LEAST_FACES:
-                yield face_unit(replace(run, pictures=faces), starred=here[run.last].favourite)
+        # Several counts take the same number of beats. Offer the most faces for each length,
+        # longest first, so the first run that fits spans the whole period.
+        counts = range(len(of_the_film), _LEAST_FACES - 1, -1)
+        for _, same_length in groupby(counts, _opens_after):
+            faces = tuple(spread_evenly(of_the_film, next(same_length)))
+            yield face_unit(replace(run, pictures=faces), starred=here[run.last].favourite)
 
 
 def face_passage(film: FilmContext) -> FacePassage | None:
     return FacePassage() if film.may_have(FACE_RUN) else None
 
 
+def _opens_after(count: int) -> float:
+    lasts = round((count + 1) * _A_FACE / PLANNED_BEAT_SECONDS) + _LAST_ONES
+    return float(max(_LEAST_BEATS, lasts))
+
+
 def face_unit(run: FacesInTime, *, starred: bool = False) -> Unit:
     """The run as a unit: the faces before the film's photo, which comes in with its own face."""
     count = len(run.pictures)
-    lasts = round((count + 1) * _A_FACE / PLANNED_BEAT_SECONDS) + _LAST_ONES
-    opens = float(max(_LEAST_BEATS, lasts))
+    opens = _opens_after(count)
     faces = [Picture(row.asset_id, "extra", taken_at=row.taken.isoformat()) for row in run.pictures]
     last = Picture(run.last, enters=opens, starred=starred, options={SHOWN: CLOSES})
     return Unit(

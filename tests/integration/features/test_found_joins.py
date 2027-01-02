@@ -1,6 +1,6 @@
 """The joins that need two particular shots, from what a finder says to the finished file.
 
-No finder ships yet, so the child has one that knows the fixture library: each still has a square
+The child has a finder that knows the fixture library: each still has a square
 in its middle, which stands for the opening. Everything after it is the app's own.
 """
 
@@ -29,6 +29,7 @@ _FINDER = f"""
 from itertools import pairwise
 
 from immich_memories.analysis.dynamic import found_joins, step
+from tests.e2e.fake_library import LIBRARY
 
 COLOURS = {COLOURS!r}
 WINDOW = [(0.3, 0.34), (0.7, 0.34), (0.7, 0.66), (0.3, 0.66)]
@@ -42,9 +43,11 @@ def apart(two):
 
 
 def in_the_middle(cut):
+    # The window is in the middle. A portrait crops around its faces and may cut the window off.
+    clear = {{p.asset_id for p in LIBRARY if not p.is_video and not p.faces and not p.portrait}}
     for before, after in pairwise(cut.shots):
         two = before.asset_id, after.asset_id
-        if apart(two):
+        if before.asset_id in clear and apart(two):
             yield found_joins.through_an_opening(*two, WINDOW, (LEVEL, LEVEL), 4.0)
 
 
@@ -62,8 +65,6 @@ def across_a_video(cut):
 found_joins._APART = 0.0
 found_joins._FINDERS = {{"found": lambda _film: WHICH}}
 step._MAKERS = (found_joins.found_joins,)
-# Whatever this machine is: the heavy ones are drawn here too.
-step.ceiling = lambda _config: step.Level.HEAVY
 """
 _NOWHERE = """
 from immich_memories.analysis.dynamic import step
@@ -101,7 +102,10 @@ def test_each_join_through_a_picture_is_in_the_film_and_there_again_when_it_is_m
     finder = _FINDER.replace("WHICH", "in_the_middle")
     asked = (*_YEAR, "--duration", "75")
     # A film goes through an opening only where both photos fill the frame.
-    env = outbound_trap.env() | {"IMMICH_MEMORIES_DEFAULTS__SCALE_MODE": "crop"}
+    env = outbound_trap.env() | {
+        "IMMICH_MEMORIES_DEFAULTS__SCALE_MODE": "crop",
+        "IMMICH_MEMORIES_EFFECTS__LEVEL": "heavy",
+    }
 
     film = make_film(tmp_path, library, *asked, effects=finder, env=env)
 
@@ -122,7 +126,7 @@ def test_a_join_behind_what_crosses_a_video_is_in_the_film_and_takes_no_time(
             library,
             *asked,
             effects=effects,
-            env=outbound_trap.env(),
+            env=outbound_trap.env() | {"IMMICH_MEMORIES_EFFECTS__LEVEL": "heavy"},
         )
         for name, effects in (
             ("plain", _NOWHERE),
@@ -144,7 +148,13 @@ def test_no_film_has_one_that_is_not_ready(tmp_path, library, outbound_trap: Out
     looks = _FINDER.replace("WHICH", "in_the_middle").replace('"found"', repr(OPENING))
 
     film = make_film(
-        tmp_path, library, *_YEAR, "--duration", "30", effects=looks, env=outbound_trap.env()
+        tmp_path,
+        library,
+        *_YEAR,
+        "--duration",
+        "30",
+        effects=looks,
+        env=outbound_trap.env() | {"IMMICH_MEMORIES_EFFECTS__LEVEL": "heavy"},
     )
 
     assert not film.plan.units

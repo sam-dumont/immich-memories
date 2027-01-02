@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import logging
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -58,11 +60,44 @@ class SongLoop:
 
 @dataclass(frozen=True)
 class LoopedSong:
-    """A song looped for a film: its file, the seconds of its beats in it, and their length."""
+    """A song looped for a film, its beats and the part that repeats, in seconds."""
 
     path: Path
     beats: tuple[float, ...] = ()
     period: float = 0.0
+    loop: tuple[float, float] = (0.0, 0.0)
+
+    def _times_again(self, times: Sequence[float], seconds: float) -> list[tuple[int, float]]:
+        """Each time's original index and where it plays, including every repeat."""
+        # Half a beat early, so the bar line at the loop's end counts once, on the return.
+        start, end = (at - self.period / 2 for at in self.loop)
+        length = self.loop[1] - self.loop[0]
+        played = [(i, at) for i, at in enumerate(times) if at < end]
+        again = [(i, at) for i, at in played if at >= start]
+        for turn in range(1, int(seconds / length) + 2):
+            played.extend((i, at + turn * length) for i, at in again)
+        return [(i, at) for i, at in played if at < seconds]
+
+    def repeated_map(self, mapped: dict[str, Any], seconds: float) -> dict[str, Any]:
+        """Play the track's beats, bars and sections again where the audio repeats."""
+        if self.loop == (0.0, 0.0):
+            return mapped
+        beats = [at for _, at in self._times_again(mapped["beats"], seconds)]
+        bars = mapped["bars"]
+        lines = self._times_again([bar["downbeat"] for bar in bars], seconds)
+        sections = mapped["sections"]
+        starts = self._times_again([section["start"] for section in sections], seconds)
+        ends = [at for _, at in starts[1:]] + [seconds]
+        return mapped | {
+            "beats": beats,
+            "bars": [
+                bars[i] | {"number": number, "downbeat": at}
+                for number, (i, at) in enumerate(lines, 1)
+            ],
+            "sections": [
+                sections[i] | {"start": at, "end": ends[n]} for n, (i, at) in enumerate(starts)
+            ],
+        }
 
 
 def loop_track(track: Path, target_duration: float, output_path: Path) -> LoopedSong:
@@ -85,19 +120,10 @@ def loop_track(track: Path, target_duration: float, output_path: Path) -> Looped
         loop.end / RATE,
         loop.start / RATE,
     )
-    return LoopedSong(output_path, _beats_again(loop, target_duration), loop.period)
-
-
-def _beats_again(loop: SongLoop, seconds: float) -> tuple[float, ...]:
-    """The song's beats up to its loop's end, then the loop's own on every pass."""
-    # Half a beat early, so the bar line at the loop's end counts once: as the one it returns to.
-    start, end = (at / RATE - loop.period / 2 for at in (loop.start, loop.end))
-    again = [beat for beat in loop.beats if start <= beat < end]
-    played = [beat for beat in loop.beats if beat < end]
-    length = (loop.end - loop.start) / RATE
-    passes = int(seconds / length) + 1
-    played += [beat + turn * length for turn in range(1, passes + 1) for beat in again]
-    return tuple(beat for beat in played if beat < seconds)
+    song = LoopedSong(output_path, period=loop.period, loop=(loop.start / RATE, loop.end / RATE))
+    return replace(
+        song, beats=tuple(at for _, at in song._times_again(loop.beats, target_duration))
+    )
 
 
 def cut_track(track: Path, target_duration: float, output_path: Path) -> Path:

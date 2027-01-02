@@ -27,8 +27,8 @@ from immich_memories.store.cut_measurements import (
 
 logger = logging.getLogger(__name__)
 
-# v2: #1951 banks a music fraction beside the regions; a v1 row never answered it.
-METHOD = "firered-aed-utterances-v2"
+# v3: older measurements could keep a sung line as speech.
+METHOD = "firered-aed-utterances-v3"
 
 Regions = list[tuple[float, float]]
 

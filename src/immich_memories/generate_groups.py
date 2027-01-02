@@ -24,8 +24,10 @@ import numpy as np
 
 from immich_memories.analysis.dynamic.group_places import shown_rows
 from immich_memories.analysis.dynamic.group_times import COMES
+from immich_memories.analysis.dynamic.rules import TIME_PASSES
 from immich_memories.analysis.facts.framing_target import PictureFaces, picture_faces
 from immich_memories.generate_beat_redraws import slot_canvas, stills_at_film_rate
+from immich_memories.generate_group_motion import MovingTile
 from immich_memories.photos.ken_burns_moves import film_subject
 from immich_memories.photos.photo_looks import prepared_box
 from immich_memories.photos.photo_pipeline import (
@@ -36,9 +38,10 @@ from immich_memories.photos.photo_pipeline import (
     source_photo_path,
 )
 from immich_memories.processing.drawn_file import CannotDraw
-from immich_memories.processing.encoding_plan import HdrTransfer
+from immich_memories.processing.encoding_plan import HdrTransfer, intermediate_encoding_plan
+from immich_memories.processing.group_burst import steadied
 from immich_memories.processing.group_frames import GroupPainter, blurred_canvas, group_frames
-from immich_memories.processing.group_grids import ONE_PERSON, frame_of
+from immich_memories.processing.group_grids import BURST, ONE_PERSON, STILLS, frame_of
 from immich_memories.processing.group_layouts import (
     WHOLE_SCREEN,
     counted_size,
@@ -58,6 +61,7 @@ from immich_memories.processing.group_scene import (
     full_screen,
 )
 from immich_memories.processing.picture_mix import OrdinaryRgb
+from immich_memories.processing.probe_cache import ProbeCache
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -84,6 +88,8 @@ class Loaded:
     asset_id: str
     still: FilmStill
     faces: PictureFaces
+    scale_mode: str | None = None
+    motion: MovingTile | None = None
 
     @property
     def aspect(self) -> float:
@@ -99,7 +105,46 @@ class Loaded:
             frozenset(faces.subject_ids),
             self.asset_id,
             thing=faces.thing,
+            scale_mode=self.scale_mode,
         )
+
+
+def _scene(
+    asked: UnitToDraw, getter: GroupPictures, pictures: Sequence[Loaded], seconds: float
+) -> Scene:
+    """Lay out the group once, before any of the moving tiles start playing."""
+    kind = asked.unit.effect or ""
+    canvas = getter.canvas
+    counted, unit = counted_size(canvas)
+    photo = moving(
+        full_screen(0, pictures[0].asset_id, pictures[0].to_place, counted),
+        pictures[0].to_place,
+        pictures[0].faces,
+        film_subject(getter.subjects),
+    )
+    moments = GroupMoments(
+        tuple(sorted({at for at in asked.enters[1:] if at is not None})),
+        asked.leaves,
+        seconds,
+        asked.enters[0] or 0.0,
+    )
+    look = dict(asked.unit.options)
+    if kind == BURST:
+        look["shifts"] = steadied([row.still.pixels for row in pictures])
+    try:
+        scene = lay_out(
+            kind,
+            canvas,
+            [replace(row.to_place, pixels=row.still.pixels.shape[1]) for row in pictures],
+            moments,
+            look,
+            photo,
+        )
+    except NoPlace as error:
+        if 0 in error.indices:
+            raise CannotDraw(f"The group's own photo {error.why}") from error
+        raise _without([pictures[n].asset_id for n in error.indices], error.why) from error
+    return enlarged(scene, unit)
 
 
 def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio) -> AssemblyClip:
@@ -112,34 +157,8 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
     frames = math.floor(asked.seconds * fps + 1e-6)
     asked = _with_a_place(asked, frame_of(canvas))
     pictures = getter.load(asked)
-    counted, unit = counted_size(canvas)
-    photo = moving(
-        full_screen(0, pictures[0].asset_id, pictures[0].to_place, counted),
-        pictures[0].to_place,
-        pictures[0].faces,
-        film_subject(getter.subjects),
-    )
-    moments = GroupMoments(
-        tuple(sorted({at for at in asked.enters[1:] if at is not None})),
-        asked.leaves,
-        frames / fps,
-        asked.enters[0] or 0.0,
-    )
-    try:
-        scene = lay_out(
-            kind,
-            canvas,
-            [replace(row.to_place, pixels=row.still.pixels.shape[1]) for row in pictures],
-            moments,
-            dict(asked.unit.options),
-            photo,
-        )
-    except NoPlace as error:
-        if 0 in error.indices:
-            raise CannotDraw(f"The group's own photo {error.why}") from error
-        raise _without([pictures[n].asset_id for n in error.indices], error.why) from error
-    scene = enlarged(scene, unit)
-
+    scene = _scene(asked, getter, pictures, frames / fps)
+    key = pictures[0].asset_id
     like = pictures[0].still
     transfer = getter.transfer
     painter = _painter(
@@ -150,10 +169,13 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         spare=_SPARE_WHOLE if kind in WHOLE_SCREEN else _SPARE,
         first_too=kind == ONE_PERSON,
     )
+    motion = {i: row.motion for i, row in enumerate(pictures) if row.motion is not None}
     del pictures
     output = studio.directory / f"{asked.unit.key}_{kind}.mp4"
     encode_rgb_frames(
-        lambda: group_frames(painter, scene, fps, frames),
+        lambda: group_frames(
+            painter, scene, fps, frames, {i: tile.play(frames) for i, tile in motion.items()}
+        ),
         output,
         like.plan,
         pix_fmt=like.pix_fmt,
@@ -162,18 +184,23 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         fps=fps,
         seconds=frames / fps,
         exact=True,
+        sound=motion[0].sound if 0 in motion else None,
     )
     if not clips:
         # A group without any shot of the film gets the rest from where it stands.
         return AssemblyClip(output, frames / fps, is_photo=True)
     # Its words are about the photo that has the screen to itself.
-    about = next((clip for clip in clips if clip.asset_id == photo.key), clips[0])
+    about = next((clip for clip in clips if clip.asset_id == key), clips[0])
+    # In a run of days the film's photo closes the group instead of opening it.
+    caption = (
+        scene.stands if kind == STILLS and asked.unit.options.get(TIME_PASSES) else scene.alone
+    )
     return replace(
         about,
         path=output,
         duration=frames / fps,
         rotation_override=None,
-        caption_shows=(scene.alone[0], min(scene.alone[1], frames / fps)),
+        caption_shows=(caption[0], min(caption[1], frames / fps)),
         gain_map_hdr=any(clip.gain_map_hdr for clip in clips),
     )
 
@@ -230,8 +257,12 @@ def _painter(
 
     def ground(row: Ground) -> np.ndarray:
         loaded = pictures[row.index]
-        photo = full_screen(row.index, loaded.asset_id, loaded.to_place, canvas)
         pixels = loaded.still.pixels
+        if row.shown and loaded.scale_mode == "fit":
+            # The painter blends HDR frames in signed, ordinary-light values.
+            dtype = pixels.dtype if space is None else np.int16
+            return np.zeros((canvas[1], canvas[0], 3), dtype=dtype)
+        photo = full_screen(row.index, loaded.asset_id, loaded.to_place, canvas)
         part = _part(pixels, photo) if row.shown and not photo.fills else pixels
         return blurred_canvas(ordinary(part), canvas)
 
@@ -297,21 +328,27 @@ class GroupPictures:
         that can't be shown. All of them are large when each has the whole screen."""
         rows = asked.unit.pictures
         box = decoded_box(asked.unit.effect or "", self._canvas, len(rows))
+        moving = self._studio.motion if asked.unit.repeated else {}
         found = [
-            self.one(
-                row.asset_id,
-                row.role != "chosen",
-                None if n == 0 else box,
-            )
+            self._moving(moving[row.asset_id], self._canvas if n == 0 else box)
+            if row.asset_id in moving
+            else self.one(row.asset_id, row.asset_id not in self._photos, None if n == 0 else box)
             for n, row in enumerate(rows)
         ]
         missing = [row.asset_id for row, one in zip(rows, found, strict=True) if one is None]
         if missing:
             raise _without(missing, "can't be read")
-        loaded = [one for one in found if one is not None]
+        loaded = [
+            replace(one, scale_mode=self._params.scale_mode) for one in found if one is not None
+        ]
         if len({(one.still.pixels.dtype, one.still.vf) for one in loaded}) != 1:
             raise CannotDraw("The group's pictures are not in one colour")
         return loaded
+
+    def _moving(self, clip: AssemblyClip, box: tuple[int, int]) -> Loaded:
+        plan = intermediate_encoding_plan(self._studio.settings.encoding_plan)
+        tile = MovingTile(clip, ProbeCache().get(clip.path), plan, box, self.fps)
+        return Loaded(clip.asset_id, tile.first(), clip.known_faces, motion=tile)
 
     def one(self, asset_id: str, extra: bool, box: tuple[int, int] | None) -> Loaded | None:
         """The picture at the size of the box, or of the screen without one. None for an extra

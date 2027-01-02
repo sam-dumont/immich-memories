@@ -11,6 +11,7 @@ __all__ = [
     "demanded_previews",
     "detectors",
     "document_ocr",
+    "face_views",
     "heads",
     "motion_lines",
     "obstruction_bank",

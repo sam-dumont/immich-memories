@@ -43,8 +43,8 @@ installs `immich-memories[music,auth]` and runs Basic. What that leaves out:
   held to family viewing.
 - **Demucs stem separation**, which needs PyTorch.
 - **Local MLX models**: the caption server and generated music on this Mac.
-- **Animated title effects.** Their GPU kernels have no Intel Mac build, so titles use the
-  simpler renderer.
+- **Bokeh behind titles.** The GPU kernels have no Intel Mac build. The CPU still moves
+  the picture behind the words.
 
 Rendering (VideoToolbox), titles, maps, the bundled music, upload to Immich and the web UI all
 work. A text model on another machine still writes titles and picks the music mood.

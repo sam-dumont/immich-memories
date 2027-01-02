@@ -25,7 +25,7 @@ from immich_memories.ending_timing import fading, softening
 from . import kernels
 from .behind_text import TEXT_DARKENING
 from .colors import HDR_GRAPHICS_WHITE
-from .content_background import REVEAL_SECONDS
+from .content_background import opening_blur
 from .kernel_blur import AnimatedBlur
 from .kernel_particles import ParticleField
 from .kernel_text import TitleTextRenderer
@@ -151,15 +151,9 @@ def _deblur_mix(progress: float, cfg: KernelTitleConfig) -> float:
     away, the first part of an ending ramps it in -- which is what makes the
     blurred buffer worth holding on to.
     """
-    transition_duration = REVEAL_SECONDS
     if cfg.reverse_blur:
         return softening(progress)
-
-    deblur_start = 1.0 - (transition_duration / cfg.duration)
-    if progress < deblur_start:
-        return 1.0
-    t = (progress - deblur_start) / (1.0 - deblur_start)
-    return 1.0 - (3 * t * t - 2 * t * t * t)
+    return opening_blur(progress, cfg.duration)
 
 
 # =============================================================================

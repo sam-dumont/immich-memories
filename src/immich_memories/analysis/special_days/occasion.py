@@ -10,6 +10,7 @@ one the app already defines somewhere else:
 - an event the day's pictures show: a stretch at one place that holds the day
   (`detection.event_window`, `detection.window_that_holds_the_day`), or a day whose located
   pictures were mostly away from home (`spent_away_from_home`, the trips' own distance).
+- a recorded outing the maps count as a standout, supplied by the scan.
 
 A day with none of these is not proposed. Trips and holidays are never occasions: the trip film
 owns its dates (`detection.days_covered_by_trips`) and the holiday film its own
@@ -35,9 +36,9 @@ from immich_memories.analysis.sources.person_presence import people_condition, p
 from immich_memories.analysis.special_days.detection import event_window, window_that_holds_the_day
 from immich_memories.people.relationships import is_close_family
 
-OccasionKind = Literal["birth", "birthday", "event"]
+OccasionKind = Literal["birth", "birthday", "event", "outing"]
 # The kinds whose title the app writes itself, in any language, with no model.
-NAMED_BY_THE_APP: frozenset[str] = frozenset({"birth", "birthday"})
+NAMED_BY_THE_APP: frozenset[str] = frozenset({"birth", "birthday", "outing"})
 # The parameter marking an occasion read from a film's pictures rather than its catalogue row.
 OCCASION_FROM_PICTURES = "occasion_from_pictures"
 
@@ -112,6 +113,7 @@ def with_its_occasion(
     births: Mapping[date, tuple[Born, ...]],
     home: tuple[float, float] | None,
     away_km: float,
+    scope_away_event: bool = False,
 ) -> dict[str, Any]:
     """A special day's parameters with what the day was the occasion of.
 
@@ -131,7 +133,16 @@ def with_its_occasion(
     occasion = occasion_of(day, items, births=births, home=home, away_km=away_km)
     if occasion is None:
         return dict(params)
-    return {**params, "occasion": occasion.as_record(), OCCASION_FROM_PICTURES: True}
+    resolved = {**params, "occasion": occasion.as_record(), OCCASION_FROM_PICTURES: True}
+    # A busy stretch at home can name an event but should not swallow the rest of the day.
+    if (
+        scope_away_event
+        and occasion.window
+        and home
+        and spent_away_from_home(pictures_of(occasion, items), home, away_km)
+    ):
+        resolved["window"] = occasion.window
+    return resolved
 
 
 def birthdays_on(day: date, births: Mapping[date, tuple[Born, ...]]) -> tuple[Born, ...]:
@@ -169,16 +180,24 @@ def spent_away_from_home(items: list, home: tuple[float, float], min_km: float) 
     """
     away = at_home = 0
     for asset in items:
-        exif = getattr(asset, "exif_info", None)
-        lat = getattr(exif, "latitude", None) if exif else None
-        lon = getattr(exif, "longitude", None) if exif else None
-        if lat is None or lon is None:
+        far = away_from_home(asset, home, min_km)
+        if far is None:
             continue
-        if haversine_km(lat, lon, *home) >= min_km:
+        if far:
             away += 1
         else:
             at_home += 1
     return away > at_home
+
+
+def away_from_home(asset: Any, home: tuple[float, float], min_km: float) -> bool | None:
+    """Whether this picture was taken away from home, or None without a location."""
+    exif = getattr(asset, "exif_info", None)
+    lat = getattr(exif, "latitude", None)
+    lon = getattr(exif, "longitude", None)
+    if lat is None or lon is None:
+        return None
+    return haversine_km(lat, lon, *home) >= min_km
 
 
 def pictures_of(occasion: Occasion, items: list) -> list:

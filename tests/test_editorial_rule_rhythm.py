@@ -100,6 +100,7 @@ def test_a_video_duration_that_rounds_up_never_publishes_past_its_own_length():
         companion_detectors={},
         speech_regions={},
         config=Config(),
+        annotations={},
         pixel_facts={},
     )
     wall = SimpleNamespace(event_assets={"F01": [asset.id]}, moment_of_asset={asset.id: "M01"})
@@ -134,6 +135,7 @@ def _holds(*, rules):
         companion_detectors={},
         speech_regions={},
         config=Config(),
+        annotations={},
         pixel_facts={a.id: (900.0, 118.0) for a in assets},
     )
     wall = SimpleNamespace(
@@ -175,6 +177,7 @@ def test_an_event_reports_burst_deduplication_once(caplog, excluded):
         companion_detectors={},
         speech_regions={},
         config=Config(),
+        annotations={},
         pixel_facts={},
     )
     wall = SimpleNamespace(

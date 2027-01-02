@@ -97,6 +97,21 @@ msgstr "{distance} по гравию"
 msgid "surface.sand"
 msgstr "{distance} по песку"
 
+msgid "part.road"
+msgstr "Дорога — {name}"
+
+msgid "part.climb"
+msgstr "Подъём"
+
+msgid "part.descent"
+msgstr "Спуск"
+
+msgid "part.speed"
+msgstr "Самый быстрый участок"
+
+msgid "part.power"
+msgstr "Самый тяжёлый участок"
+
 msgid "figure.average_speed"
 msgstr "в среднем {speed}"
 
@@ -378,3 +393,45 @@ msgstr "Ошибка: {error}"
 
 msgid "notify.body.warning"
 msgstr "Предупреждение: {warning}"
+
+msgid "outing.ride"
+msgstr "Велопрогулка"
+
+msgid "outing.run"
+msgstr "Пробежка"
+
+msgid "outing.walk"
+msgstr "Прогулка"
+
+msgid "outing.hike"
+msgstr "Поход"
+
+msgid "outing.ski"
+msgstr "Катание на лыжах"
+
+msgid "outing.other"
+msgstr "Поездка"
+
+msgid "venue.ride_circuit"
+msgstr "Велозаезд на трассе {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Курс вождения"
+
+msgid "venue.circuit"
+msgstr "Автодром"
+
+msgid "venue.stadium"
+msgstr "Стадион"
+
+msgid "venue.velodrome"
+msgstr "Велодром"
+
+msgid "venue.ski"
+msgstr "Горнолыжный курорт"
+
+msgid "venue.climbing"
+msgstr "Скалодром"
+
+msgid "venue.park"
+msgstr "Парк развлечений"

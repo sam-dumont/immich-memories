@@ -28,12 +28,15 @@ if TYPE_CHECKING:
     from immich_memories.generate_music import MusicSelection
     from immich_memories.generate_recorded_music import RecordedMusic
     from immich_memories.processing.film_timeline import ShotTimes
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 logger = logging.getLogger(__name__)
 
 # The beat pass may lengthen the film by up to a beat: the music runs on past the
 # longest film the layout allows, and the mixer fades it out with the film.
 _BEAT_ROOM_SECONDS = 2.0
+# Both renderers use the same stretches, up to the worker's limit for each kind.
+_MAX_STRETCHES = 100
 MUSIC_WORK_DIR = ".music-first"
 
 
@@ -74,7 +77,13 @@ def make_film_music(
     """Make or choose the music for the film the cut will render to; None leaves it for later."""
     from immich_memories.audio.beat_grid import music_beats
     from immich_memories.audio.film_shape import biggest_moment
-    from immich_memories.audio.song_map import confirmed_bar_lines, song_peak
+    from immich_memories.audio.song_map import (
+        choruses,
+        confirmed_bar_lines,
+        mapped_beats,
+        quiet_stretches,
+        song_peak,
+    )
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
@@ -107,23 +116,50 @@ def make_film_music(
     )
     if selection.path is None or not selection.cuts_follow:
         return FilmMusic(selection)
-    if (song := selection.looped) and song.beats:
+    if mapped := mapped_beats(selection.path):
+        beats, period = mapped
+    elif (song := selection.looped) and song.beats:
         beats, period = song.beats, song.period
     else:
         beats, period = music_beats(selection.path)
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
+    # Classic still cuts on the beat. Both renderers take their pacing cues here.
+    if not params.config.effects.enabled:
+        return FilmMusic(selection, beats, period)
     # The mix starts the song with the film, so the map's seconds are the film's.
-    cues = SongCues(confirmed_bar_lines(selection.path))
+    cues = SongCues(
+        bars=confirmed_bar_lines(selection.path),
+        quiet=quiet_stretches(selection.path)[:_MAX_STRETCHES],
+        chorus=choruses(selection.path)[:_MAX_STRETCHES],
+    )
     if layout and (moment := biggest_moment(clips, params.editorial_attempt_dir)):
         peak = song_peak(selection.path, layout.joins[moment])
         if peak is not None:
             cues = replace(cues, peak=peak, moment=moment)
-    return FilmMusic(selection, beats, period, cues)
+    return FilmMusic(selection, beats, period, _with_chapters(selection.path, layout, cues))
+
+
+def _with_chapters(audio: Path, layout: PlannedLayout | None, cues: SongCues) -> SongCues:
+    from immich_memories.audio.song_map import nearest_section, section_starts
+
+    if not layout or not layout.cards:
+        return cues
+    starts = section_starts(audio)
+    used = {cues.peak}
+    chapters = []
+    for asset_id, second in layout.cards.items():
+        if asset_id == cues.moment:
+            continue
+        start = nearest_section((at for at in starts if at not in used), second)
+        if start is not None:
+            chapters.append((asset_id, start))
+            used.add(start)
+    return replace(cues, chapters=tuple(chapters))
 
 
 def _recorded(params: GenerationParams, clips, layout, work_dir: Path) -> FilmMusic | None:
-    """The music recorded in the film's videos, where it was asked for and there is enough of it."""
+    """The film's own recordings when requested or chosen for a performance."""
     from immich_memories.generate_music import MusicSelection
     from immich_memories.generate_recorded_music import recorded_beats, recorded_music
 

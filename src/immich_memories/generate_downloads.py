@@ -14,9 +14,9 @@ from immich_memories.api.asset_service import large_original_size
 from immich_memories.api.immich import ImmichAPIError
 from immich_memories.api.models import AssetType
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg
-from immich_memories.processing.live_material import MIN_LIVE_MOTION_SECONDS
 from immich_memories.processing.preparation_fallbacks import note_fallback
 from immich_memories.security import sanitize_client_error, sanitize_error_message
+from immich_memories.shot_lengths import MIN_MOTION_SECONDS
 
 if TYPE_CHECKING:
     from immich_memories.analysis.runtime.plan import EditorialSelection
@@ -36,7 +36,7 @@ _HELD_AS_STILL = "Live clip held as its still: shorter than the motion floor"
 def live_motion_floor(config: Config | None) -> float:
     """The shortest Live clip that plays as motion for this run (#2453)."""
     if config is None:
-        return MIN_LIVE_MOTION_SECONDS
+        return MIN_MOTION_SECONDS
     return float(config.analysis.live_photo_min_clip_seconds)
 
 

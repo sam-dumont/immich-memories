@@ -40,8 +40,8 @@ import yaml
 from PIL import Image
 
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
-from immich_memories.analysis.dynamic.units import DynamicPlan, Unit
-from tests.e2e.fake_immich import FakeImmichServer
+from immich_memories.analysis.dynamic.units import SHOT, DynamicPlan, Unit
+from tests.e2e.fake_immich import EDITED, FakeImmichServer
 from tests.e2e.fake_library import HELD_PICTURES, Picture
 from tests.features.cli_harness import RUN_ID, CliResult, UserHome, films_under
 from tests.integration.features.real_editor import (
@@ -164,6 +164,11 @@ def slice_library(
             still.paste(_MARK_COLOUR, (left, top, left + _MARK, top + _MARK))
         still = still.resize((size[0] * times, size[1] * times), Image.Resampling.NEAREST)
         still.save(originals[picture.asset_id])
+        if picture.edited:
+            # The film asks for Immich's edit, a horizontal mirror in this library.
+            edited = folder / f"{picture.asset_id}.edited.jpg"
+            still.transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(edited)
+            originals[picture.asset_id + EDITED] = edited
     held = (*HELD_PICTURES, *more)
     # The library's own Live Photos keep their clips.
     stills = (p.asset_id for p in _STILLS if clip and not p.live_video_id)
@@ -301,9 +306,13 @@ class FilmSlice:
         begins = join if from_beat is None else from_beat * beat
         ends = seconds - join if to_beat is None else to_beat * beat
         first, last = round(begins * _EVERY), round(ends * _EVERY)
-        wanted = _frames(self.drawings / drawing["file"], _EVERY)[first:last]
+        clip = self.drawings / drawing["file"]
+        wanted = _frames(clip, _EVERY)[first:last]
         assert len(wanted), f"no frame of {unit.key} from beat {from_beat} to {to_beat}"
-        at = _place_of(wanted, _frames(self.film, _EVERY))
+        # A ramp is drawn at the clip's own size. Compare it with the part of the
+        # film it fills, leaving out the side bars of an upright video.
+        aspect = _aspect(clip) if unit.kind == SHOT else None
+        at = _place_of(wanted, _frames(self.film, _EVERY, aspect))
         return None if at is None else (at - first) / _EVERY
 
     def again(self) -> FilmSlice:
@@ -417,7 +426,9 @@ def _place_of(wanted: np.ndarray, film: np.ndarray) -> int | None:
         apart = np.full(len(film), np.inf)
         apart[asked] = _apart(film[asked], frame)
         near = np.where(inside, apart[around.clip(0, len(film) - 1)], np.inf).min(axis=1)
-        off += apart[places + row]
+        # A thin route line can fit entirely inside the allowance for captions.
+        # Rank the frames that pass that check by the whole drawing.
+        off += np.abs(film[places + row] - frame).mean(axis=(1, 2, 3))
         places, off = places[near < _ALIKE], off[near < _ALIKE]
     return int(places[np.argmin(off)]) if len(places) else None
 
@@ -494,19 +505,37 @@ def marks_shown(film: Path, asset_ids: Iterable[str]) -> list[list[float]]:
     return shown
 
 
-def _frames(path: Path, rate: int = _FPS) -> np.ndarray:
+def _aspect(clip: Path) -> tuple[int, int]:
+    import cv2
+
+    video = cv2.VideoCapture(str(clip))
+    try:
+        assert video.isOpened(), clip
+        return int(video.get(cv2.CAP_PROP_FRAME_WIDTH)), int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    finally:
+        video.release()
+
+
+def _frames(path: Path, rate: int = _FPS, aspect: tuple[int, int] | None = None) -> np.ndarray:
     """A film's frames, small and in colour, `rate` a second.
 
     A test asks for those of one film many times, and decoding it takes seconds."""
     found = path.stat()
-    return _decoded(path, found.st_mtime_ns, found.st_size, rate)
+    return _decoded(path, found.st_mtime_ns, found.st_size, rate, aspect)
 
 
 @lru_cache(maxsize=8)
-def _decoded(path: Path, _written: int, _size: int, rate: int) -> np.ndarray:
+def _decoded(
+    path: Path, _written: int, _size: int, rate: int, aspect: tuple[int, int] | None
+) -> np.ndarray:
     width, height = _SIZE
+    crop = ""
+    if aspect is not None:
+        w, h = aspect
+        crop = f"crop='min(iw,ih*{w}/{h})':'min(ih,iw*{h}/{w})',"
+    filters = f"fps={rate},{crop}scale={width}:{height}"
     raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
-        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={rate},scale={width}:{height}"]
+        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", filters]
         + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         capture_output=True,
         check=True,

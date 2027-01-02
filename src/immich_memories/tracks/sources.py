@@ -6,6 +6,7 @@ no more memory than one file, and neither does a zip made to unfold into gigabyt
 
 from __future__ import annotations
 
+import io
 import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from functools import partial
@@ -39,11 +40,20 @@ def _read_file(path: Path) -> bytes:
         raise TrackUnreadable(TrackProblem.NO_ACCESS) from None
 
 
-def _in_zip(source: Path) -> Iterator[Payload]:
+def downloaded_track(data: bytes) -> bytes:
+    """Garmin wraps a recording in a zip. Read its first track without extracting any paths."""
+    if not data.startswith(b"PK"):
+        return data
+    for _, read in _in_zip(io.BytesIO(data)):
+        return read()
+    return _damaged()
+
+
+def _in_zip(source: Path | io.BytesIO) -> Iterator[Payload]:
     try:
         archive = zipfile.ZipFile(source)
     except (OSError, zipfile.BadZipFile):
-        yield source.name, _damaged
+        yield getattr(source, "name", "archive"), _damaged
         return
     with archive:
         # Only the last part of a member's name is used: a path in it leads nowhere.

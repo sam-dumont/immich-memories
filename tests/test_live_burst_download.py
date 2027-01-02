@@ -1,6 +1,6 @@
 """A Live Photo burst reaches the film as one merged clip, or, under the floor, as its still.
 
-The merged clip must last the 2.5 s motion floor (#2453); a burst that falls short on the way,
+The merged clip must last the 2 s motion floor (#2453); a burst that falls short on the way,
 or whose merge fails, is its still, never its unstitched companion video.
 
 Real FFmpeg on one-second clips; only Immich is replaced.
@@ -113,10 +113,21 @@ def test_when_no_member_downloads_the_burst_is_its_still(tmp_path):
     assert not (tmp_path / "run" / ".live_merges" / "still-1_merged.mp4").exists()
 
 
-def test_a_burst_left_under_the_floor_by_its_downloads_is_its_still(tmp_path):
+def test_a_burst_left_at_the_floor_by_its_downloads_still_plays(tmp_path):
     immich = _Immich({f"member-{i}": _member(tmp_path / f"m{i}.mov") for i in (1, 2)})
 
-    assert _download(immich, _burst(THREE), tmp_path) is None
+    merged = _download(immich, _burst(THREE), tmp_path)
+
+    assert merged is not None
+    assert _streams(merged)[0] == pytest.approx(2.0, abs=0.05)
+    assert "still-1" not in immich.requested
+
+
+def test_a_burst_left_under_the_floor_by_its_downloads_is_its_still(tmp_path):
+    immich = _Immich({f"member-{i}": _member(tmp_path / f"m{i}.mov") for i in (1, 2)})
+    trims = [(0.0, 1.0), (0.0, 0.8), (0.0, 1.0)]
+
+    assert _download(immich, _burst(trims), tmp_path) is None
     assert "still-1" not in immich.requested
 
 

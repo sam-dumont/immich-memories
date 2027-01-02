@@ -69,7 +69,9 @@ main()
 NO_GROUPS = """
 from immich_memories.analysis.dynamic import step as _step
 
-_step._MAKERS = tuple(m for m in _step._MAKERS if m is not _step.many_pictures)
+# An inset darkens the outgoing photo, including its middle in a short lively cut.
+# Keep the real pacing and beat fit, with every shot on its own.
+_step._MAKERS = ()
 """
 
 

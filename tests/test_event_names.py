@@ -16,7 +16,7 @@ from immich_memories.analysis.events.film import ask_the_reader
 from immich_memories.analysis.events.finder import Outing, find_event
 from immich_memories.analysis.events.proof import proves
 from immich_memories.analysis.events.recognise import event_title, tidy
-from immich_memories.analysis.events.records import Event, join, keep_event
+from immich_memories.analysis.events.records import Event, events_by_picture, join, keep_event
 from immich_memories.analysis.events.search import (
     DuckDuckGo,
     Result,
@@ -30,7 +30,7 @@ from immich_memories.analysis.events.sport import sport_shown
 from immich_memories.analysis.events.start_signs import places_on_start_signs
 from immich_memories.analysis.events.words import town_words
 from immich_memories.config.loader import Config
-from immich_memories.db import open_store
+from immich_memories.db import now_db, open_store
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_captions import prepare_location_captions
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
@@ -280,26 +280,218 @@ def test_the_reader_only_points_and_a_page_decides():
     )
 
     assert (finding.name, finding.page) == ("Oakford Trail", "https://a.example")
-    assert search.asked == ["event trail Oakford Sunday 12 May 2024"]
+    assert search.asked == ["event Oakford Sunday 12 May 2024"]
 
 
-def test_the_question_says_the_sport_the_distance_and_the_places_on_the_start_sign():
+@pytest.mark.parametrize(
+    ("name", "description", "shown"),
+    [
+        ("Oakford Classic Car Rally", "Vintage cars", None),
+        ("Oakford Classic", "Running race", None),
+        ("Oakford Classic", "Race", None),
+        ("Oakford Classic", "Car rally\nRiver Cup, cycling", None),
+        ("Oakford Classic", "Cycling", "Oakford Classic"),
+    ],
+)
+def test_a_shared_sign_word_cannot_prove_an_event_in_another_sport(
+    tmp_path, name, description, shown
+):
+    from immich_memories.analysis.events.recognise import Group, Lookup, recognise
+
+    config = Config()
+    config.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    signs = tuple(_signs("CLASSIC", "", ""))
+    outing = replace(OUTING, sport="cycling", signs=())
+    group = Group(
+        tuple(s.asset_id for s in signs),
+        (NOON, NOON + timedelta(hours=3)),
+        signs,
+        outing.towns,
+        outing=outing,
+        sport=outing.sport,
+    )
+    search = _Search(Result(name, "https://calendar.example", ""))
+    page = f"{name}, 12 May 2024, Oakford, {description}"
+
+    def find(request):
+        return find_event(
+            request,
+            search=search,
+            read=lambda _: page,
+            ask=lambda _: f'{{"events": ["{name}"]}}',
+        )
+
+    event = recognise(open_store(config), group, None, Lookup("test", find))
+    assert search.asked
+    assert event.shown == shown
+
+
+def test_only_the_sport_day_and_two_checked_places_leave_the_house():
     outing = replace(
         OUTING,
-        signs=("20 km",),
+        signs=("20 km", "Jane Example", "51.501 -0.141"),
         sport="cycling",
         places=("Farhampton", "Oakford"),
+        towns=("Oakford", "Millbrook"),
         languages=("fr",),
     )
+    search = _Search(Result("Spring Ride", "https://a.example", "Spring Ride"))
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return '{"events": ["Spring Ride"]}'
+
+    finding = find_event(
+        outing,
+        search=search,
+        read=lambda _url: "Spring Ride, cycling, 12 May 2023, Oakford",
+        ask=ask,
+    )
+
+    assert finding.page is None
+    assert search.asked == [
+        "cyclo vélo Farhampton Oakford dimanche 12 mai 2024",
+        "cycling event Farhampton Oakford Sunday 12 May 2024",
+        "cyclo vélo Farhampton Oakford 2024-05-12",
+    ]
+    assert prompts
+    for private in (*outing.signs, "09:00", "Millbrook"):
+        assert all(private not in prompt for prompt in prompts)
+
+
+def test_no_search_without_a_safe_town():
     search = _Search()
 
-    find_event(outing, search=search, read=lambda _url: None, ask=lambda _prompt: "{}")
+    find_event(
+        replace(OUTING, towns=()), search=search, read=lambda _url: None, ask=lambda _prompt: "{}"
+    )
 
+    assert search.asked == []
+
+
+def test_a_retry_can_prove_the_name_without_searching_for_it():
+    class _Two(_Search):
+        def search(self, query: str, region: str) -> list[Result]:
+            self.asked.append(query)
+            return [Result("Spring Ride", f"https://{len(self.asked)}.example", "")]
+
+    search = _Two()
+    pages = {
+        "https://1.example": "Spring Ride, cycling, 12 May 2024, Farhampton",
+        "https://2.example": "Spring Ride, cycling, 12 May 2024, Millbrook",
+    }
+    finding = find_event(
+        replace(OUTING, towns=("Oakford", "Millbrook"), sport="cycling"),
+        search=search,
+        read=pages.get,
+        ask=lambda _prompt: '{"events": ["Spring Ride"]}',
+    )
+
+    assert finding.page == "https://2.example"
     assert search.asked == [
-        "cyclo vélo 20 km Farhampton Oakford dimanche 12 mai 2024",
-        # The town's own page calls it an event, whatever the sport.
-        "événement 20 km Farhampton Oakford dimanche 12 mai 2024",
+        "cycling event Oakford Millbrook Sunday 12 May 2024",
+        "cycling event Oakford Millbrook 2024-05-12",
     ]
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        ("River Race, 12 May 2024, Oakford", None),
+        ("River Race, 12 May 2023, Oakford", "Forest Race"),
+        ("River Race, 12 May 2024, Millbrook", "Forest Race"),
+    ],
+)
+def test_two_events_need_separate_proof_and_result_order_cannot_break_a_tie(other, expected):
+    pages = {
+        "https://a.example": "Forest Race, 12 May 2024, Oakford",
+        "https://b.example": other,
+    }
+    search = _Search(
+        Result("Forest Race", "https://a.example", ""),
+        Result("River Race", "https://b.example", ""),
+    )
+
+    finding = find_event(
+        OUTING,
+        search=search,
+        read=pages.get,
+        ask=lambda _prompt: '{"events": ["Forest Race", "River Race"]}',
+    )
+
+    assert finding.name == expected
+    assert finding.page == ("https://a.example" if expected else None)
+    assert finding.pages == list(pages)
+
+
+def test_one_name_written_in_two_cases_is_still_one_event():
+    url = "https://calendar.example"
+    finding = find_event(
+        OUTING,
+        search=_Search(Result("River Race", url, "")),
+        read=lambda _url: "River Race, 12 May 2024, Oakford",
+        ask=lambda _prompt: '{"events": ["River Race", "RIVER RACE"]}',
+    )
+
+    assert (finding.name, finding.page) == ("River Race", url)
+
+
+def test_one_calendar_entry_cannot_borrow_the_day_from_another():
+    calendar = (
+        "Forest Race, 11 May 2024, Oakford, 10 km, 10:00\n"
+        "River Race, 12 May 2024, Oakford, 21,1 km, 12h30"
+    )
+    url = "https://calendar.example"
+
+    finding = find_event(
+        replace(OUTING, metres=10_000),
+        search=_Search(Result("Forest Race and River Race", url, "")),
+        read=lambda _url: calendar,
+        ask=lambda _prompt: '{"events": ["Forest Race", "River Race"]}',
+    )
+
+    assert (finding.name, finding.page) == ("River Race", url)
+
+
+@pytest.mark.parametrize(
+    ("minute", "metres", "expected"),
+    [
+        (32, None, "River Race"),
+        (None, 9950, "Forest Race"),
+        (32, 21_200, "River Race"),
+        (32, 9950, None),  # The clock and distance disagree.
+        (None, 5500, None),
+    ],
+)
+def test_a_recording_can_settle_two_events_on_a_calendar_without_leaving_home(
+    minute, metres, expected
+):
+    outing = replace(
+        OUTING,
+        sport="running",
+        local_start=NOON.replace(minute=minute) if minute is not None else None,
+        metres=metres,
+    )
+    calendar = (
+        "Forest Race, 12 May 2024, Oakford, running, 10 km, 10:00\n"
+        "River Race, 12 May 2024, Oakford, running, 21,1 km, 12h30"
+    )
+    url = "https://calendar.example"
+    search = _Search(Result("Forest Race and River Race", url, ""))
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return '{"events": ["Forest Race", "River Race"]}'
+
+    finding = find_event(outing, search=search, read=lambda _url: calendar, ask=ask)
+
+    assert (finding.name, finding.page) == (expected, url if expected else None)
+    assert finding.pages == [url]
+    assert search.asked == ["running race Oakford Sunday 12 May 2024"]
+    assert prompts
+    assert all("12:32" not in prompt and str(metres) not in prompt for prompt in prompts)
 
 
 def test_the_second_question_shows_the_reader_only_what_it_found():
@@ -318,7 +510,7 @@ def test_the_second_question_shows_the_reader_only_what_it_found():
     finding = find_event(
         replace(OUTING, sport="running"),
         search=_Two(),
-        read=lambda _url: "Oakford Trail, 12 May 2024, Oakford",
+        read=lambda _url: "Oakford Trail, 12 May 2024, Oakford, running",
         ask=ask,
     )
 
@@ -513,6 +705,184 @@ def test_a_page_is_its_title_and_text():
 
 
 @pytest.mark.parametrize(
+    "home,town,caption,sign,at_home,search",
+    [
+        ("Mossburg", "Nextdoor", "Runner with start number 714", "", False, True),
+        ("Mossburg", "Nextdoor", "", "SHOP", False, False),
+        ("Mossburg", "Mossburg", "Runner with start number 714", "", False, False),
+        ("Mossburg", "Mossbourg", "Runner with start number 714", "", False, False),
+        ("Nûx", "Nux", "Runner with start number 714", "", False, False),
+        ("Nux", "NUX", "Runner with start number 714", "", False, False),
+        ("Nûx", "Nextdoor", "Runner with start number 714", "", False, True),
+        ("Mossburg", "Nextdoor", "Runner with start number 714", "", True, False),
+        ("Mossburg", "Nextdoor", "Runners at the start line", "MOSSBURG NEXTDOOR", False, True),
+    ],
+)
+def test_search_a_race_in_the_next_town(
+    tmp_path, monkeypatch, home, town, caption, sign, at_home, search
+):
+    from immich_memories.analysis.events import film
+    from immich_memories.analysis.events.recognise import Lookup
+    from immich_memories.api.models import Place
+    from tests.store.test_event_names import HOME, START, banners, captioned, picture, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    cfg.trips.homebase_latitude, cfg.trips.homebase_longitude = HOME
+    cfg.network.event_search = "duckduckgo"
+    store = open_store(cfg)
+    nearby = (HOME[0] + 0.02, HOME[1])
+    pictures = [picture(f"run-{i}", i, at=nearby, town=town) for i in range(3)]
+    if caption:
+        captioned(store, caption, *(p.id for p in pictures))
+    if at_home:
+        pictures.insert(0, picture("sofa", -1, at=(HOME[0] + 0.001, HOME[1]), town=town))
+    # WHY: Immich supplies the sign text, the towns on it and the name of the home base.
+    immich = banners("run-0", "run-1", said=sign)
+    immich.search_places.side_effect = lambda name: [
+        Place(name=name.capitalize(), latitude=nearby[0], longitude=nearby[1])
+    ]
+    monkeypatch.setattr(film, "home_town", lambda _: home)
+    # WHY: capture both the lookup and the exact questions the search site would receive.
+    asked: list[Outing] = []
+    monkeypatch.setattr(film, "_lookup_for", lambda *_: Lookup("test", asked.append))
+    title(store, cfg, immich, pictures)
+
+    if not search:
+        assert asked == []
+        return
+    assert len(asked) == 1
+    outing = asked[0]
+    assert outing.places == (("Nextdoor",) if sign else ())
+    site = _Search()
+    find_event(outing, search=site, read=lambda _: None, ask=None)
+    assert site.asked == [
+        f"running race Nextdoor {START:%A} {START.day} {START:%B %Y}",
+        f"running race Nextdoor {START.date()}",
+    ]
+
+
+def test_an_article_can_use_immichs_town_name_without_sending_it(tmp_path, monkeypatch):
+    from immich_memories.analysis.events import film
+    from immich_memories.analysis.events.recognise import Lookup
+    from tests.store.test_event_names import HOME, banners, captioned, picture, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    cfg.trips.homebase_latitude, cfg.trips.homebase_longitude = HOME
+    cfg.network.event_search = "duckduckgo"
+    store = open_store(cfg)
+    pictures = [picture(f"ride-{i}", i, town="Torendreef") for i in range(3)]
+    for asset in pictures:
+        asset.exif_info.place_name = "Allée de la Tour"
+    captioned(store, "Cyclists at the start line", *(p.id for p in pictures))
+    # WHY: Immich supplies the home town and reads one word on the banner.
+    immich = banners("ride-0", said="LINTKLASSIEK")
+    monkeypatch.setattr(film, "home_town", lambda _: "Mossburg")
+    # WHY: keep the search, the article and the reader offline.
+    site = _Search(Result("Lintklassiek", "https://race.example", ""))
+    page = (
+        "Lintklassiek\n"
+        "Lintklassiek · wielrennen in Torendreef op 12 mei 2024\n"
+        "De Lintklassiek start aan het station."
+    )
+
+    def find(outing):
+        return find_event(
+            outing, search=site, read=lambda _: page, ask=lambda _: '{"events": ["Lintklassiek"]}'
+        )
+
+    monkeypatch.setattr(film, "_lookup_for", lambda *_: Lookup("test", find))
+    shown = title(store, cfg, immich, pictures)
+    assert site.asked and all("Allée de la Tour" in q and "Torendreef" not in q for q in site.asked)
+    assert shown == "Lintklassiek · 2024"
+
+
+def test_a_later_outing_cannot_erase_the_race_name_when_an_old_group_splits(tmp_path):
+    from tests.store.test_event_names import START, banners, picture, race, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    store = open_store(cfg)
+    runners = race()
+    later = [picture("later", 330), picture("dinner", 345)]
+    pictures = runners + later
+    start = START.replace(tzinfo=None)
+    span = start, start + timedelta(minutes=345)
+    old = Event(*span, searched_at=now_db(), searches=1)
+    ids = [asset.id for asset in pictures]
+    join(store, keep_event(store, old), ids, span)
+    immich = banners("race-00", "race-04", "race-08")
+
+    assert title(store, cfg, immich, pictures) == "Oakford Trail · 2024"
+    found = events_by_picture(store, ids)
+    assert found["race-00"].id != found["later"].id
+    assert found["later"].searches == 1
+    assert title(store, cfg, immich, later) is None
+    assert title(store, cfg, immich, runners) == "Oakford Trail · 2024"
+
+
+def test_a_busy_day_is_named_even_when_only_odd_pictures_carry_the_name(tmp_path):
+    from tests.store.test_event_names import banners, picture, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    outing = [picture(f"run-{i}", i) for i in range(240)]
+    immich = banners("run-3", "run-119", "run-231")
+    assert title(open_store(cfg), cfg, immich, outing) == "Oakford Trail · 2024"
+
+
+@pytest.mark.parametrize(
+    "reader,source,held,signs,expected,reads",
+    [
+        (None, None, None, 3, "Oakford Trail · 2024", True),
+        (1, None, None, 3, "Oakford Trail · 2024", True),
+        (None, None, None, 1, None, True),  # Still a question, but a search isn't due.
+        (2, None, None, 3, None, False),
+        (None, "signs", "Ridge Run", 3, "Ridge Run · 2024", False),
+        (None, "owner", "Our Run", 3, "Our Run · 2024", False),
+        (None, "owner", None, 3, None, False),
+    ],
+)
+def test_only_an_old_unsettled_outing_is_read_again(
+    tmp_path, monkeypatch, reader, source, held, signs, expected, reads
+):
+    from immich_memories.analysis.events import film
+    from tests.store.test_event_names import HOME, START, banners, race, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    cfg.trips.homebase_latitude, cfg.trips.homebase_longitude = HOME
+    cfg.network.event_search = "duckduckgo"
+    store = open_store(cfg)
+    pictures = race()
+    start = START.replace(tzinfo=None)
+    span = start, start + timedelta(minutes=110)
+    facts = {"day": start.date().isoformat(), "towns": ["Oakford"], "signs": []}
+    if reader is not None:
+        facts["reader"] = reader
+    previous = Event(
+        *span,
+        status="proven" if held else "nothing",
+        name=held,
+        source=source,
+        searched_at=now_db(),
+        searches=1,
+        asked_about=facts,
+    )
+    join(store, keep_event(store, previous), [a.id for a in pictures], span)
+    # WHY: keep both the home lookup and the search off the network.
+    monkeypatch.setattr(film, "home_town", lambda _: "Home")
+    monkeypatch.setattr(film, "_find", lambda *_: pytest.fail("another search"))
+    immich = banners(*(picture.id for picture in pictures[1::4][:signs]))
+    assert title(store, cfg, immich, pictures) == expected
+    assert immich.get_asset_ocr_text.called is reads
+    event = events_by_picture(store, ["race-01"])["race-01"]
+    assert event.asked_about == (facts | {"reader": 2} if reads else facts)
+    assert event.searches == 1
+
+
+@pytest.mark.parametrize(
     ("found", "kept"),
     [
         ("Oakford Trail 2024", "Oakford Trail"),
@@ -613,3 +983,20 @@ def test_a_question_is_never_shown(tmp_path):
     captions = _captions(tmp_path, None, status="question", choices=("Oakford Trail",))
 
     assert "Oakford Trail" not in captions
+
+
+@pytest.mark.parametrize(
+    "name,metres",
+    [
+        ("Valdeoro Media Maratón", "21,1"),
+        ("Ponteverde Maratona Completa", "42,2"),
+        ("Waldau Halbmarathon", "21,1"),
+        ("Oakford 半程马拉松", "21,1"),
+    ],
+)
+def test_a_distance_on_a_foreign_sign_claims_the_same_length(name, metres):
+    from immich_memories.analysis.events.words import words_of
+
+    assert length_stands(words_of(name), {metres})
+    assert length_stands(words_of(name), words_of(name))
+    assert not length_stands(words_of(name), {"10"})

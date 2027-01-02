@@ -271,7 +271,7 @@ def test_a_changed_source_retires_its_banked_speech_and_is_measured_again(tmp_pa
     assert fetched == ["v", "v"]
 
 
-def test_music_fraction_is_measured_beside_speech_and_then_banked():
+def test_music_fraction_is_measured_beside_speech_and_then_banked(monkeypatch):
     """#1951: the fallback route measures and banks a music/singing share too."""
     from immich_memories.config.models.analysis import SpeechConfig
     from immich_memories.speech.facts import SpeechFacts
@@ -295,8 +295,15 @@ def test_music_fraction_is_measured_beside_speech_and_then_banked():
             measure=measure_fn,
         )
 
+    # WHY: an older install saved this song as a sentence as well as music.
+    with monkeypatch.context() as old:
+        old.setattr("immich_memories.speech.facts.METHOD", "firered-aed-utterances-v2")
+        before = speech_facts(measure_fn=lambda _: ([(0.0, 2.0)], 0.8))
+        before("v")
+        before.flush()
+
     first_cut = speech_facts()
-    first_cut("v")
+    assert first_cut("v") == []
     assert first_cut.music_for("v") == 0.8
     first_cut.flush()
     assert measured == 1

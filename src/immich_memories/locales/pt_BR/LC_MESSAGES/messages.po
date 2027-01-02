@@ -95,6 +95,21 @@ msgstr "{distance} de cascalho"
 msgid "surface.sand"
 msgstr "{distance} de areia"
 
+msgid "part.road"
+msgstr "Estrada — {name}"
+
+msgid "part.climb"
+msgstr "Subida"
+
+msgid "part.descent"
+msgstr "Descida"
+
+msgid "part.speed"
+msgstr "Trecho mais rápido"
+
+msgid "part.power"
+msgstr "Trecho mais duro"
+
 msgid "figure.average_speed"
 msgstr "{speed} em média"
 
@@ -372,3 +387,45 @@ msgstr "Erro: {error}"
 
 msgid "notify.body.warning"
 msgstr "Aviso: {warning}"
+
+msgid "outing.ride"
+msgstr "Passeio de bicicleta"
+
+msgid "outing.run"
+msgstr "Corrida"
+
+msgid "outing.walk"
+msgstr "Caminhada"
+
+msgid "outing.hike"
+msgstr "Trilha"
+
+msgid "outing.ski"
+msgstr "Esqui"
+
+msgid "outing.other"
+msgstr "Passeio"
+
+msgid "venue.ride_circuit"
+msgstr "De bicicleta em {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Curso de pilotagem"
+
+msgid "venue.circuit"
+msgstr "Circuito"
+
+msgid "venue.stadium"
+msgstr "Estádio"
+
+msgid "venue.velodrome"
+msgstr "Velódromo"
+
+msgid "venue.ski"
+msgstr "Estação de esqui"
+
+msgid "venue.climbing"
+msgstr "Academia de escalada"
+
+msgid "venue.park"
+msgstr "Parque de diversões"

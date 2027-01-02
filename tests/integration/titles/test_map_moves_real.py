@@ -12,11 +12,14 @@ from __future__ import annotations
 import io
 import zlib
 
+import httpx
 import numpy as np
 import pytest
 from PIL import Image
 
+from immich_memories.config.models.network import MAP_TILE_HOST
 from immich_memories.processing.map_move_timing import MapMoveTiming
+from immich_memories.titles import map_tiles
 from immich_memories.titles.map_animation import create_map_move_video
 from tests.integration.titles.conftest import extract_frame_rgb, ffprobe_stream
 
@@ -25,19 +28,36 @@ pytestmark = [pytest.mark.integration]
 _W, _H, _FPS = 320, 180, 10.0
 
 
-def _tile(_self, url: str, **_kwargs) -> tuple[int, bytes]:
+def _tile(url: str) -> bytes:
     shade = zlib.crc32(url.encode())
     image = Image.new("RGB", (256, 256), (shade & 0x7F, (shade >> 8) & 0x7F, (shade >> 16) & 0x7F))
     buffer = io.BytesIO()
     image.save(buffer, "PNG")
-    return 200, buffer.getvalue()
+    return buffer.getvalue()
 
 
-def test_a_card_moves_then_holds_two_still_seconds_with_its_name(tmp_path, monkeypatch) -> None:
-    import staticmap
+@pytest.fixture(autouse=True)
+def satellite_tiles(monkeypatch):
+    requests = []
 
-    # WHY: the tile server is a third-party host; tiles are the one outside read.
-    monkeypatch.setattr(staticmap.StaticMap, "get", _tile)
+    def serve(request: httpx.Request) -> httpx.Response:
+        requests.append((request.method, request.url.host))
+        return httpx.Response(200, content=_tile(str(request.url)))
+
+    # Consecutive cards share the tiles of the last view. Separate tests must not.
+    map_tiles.tile_cache.clear()
+    try:
+        # WHY: replace the tile host for both frame draws and look-ahead downloads.
+        with httpx.Client(transport=httpx.MockTransport(serve)) as client:
+            monkeypatch.setattr(map_tiles, "_tile_client", client)
+            yield
+    finally:
+        map_tiles.tile_cache.clear()
+    # The renderer can fall back to grey when a request fails in a worker thread.
+    assert set(requests) == {("GET", MAP_TILE_HOST)}
+
+
+def test_a_card_moves_then_holds_two_still_seconds_with_its_name(tmp_path) -> None:
     timing = MapMoveTiming()
     seconds = timing.seconds_between((48.86, 2.35), (45.76, 4.84))
     out = create_map_move_video(
@@ -59,15 +79,11 @@ def test_a_card_moves_then_holds_two_still_seconds_with_its_name(tmp_path, monke
     assert label_rows.max(axis=2).min() < 110
 
 
-def test_an_opening_has_exact_frames_silent_audio_and_an_arrival_hold(tmp_path, monkeypatch):
+def test_an_opening_has_exact_frames_silent_audio_and_an_arrival_hold(tmp_path):
     import subprocess
-
-    import staticmap
 
     from immich_memories.titles.map_animation import create_map_fly_video
 
-    # WHY: deterministic tiles replace only the third-party HTTP read, not raster/encode.
-    monkeypatch.setattr(staticmap.StaticMap, "get", _tile)
     duration = 6.0
     out = create_map_fly_video(
         (50.85, 4.35),
@@ -111,16 +127,12 @@ def test_an_opening_has_exact_frames_silent_audio_and_an_arrival_hold(tmp_path, 
     assert np.abs(np.frombuffer(audio, dtype="float32")).max() < 1e-6
 
 
-def test_a_card_preserves_an_explicit_hdr_plan_in_portrait(tmp_path, monkeypatch):
+def test_a_card_preserves_an_explicit_hdr_plan_in_portrait(tmp_path):
     from dataclasses import replace
-
-    import staticmap
 
     from immich_memories.processing.encoding_plan import HdrTransfer, OutputCodec
     from immich_memories.titles.encoding import standalone_title_encoding_plan
 
-    # WHY: replace third-party HTTP tiles while keeping the real HDR encode/conversion.
-    monkeypatch.setattr(staticmap.StaticMap, "get", _tile)
     plan = replace(
         standalone_title_encoding_plan(),
         codec=OutputCodec.H265,
@@ -178,9 +190,6 @@ def test_every_trip_map_is_drawn_where_only_the_ground_hosts_are_blocked(
     tmp_path, monkeypatch, blocked
 ):
     """Somebody whose firewall lets the satellite pictures through and nothing new keeps the maps."""
-    import httpx
-    import staticmap
-
     from immich_memories.route_map.sources import GroundStore
     from immich_memories.titles import map_relief
     from immich_memories.titles.map_animation import create_map_fly_video
@@ -194,8 +203,7 @@ def test_every_trip_map_is_drawn_where_only_the_ground_hosts_are_blocked(
             raise httpx.ConnectError("refused", request=request)
         return httpx.Response(403)
 
-    # WHY: the tile server and the two hosts on S3 are other people's.
-    monkeypatch.setattr(staticmap.StaticMap, "get", _tile)
+    # WHY: simulate a firewall blocking the two ground hosts on S3.
     client = httpx.Client(transport=httpx.MockTransport(firewall))
     monkeypatch.setattr(map_relief, "GroundStore", lambda at: GroundStore(at, client=client))
     here, there = (48.86, 2.35), (45.76, 4.84)

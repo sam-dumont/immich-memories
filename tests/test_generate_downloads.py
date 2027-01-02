@@ -284,7 +284,7 @@ def test_extraction_uses_burst_prefetch_results_without_component_retries(
     )
     clip = make_clip("burst-parent", duration=5.0)
     clip.live_burst_video_ids = ["burst-failed", "burst-ready"]
-    clip.live_burst_trim_points = [(0.0, 1.0), (1.0, 2.0)]
+    clip.live_burst_trim_points = [(0.0, 1.0), (1.0, 3.0)]
     params = GenerationParams(
         clips=[clip], client=_Client(), output_path=tmp_path / "film.mp4", config=Config()
     )
@@ -294,7 +294,7 @@ def test_extraction_uses_burst_prefetch_results_without_component_retries(
 
     def merge(paths: list[Path], trims: list[tuple[float, float]], *_args, **_kwargs) -> Path:
         assert paths[0].stem == "burst-ready"
-        assert trims == [(1.0, 2.0)]
+        assert trims == [(1.0, 3.0)]
         merged.write_bytes(b"merged")
         return merged
 

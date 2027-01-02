@@ -10,7 +10,7 @@ it is named, never counted.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -192,9 +192,12 @@ def preview_rules(
         unread.update(batch.missing_asset_ids)
         # The OCR port stays out of this call: its personal-document reason surfaces
         # distinctly through `_carrier_fates` below, not lumped into the screen bucket.
-        _first(fates, dict.fromkeys(screen_document_rejections(batch), SCREENS))
+        _first(
+            fates,
+            dict.fromkeys(screen_document_rejections(batch, starred=prepared.starred_ids), SCREENS),
+        )
         _first(fates, dict.fromkeys(_held(prepared, readings), HELD))
-        _first(fates, _carrier_fates(batch, ocr_text_of=ocr_text_of))
+        _first(fates, _carrier_fates(batch, ocr_text_of=ocr_text_of, starred=prepared.starred_ids))
         _first(fates, dict.fromkeys(_frames_miss(prepared, lines), FRAMES))
     # In the run's order of rules; each rule's pictures in the pool's order.
     drops = [
@@ -241,11 +244,16 @@ def _held(prepared: PreparedEditorialSource, readings: AnnotationReadings) -> li
 
 
 def _carrier_fates(
-    batch: AnnotationLineBatch, *, ocr_text_of: Callable[[str, bool], str | None] | None = None
+    batch: AnnotationLineBatch,
+    *,
+    ocr_text_of: Callable[[str, bool], str | None] | None = None,
+    starred: Collection[str] = (),
 ) -> dict[str, str]:
     lines = batch.as_mapping()
     heads_of = {line.asset_id: dict(line.heads) for line in batch.lines}
-    excluded = excluded_carrier_sources(lines, heads_of=heads_of, ocr_text_of=ocr_text_of)
+    excluded = excluded_carrier_sources(
+        lines, heads_of=heads_of, ocr_text_of=ocr_text_of, starred=starred
+    )
     return {
         asset_id: _CARRIER_RULES[reason]
         for asset_id, reason in excluded.items()

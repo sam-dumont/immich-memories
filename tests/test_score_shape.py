@@ -247,6 +247,96 @@ def test_a_moment_with_no_room_around_it_plays_through(moment):
     assert plan_bars(FilmShape(120.0, moment, 10.0), bar_seconds=2.0) == ()
 
 
+_CHAPTERS = (40.0, 80.0, 160.0)
+
+
+def _quiet_stretches(film: FilmShape) -> list[tuple[int, int]]:
+    stretches = []
+    start = 0
+    for part in plan_bars(film, bar_seconds=2.0):
+        if part.role == "quiet":
+            stretches.append((start, start + part.bars))
+        start += part.bars
+    return stretches
+
+
+def test_each_chapter_opens_after_two_quiet_bars():
+    film = FilmShape(200.0, 120.0, chapter_seconds=_CHAPTERS)
+
+    assert plan_bars(film, bar_seconds=2.0) == (
+        Part("intro", 4),
+        Part("build", 14),
+        Part("quiet", 2),
+        Part("build", 18),
+        Part("quiet", 2),
+        Part("build", 20),
+        Part("peak", 18),
+        Part("quiet", 2),
+        Part("build", 12),
+        Part("outro", 8),
+    )
+
+
+def test_a_long_video_gets_its_full_six_quiet_bars():
+    film = FilmShape(200.0, 120.0, video_stretches=((40.0, 52.0),))
+
+    assert _quiet_stretches(film) == [(20, 26)]
+
+
+def test_videos_take_priority_over_chapters_and_leave_the_calm_and_peak_alone():
+    film = FilmShape(
+        120.0,
+        60.0,
+        quiet_seconds=16.0,
+        chapter_seconds=(24.0, 40.0, 90.0),
+        # Too short, in the calm, across the moment, too soon after it, then one that fits.
+        video_stretches=((18.0, 20.0), (48.0, 52.0), (40.0, 84.0), (72.0, 80.0), (80.0, 94.0)),
+    )
+
+    assert _quiet_stretches(film) == [(10, 12), (22, 30), (40, 47)]
+
+
+def test_without_a_biggest_moment_the_chapters_still_get_quiet_bars():
+    film = FilmShape(200.0, None, chapter_seconds=(40.0, 80.0))
+
+    assert _quiet_stretches(film) == [(18, 20), (38, 40)]
+    assert all(part.role != "peak" for part in plan_bars(film, bar_seconds=2.0))
+
+
+def test_without_a_moment_or_a_quiet_stretch_the_song_plays_through():
+    assert plan_bars(FilmShape(200.0, None), bar_seconds=2.0) == ()
+
+
+def test_of_two_chapters_four_seconds_apart_only_the_first_gets_a_quiet_part():
+    film = FilmShape(200.0, 120.0, chapter_seconds=(40.0, 44.0))
+
+    assert _quiet_stretches(film) == [(18, 20)]
+
+
+def test_a_four_minute_film_has_room_for_four_extra_quiet_parts():
+    film = FilmShape(240.0, None, chapter_seconds=tuple(range(20, 241, 20)))
+
+    assert _quiet_stretches(film) == [(8, 10), (18, 20), (28, 30), (38, 40)]
+
+
+def test_each_chapter_starts_a_new_section_in_the_score():
+    film = FilmShape(200.0, 120.0, chapter_seconds=_CHAPTERS)
+    own = _score((("intro", 4), ("verse", 64), ("chorus", 24), ("outro", 8)))
+
+    shaped = shape_for_film(own, film)
+
+    assert shaped.reason == ""
+    assert [(name, start) for name, start, _ in parse_score(shaped.score).sections] == [
+        ("intro", 0),
+        ("verse", 4),
+        ("bridge", 20),
+        ("verse", 40),
+        ("chorus", 60),
+        ("bridge", 80),
+        ("outro", 92),
+    ]
+
+
 def test_a_film_without_a_calm_lead_in_still_has_its_peak_on_the_moment():
     shaped = shape_for_film(_score(), FilmShape(film_seconds=89.0, moment_seconds=48.0))
 

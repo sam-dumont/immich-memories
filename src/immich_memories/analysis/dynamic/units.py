@@ -28,7 +28,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any
 
+from immich_memories.processing.group_grids import WALL
+
 __all__ = [
+    "ABOUT_OUTING",
     "AFTER",
     "BEFORE",
     "ENDING",
@@ -57,6 +60,10 @@ GROUP = "group"
 RUN = "run"
 JOIN = "join"
 PASSAGE = "passage"
+
+# The option of a passage in a film that is about its outing (`route_passages`): the seconds the
+# film may run past its cut for it, and no shot gets shorter.
+ABOUT_OUTING = "about_outing"
 
 # Where a unit without any shot of the cut stands: right after the title, right before the
 # ending, or beside its `anchor`, on the anchor's own side of any card between them.
@@ -106,11 +113,11 @@ class Unit:
       the same beats as `Picture.enters`. One with only extra pictures says where it stands
       with `at`, and `anchor` for the shot it stands beside.
     * `shot`: one picture. `seconds` is its time on screen, None for the cut's own, and
-      `speed` how fast its source plays. It never lasts longer than the cut gave it.
+      `speed` how fast its source plays. Only a speed ramp may take longer on screen.
     * `join`: the last picture before it and the first after it. It takes no time.
-    * `passage`: something with a length of its own between two shots that follow each other. It
-      shows no picture of its own, so it has none; `beside` names the shot before it and the one
-      after it, None for the title or the ending. `needs` has one row, for no pictures.
+    * `passage`: something with a length of its own between two shots that follow each other.
+      `beside` names the shot before it and the one after it, None for the title or the ending.
+      It may show extra pictures, never one of the cut, and `needs` has a row for none of them.
     """
 
     kind: str
@@ -129,7 +136,7 @@ class Unit:
     @property
     def key(self) -> str:
         """What the film calls it: its first shot, or a name of its own when it has none."""
-        if not self.pictures:
+        if self.beside:
             return "-".join([self.kind, *(asset_id or "film" for asset_id in self.beside)])
         return next(iter(self.chosen), f"unit-{self.pictures[0].asset_id}")
 
@@ -140,8 +147,25 @@ class Unit:
 
     @property
     def extra(self) -> tuple[str, ...]:
-        """The pictures it shows that the cut doesn't have."""
+        """The pictures it shows beside its own shots."""
         return tuple(row.asset_id for row in self.pictures if row.role != "chosen")
+
+    @property
+    def repeated(self) -> frozenset[str]:
+        """Only a closing wall can show shots already seen in the film."""
+        if self.kind != GROUP or self.effect != WALL:
+            return frozenset()
+        return frozenset(
+            row.asset_id
+            for row in self.pictures
+            if row.role == "extra" and row.options.get("again")
+        )
+
+    @property
+    def added(self) -> tuple[str, ...]:
+        """Pictures to get from outside the cut, in the order the unit shows them."""
+        repeated = self.repeated
+        return tuple(key for key in self.extra if key not in repeated)
 
 
 @dataclass(frozen=True, slots=True)

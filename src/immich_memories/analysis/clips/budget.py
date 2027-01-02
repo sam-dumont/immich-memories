@@ -15,9 +15,6 @@ LONGEST_EXCHANGE_SECONDS = 2 * MOTION_CAP_SECONDS
 # How long a suspected edited export holds when the film keeps it (#2783): a beat, never the
 # 12-second hold real footage can grow to.
 EDITED_EXPORT_HOLD_SECONDS = MIN_CARRIER_SECONDS
-# Below this a clip reads as a stub rather than a shot: it is over before the eye
-# settles, and the film pays a transition for it either way.
-MIN_MOTION_SECONDS = 2.0
 # A Live Photo plays only when its measured motion residual reaches this; below it the
 # photograph is held.
 RESIDUAL_MIN = 1.5

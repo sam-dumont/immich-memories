@@ -153,6 +153,7 @@ These fields expand `${VAR_NAME}` at load time:
 |---|---|
 | `immich` | `url`, `api_key` |
 | `immich.accounts.<name>` | `url`, `api_key` |
+| `tracks.garmin`, `tracks.intervals` | `api_key` |
 | `database` | `url` |
 | `llm` | `api_key` |
 | `musicgen` | `base_url`, `api_key` |

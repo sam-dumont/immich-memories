@@ -56,6 +56,7 @@ from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
 from immich_memories.analysis.runtime.places_to_name import pictures_to_name
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
+from immich_memories.analysis.runtime.settled_duration import automatic_cut_timing, fit_to_cut
 from immich_memories.analysis.runtime.source_route import (
     CutSettled,
     EditorialSourcePlan,
@@ -275,26 +276,26 @@ def _projected_rendering(
     )
     if projected.plan.selected_asset_ids != plan.selected_asset_ids:
         raise ValueError("editorial source projection changed final membership")
+    context = backend._context
+    projection = {
+        "format": "editorial-source-rendering-v1",
+        "selected_ids": list(projected.plan.selected_asset_ids),
+        "adjustments": list(projected.render_adjustments),
+        "allow_live_motion": include_live_photos,
+        "intervals": {
+            row.asset_id: [row.start_time, row.end_time] for row in projected.plan.selections
+        },
+    }
     write_secret_file(
-        backend._context.artifact_dir / "render-projection.private.json",
-        json.dumps(
-            {
-                "format": "editorial-source-rendering-v1",
-                "selected_ids": list(projected.plan.selected_asset_ids),
-                "adjustments": list(projected.render_adjustments),
-                "allow_live_motion": include_live_photos,
-                "intervals": {
-                    row.asset_id: [row.start_time, row.end_time]
-                    for row in projected.plan.selections
-                },
-            },
-            indent=2,
-        ),
+        context.artifact_dir / "render-projection.private.json", json.dumps(projection, indent=2)
     )
     if on_settled is not None:
         _tell_settled(on_settled, projected.plan, backend._context.artifact_dir)
     if projected.render_timing:
-        # The cut is settled. What a maker reads of it is made before this line.
+        timing, released = automatic_cut_timing(
+            result.plan, projection, context.render_timing, context.duration_source
+        )
+        # The makers see the original budget. The render still has that room after fitting.
         with ExitStack() as resources:
             dynamic = keep_dynamic_plan(
                 lambda: backend.dynamic_step(result),
@@ -309,8 +310,10 @@ def _projected_rendering(
                 ),
                 backend._context.artifact_dir,
                 result.plan.get(PHOTO_SECONDS),
+                released_seconds=released,
             )
         count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
+        return fit_to_cut(projected, result.plan, context, dynamic, timing, projection)
     return projected
 
 
@@ -742,6 +745,7 @@ def build_editorial_planner(
         bank_root=config.editorial.resolve_bank_root(config.cache.cache_path),
         ports=runtime_ports,
         fetch_preview=fetch_preview,
+        download_original=getattr(client, "download_asset", None),
         attached_sources=lambda: source_snapshot,
         episode_demand=demand,
         prepare_refinement=refinement.refine if refinement else None,

@@ -29,7 +29,7 @@ from immich_memories.analysis.structure.extra_pictures import (
 )
 from immich_memories.analysis.structure.group_material import THEMES, GroupMaterial
 from immich_memories.analysis.structure.planner import plan_structure
-from immich_memories.api.models import Person
+from immich_memories.api.models import ExifInfo, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.loader import Config
 from immich_memories.db.tables import head_facts
@@ -282,6 +282,60 @@ def _flag(source, asset_id):
     source.shareability_flags[asset_id] = (FlagRow(asset_id, "never_auto", "", "owner"),)
 
 
+def _burst(tmp_path, count=5):
+    source = library(tmp_path, days=1, pictures=count)
+    keys = next(iter(source.moment_asset_ids.values()))
+    start = source.assets[keys[0]].file_created_at
+    for second, key in enumerate(keys):
+        source.assets[key].file_created_at = start + timedelta(seconds=second)
+        source.assets[key].exif_info = ExifInfo(make="Camera", model="A")
+    return source, [{"asset_id": keys[0], "kind": "still", "seconds": 4}], keys
+
+
+def test_a_burst_keeps_other_views_of_the_scene_without_changing_the_wall_or_cut(tmp_path):
+    source, cut, (shot, *others) = _burst(tmp_path)
+    found = searched(source, cut, scene_print=_all_alike(source, 0.95, {}))
+    assert not found.extras
+    assert cut == [{"asset_id": shot, "kind": "still", "seconds": 4}]
+    assert [row.asset_id for row in found.bursts[shot]] == others
+    saved = GroupMaterial.from_record(found.as_record())
+    assert saved.picture(others[0]) == found.bursts[shot][0]
+
+
+def test_burst_frames_still_pass_the_privacy_and_sharpness_checks(tmp_path):
+    source, cut, (shot, private, doc, person, flagged, soft, weak, *others) = _burst(tmp_path, 9)
+    heads(source, private, venue="bedroom")
+    source.annotations[doc] += " | document=table"
+    source.assets[person].people = [Person(id="excluded")]
+    source = replace(source, case=replace(source.case, excluded_person_ids=("excluded",)))
+    _flag(source, flagged)
+    source.annotations[soft] += " | SOFT (blurry)"
+    source.annotations[weak] += " | DARK"
+    assert [row.asset_id for row in searched(source, cut).bursts[shot]] == [weak, *others]
+
+
+def test_a_burst_skips_copies_and_other_cameras(tmp_path):
+    source, cut, (shot, first, copy, same, other, *rest) = _burst(tmp_path, 7)
+    source.assets[other].exif_info.make = "Another"
+    copies = {copy: first, same: shot}
+    found = beside(source, cut, thumbnail_hash=lambda key: _apart(copies.get(key, key)))
+    assert [row["asset_id"] for row in found["bursts"][shot]] == [first, *rest]
+
+
+def test_two_other_frames_make_no_burst_and_a_record_without_bursts_loads(tmp_path):
+    source, cut, keys = _burst(tmp_path, 4)
+    source.assets[keys[-1]].file_created_at += timedelta(seconds=3)
+    record = beside(source, cut)
+    assert "bursts" not in record
+    assert GroupMaterial.from_record(record).as_record() == record
+
+
+def test_a_long_burst_spreads_five_frames_between_the_ends(tmp_path):
+    source, cut, (*others, shot) = _burst(tmp_path, 10)
+    cut[0]["asset_id"] = shot
+    assert [row.asset_id for row in searched(source, cut).bursts[shot]] == others[::2]
+
+
 def _undescribed(source, asset_id):
     row = source.audience_annotations[asset_id]
     source.audience_annotations[asset_id] = replace(row, description=None)
@@ -489,6 +543,43 @@ def test_another_view_of_the_same_scene_stays_out(tmp_path):
         return vector
 
     assert why_not(film(source, scene_print=scene), picture) == "repeat"
+
+
+def _all_alike(source, likeness, closer):
+    """Scene prints that are all ``likeness`` apart, but for the pairs of ``closer``."""
+    order = {asset_id: n for n, asset_id in enumerate(sorted(source.assets), 1)}
+
+    def own(asset_id):
+        vector = np.zeros(len(order) + 1)
+        vector[0], vector[order[asset_id]] = np.sqrt(likeness), np.sqrt(1 - likeness)
+        return vector
+
+    def scene(asset_id):
+        if asset_id not in closer:
+            return own(asset_id)
+        shot, alike = closer[asset_id]
+        aside = np.zeros(len(order) + 1)
+        aside[order[asset_id]] = 1.0
+        return alike * own(shot) + np.sqrt(1 - alike**2) * aside
+
+    return scene
+
+
+@pytest.mark.parametrize("product", ["special_day", "monthly_highlights"])
+@pytest.mark.parametrize("alike", [0.72, 0.87])
+def test_at_an_event_that_looks_alike_all_day_the_shots_say_what_a_repeat_is(
+    tmp_path, product, alike
+):
+    """Every shot of a ride shows the same road: its finish is no repeat of its start."""
+    source = library(tmp_path, days=1, pictures=8, product=product)
+    today = film(source)
+    picture, shot = usable(today)[1], shots(today)[0][0]
+    scene = _all_alike(source, 0.75, {picture: (shot, alike)})
+
+    found = beside(source, today.plan["carriers"], scene_print=scene)
+
+    stays_out = picture in found["refused"].get("repeat", ())
+    assert stays_out is (product != "special_day" or alike > 0.75)
 
 
 @pytest.mark.parametrize("failure", ["missing", "error"])
@@ -859,3 +950,51 @@ def test_how_alike_two_extra_pictures_are_is_known_where_they_were_compared(tmp_
     one, other = (extra.asset_id for extra in found.extras[:2])
     assert found.likeness(one, other) == pytest.approx(0.5)
     assert searched(source, cut).likeness(one, other) is None
+
+
+def test_a_page_stays_out_of_the_cut_and_its_groups_even_with_people(tmp_path):
+    import cv2
+    import numpy as np
+
+    source = library(tmp_path)
+    before = film(source)
+    extra = next(key for key in usable(before) if not source.assets[key].is_favorite)
+    opening = shots(before)[0][0]
+    source.assets[opening].is_favorite = False
+    heads(source, extra, frame_kind="screen_or_document")
+    heads(source, opening, frame_kind="meaningful_record", people="small-group")
+    sheet = np.full((600, 460, 3), 205, dtype=np.uint8)
+    for y in range(60, 570, 32):
+        cv2.putText(sheet, "Bring your ticket to the door", (35, y), 0, 0.7, (35, 35, 35), 2)
+    card = sheet.copy()
+    cv2.rectangle(card, (36, 90), (388, 308), (60, 80, 155), -1)
+    previews = {
+        opening: cv2.imencode(".jpg", card)[1].tobytes(),
+        extra: cv2.imencode(".jpg", np.rot90(sheet))[1].tobytes(),
+    }
+    result = film(source, cached_preview=previews.get)
+    assert why_not(result, extra) == "document"
+    assert not {extra, opening}.intersection(usable(result))
+    assert not {extra, opening}.intersection(key for key, _ in shots(result))
+    assert usable(result)
+
+
+@pytest.mark.parametrize("subject", ["sign", "medal", "cake", "unreadable", "missing"])
+def test_writing_on_an_object_does_not_make_it_a_page(subject):
+    import cv2
+    import numpy as np
+
+    from immich_memories.analysis.corpus.written_pages import page_of_writing
+
+    if subject in {"unreadable", "missing"}:
+        assert not page_of_writing(b"broken" if subject == "unreadable" else None)
+        return
+    scene = np.full((480, 640, 3), 235, np.uint8)
+    if subject == "medal":
+        cv2.circle(scene, (320, 240), 160, (65, 182, 214), -1)
+    elif subject == "cake":
+        cv2.ellipse(scene, (320, 240), (230, 154), 0, 0, 360, (180, 201, 245), -1)
+    else:
+        cv2.rectangle(scene, (64, 128), (576, 352), (30, 30, 30), 7)
+    cv2.putText(scene, "First place", (190, 255), 0, 1.4, (45, 45, 45), 3)
+    assert not page_of_writing(cv2.imencode(".jpg", scene)[1].tobytes())

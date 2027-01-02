@@ -318,6 +318,7 @@ def test_every_shot_stays_once_in_order_whatever_is_proposed():
         shot("p5", seconds=2.0),
         shot("p5", speed=2.0),  # a photo has no speed
         shot("p2", seconds=3.0, speed=2.0),  # past the part the cut chose
+        shot("p2", seconds=5.0, speed=0.5),  # only a speed ramp may ask for more time
         shot("p2", speed=float("nan")),
         shot("gone"),
         join("p5", "p6", beats=2.0),
@@ -625,3 +626,27 @@ def test_the_cut_s_length_counts_each_join_once():
 
     # The last shot's overlap is with what follows this cut, none of its own time.
     assert shots.seconds == pytest.approx(10.0)
+
+
+def test_a_group_cannot_spend_the_time_a_shared_screen_needs():
+    # 149 screens of four seconds leave four seconds. The pair needs at least
+    # one of those seconds just to hold the second photo in view.
+    pair = ("p11", "p12")
+    cut = replace(
+        cut_of(150, allowed=600, p11={"slot": pair}, p12={"slot": pair}),
+        may_grow=0,
+    )
+    film = fit(cut, group("p3", "p4", extra=["x"], least=20, comfortable=20))
+
+    assert len(film.effects) == 1
+    assert cut.seconds + film.extra + 1 <= 600
+    assert not set(pair).intersection(film.lengths)
+
+
+def test_a_short_film_keeps_the_existing_allowance_for_shared_screens():
+    pair = ("p11", "p12")
+    cut = replace(cut_of(20, allowed=80, p11={"slot": pair}, p12={"slot": pair}), may_grow=0)
+    film = fit(cut, group("p3", "p4", extra=["x"], least=20, comfortable=20))
+
+    assert film.extra == pytest.approx(4.0)
+    assert not film.lengths

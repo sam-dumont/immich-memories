@@ -154,8 +154,8 @@ Basic preparation leaves Marqo and Docling off; GPU/Full add those detectors, ca
 Laya pre-screen. Compatible facts already in the store stay banked when you change tiers. See
 [what the upgrades add](../get-started/choose-your-setup.md).
 
-CPU titles draw their background and text once, then move, scale and fade the text with FFmpeg.
-The background stays still to keep software encoding cheap, and no extra package is needed.
+Title backgrounds move on the CPU, with no extra package to install. For a faster render, set
+`title_screens.animated_background: false` to hold the opening picture still.
 [Titles and maps](../make/titles-maps-music.md) covers the title and map options.
 
 [Measured results](../better/measured.md) records whole-film wall times and separate stage costs.

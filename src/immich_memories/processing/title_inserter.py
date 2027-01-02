@@ -277,6 +277,7 @@ class TitleInserter:
             show_month_dividers=title_settings.show_month_dividers,
             month_divider_threshold=title_settings.month_divider_threshold,
             animated_background=title_settings.animated_background,
+            cpu_title_motion=title_settings.cpu_title_motion,
             orientation=orientation,
             resolution=resolution_tier,
             resolution_width=target_w,

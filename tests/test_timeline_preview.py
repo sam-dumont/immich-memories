@@ -94,3 +94,26 @@ def test_shots_that_share_a_slot_share_its_start_and_its_hold(monkeypatch):
     # Three photos to look at: the longest one's 4 s, and a quarter of the others' 3 and 2 s.
     starts, _ = preview_timeline(photos, plan, titles, "cut", 0.5, [("b", "c", "d")])
     assert starts["b"] == starts["d"] == (starts["a"][0] + starts["a"][1], 5.25)
+
+
+def test_a_full_film_makes_room_for_the_cards_and_shared_screen_in_its_ten_minutes():
+    # A saved cut with effects: its groups brought it up to 600 s before the cards.
+    clips = [AssemblyClip(Path(), 4, asset_id=str(i), is_photo=True) for i in range(151)]
+    plan = TimelinePlan(600, 600, 7.5, 3.5, 4, 2, 0)
+    titles = TitleScreenSettings(divider_mode="none")
+    slots = [("1", "2")]
+    starts, seconds = preview_timeline(clips, plan, titles, "cut", 0.5, slots)
+    assert 599.99 <= seconds <= 600
+    assert len(starts) == 151
+    assert starts["0"][0] == 3.5
+    assert starts["1"] == starts["2"]
+    assert starts["1"][1] >= 5
+    assert sum(starts["150"]) + 4 <= 600
+
+    # Fades already make this film fit. Likewise a longer explicit request.
+    _, faded = preview_timeline(clips, plan, titles, "crossfade", 0.5, slots)
+    _, longer = preview_timeline(
+        clips, replace(plan, target_duration=900), titles, "cut", 0.5, slots
+    )
+    assert faded < 550
+    assert longer > 600

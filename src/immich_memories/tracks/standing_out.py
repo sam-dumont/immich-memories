@@ -14,9 +14,9 @@ from dataclasses import astuple, dataclass
 
 from immich_memories.tracks import rules
 from immich_memories.tracks.files import Span
-from immich_memories.tracks.outings import apart, speed_of
+from immich_memories.tracks.outings import apart, family_of, speed_of
 
-__all__ = ["History", "Standing", "rank_among"]
+__all__ = ["History", "Standing", "are_alike", "rank_among"]
 
 
 @dataclass(frozen=True)
@@ -60,8 +60,14 @@ class History:
         ]
 
     def length_rank(self, span: Span) -> float:
-        """How long it was among this person's own."""
+        """How long it was among this person's own that went about as fast."""
         return rank_among(span.metres, [other.metres for other in self._alike(span)])
+
+    def hours_rank(self, span: Span) -> float:
+        """How long it took among all of their own: getting around is over sooner than what
+        somebody goes out for."""
+        others = [_moving(other) for other in self._spans if other != span]
+        return rank_among(_moving(span), others)
 
     def is_long(self, span: Span) -> bool:
         return self.length_rank(span) >= rules.LONG_SHARE
@@ -73,6 +79,21 @@ class History:
     def times_done(self, span: Span) -> int:
         """How many others went the same way."""
         return sum(1 for other in self._alike(span) if _same_route(span, other))
+
+
+def are_alike(one: Span, other: Span) -> bool:
+    """Whether a film that shows the one has seen the other: the same way to move, through about
+    the same landscape. One that nobody knows is no other."""
+    if family_of(one) is not family_of(other):
+        return False
+    if one.climb is None or other.climb is None:
+        return True
+    steep = [span.climb / max(span.metres, 1.0) for span in (one, other) if span.climb is not None]
+    return max(steep) - min(steep) < rules.OTHER_LANDSCAPE
+
+
+def _moving(span: Span) -> float:
+    return span.timer or span.seconds
 
 
 def _same_route(one: Span, other: Span) -> bool:

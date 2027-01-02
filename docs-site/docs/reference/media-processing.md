@@ -69,8 +69,9 @@ the way the cut's pictures fill more of the screen when the orientation is autom
 and selection counts each slot's hold and motion. Faces are read only for shots that
 have a neighbour they could share with, once per run. When the render still shows the cut a little
 longer than counted (a shot turned by hand since, a partner gone), the plain photos and videos around
-a Live Photo's certified motion get shorter by one share, never under 1.5 s, and the Live Photo
-keeps its exact interval.
+a Live Photo's certified motion get shorter by one share, never under 2 s, and the Live Photo
+keeps its exact interval. If that still doesn't fit, shots are left out, spread over the film and
+starred ones last.
 The frame and the space around a cell on its way in show the slot's wash: each cell's own picture
 enlarged over its part of the frame (its cell, the frame around it and half of each gap), blurred
 by 10 % of the frame's long side so no shape is left, only its colours and big light areas, the parts
@@ -186,8 +187,8 @@ already won its place. The answer is the same on every tier, model or not:
 flowchart TD
   L[Live Photo kept in the cut] --> B{Other Live Photos<br/>within 10 s?}
   B -- no, lone --> O
-  B -- yes, a burst --> J{Stitch measured and<br/>at least 2.5 s?}
-  J -- no --> O{Kept picture's own clip<br/>at least 2.5 s?}
+  B -- yes, a burst --> J{Stitch measured and<br/>at least 2 s?}
+  J -- no --> O{Kept picture's own clip<br/>at least 2 s?}
   O -- no --> S
   O -- yes --> R
   J -- yes --> R{Motion residual at least 1.5?}
@@ -202,9 +203,10 @@ flowchart TD
 1. **The video half is not footage.** It leaves the video pool: it belongs to a photograph.
 2. **Bursts.** Photos within 10 s of each other form a burst. A
    burst collapses to one unit before the editor chooses: the favourite carries it, otherwise the
-   sharpest, best-exposed frame, and the siblings are not separately selectable.
-3. **Length.** The clip that would play must last 2.5 s, whether it is a stitch or one Live Photo's own clip. A lone clip
-   runs 1.2 to 3.3 s; a 1.2 s clip is half a sentence, a 2.9 s one reads as a moment. When a
+   frame that shows [its people clearest](selection-internals/picking-shots.md#the-clearest-face), then the
+   sharpest, best-exposed one, and the siblings are not separately selectable.
+3. **Length.** The clip that would play must last 2 s, whether it is a stitch or one Live Photo's own clip. A lone clip
+   runs 1.2 to 3.3 s; a 1.2 s clip is half a sentence, a 2 s one reads as a moment. When a
    burst's joins cannot be measured, or its stitch comes out short (shots a fraction of a second
    apart overlap so much that their stitch can be barely longer than one clip), the kept
    picture's own clip gets the same test. Under the floor, the picture is its still.

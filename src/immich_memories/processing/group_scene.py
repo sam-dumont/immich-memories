@@ -97,6 +97,8 @@ class ScenePicture:
     pixels: float = math.inf
     # What it was taken of, with nobody on it.
     thing: FaceBox | None = None
+    # The film's look while the picture has the screen to itself. Tiles keep their own framing.
+    scale_mode: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -460,6 +462,9 @@ def full_screen(
 ) -> MainPicture:
     """The photo filling the screen where that cuts no face, else as much of it as its faces
     need, over its own blur. Thin bands look like a mistake: they go when only air is lost."""
+    if picture.scale_mode in {"fit", "blur"}:
+        width = min(canvas[0], canvas[1] * picture.aspect)
+        return MainPicture(index, key, canvas, width, width / picture.aspect)
     screen = canvas[0] / canvas[1]
     crop = crop_to(picture, screen, roomy=True)
     if crop is not None:

@@ -15,6 +15,7 @@ from immich_memories.config.loader import Config
 from immich_memories.db import open_store
 from immich_memories.tracking.models import RunMetadata
 from immich_memories.tracking.run_database import RunDatabase
+from tests.features.automation_library import today_is
 
 
 def fake_library(months: dict[str, int]) -> MagicMock:
@@ -32,9 +33,14 @@ def fake_library(months: dict[str, int]) -> MagicMock:
     return client
 
 
-def last_month(today: date | None = None) -> tuple[date, date]:
+# A completed month in the same year, so it cannot also be a year-in-review candidate.
+# Only discovery uses this date. The scheduler, attempts and cooldowns use their own clocks.
+DISCOVERY_DAY = date(2026, 6, 15)
+
+
+def last_month(today: date = DISCOVERY_DAY) -> tuple[date, date]:
     """The first and last day of the month before ``today``."""
-    first_this = (today or date.today()).replace(day=1)
+    first_this = today.replace(day=1)
     end = first_this - timedelta(days=1)
     return end.replace(day=1), end
 
@@ -50,6 +56,8 @@ def immich_serving(client: MagicMock) -> Iterator[None]:
     from immich_memories.preflight import CheckStatus
 
     with (
+        # These runs need an eligible last month even during its first few sync days.
+        today_is(DISCOVERY_DAY),
         # WHY: the Immich server; the fake is built from the real client's signatures.
         patch("immich_memories.api.accounts.SyncImmichClient", return_value=client),
         # WHY: preflight's health probe is an HTTP call to the same server.
@@ -128,16 +136,7 @@ def suggest_output(config: Config, client: MagicMock, today: date, *flags: str) 
 
     from immich_memories.cli import auto_cmd
 
-    class _Today(date):
-        @classmethod
-        def today(cls) -> date:  # type: ignore[override]
-            return today
-
-    with (
-        immich_serving(client),
-        # WHY: the wall clock; these behaviours live on particular days of the year.
-        patch("immich_memories.automation.candidate_discovery.date", _Today),
-    ):
+    with immich_serving(client), today_is(today):
         result = CliRunner().invoke(
             auto_cmd.auto, ["suggest", *flags], obj={"config": config, "config_path": None}
         )

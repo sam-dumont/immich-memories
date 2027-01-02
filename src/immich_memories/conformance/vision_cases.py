@@ -4,12 +4,14 @@ import re
 from functools import partial
 from io import BytesIO
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from immich_memories.analysis.captions.identity import llm_caption_identity
 from immich_memories.analysis.captions.requests import prepare_captions
+from immich_memories.analysis.events.picture_signs import local_reader
 from immich_memories.analysis.preparation.motion_lines import filmstrip, motion_text, seat_asker
 from immich_memories.analysis.preparation.prepared_captions import prepared_captions
+from immich_memories.cache.thumbnail_cache import ThumbnailCache
 from immich_memories.config.loader import Config
 from immich_memories.config.models.llm import LLMConfig
 from immich_memories.conformance.fixtures import scratch_store
@@ -81,8 +83,29 @@ def motion(llm: LLMConfig, *, direction: str = "right") -> str:
     return f"describes the blue object's {direction} movement"
 
 
+def banner(llm: LLMConfig) -> str:
+    """A synthetic preview exercises the same local-only route as a film."""
+    image = Image.new("RGB", (640, 180), "white")
+    text = "OAKFORD TRAIL"
+    ImageDraw.Draw(image).text((40, 50), text, fill="black", font=ImageFont.load_default(size=60))
+    buffer = BytesIO()
+    image.save(buffer, "JPEG")
+    with scratch_store() as (root, _):
+        cache = ThumbnailCache(root / "thumbnails")
+        cache.put("banner", "preview", buffer.getvalue())
+        reader = local_reader(Config(llm=llm, title_screens={"llm_titles": True}), cache=cache)
+        assert reader, "banner transcription requires an on-device model"
+        assert " ".join(reader("banner")).upper() == text, "the reader changed the sign"
+    return "copies the lettering on a generated banner"
+
+
 def vision_cases(llm: LLMConfig) -> tuple[Case, ...]:
     return (
+        Case(
+            "event banner",
+            partial(banner, llm),
+            frozenset({"analysis.events.picture_signs:local_reader.read"}),
+        ),
         Case(
             "video motion",
             partial(motion, llm),

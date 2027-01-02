@@ -53,14 +53,41 @@ def _offline(*_args: object, **_kwargs: object) -> str | None:
 
 
 class TestNetworkSwitches:
-    """The three opt-in switches and their defaults."""
+    """The opt-in switches and their defaults."""
 
     def test_every_switch_is_off_in_a_fresh_config(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        network = _config(tmp_path, monkeypatch).network
-        assert not network.geocoding
-        assert not network.map_tiles
+        config = _config(tmp_path, monkeypatch)
+        assert not config.network.geocoding
+        assert not config.network.map_tiles
+        assert config.network.event_search == "off"
+        assert not config.network.overpass_url
+        assert not config.network.overpass_fallback_url
+        assert not config.title_screens.llm_titles
+
+    def test_title_review_keeps_external_publication_off(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from immich_memories.preflight_network import outside_call_checks
+
+        monkeypatch.setenv("IMMICH_MEMORIES_NETWORK__GEOCODING", "true")
+        monkeypatch.setenv("IMMICH_MEMORIES_NETWORK__EVENT_SEARCH", "duckduckgo")
+        monkeypatch.setenv(
+            "IMMICH_MEMORIES_NETWORK__OVERPASS_URL", "https://roads.example/api/interpreter"
+        )
+        monkeypatch.setenv("IMMICH_MEMORIES_TITLE_SCREENS__LLM_TITLES", "true")
+        config = _config(tmp_path, monkeypatch, "network:\n  map_tiles: true\n")
+        assert config.title_screens.llm_titles
+        assert config.network.geocoding
+        assert config.network.event_search == "duckduckgo"
+        assert config.network.overpass_url == "https://roads.example/api/interpreter"
+        assert config.network.map_tiles
+        assert any("roads.example" in row.message for row in outside_call_checks(config))
+        assert not config.upload.enabled
+        assert not config.notifications.enabled
+        assert not config.automation.enabled
+        assert not config.automation.upload_to_immich
 
     def test_the_section_is_tier_one(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         config = _config(tmp_path, monkeypatch, "network:\n  geocoding: true\n")
@@ -203,13 +230,19 @@ class TestPreflightNamesTheHosts:
     ) -> None:
         from immich_memories.preflight_network import outside_call_checks
 
-        address = "network:\n  overpass_url: http://roads.lan/api/interpreter\n"
+        address = (
+            "network:\n  overpass_url: http://roads.lan/api/interpreter\n"
+            "  overpass_fallback_url: https://backup.invalid/api/interpreter?key=private\n"
+        )
         assert outside_call_checks(_config(tmp_path, monkeypatch, address)) == []
         rows = outside_call_checks(_config(tmp_path, monkeypatch, address + "  map_tiles: true\n"))
-        assert rows[-1].message == (
+        assert rows[-2].message == (
             "http://roads.lan/api/interpreter will be contacted for the surface of the "
             "roads on a route"
         )
+        assert rows[-1].name == "Outside call: overpass_fallback_url"
+        assert "backup.invalid" in rows[-1].message
+        assert "key=private" not in rows[-1].message
 
 
 class TestTitleFontsComeFromTheWheel:

@@ -8,7 +8,9 @@ from dataclasses import replace
 import pytest
 
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.timing import most_about_outing
 from immich_memories.analysis.dynamic.units import (
+    ABOUT_OUTING,
     PASSAGE,
     DynamicPlan,
     Need,
@@ -189,6 +191,30 @@ def test_no_mix_of_groups_shared_screens_and_passages_makes_a_film_more_than_a_s
     for_one = max((need for need in needs if need <= cut.seconds * 0.16), default=0.0)
     assert total(cut, alone) <= cut.seconds + max(cut.seconds * 0.08, for_one) + 0.1
     assert total(cut, film) <= cut.seconds * 1.16 + 0.1
+
+
+@pytest.mark.parametrize(("count", "most"), [(10, 60.0), (40, 80.0)])
+def test_a_film_about_its_outing_may_run_a_minute_or_half_its_cut_longer(count, most):
+    """Whichever is more, and only for what its units need: every shot keeps its time."""
+    cut = cut_of(count, allowed=4.0 * count + 5)
+    about = passage("p3", "p4", 20, 24, options={ABOUT_OUTING: most_about_outing(cut.seconds)})
+
+    film = fit(cut, about, group("p6", "p7", extra=["x6"], least=30, comfortable=40))
+    full = fit(cut, about, group("p6", "p7", extra=["x6"], least=30, comfortable=200))
+
+    assert film.most_extra == pytest.approx(most)
+    assert not film.lengths
+    assert film.extra == pytest.approx(14.4 + 24 - 8)
+    assert not full.lengths
+    assert most - 0.6 <= full.extra <= most
+
+
+def test_what_a_group_frees_in_a_film_about_its_outing_stretches_no_other_photo():
+    about = passage("p1", "p2", 20, 24, options={ABOUT_OUTING: 60.0})
+    film = fit(cut_of(10), about, group("p5", "p6", "p7", least=10, comfortable=12))
+
+    assert len(film.effects) == 2
+    assert not film.lengths
 
 
 def test_unused_seconds_are_for_passages_only():

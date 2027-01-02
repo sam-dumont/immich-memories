@@ -1,22 +1,22 @@
 """Extra pictures: what the film left out that may stand beside its shots in a group.
 
-This runs once the film is finished and written down, and only when something would use the
-pictures. It never changes a shot. It asks the cheap questions of every picture the film could
-have shown, then reads the rest a few at a time and returns every one that may be shown: how
-many a group takes, and how long it lasts for it, is the group's business. Few or none is a
-normal answer. Only a very large period is not read to its end; it is read from all over the
-film's days, starred and better pictures first, and what was left is counted.
+Only a finished film asks for them. The search changes no shot. In a long period it looks
+across the film's days, starred and better pictures first, and counts what it didn't read.
 """
 
 from __future__ import annotations
 
+import json
 import logging
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from itertools import chain, zip_longest
+from operator import itemgetter
+from statistics import median
 from typing import Any
 
 import numpy as np
@@ -28,10 +28,14 @@ from immich_memories.analysis.audience.verdicts import (
     AudienceGate,
     BankWithoutHolds,
 )
+from immich_memories.analysis.clips import clip_facts
+from immich_memories.analysis.clips.bound_sample import source_metadata_digest
 from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material, Wall
+from immich_memories.analysis.film.straight_cuts import shot_facts
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
+from immich_memories.analysis.stories.shortlist import spread_evenly
 from immich_memories.analysis.structure.extra_picture_rules import ExtraPictureRules
 from immich_memories.analysis.structure.face_search import Eyes, FaceSearch, whose_time
 from immich_memories.analysis.structure.face_series import FacePhoto
@@ -41,6 +45,7 @@ from immich_memories.analysis.structure.group_material import (
     THEMES,
     Box,
     ExtraPicture,
+    ExtraVideo,
     FacesInTime,
     FilmPhoto,
     GroupMaterial,
@@ -57,6 +62,7 @@ from immich_memories.analysis.structure.pictures_shown import PicturesShown
 from immich_memories.analysis.structure.theme_words import MOSTLY, subject_words
 from immich_memories.analysis.structure.themes import Seen, ThemeSearch
 from immich_memories.api.models import Asset
+from immich_memories.planning.distinct_shots import MIN_BEAT_GAP_SECONDS
 from immich_memories.planning.one_event import is_one_event
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import ONE_PERSON
@@ -67,6 +73,7 @@ from immich_memories.store.asset_annotations import (
     AssetAnnotationFactRepository,
     StoredAssetAnnotationFacts,
 )
+from immich_memories.store.cut_measurements import banked_motion_residuals
 
 __all__ = ["GROUP_MATERIAL", "group_material"]
 
@@ -74,12 +81,16 @@ logger = logging.getLogger(__name__)
 
 # On the plan: what groups can be made of (`GroupMaterial.as_record`).
 GROUP_MATERIAL = "group_material"
-# Pictures one film may look at closely (preview, caption, privacy check). Each costs a read of
-# its preview, and a caption where the install describes pictures. The ones another part has in
-# mind are always looked at, however many they are.
+# The limit on previews and captions, except for pictures another part explicitly asks for.
 _MOST_LOOKS = 1000
 # Pictures prepared together: one round of the caption server and the privacy reader.
 _ROUND = 32
+_BURST_GAP = timedelta(seconds=3)
+_VIDEO_LOOKS = 24
+_SHORTEST_PIECE = 0.6
+_LONGEST_PIECE = 2.0
+_RISE_DB = 8
+_ACTIVITY_PEAK = 3
 
 Rows = Sequence[Mapping[str, Any]]
 
@@ -98,32 +109,27 @@ def group_material(
     moment_of = wall.moment_of_asset
     try:
         rules = ExtraPictureRules(source, ports, material, cut)
-        gate = film_gate(
-            source,
-            ports,
-            material,
-            BankWithoutHolds(library),
-            # Named for the gate; a bank without holds never asks for it to be written.
-            bank_path=source.artifact_dir / "derived-decisions" / "extra-pictures.private.json",
-        )
+        # A bank without holds never asks for this file to be written.
+        path = source.artifact_dir / "derived-decisions" / "extra-pictures.private.json"
+        gate = film_gate(source, ports, material, BankWithoutHolds(library), bank_path=path)
         quality = material.builder.quality
         search = _Search(cut, source, ports, rules, gate, quality)
         search.run()
         shots = [source.assets[row["asset_id"]] for row in cut]
 
-        dark = search.dark([asset.id for asset in (*search.found, *search.of_themes)])
+        photos = tuple(
+            replace(row, empty=rules.nobody_on(source.assets[row.asset_id]))
+            for row in movable_photos(cut, source.assets, moment_of)
+        )
+        bursts = search.bursts(photos)
+        offered = chain(search.found, search.of_themes, *bursts.values())
+        dark = search.dark([asset.id for asset in offered])
 
         def extra(asset: Asset) -> ExtraPicture:
             found = _extra(asset, shots, moment_of, rules.who(asset) or "", quality(asset.id))
             return replace(found, kind=rules.kind(asset), dark=dark.get(asset.id, 0.0))
 
-        extras, of_themes = (
-            [extra(asset) for asset in found] for found in (search.found, search.of_themes)
-        )
-        photos = tuple(
-            replace(row, empty=rules.nobody_on(source.assets[row.asset_id]))
-            for row in movable_photos(cut, source.assets, moment_of)
-        )
+        extras = list(map(extra, search.found))
         if search.one_event:
             strangers = _strangers(shots, search.found)
             extras = [
@@ -142,6 +148,7 @@ def group_material(
             {reason: tuple(sorted(ids)) for reason, ids in sorted(search.refused.items())},
             tuple(sorted(search.left)),
             search.one_event,
+            bursts={key: tuple(map(extra, frames)) for key, frames in bursts.items()},
             person_runs=tuple(
                 PersonRun(
                     tuple(extra(source.assets[row.asset_id]) for row in run),
@@ -150,15 +157,12 @@ def group_material(
                 for run in runs
             ),
             themes=search.themes,
-            of_themes=tuple(of_themes),
+            of_themes=tuple(map(extra, search.of_themes)),
             alike=search.look_alikes(),
             kinds=rules.kinds(shots),
             likeness=search.likeness,
             ties=picture_ties(
-                shots,
-                (*search.found, *search.of_themes),
-                story_of,
-                one_event=search.one_event,
+                shots, (*search.found, *search.of_themes), story_of, one_event=search.one_event
             ),
             heads={} if faces else search.heads(shots, photos, ports.eyes),
             screen=_screen(source, ports),
@@ -169,7 +173,9 @@ def group_material(
             )
             if faces
             else None,
-        )
+            videos=search.videos(shots, moment_of),
+            things=tuple(map(extra, search.things())),
+        ).with_people_at_places(chain(shots, search.found))
     except Exception:  # WHY: extra pictures never cost a film; its shots stand without them
         logger.warning("Extra pictures could not be chosen; the film is made without them")
         logger.debug("Choosing extra pictures failed", exc_info=True)
@@ -180,22 +186,31 @@ def _screen(source: StructurePlanningInput, ports: StructurePlannerPorts) -> Gro
     """How a group's pictures look on the film's screen, by the faces the render frames them by."""
     if source.film_screen is None or ports.with_faces is None:
         return None
-    canvas, subjects, with_faces = (
-        source.film_screen.canvas,
-        source.film_screen.subjects,
-        ports.with_faces,
-    )
+    screen, with_faces = source.film_screen, ports.with_faces
 
     def picture(asset_id: str, box: tuple[int, int]) -> ScenePicture:
         asset = source.assets[asset_id]
-        faces = picture_faces(with_faces(asset), subjects)
+        faces = picture_faces(with_faces(asset), screen.subjects)
         width, height = asset.width, asset.height
         if min(width, height) <= 0:
-            return ScenePicture(1.0, faces.faces, faces.subject_ids, asset_id)
+            return ScenePicture(
+                1.0, faces.faces, faces.subject_ids, asset_id, scale_mode=screen.look
+            )
         pixels = width * min(1.0, box[0] / width, box[1] / height)
-        return ScenePicture(width / height, faces.faces, faces.subject_ids, asset_id, pixels)
+        return ScenePicture(
+            width / height, faces.faces, faces.subject_ids, asset_id, pixels, scale_mode=screen.look
+        )
 
-    return GroupScreen(canvas, picture)
+    return GroupScreen(screen.canvas, picture)
+
+
+def _place(
+    asset: Asset, shots: Sequence[Asset], moment_of: Mapping[str, str]
+) -> tuple[int, str, bool]:
+    taken, moment = asset.local_taken_at, moment_of.get(asset.id, "")
+    same = [shot for shot in shots if moment and moment_of.get(shot.id) == moment]
+    beside = min(same or shots, key=lambda shot: (abs(shot.local_taken_at - taken), shot.id))
+    return sum(shot.local_taken_at <= taken for shot in shots), beside.id, bool(same)
 
 
 def _extra(
@@ -205,20 +220,19 @@ def _extra(
     who: str,
     quality: float,
 ) -> ExtraPicture:
-    taken, moment = asset.local_taken_at, moment_of.get(asset.id, "")
-    same = [shot for shot in shots if moment and moment_of.get(shot.id) == moment]
-    beside = min(same or shots, key=lambda shot: (abs(shot.local_taken_at - taken), shot.id))
+    after, beside, same = _place(asset, shots, moment_of)
     return ExtraPicture(
         asset.id,
-        taken,
-        moment,
-        after=sum(shot.local_taken_at <= taken for shot in shots),
-        beside=beside.id,
+        asset.local_taken_at,
+        moment_of.get(asset.id, ""),
+        after=after,
+        beside=beside,
         purpose="moment" if same else "period",
         who=who,
         starred=asset.is_favorite,
         quality=quality,
         shape=shape_of(asset),
+        place=shot_facts(asset).place,
     )
 
 
@@ -236,6 +250,72 @@ def _strangers(shots: Sequence[Asset], found: Sequence[Asset]) -> set[str]:
     }
 
 
+def _camera(asset: Asset) -> tuple[str, str] | None:
+    exif = asset.exif_info
+    return (exif.make, exif.model) if exif and exif.make and exif.model else None
+
+
+def _around(taken: datetime, pictures: Sequence[Asset]) -> Sequence[Asset]:
+    """Follow the chain both ways from the film's photo, which isn't among the candidates."""
+    start = end = bisect_left(pictures, taken, key=lambda a: a.local_taken_at)
+    first = last = taken
+    while start and first - pictures[start - 1].local_taken_at <= _BURST_GAP:
+        start -= 1
+        first = pictures[start].local_taken_at
+    while end < len(pictures) and pictures[end].local_taken_at - last <= _BURST_GAP:
+        last = pictures[end].local_taken_at
+        end += 1
+    return pictures[start:end]
+
+
+def _peaks(facts: clip_facts.WindowFacts) -> Iterator[tuple[float, bool]]:
+    for sound, bins in ((True, facts.loudness), (False, facts.activity)):
+        if not bins:
+            continue
+        middle = median(value for _, value in bins)
+        threshold = middle + _RISE_DB if sound else middle * _ACTIVITY_PEAK
+        for peak, value in sorted(bins, key=itemgetter(1), reverse=True):
+            if value < threshold or value <= middle:
+                break
+            yield peak, sound
+
+
+def _piece(
+    asset: Asset, facts: clip_facts.WindowFacts, spoken: Sequence[tuple[float, float]] | None
+) -> tuple[float, float, float, bool] | None:
+    """Prefer a sound. Keep the whole half-second it was heard in, clear of speech."""
+    duration = asset.duration_seconds or 0.0
+    if facts.heard is None and facts.loudness and spoken is None:
+        # A soundtrack with no speech reading is no proof of silence.
+        return None
+    first, last = facts.heard or (0.0, duration)
+    words = (*facts.speech, *(spoken or ()))
+    for peak, sound in _peaks(facts):
+        span = _around_peak(peak, first, min(last, duration), words)
+        if span:
+            return *span, peak, sound
+    return None
+
+
+def _around_peak(
+    peak: float, first: float, last: float, words: Sequence[tuple[float, float]]
+) -> tuple[float, float] | None:
+    end = round(peak + clip_facts.LOUDNESS_BIN_SECONDS, 3)
+    if peak < first or end > last:
+        return None
+    for start, stop in words:
+        if stop <= peak:
+            first = max(first, stop)
+        elif start >= end:
+            last = min(last, start)
+        else:
+            return None
+    if round(last - first, 3) < _SHORTEST_PIECE:
+        return None
+    begins = max(first, min((peak + end - _LONGEST_PIECE) / 2, last - _LONGEST_PIECE))
+    return begins, min(last, begins + _LONGEST_PIECE)
+
+
 class _Search:
     """One pass over the pictures the film left out."""
 
@@ -251,6 +331,7 @@ class _Search:
         self._source, self._rules, self._gate, self._quality = source, rules, gate, quality
         self._cut = cut
         self._in_film = tuple(dict.fromkeys(a for row in cut for a in _pictures(row)))
+        self._candidates = rules.candidates(frozenset(self._in_film))
         self._offered = frozenset(source.extra_pictures or ())
         self.one_event = is_one_event(
             source.case.product, {asset.local_taken_at.date() for asset in source.assets.values()}
@@ -266,7 +347,7 @@ class _Search:
 
     def run(self) -> None:
         waiting = []
-        for asset in self._rules.candidates(frozenset(self._in_film)):
+        for asset in self._candidates:
             if reason := self._rules.refusal(asset):
                 self.refused[reason].add(asset.id)
             else:
@@ -275,6 +356,10 @@ class _Search:
         if queue:
             for asset_id in self._in_film:
                 self._shown.add(asset_id)
+            if self.one_event:
+                self._shown.tell_apart(
+                    [tuple(_pictures(row)) for row in self._cut], self._same_beat
+                )
         self._waiting = waiting
         in_mind = sum(asset.id in self._offered for asset in queue)
         looked_at = queue[: max(_MOST_LOOKS, in_mind)]
@@ -285,6 +370,15 @@ class _Search:
         self.left = [asset.id for asset in queue[len(looked_at) :]]
         if self._wants_themes:
             self._find_themes(queue)
+
+    def _same_beat(self, one: str, other: str) -> bool:
+        first, second = self._source.assets.get(one), self._source.assets.get(other)
+        if first is None or second is None:
+            return True
+        return (
+            abs((first.file_created_at - second.file_created_at).total_seconds())
+            < MIN_BEAT_GAP_SECONDS
+        )
 
     def _find_themes(self, waiting: Sequence[Asset]) -> None:
         """Find what the film can stop at, once it is known what its other groups may show.
@@ -437,16 +531,116 @@ class _Search:
             logger.debug("Looking for runs of one person failed", exc_info=True)
             return []
 
+    def videos(
+        self, shots: Sequence[Asset], moment_of: Mapping[str, str]
+    ) -> tuple[ExtraVideo, ...]:
+        """Only windows another cut already measured. Never open a clip to find one."""
+        if not self._source.config.effects.enabled or not shots:
+            return ()
+        try:
+            return self._video_pieces(shots, moment_of)
+        except Exception:  # WHY: a failed video lookup must leave the stills alone
+            logger.debug("Looking for extra videos failed", exc_info=True)
+            return ()
+
+    def _video_pieces(
+        self, shots: Sequence[Asset], moment_of: Mapping[str, str]
+    ) -> tuple[ExtraVideo, ...]:
+        source = self._source
+        days = {shot.local_taken_at.date() for shot in shots}
+        left = (
+            a
+            for a in source.assets.values()
+            if a.is_video
+            and a.id not in self._in_film
+            and any(span.contains(a.local_taken_at) for span in source.case.ranges)
+        )
+
+        def priority(a: Asset) -> tuple:
+            taken = a.local_taken_at
+            return taken.date() not in days, not a.is_favorite, taken, a.id
+
+        candidates = sorted(left, key=priority)[:_VIDEO_LOOKS]
+        if not candidates:
+            return ()
+        speech = source.config.speech
+        settings = json.dumps(speech.model_dump(), sort_keys=True)
+        producer = clip_facts.facts_producer(settings if speech.enabled else "no-speech")
+        digests = {a.id: source_metadata_digest(a) for a in candidates}
+        bank = banked_motion_residuals(source.bank_store, digests, producer)
+        found = []
+        seen = list(self._in_film)
+        for asset in candidates:
+            key, taken = asset.id, asset.local_taken_at
+            row = bank.get(key)
+            if not row or self._rules.refusal(asset) not in (None, "weak"):
+                continue
+            try:
+                part = _piece(asset, clip_facts.WindowFacts(**row), source.speech_regions.get(key))
+            except (TypeError, ValueError):  # An incomplete window says nothing about this clip.
+                continue
+            if part and self._clear(asset, seen, burst=True):
+                after, beside, _ = _place(asset, shots, moment_of)
+                found.append(ExtraVideo(key, taken, *part, after, beside, asset.is_favorite))
+                seen.append(key)
+        return tuple(found)
+
+    def things(self) -> Iterator[Asset]:
+        """Only weak pictures need the remaining checks. The others have passed them."""
+        found = {asset.id for asset in self.found}
+        weak = self.refused.get("weak", set())
+        thing = self._rules.thing
+        seen = list(self._in_film)
+        for asset in self._candidates:
+            if asset.id in weak and thing(asset) and self._clear(asset, seen, burst=True):
+                found.add(asset.id)
+            if asset.id in found and thing(asset):
+                seen.append(asset.id)
+                yield asset
+
+    def bursts(self, photos: Sequence[FilmPhoto]) -> dict[str, list[Asset]]:
+        """Other frames from the same camera, in capture order, for each photo of the film."""
+        cameras: dict[tuple[str, str], list[Asset]] = defaultdict(list)
+        for asset in self._candidates:
+            if camera := _camera(asset):
+                cameras[camera].append(asset)
+        found = {}
+        for photo in photos:
+            camera = _camera(self._source.assets[photo.asset_id])
+            if camera is None:
+                continue
+            kept = self._frames(photo, _around(photo.taken, cameras[camera]))
+            if len(kept) >= 3:
+                found[photo.asset_id] = spread_evenly(kept, 5)
+        return found
+
+    def _frames(self, photo: FilmPhoto, nearby: Sequence[Asset]) -> list[Asset]:
+        if len(nearby) < 3 or not self._shown.readable(photo.asset_id):
+            return []
+        seen = [photo.asset_id]
+        kept = []
+        for asset in nearby:
+            if self._rules.refusal(asset) not in (None, "weak"):
+                continue
+            if self._clear(asset, seen, burst=True):
+                kept.append(asset)
+                seen.append(asset.id)
+        return kept
+
     def _may_show(self, asset: Asset) -> bool:
         """Every check on a picture but the one on repeats, of which only a copy is refused."""
-        return (
-            self._shown.readable(asset.id)
-            and not any(self._shown.copies(asset.id, shot) for shot in self._in_film)
-            and not self._rules.blurred(asset)
-            and self._reads([asset])
-            and not self._rules.refusal_once_prepared(asset, self._exposure([asset.id]))
-            and self._allowed(asset)
-        )
+        return self._clear(asset, self._in_film)
+
+    def _clear(self, asset: Asset, seen: Sequence[str], *, burst: bool = False) -> bool:
+        if not self._shown.readable(asset.id) or any(
+            self._shown.copies(asset.id, key) for key in seen
+        ):
+            return False
+        if self._rules.blurred(asset) or not self._reads([asset]):
+            return False
+        # A picture shown briefly needn't stand alone. Privacy still applies.
+        reason = self._rules.refusal_once_prepared(asset, self._exposure([asset.id]))
+        return (reason is None or (burst and reason == "weak")) and self._allowed(asset)
 
     def faces(
         self, shots: Sequence[Asset], photos: Sequence[FilmPhoto], eyes: Eyes | None
@@ -469,6 +663,7 @@ class _Search:
             (round(width), round(height)),
             eyes,
             self._may_show,
+            self._shown.copies,
         )
         try:
             return search.found(*whose)
@@ -493,6 +688,7 @@ class _Search:
             (round(width), round(height)),
             eyes,
             self._may_show,
+            self._shown.copies,
         )
         days = sorted(self._taken(shot.id) for shot in shots)
         try:
@@ -585,8 +781,9 @@ def _texts(facts: StoredAssetAnnotationFacts | None) -> list[str]:
 
 
 def _unit(asset: Asset) -> dict[str, Any]:
-    """The picture as the gate reads a shot: the still alone, whatever clip came with it."""
-    return {"asset_id": asset.id, "kind": "still", "favourite": asset.is_favorite}
+    """The picture as the gate reads a shot. A Live Photo contributes its still alone."""
+    kind = "video" if asset.is_video else "still"
+    return {"asset_id": asset.id, "kind": kind, "favourite": asset.is_favorite}
 
 
 def _spread(items: Sequence[Any]) -> list[Any]:

@@ -10,8 +10,9 @@ them, taken on different days, only a copy is one (`copies`).
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from math import inf, nan
+from collections.abc import Callable, Sequence
+from itertools import combinations
+from math import inf, isnan, nan
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -42,7 +43,28 @@ class PicturesShown:
         self._bits: list[int] = []
         # One row per scene print, doubled when full, so comparing never copies them.
         self._prints: np.ndarray | None = None
-        self._printed = 0
+        self._printed: list[str] = []
+        self._same_beat: Callable[[str, str], bool] | None = None
+        self._same_scene = SAME_SCENE_SIMILARITY
+
+    def tell_apart(
+        self, moments: Sequence[Sequence[str]], same_beat: Callable[[str, str], bool]
+    ) -> None:
+        """Take from the film how alike two of its moments may look.
+
+        All of one event looks alike: the same road, the same room. Two shots that the film shows
+        as two moments say how much. No more than that makes a picture another view of a shot; the
+        photos of one screen are one moment, and near copies always repeat."""
+        self._same_beat = same_beat
+        apart = [
+            self._compared(one, other)[1]
+            for here, there in combinations(moments, 2)
+            for one in here
+            for other in there
+            if self.readable(one) and self.readable(other) and not same_beat(one, other)
+        ]
+        known = [likeness for likeness in apart if not isnan(likeness)]
+        self._same_scene = min(_SAME_PICTURE, max([SAME_SCENE_SIMILARITY, *known]))
 
     def _read(self, asset_id: str) -> _Reading:
         if asset_id not in self._readings:
@@ -69,15 +91,15 @@ class PicturesShown:
         if bits is not None:
             self._bits.append(bits)
         if vector is not None:
-            self._add_print(vector)
+            self._add_print(asset_id, vector)
 
-    def _add_print(self, vector: np.ndarray) -> None:
+    def _add_print(self, asset_id: str, vector: np.ndarray) -> None:
         if self._prints is None:
             self._prints = np.zeros((64, vector.size))
-        elif self._printed == len(self._prints):
+        elif len(self._printed) == len(self._prints):
             self._prints = np.vstack([self._prints, np.zeros_like(self._prints)])
-        self._prints[self._printed] = vector
-        self._printed += 1
+        self._prints[len(self._printed)] = vector
+        self._printed.append(asset_id)
 
     def copies(self, asset_id: str, other: str) -> bool:
         """Whether one of the two is a copy or a near copy of the other."""
@@ -93,8 +115,15 @@ class PicturesShown:
             return True
         if vector is None or self._prints is None:
             return False
-        alike = self._prints[: self._printed] @ vector
-        return bool(alike.max() >= SAME_SCENE_SIMILARITY)
+        alike = self._prints[: len(self._printed)] @ vector
+        if alike.max() >= self._same_scene:
+            return True
+        # The scene may recur later in an event. Frames of one burst still repeat.
+        same_beat = self._same_beat
+        return same_beat is not None and any(
+            same_beat(asset_id, self._printed[i])
+            for i in np.flatnonzero(alike >= SAME_SCENE_SIMILARITY)
+        )
 
     def alike(self, one: str, other: str) -> bool:
         """What `repeats` asks, of two pictures."""

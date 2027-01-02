@@ -140,3 +140,50 @@ def test_standalone_title_locale_is_used_unless_caption_locale_is_explicit(
     render = _assemble_offline(settings, clips, tmp_path / "memory.mp4")
 
     assert expected in _caption_filters(render)
+
+
+def test_half_frame_fades_together_cannot_push_the_render_past_ten_minutes(tmp_path):
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(),
+        transition_duration=0.75,
+        predecided_transitions=["fade", "fade"],
+    )
+    clips = [AssemblyClip(tmp_path / f"{i}.mp4", 200.5, asset_id=str(i)) for i in range(3)]
+
+    render = _assemble_offline(settings, clips, tmp_path / "memory.mp4")
+
+    fps = render["fps"]
+    assert fps == 30
+    assert render["transitions"] == ["fade", "fade"]
+    assert sum(int(c.duration * fps) for c in render["clips"]) - 2 * int(0.75 * fps) == 600 * fps
+
+
+def test_an_impossible_fit_cannot_shorten_certified_live_motion_or_render_over_time(tmp_path):
+    clips = [AssemblyClip(tmp_path / f"{i}.mp4", 3.0, asset_id=str(i)) for i in range(201)]
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(),
+        transition_duration=0.0,
+        certified_live_ids=frozenset(clip.asset_id for clip in clips),
+    )
+
+    with pytest.raises(ValueError, match="ten minutes"):
+        _assemble_offline(settings, clips, tmp_path / "memory.mp4")
+
+
+def test_a_longer_explicit_generation_keeps_all_its_frames(tmp_path):
+    config = Config()
+    config.hardware.enabled = False
+    config.title_screens.enabled = False
+    params = GenerationParams(
+        clips=[],
+        output_path=tmp_path / "memory.mp4",
+        config=config,
+        target_duration_seconds=900,
+        transition_duration=0.0,
+    )
+    settings = build_assembly_settings(params, [])
+    clips = [AssemblyClip(tmp_path / f"{i}.mp4", 300.0, asset_id=str(i)) for i in range(3)]
+
+    render = _assemble_offline(settings, clips, params.output_path)
+
+    assert sum(c.duration for c in render["clips"]) == 900

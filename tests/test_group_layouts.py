@@ -4,6 +4,7 @@ inset run. Whole faces, everything on its beat, and a look of its own for every 
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from itertools import combinations, pairwise
 
 import numpy as np
@@ -28,6 +29,7 @@ from immich_memories.processing.group_inset import inset_run
 from immich_memories.processing.group_large import large_and_small
 from immich_memories.processing.group_scene import (
     LEAST_SEEN_CUT,
+    Crop,
     FacesCut,
     GroupMoments,
     Pose,
@@ -264,6 +266,35 @@ def test_the_inset_run_keeps_clear_of_the_faces():
         faces = (top + shown.y1 * photo.height, top + shown.y2 * photo.height)
         reach = window.height / 2
         assert window.y - reach > faces[1] or window.y + reach < faces[0]
+
+
+@pytest.mark.parametrize("wide", [False, True])
+def test_an_inset_stays_clear_of_a_face_through_the_whole_move(wide):
+    canvas = CANVAS[::-1] if wide else CANVAS
+    face = _face(0.5, 0.5)
+    main = ScenePicture(canvas[0] / canvas[1], (face,))
+    moves = (Crop(0.45, 0.45, 0.9, 0.9), Crop(0.55, 0.55, 0.9, 0.9))
+    photo = replace(full_screen(0, "main", main, canvas), moves=moves)
+    moments = GroupMoments((1.2, 3.0), 4.8, 4.8, 0.0)
+    scene = inset_run(
+        canvas,
+        [main, ScenePicture(1.5), ScenePicture(0.75)],
+        moments,
+        {"seed": 1, "tilt": 8.0},
+        photo,
+    )
+
+    for t in _frames(INSET, 3):
+        behind, *windows = scene.at(t).poses
+        shown = behind.crop.within(face)
+        low, high = (shown.x1, shown.x2) if wide else (shown.y1, shown.y2)
+        size = canvas[0] if wide else canvas[1]
+        for window in windows:
+            centre = window.x if wide else window.y
+            along, across = (window.width, window.height) if wide else (window.height, window.width)
+            angle = math.radians(abs(window.angle))
+            reach = (along * math.cos(angle) + across * math.sin(angle)) / 2
+            assert centre - reach > high * size or centre + reach < low * size
 
 
 def test_an_inset_run_needs_room_beside_the_faces():

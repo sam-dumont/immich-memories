@@ -205,7 +205,7 @@ class PlaceGeocoder:
         self,
         store: Store,
         language: str,
-        fetch: Fetch,
+        fetch: Fetch | None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._store = store

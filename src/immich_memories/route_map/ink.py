@@ -6,7 +6,7 @@ import math
 from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 import cv2
 import numpy as np
@@ -19,6 +19,9 @@ from immich_memories.titles.map_colours import Colour, MapInk
 from immich_memories.tracks.line import Floats
 
 __all__ = [
+    "HARDLY",
+    "Inker",
+    "Layer",
     "Pixels",
     "Shares",
     "Stroke",
@@ -36,8 +39,12 @@ Pixels = NDArray[np.uint8]
 Shares = NDArray[np.float32]
 
 _SHARPER = 2
+# Too little of a colour to see.
+HARDLY = 0.002
 # How much wider a marked part of the way is.
 _BROADER = 1.3
+# How much of a line its shades take: the rest is their edge.
+SHADES_WITHIN = 0.62
 
 
 def lay(
@@ -52,7 +59,11 @@ def lay(
         return
     # A line covers a hundredth of the box around it: only its own pixels are touched.
     part = mask[y0 - top : y1 - top, x0 - left : x1 - left]
-    rows, columns = np.nonzero(part > 0.002)
+    # OpenCV finds them several times as fast as NumPy.
+    there = cv2.findNonZero((part > HARDLY).view(np.uint8))
+    if there is None:
+        return
+    columns, rows = np.asarray(there, np.intp).reshape(-1, 2).T
     cover = part[rows, columns, None] * np.float32(share)
     under = frame[rows + y0, columns + x0].astype(np.float32)
     drawn = under + (np.array(colour, np.float32) - under) * cover + 0.5
@@ -66,6 +77,22 @@ class Stroke(NamedTuple):
     wide: Floats
 
 
+class Layer(NamedTuple):
+    """Pieces of a line in one colour, how much of it, and how softly: the deviation in pixels of
+    what blurs their edges."""
+
+    runs: Sequence[Stroke]
+    colour: Colour
+    share: float
+    soft: float = 0.0
+
+
+class Inker(Protocol):
+    """Something that lays layers onto a frame, or says that it can't."""
+
+    def ink(self, frame: Pixels, layers: Sequence[Layer]) -> bool: ...
+
+
 def ribbon(
     frame: Pixels,
     points: Floats,
@@ -75,20 +102,33 @@ def ribbon(
     ink: MapInk,
     *,
     marked: bool = False,
+    steps: Sequence[NDArray[np.bool_]] = (),
+    chip: Inker | None = None,
 ) -> None:
     """The way so far: a soft shadow on the ground, a hair of light around it, a calm core. A
     `marked` part is the other way round, bright in a dark edge, and a little broader: on a phone
-    a line's edge can't be told from its core.
+    a line's edge can't be told from its core. With `steps`, the points of each shade from light to
+    dark, the core has those, in the same dark edge.
 
     Where a hill stands before it, only a hint of it shows. A point with no width isn't drawn.
     """
     behind = runs_of(points, wide * 0.8, ~seen)
-    stroke(frame, behind, ink.hidden, 0.34)
     front = runs_of(points, wide * (_BROADER if marked else 1.0), seen)
-    _shadow(frame, front, unit, ink.shadow)
     rim, edge, core = (2.6, ink.line, ink.marked) if marked else (2.8, ink.rim, ink.line)
-    stroke(frame, [Stroke(run.points, run.wide + 2 * rim * unit) for run in front], edge, 0.9)
-    stroke(frame, front, core, 1.0)
+    layers = [
+        Layer(behind, ink.hidden, 0.34),
+        _shadow(front, unit, ink.shadow),
+        Layer([Stroke(run.points, run.wide + 2 * rim * unit) for run in front], edge, 0.9),
+        Layer(front, ink.line if steps else core, 1.0),
+    ]
+    if steps:
+        layers += [
+            Layer(runs_of(points, wide * SHADES_WITHIN, seen & here), shade, 1.0)
+            for shade, here in zip(ink.steps(len(steps)), steps, strict=True)
+        ]
+    if chip is None or not chip.ink(frame, layers):
+        for layer in layers:
+            _lay_one(frame, layer)
 
 
 def runs_of(points: Floats, wide: Floats, where: NDArray[np.bool_]) -> list[Stroke]:
@@ -131,20 +171,25 @@ def _drawn(runs: Sequence[Stroke], size: tuple[int, int]) -> tuple[Shares, int, 
 
 
 def stroke(frame: Pixels, runs: Sequence[Stroke], colour: Colour, share: float) -> None:
-    if (drawn := _drawn(runs, (frame.shape[1], frame.shape[0]))) is not None:
-        mask, left, top = drawn
-        lay(frame, mask, colour, (left, top), share)
+    _lay_one(frame, Layer(runs, colour, share))
 
 
-def _shadow(frame: Pixels, runs: Sequence[Stroke], unit: float, colour: Colour) -> None:
-    drawn = _drawn([Stroke(r.points, r.wide * 1.5) for r in runs], (frame.shape[1], frame.shape[0]))
-    if drawn is None:
+def _lay_one(frame: Pixels, layer: Layer) -> None:
+    if (drawn := _drawn(layer.runs, (frame.shape[1], frame.shape[0]))) is None:
         return
     mask, left, top = drawn
-    around = max(2, round(10 * unit))
-    room = cv2.copyMakeBorder(mask, *(around,) * 4, cv2.BORDER_CONSTANT)
-    soft = np.asarray(cv2.GaussianBlur(room, (0, 0), 4 * unit), np.float32)
-    lay(frame, soft, colour, (left - around, top - around + round(3 * unit)), 0.45)
+    if layer.soft > 0:
+        around = max(2, round(2.5 * layer.soft))
+        room = cv2.copyMakeBorder(mask, *(around,) * 4, cv2.BORDER_CONSTANT)
+        mask = np.asarray(cv2.GaussianBlur(room, (0, 0), layer.soft), np.float32)
+        left, top = left - around, top - around
+    lay(frame, mask, layer.colour, (left, top), layer.share)
+
+
+def _shadow(runs: Sequence[Stroke], unit: float, colour: Colour) -> Layer:
+    """A little below the line."""
+    below = [Stroke(run.points + (0, round(3 * unit)), run.wide * 1.5) for run in runs]
+    return Layer(below, colour, 0.45, 4 * unit)
 
 
 class Text(NamedTuple):

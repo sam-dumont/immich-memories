@@ -35,17 +35,19 @@ def film_transfer_blur(width: int, height: int) -> tuple[int, int, list[str]]:
     )
 
 
-def still_behind_text(small: np.ndarray, width: int, height: int, transfer: str) -> np.ndarray:
-    """The GPU renderer's held opening picture, for a machine that shows it as a still.
+def still_behind_text(
+    small: np.ndarray, width: int, height: int, transfer: str | None
+) -> np.ndarray:
+    """The blurred opening picture behind the words on either renderer.
 
-    `small` is a blurred, smaller copy: float32 RGB in the film's transfer, "pq" or "hlg".
+    `small` is a blurred, smaller copy: float32 RGB in the film's transfer, "pq", "hlg" or None.
     """
     import cv2
 
     from immich_memories.processing.picture_mix import as_film_rgb, as_ordinary_rgb
 
     enlarged = cv2.resize(small, (width, height), interpolation=cv2.INTER_CUBIC)
-    ordinary = as_ordinary_rgb(enlarged, transfer)
+    ordinary = as_ordinary_rgb(enlarged, transfer) if transfer else enlarged
     blurred = np.clip(ordinary, 0.0, 1.0)
     # Lighter than white stays so much lighter.
     rest = ordinary - blurred
@@ -54,4 +56,4 @@ def still_behind_text(small: np.ndarray, width: int, height: int, transfer: str)
     down = (np.arange(height, dtype=np.float32) / (height / 2) - 1.0) ** 2
     lift = np.minimum(1.0, TEXT_VIGNETTE * (across[None, :] + down[:, None]))[..., None]
     blurred += (1.0 - blurred) * lift
-    return as_film_rgb(blurred + rest, transfer)
+    return as_film_rgb(blurred + rest, transfer) if transfer else blurred

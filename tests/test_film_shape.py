@@ -198,3 +198,66 @@ def test_a_film_whose_moments_all_open_on_music_of_their_own_plays_through(tmp_p
 
 def test_music_later_in_the_moment_leaves_the_peak_where_it_is(tmp_path):
     assert _film(tmp_path, "aabbbbbccc", music="-----m----").moment_seconds == 20.0
+
+
+def _two_cards():
+    return PlannedLayout(
+        joins={f"a{i}": t for i, t in enumerate((0, 4, 8, 14, 18, 22, 26, 32, 36, 40))},
+        opening=0,
+        ending=0,
+        seconds=44,
+        cards={"a7": 30.0, "a3": 12.0},
+    )
+
+
+def test_the_song_gets_the_chapter_cards_in_order(tmp_path):
+    shape = _film(tmp_path, "aaabbbbccc", 44.0, layout=_two_cards())
+
+    assert shape.chapter_seconds == (12.0, 30.0)
+    assert shape.moment_seconds == 14.0
+
+
+def test_chapters_still_count_without_a_biggest_moment(tmp_path):
+    shape = _film(tmp_path, "aaaabbbbcc", 44.0, layout=_two_cards())
+
+    assert shape is not None
+    assert shape.moment_seconds is None and shape.quiet_seconds == 0
+    assert shape.chapter_seconds == (12.0, 30.0)
+
+
+def _photos_and_video(tmp_path):
+    clips = [AssemblyClip(tmp_path / "x", 4.0, asset_id=f"a{i}", is_photo=True) for i in range(16)]
+    clips[5] = AssemblyClip(tmp_path / "x", 12.0, asset_id="a5")
+    return clips
+
+
+def test_a_long_video_gets_a_quiet_stretch_at_its_join(tmp_path):
+    clips = _photos_and_video(tmp_path)
+    joins = {f"a{i}": 3.5 * i + (8 if i > 5 else 0) for i in range(16)}
+    layout = PlannedLayout(joins, 0.0, 0.0, 64.5)
+
+    shape = read_film_shape(clips, None, layout.seconds, layout=layout)
+
+    assert shape is not None and shape.moment_seconds is None
+    assert shape.video_stretches == ((17.5, 29.5),)
+
+
+def test_without_a_layout_only_the_video_join_scales_to_the_film(tmp_path):
+    # 72 s of shots fit in 54 s between the title and ending.
+    shape = read_film_shape(
+        _photos_and_video(tmp_path), None, 60.0, title_seconds=2.0, ending_seconds=4.0
+    )
+
+    assert shape is not None
+    assert shape.video_stretches == ((17.0, 29.0),)
+
+
+def test_a_long_video_with_its_own_music_gets_no_quiet_stretch(tmp_path):
+    clips = _photos_and_video(tmp_path)
+    clips[5].has_music = True
+    assert read_film_shape(clips, None, 72.0) is None
+
+    # Before assembly the saved plan is the only one that knows about the music.
+    clips[5].has_music = False
+    _film(tmp_path, "a" * 16, music=".....m")
+    assert read_film_shape(clips, tmp_path, 72.0) is None

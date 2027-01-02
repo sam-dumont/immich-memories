@@ -12,11 +12,13 @@ shot within five minutes -- 21% of the pool, in groups of up to five.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
 from immich_memories.analysis.corpus.asset_merit import ranking_key
 from immich_memories.analysis.corpus.duplicate_hashing import hamming_distance
+from immich_memories.analysis.facts.clearest_face import FaceView, among, no_faces
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +34,23 @@ class PhotoCandidate:
     is_favorite: bool = False
 
 
+def _the_best(burst: list[PhotoCandidate], faces: Callable[[str], FaceView]) -> PhotoCandidate:
+    ranks = [ranking_key(p, p.score >= 0) for p in burst]
+    lead = max(ranks)
+    may_lead = [p for p, rank in zip(burst, ranks, strict=True) if rank == lead]
+    if len(may_lead) == 1:
+        return may_lead[0]
+    clear = among([faces(p.key) for p in may_lead])
+    return max(zip(clear, may_lead, strict=True), key=lambda row: (row[0], row[1].score))[1]
+
+
 def drop_burst_duplicates(
     photos: list[PhotoCandidate],
     *,
     window_seconds: float,
     hash_threshold: int,
     report: bool = True,
+    faces: Callable[[str], FaceView] = no_faces,
 ) -> list[str]:
     """Keep the best-scored photo from each burst, in input order.
 
@@ -49,8 +62,10 @@ def drop_burst_duplicates(
     A photo with no thumbnail hash is always kept. Redundancy is measured, never
     assumed -- a missing thumbnail says nothing about the picture.
 
-    Best means the owner's mark first, then score. A burst that contains the
-    starred frame keeps that frame, whatever the sharper ones measure.
+    Best means the owner's mark first, then the people it shows, then score. A burst that
+    contains the starred frame keeps that frame, whatever the sharper ones measure. ``faces``
+    is asked only about photos of a burst: it may have to read them. A score below zero is a
+    photo that stands behind every other one.
     """
     if not photos:
         return []
@@ -63,7 +78,7 @@ def drop_burst_duplicates(
             continue
         burst = _burst_starting_at(by_time, index, window_seconds, hash_threshold, superseded)
         if len(burst) > 1:
-            best = max(burst, key=lambda p: ranking_key(p, p.score))
+            best = _the_best(burst, faces)
             superseded.update(p.key for p in burst if p.key != best.key)
 
     if report:
@@ -98,6 +113,7 @@ class BurstDeduplicator:
         window_seconds: float,
         hash_threshold: int,
         report: bool = True,
+        faces: Callable[[str], FaceView] = no_faces,
     ) -> list[str]:
         """Changed pictures, merit, hashes or thresholds get a fresh decision."""
         key = tuple(photos), window_seconds, hash_threshold
@@ -108,6 +124,7 @@ class BurstDeduplicator:
                     window_seconds=window_seconds,
                     hash_threshold=hash_threshold,
                     report=False,
+                    faces=faces,
                 )
             )
         kept = self._kept[key]

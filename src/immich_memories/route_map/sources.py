@@ -37,9 +37,10 @@ from immich_memories.config.models.network import (
     GROUND_LAND_HOSTS,
     MAP_TILE_HOST,
 )
-from immich_memories.route_map.plane import Floats32, Grid, Plane
+from immich_memories.route_map.close_up import Blocks
+from immich_memories.route_map.plane import Box, Floats32, Grid, Plane
 from immich_memories.route_map.satellite import LUMA
-from immich_memories.route_map.terrain import Surface
+from immich_memories.route_map.terrain import ClosePictures, Surface
 from immich_memories.route_map.tiff import RemoteTiff, UnknownTiff
 from immich_memories.route_map.view import Spots
 from immich_memories.tracks.line import EARTH_RADIUS_M, Floats
@@ -215,9 +216,13 @@ class GroundStore:
                 raise HostFailed("The ground takes too long")
         return bytes(body)
 
-    def all(self, work: Callable[[_Asked], _Got], of: Iterable[_Asked]) -> Iterator[_Got]:
-        """The work for each, in order, a few at once and few waiting, within the time that is
-        left. A map's tiles together are far larger than the map."""
+    def all(
+        self, work: Callable[[_Asked], _Got], of: Iterable[_Asked], *, share: float = 1.0
+    ) -> Iterator[_Got]:
+        """The work for each, in order, a few at once and few waiting, within this share of the
+        time that is left. A map's tiles together are far larger than the map."""
+        now = time.monotonic()
+        until = now + share * (self._until - now)
         pool = ThreadPoolExecutor(_AT_ONCE, thread_name_prefix="ground")
         coming: deque[Future[_Got]] = deque()
         asked = iter(of)
@@ -227,7 +232,7 @@ class GroundStore:
                 coming.extend(pool.submit(work, one) for one in more)
                 if not coming:
                     return
-                yield coming.popleft().result(timeout=max(0.0, self._until - time.monotonic()))
+                yield coming.popleft().result(timeout=max(0.0, until - time.monotonic()))
         except TooLate as error:
             raise HostFailed("The ground takes too long") from error
         finally:
@@ -257,8 +262,15 @@ def _latitude(down: Floats) -> Floats:
     return np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * down))))
 
 
-def surface_of(store: GroundStore, plane: Plane, grid: Grid, spots: Sequence[Spots]) -> Surface:
-    """What the sources know of a grid, as fine as the cameras that see these spots need it."""
+def surface_of(
+    store: GroundStore,
+    plane: Plane,
+    grid: Grid,
+    spots: Sequence[Spots],
+    blocks: Blocks | None = None,
+) -> Surface:
+    """What the sources know of a grid, as fine as the cameras that see these spots need it, and
+    finer still in the `blocks` they come close to."""
     try:
         at = _Degrees.of(plane, grid.x(), grid.y())
         seen = [
@@ -270,9 +282,9 @@ def surface_of(store: GroundStore, plane: Plane, grid: Grid, spots: Sequence[Spo
     except (UnknownTiff, OSError, cv2.error, MemoryError) as error:
         raise NoGround("The ground can't be read") from error
     land[land == 0] = _WATER
-    return Surface(
-        heights, land, np.rint(grey, out=grey).astype(np.uint8), _fine(store, plane, grid, seen)
-    )
+    fine = _fine(store, plane, grid, seen)
+    close = _close(store, plane, blocks) if blocks and fine is not None else None
+    return Surface(heights, land, np.rint(grey, out=grey).astype(np.uint8), fine, close)
 
 
 _PICTURE_ZOOM = 17
@@ -283,8 +295,8 @@ def picture_metres(plane: Plane) -> float:
     return plane.world / _TILE / 2**_PICTURE_ZOOM
 
 
-# The finer picture is fetched for grids whose cells are smaller than the composite's.
-_FINE_CELL_M, _FINE_MOST_TILES = 8.0, 400
+# The finer picture is fetched for grids whose cells still tell what it is for: a street block.
+_FINE_CELL_M, _FINE_MOST_TILES = 15.0, 400
 
 
 def _fine(
@@ -295,12 +307,13 @@ def _fine(
     if grid.cell > _FINE_CELL_M:
         return None
     at = _Degrees.of(plane, grid.x(), grid.y())
-    metres = plane.world / _TILE
-    zoom = min(_PICTURE_ZOOM, math.ceil(math.log2(metres / grid.cell) - 0.35))
+    zoom = _picture_zoom(plane, grid.cell)
     count = 2**zoom
     wanted: set[tuple[int, int]] = set()
     for view in seen:
-        places = np.stack([view.at.across, view.at.down]) * count
+        # On a tilted map a pixel on the horizon can cover several foreground cells.
+        near = view.covers <= _FINE_CELL_M
+        places = np.stack([view.at.across[near], view.at.down[near]]) * count
         wanted.update((column, row) for column, row in _worth_it(places, view.share, 0.0006))
     if not wanted or len(wanted) > _FINE_MOST_TILES:
         return None
@@ -316,6 +329,53 @@ def _fine(
         logger.info("A route map goes without the finer satellite picture")
         return None
     return np.rint(fine, out=fine).astype(np.uint8)
+
+
+def _picture_zoom(plane: Plane, cell: float) -> int:
+    return min(_PICTURE_ZOOM, math.ceil(math.log2(plane.world / _TILE / cell) - 0.35))
+
+
+def _close(store: GroundStore, plane: Plane, blocks: Blocks) -> ClosePictures | None:
+    """The finest picture of the blocks, None where it can't be had: the map alone has to do."""
+    parts = [(part, blocks.grid_of(part)) for part in blocks.parts()]
+    zooms = [_picture_zoom(plane, grid.cell) for _, grid in parts]
+    wanted = [
+        _tiles_in(plane, blocks.boxes(part), zoom)
+        for (part, _), zoom in zip(parts, zooms, strict=True)
+    ]
+
+    def fetched(tile: _Tile) -> tuple[_Tile, NDArray[np.uint8]]:
+        zoom, column, row = tile
+        picture = store.read(_PICTURE.format(z=zoom, x=column, y=row), _brightness_in)
+        return tile, np.rint(picture).astype(np.uint8)
+
+    try:
+        every = sorted(set().union(*wanted))
+        # The film's other maps need their ground more than this one needs to be finer.
+        tiles = dict(store.all(fetched, every, share=0.5))
+    except (NoGround, _Missing):
+        logger.info("A route map goes without the finest satellite picture")
+        return None
+    pictures = []
+    for (part, grid), zoom, some in zip(parts, zooms, wanted, strict=True):
+        at, count = _Degrees.of(plane, grid.x(), grid.y()), 2**zoom
+        picture = np.zeros((grid.rows, grid.columns), np.uint8)
+        for tile in some:
+            across, down = at.across * count - tile[1], at.down * count - tile[2]
+            _lay(picture, tiles[tile], across, down, nearest=False)
+        pictures.append((part, picture))
+    return ClosePictures(blocks, pictures)
+
+
+def _tiles_in(plane: Plane, boxes: Iterable[Box], zoom: int) -> set[_Tile]:
+    """The tiles of a zoom that lie over these boxes."""
+    count = 2**zoom
+    tiles = set()
+    for left, top, right, bottom in boxes:
+        first, last = (int((x / plane.world + plane.x0) * count) for x in (left, right))
+        north, south = (int((y / plane.world + plane.y0) * count) for y in (top, bottom))
+        tiles |= {(zoom, x, y) for x in range(first, last + 1) for y in range(north, south + 1)}
+    return tiles
 
 
 def _brightness_in(raw: bytes) -> np.ndarray:
@@ -378,17 +438,17 @@ class _SeenFrom(NamedTuple):
     share: float
 
 
-_HeightTile = tuple[int, int, int]
+_Tile = tuple[int, int, int]
 
 
-def _tiles_over(at: _Degrees, zoom: int) -> set[_HeightTile]:
+def _tiles_over(at: _Degrees, zoom: int) -> set[_Tile]:
     count = 2**zoom
     columns = range(int(at.across[0] * count), int(at.across[-1] * count) + 1)
     rows = range(int(at.down[0] * count), int(at.down[-1] * count) + 1)
     return {(zoom, column, row) for column in columns for row in rows}
 
 
-def _height_tiles(plane: Plane, at: _Degrees, seen: Sequence[_SeenFrom]) -> set[_HeightTile]:
+def _height_tiles(plane: Plane, at: _Degrees, seen: Sequence[_SeenFrom]) -> set[_Tile]:
     """Rough ones everywhere, finer ones where a camera is close enough to tell."""
     metres = 2 * math.pi * EARTH_RADIUS_M / _TILE
     wide = float(at.across[-1] - at.across[0])
@@ -407,8 +467,14 @@ def _height_tiles(plane: Plane, at: _Degrees, seen: Sequence[_SeenFrom]) -> set[
 
 
 def _worth_it(places: Floats, share: float, worth: float = _WORTH) -> Iterator[tuple[int, int]]:
-    tiles, count = np.unique(np.floor(places).astype(int), axis=1, return_counts=True)
-    yield from tiles[:, count * share > worth].T.tolist()
+    if not places.size:
+        return
+    column, row = np.floor(places).astype(np.int64)
+    # One number for each tile is sorted many times as fast as two.
+    first, wide = int(column.min()), int(np.ptp(column)) + 1
+    tiles, count = np.unique(row * wide + column - first, return_counts=True)
+    rows, columns = np.divmod(tiles[count * share > worth], wide)
+    yield from zip((columns + first).tolist(), rows.tolist(), strict=True)
 
 
 def _heights_in(raw: bytes) -> np.ndarray:
@@ -419,12 +485,10 @@ def _heights_in(raw: bytes) -> np.ndarray:
     return red * 256 + green + blue / 256 - 32768
 
 
-def _heights(
-    store: GroundStore, at: _Degrees, tiles: set[_HeightTile], *, sea: bool = False
-) -> Floats32:
+def _heights(store: GroundStore, at: _Degrees, tiles: set[_Tile], *, sea: bool = False) -> Floats32:
     """The heights there; flat where the sea is, unless what lies under it is asked for."""
 
-    def fetched(tile: _HeightTile) -> tuple[_HeightTile, np.ndarray]:
+    def fetched(tile: _Tile) -> tuple[_Tile, np.ndarray]:
         zoom, column, row = tile
         return tile, store.read(_HEIGHTS.format(z=zoom, x=column, y=row), _heights_in)
 

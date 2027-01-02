@@ -334,3 +334,74 @@ def test_a_saved_cut_asked_for_an_orientation_takes_it(cut, monkeypatch):  # noq
         CutRenderRequest(output_orientation="portrait", llm_title=False),
     )
     assert resolve_generation_canvas(handed).orientation == "portrait"
+
+
+@pytest.mark.parametrize("source", ["event", "occasion"])
+def test_a_private_render_of_a_saved_outing_hides_its_event_and_town(
+    cut,  # noqa: F811
+    monkeypatch,
+    source,
+):
+    from immich_memories.i18n import written_day
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    params, attempt = cut
+    params.config.title_screens.locale = "en"
+    day = RUN.date_range_start
+    write_cut_titles(
+        attempt,
+        title="Hillford Run",
+        subtitle=None,
+        source=source,
+        preset_params={"day": day, "outing_activity": "run", "occasion": {"kind": "outing"}},
+    )
+    run = replace(RUN, memory_type="special_day", date_range_end=day)
+    handed = _render(params, attempt, monkeypatch, CutRenderRequest(privacy_mode=True), run)
+
+    assert (handed.title, handed.subtitle) == (f"Run · {written_day(day, 'en', year=True)}", None)
+
+
+def test_turning_off_the_reader_preserves_the_saved_trips_route(cut, monkeypatch):  # noqa: F811
+    from immich_memories.processing.render_inputs import write_cut_titles
+    from immich_memories.titles.title_source import TitleSource
+
+    params, attempt = cut
+    trip = replace(RUN, memory_type="trip")
+    card = ("Through Hillford and Lakeview · 2020", "From the old docks to the hills")
+    write_cut_titles(
+        attempt,
+        title=card[0],
+        subtitle=card[1],
+        source=TitleSource.MODEL,
+        preset_params={
+            "location_name": "Hillford and Lakeview",
+            "trip_start": trip.date_range_start,
+            "trip_end": trip.date_range_end,
+        },
+    )
+    handed = _render(params, attempt, monkeypatch, CutRenderRequest(llm_title=False), run=trip)
+    assert (handed.title, handed.subtitle) == card
+
+
+@pytest.mark.parametrize("source", ["place", "model"])
+def test_a_private_render_of_a_saved_day_hides_its_town(
+    cut,  # noqa: F811
+    monkeypatch,
+    source,
+):
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    params, attempt = cut
+    params.config.title_screens.locale = "en"
+    day = RUN.date_range_start
+    write_cut_titles(
+        attempt,
+        title="Hillford, 1 January 2020",
+        subtitle=None,
+        source=source,
+        preset_params={"day": day},
+    )
+    run = replace(RUN, memory_type="special_day", date_range_end=day)
+    handed = _render(params, attempt, monkeypatch, CutRenderRequest(privacy_mode=True), run)
+
+    assert (handed.title, handed.subtitle) == ("1 January 2020", None)

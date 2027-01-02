@@ -22,6 +22,7 @@ from immich_memories.processing.streaming_audio import (
     _build_merge_graph,
     _dip_seconds,
     _edge_fades,
+    _Segment,
 )
 from immich_memories.processing.streaming_frame_blender import FrameBlender, solid_frame
 
@@ -34,8 +35,8 @@ class _Sink:
         self.frames.append(frame.copy())
 
 
-def _segments(count: int) -> list[Path]:
-    return [Path(f"/w/segment_{i}.wav") for i in range(count)]
+def _segments(count: int) -> list[_Segment]:
+    return [_Segment(Path(f"/w/segment_{i}.wav")) for i in range(count)]
 
 
 def _clips(*seconds: float, music: bool = False) -> list[AssemblyClip]:
@@ -114,7 +115,7 @@ def test_every_join_reads_its_clips_from_inside_the_graph() -> None:
     segments = _segments(3)
     graph = _build_merge_graph(segments, _joins(["fade", "dip"]))
     assert [s.split(",")[0] for s in graph.split(";")[:3]] == [
-        f"amovie={path}" for path in segments
+        f"amovie={segment.path}" for segment in segments
     ]
     assert not re.search(r"\[\d+:a\]", graph), "a join must not read a command-line input"
 

@@ -115,20 +115,19 @@ def test_repeated_certified_source_is_not_collapsed(content):
         validate_certified_content(params, [rendered])
 
 
-def test_late_timeline_conflict_fails_before_sampling_or_shortening(content):
+def test_a_certified_interval_is_never_shortened_to_fit(content):
     params, rendered = content
     params.timeline_plan = SimpleNamespace(content_budget=1.0)
-    with pytest.raises(ValueError, match="timeline budget contradicts certified"):
-        apply_final_content_budget(params, [rendered])
-    assert rendered.duration == 1.5
+
+    assert apply_final_content_budget(params, [rendered]) == [rendered]
 
 
-def test_uncertified_content_keeps_existing_budget_behavior(content):
+def test_uncertified_content_shortens_to_fit(content):
     params, rendered = content
     params.clips[0].editorial_live_manifest = None
-    params.timeline_plan = SimpleNamespace(content_budget=1.0)
-    result = apply_final_content_budget(params, [rendered])
-    assert result[0].asset_id == "still" and result[0].duration == 1.0
+    params.timeline_plan = SimpleNamespace(content_budget=3.0)
+    result = apply_final_content_budget(params, [replace(rendered, duration=4.0)])
+    assert result[0].asset_id == "still" and result[0].duration == pytest.approx(3.0)
 
 
 @pytest.mark.parametrize("boundary", ["validation", "budget"])

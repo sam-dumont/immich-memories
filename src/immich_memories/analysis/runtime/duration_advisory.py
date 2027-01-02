@@ -14,6 +14,8 @@ def editorial_duration_warning(realization: Mapping[str, object] | None) -> str 
     if not isinstance(realization, Mapping):
         return None
     status = realization.get("status")
+    if status == "editorial_shortfall" and realization.get("settled_seconds"):
+        return None
     if status not in {"editorial_shortfall", "search_limited"}:
         return None
     values = tuple(

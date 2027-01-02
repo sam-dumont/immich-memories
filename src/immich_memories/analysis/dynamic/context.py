@@ -8,14 +8,18 @@ from typing import TYPE_CHECKING
 
 from immich_memories.analysis.dynamic.cost import is_4k, level_of
 from immich_memories.planning.memory_length import LONGEST_FILM_SECONDS
+from immich_memories.route_map.names import ROUTE_TILTED
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from immich_memories.analysis.dynamic.cost import Level
-    from immich_memories.route_map.stretches import Surfaces
+    from immich_memories.processing.render_worker_abilities import WorkerAbilities
+    from immich_memories.route_map.course import Course
+    from immich_memories.route_map.stretches import Surfaced, Surfaces
     from immich_memories.timeperiod import DateRange
     from immich_memories.tracks.line import Line
+    from immich_memories.tracks.routes import RouteDay
     from immich_memories.tracks.rules import SportFamily
 
 __all__ = ["FilmContext"]
@@ -31,8 +35,9 @@ class FilmContext:
     maker with an effect that isn't light asks (`may_have`). `canvas` is the size selection
     planned the film for, None when it knew none. `surfaces()` says what a recorded way was on, as
     far as the settings let anybody be asked. `automatic_length` is whether the app chose how long
-    the film is, not somebody, and `target_seconds` that length. A new field takes a default, so the
-    makers there are keep working.
+    the film is and `target_seconds` is that length. `maps_can_follow()` says whether the renderer
+    can draw a moving map camera quickly enough. `can_tilt_map()` checks the GPU even
+    when the camera stays put.
     """
 
     artifact_dir: Path
@@ -45,6 +50,10 @@ class FilmContext:
     surfaces: Callable[[Sequence[Line], SportFamily], Surfaces] | None = None
     automatic_length: bool = False
     target_seconds: float = 0.0
+    maps_can_follow: Callable[[], bool] | None = None
+    can_tilt_map: Callable[[], bool] | None = None
+    worker: WorkerAbilities | None = None
+    route_stops: Callable[[RouteDay, Course, Sequence[Surfaced]], list[float]] | None = None
 
     @property
     def may_grow(self) -> float:
@@ -57,4 +66,8 @@ class FilmContext:
     def may_have(self, effect: str) -> bool:
         """Whether an effect takes no more than the film's effects may, at its size."""
         in_4k = self.canvas is not None and is_4k(self.canvas)
-        return self.ceiling is None or level_of(effect, in_4k=in_4k) <= self.ceiling()
+        if self.worker and not self.worker.draws(effect):
+            return False
+        if self.ceiling and level_of(effect, in_4k=in_4k) > self.ceiling():
+            return False
+        return effect != ROUTE_TILTED or self.can_tilt_map is None or self.can_tilt_map()

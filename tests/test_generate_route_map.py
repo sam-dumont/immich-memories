@@ -3,16 +3,29 @@ ground can't be had."""
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 from dataclasses import replace
+from itertools import pairwise
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from immich_memories import generate_route_map
+from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
+from immich_memories.analysis.dynamic.units import Picture
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
-from immich_memories.generate_dynamic import _DRAWERS, Studio, UnitLengths, UnitToDraw, _Source
+from immich_memories.generate_dynamic import (
+    _DRAWERS,
+    SourceMissing,
+    Studio,
+    UnitLengths,
+    UnitToDraw,
+    _Source,
+)
+from immich_memories.generate_extra_pictures import PictureFile
 from immich_memories.generate_route_map import draw_route_map
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
@@ -22,12 +35,15 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.beat_layout import drawn_in_full
 from immich_memories.processing.unit_moments import UnitMoments
 from immich_memories.route_map.course import Course, Plane
+from immich_memories.route_map.pace import MAP_SECONDS, READ_SECONDS, SHORTEST_SECONDS, WAIT_SECONDS
+from immich_memories.route_map.painter import Place
 from immich_memories.titles.map_colours import MapInk
 from immich_memories.titles.map_look import BLUE
+from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.routes import RoutePlace
 from tests.route_map.scenes import on_even_ground
 from tests.route_map.test_sources import World, _store
-from tests.test_route_passages import SHARES, film_of, outing, planned
+from tests.test_route_passages import SHARES, film_of, outing, planned, road, videos
 
 SIZE = (640, 360)
 
@@ -118,6 +134,24 @@ def test_a_map_moves_and_its_way_grows(studio, inks):
     assert _is_a_whole_map(frames[200], inks[-1])
 
 
+@pytest.mark.usefixtures("ground")
+@pytest.mark.parametrize(("lands", "opens"), [(False, False), (False, True), (True, False)])
+def test_a_whole_route_cuts_plainly_on_each_unplaced_side(studio, inks, lands, opens):
+    asked = _asked(sketch=False)
+    options = dict(asked.unit.options)
+    if not lands:
+        options["starts"] = None
+    if not opens:
+        options["ends"] = None
+    unit = replace(asked.unit, options=options)
+
+    clip = draw_route_map(replace(asked, unit=unit), (), studio)
+
+    assert (clip.entered_by is not None) is lands
+    assert (clip.drawn_join is not None) is opens
+    assert _is_a_whole_map(_frames(clip)[200], inks[-1])
+
+
 @pytest.mark.parametrize("sketch", [True, False])
 @pytest.mark.parametrize("allowed", [True, False])
 def test_without_its_ground_the_same_map_is_on_plain_paper(
@@ -142,33 +176,43 @@ def test_without_its_ground_the_same_map_is_on_plain_paper(
 STONES = {"word": "cobbles", "share": 0.2, "stretches": [[0.0, 4e9]]}
 
 
-def _telling(whole: bool, surface=STONES) -> UnitToDraw:
+def _telling(surface=STONES) -> UnitToDraw:
     asked = _asked(sketch=False)
-    options = {**asked.unit.options, "whole": whole, "surface": surface}
-    return replace(asked, unit=replace(asked.unit, options=options), seconds=8.5)
+    options = {**asked.unit.options, "surface": surface}
+    return replace(asked, unit=replace(asked.unit, options=options))
+
+
+def _mountain():
+    """Up for the first half of the way and down again, of a sure length."""
+    day = replace(outing(5, SHARES), length_by=Source.DEVICE)
+    [piece] = day.pieces
+    share = piece.line.along() / piece.line.metres
+    up = 200.0 + 1_500 * np.interp(share, [0, 0.5, 1], [0, 1, 0])
+    return replace(day, pieces=(replace(piece, line=replace(piece.line, altitudes=up)),))
+
+
+def test_one_map_tells_of_the_ground_and_of_the_climb_and_of_no_more_than_can_be_read():
+    day = _mountain()
+    course = Course.of([day.pieces[0].line], Plane.around([day.pieces[0].line]))
+
+    def told(*surfaces):
+        options = dict(zip(("surface", "second_surface"), surfaces, strict=False))
+        return generate_route_map._said(day, course, options, "en")
+
+    assert {place.name.split(" ")[0] for place in told().places} == {"Climb", "Descent"}
+    one, two = told(STONES), told(STONES, STONES | {"word": "gravel"})
+    assert "cobbles" in " ".join(row.total for row in one.rows)
+    assert (len(one.places), len(two.places)) == (2, 1)
 
 
 @pytest.mark.usefixtures("ground")
-def test_a_map_in_between_marks_what_it_tells_and_shows_no_totals(studio, inks):
-    frames = _frames(draw_route_map(_telling(whole=False), (), studio))
-
-    assert len(frames) == 255
-    still = frames[170]
-    assert _is_a_whole_map(still, inks[-1])
+def test_a_ground_without_a_word_is_not_marked(studio, inks):
+    wordless = STONES | {"word": "chocolate"}
     day = outing(5, SHARES)
     course = Course.of([day.pieces[0].line], Plane.around([day.pieces[0].line]))
-    said = generate_route_map._said(day, course, _telling(whole=False).unit.options, "en")
-    assert said.totals == ("11 km of cobbles",) and said.marked
 
-
-@pytest.mark.usefixtures("ground")
-def test_a_map_in_between_with_nothing_to_say_is_not_drawn(studio, inks):
-    wordless = STONES | {"word": "chocolate"}
-
-    with pytest.raises(ValueError, match="nothing to say"):
-        draw_route_map(_telling(whole=False, surface=wordless), (), studio)
-    # The whole route has its totals, and no mark nobody explains.
-    clip = draw_route_map(_telling(whole=True, surface=wordless), (), studio)
+    assert not generate_route_map._said(day, course, {"surface": wordless}, "en").marked
+    clip = draw_route_map(_telling(wordless), (), studio)
     assert _is_a_whole_map(_frames(clip)[200], inks[-1])
 
 
@@ -198,14 +242,21 @@ def test_the_whole_route_names_the_places_where_they_are_and_none_it_does_not_kn
         third.asset_id: "Lakeside, Nowhere",
     }
 
-    clip = draw_route_map(_asked(sketch=False), (), replace(studio, names=names))
+    asked = _asked(sketch=False)
+    still = replace(asked.unit, options={**asked.unit.options, "follows": False})
+    clip = draw_route_map(replace(asked, unit=still), (), replace(studio, names=names))
 
     [painter] = painters
     assert painter.ride.along[0] == 0.0
     assert painter.ride.rests == pytest.approx(9.0)
-    # Only the picture after the map was taken where the map shows it.
-    assert clip.entered_by is None and clip.drawn_join is not None
     course = painter.ride.course
+    # The picture before the map goes to where it was taken, the one after it comes from there.
+    for join, taken in (
+        (clip.entered_by, asked.unit.options["starts"]),
+        (clip.drawn_join, asked.unit.options["ends"]),
+    ):
+        at, _ = painter._placed(painter._lens(0), np.array([course.along_at(taken)]))
+        assert np.array(join.options["spots"][0]) * SIZE == pytest.approx(at[0], abs=1)
     x, y = Plane.around([line]).metres(village.latitude, village.longitude)
     [place] = painter._said.places
     assert (place.name, place.x, place.y) == ("Hillfoot", pytest.approx(x), pytest.approx(y))
@@ -243,7 +294,7 @@ def test_the_whole_route_is_drawn_to_its_end_wherever_the_photo_was_taken(
     # The figures are the day's, and so is the line beside them.
     assert ride.course.length == pytest.approx(day.metres, rel=0.01)
     assert ride.along[-1] == pytest.approx(ride.course.length)
-    assert painter._said.totals[0] == "57 km"
+    assert painter._said.rows[0].total == "57 km"
     assert [place.name for place in painter._said.places] == ["Farend"]
     # The photo opens from where it was taken, on the way already ridden.
     at, _ = painter._placed(painter._lens(len(painter) - 1), np.array([taken]))
@@ -261,6 +312,7 @@ def _drawn_for_the_film(studio, tmp_path, units, world, monkeypatch, *, after_fi
         after_first()
 
     monkeypatch.setattr(generate_route_map, "render_route", rendered)
+    monkeypatch.setattr(generate_route_map, "_day_of", _somewhere_else)
     # WHY: the hosts are other people's; the store is the app's own around them.
     monkeypatch.setattr(
         "immich_memories.route_map.country.GroundStore", lambda folder: _store(folder, world)
@@ -278,21 +330,22 @@ def _drawn_for_the_film(studio, tmp_path, units, world, monkeypatch, *, after_fi
 
 
 def _two_maps():
-    """One over the start of the day, one over its end."""
-    unit = _telling(whole=False).unit
+    """One of a day, one of the next, somewhere else."""
+    unit = _telling().unit
     return [
-        replace(unit, beside=beside, options={**unit.options, "starts": since, "ends": until})
-        for beside, (since, until) in zip((("a", "b"), ("f", "g")), _ENDS_OF_THE_DAY, strict=True)
+        replace(unit, beside=beside, options={**unit.options, "day": day})
+        for beside, day in zip((("a", "b"), ("f", "g")), _TWO_DAYS, strict=True)
     ]
 
 
-def _times(since, until):
-    line = outing(5, SHARES).pieces[0].line
-    begin, length = line.start, line.end - line.start
-    return begin + since * length, begin + until * length
+_TWO_DAYS = ("2024-05-04", "2024-05-05")
 
 
-_ENDS_OF_THE_DAY = (_times(0.0, 0.2), _times(0.8, 1.0))
+def _somewhere_else(_params, wanted: str):
+    day = outing(5, SHARES)
+    [piece] = day.pieces
+    north = piece.line.latitudes + 0.6 * _TWO_DAYS.index(wanted)
+    return replace(day, pieces=(replace(piece, line=replace(piece.line, latitudes=north)),))
 
 
 def test_a_host_that_stops_after_the_first_map_changes_none(studio, tmp_path, monkeypatch):
@@ -323,3 +376,267 @@ def test_ground_missing_under_one_map_puts_all_of_them_on_paper_and_leaves_the_h
     # The next film doesn't wait for that host again.
     assert _drawn_for_the_film(studio, tmp_path, [second], broken, monkeypatch) == [False]
     assert len(broken.asked) == asked
+
+
+def _with_pictures(studio, tmp_path, *sizes):
+    """A map that stops for a pink picture of each of these sizes, and the studio with the files."""
+    files, rows = {}, []
+    for number, size in enumerate(sizes):
+        path = tmp_path / f"pink-{number}.png"
+        Image.new("RGB", size, (240, 20, 200)).save(path)
+        files[f"pink-{number}"] = PictureFile(None, path)
+        at = {"at": outing(5, {"x": 0.3 + 0.3 * number}).pictures[0].at}
+        rows.append(Picture(f"pink-{number}", "extra", options=at))
+    asked = _asked(sketch=False)
+    unit = replace(asked.unit, pictures=tuple(rows))
+    seconds = SHORTEST_SECONDS + len(sizes) * WAIT_SECONDS
+    return replace(asked, unit=unit, seconds=seconds), replace(studio, pictures=files)
+
+
+def _pink(clip):
+    return (np.abs(_frames(clip) - (240, 20, 200)).max(axis=3) < 40).mean(axis=(1, 2))
+
+
+@pytest.mark.usefixtures("ground")
+def test_the_marker_stops_for_each_picture_in_turn(studio, tmp_path):
+    asked, files = _with_pictures(studio, tmp_path, (900, 600), (600, 900))
+    clip = draw_route_map(asked, (), files)
+    seen = _pink(clip) > 0.05
+    assert np.count_nonzero(np.diff(seen.astype(int)) == 1) == 2
+    assert seen.sum() / 30 > 2 * 2.5
+
+
+@pytest.mark.usefixtures("ground")
+def test_a_picture_without_room_or_a_file_is_asked_back(studio, tmp_path):
+    asked, files = _with_pictures(studio, tmp_path, (900, 600), (3000, 300))
+    with pytest.raises(SourceMissing) as lost:
+        draw_route_map(asked, (), files)
+    assert lost.value.asset_ids == {"pink-1"}
+    with pytest.raises(SourceMissing) as lost:
+        draw_route_map(asked, (), studio)
+    assert lost.value.asset_ids == {"pink-0"}
+
+
+def test_a_sector_needs_cobbles_at_the_crossing(monkeypatch):
+    from immich_memories.route_map.named_ways import Passed
+
+    day = outing(5, SHARES)
+    line = day.pieces[0].line
+    course = Course.of([line], Plane.around([line]))
+    sector = Passed(frozenset({"cobbles"}), "Stones", course.length / 2, None)
+    # WHY: put the gazetteer's single point at a crossing on the synthetic ride.
+    monkeypatch.setattr(generate_route_map, "passed_on", lambda *_: [sector])
+
+    def named(*roads):
+        [unit] = planned(day, roads=roads)
+        said = generate_route_map._said(day, course, unit.options, "en")
+        return sector.name in {place.name for place in said.places}
+
+    assert not named(road(day, 0.4, 0.6, "gravel"))
+    assert named(road(day, 0.4, 0.6, "sett"))
+    assert not named()
+    assert not named(road(day, 0.1, 0.3, "gravel"))
+    assert not named(road(day, 0.1, 0.3, "sett"))
+
+
+def test_one_label_goes_to_the_cobbles_before_an_unnamed_effort(monkeypatch):
+    from immich_memories.route_map.grounds import Mark
+    from immich_memories.route_map.highlights import Highlight
+    from immich_memories.route_map.named_ways import Passed
+    from immich_memories.route_map.series import Measured
+    from immich_memories.route_map.totals import Ground
+
+    day = outing(5, SHARES)
+    lines = [piece.line for piece in day.pieces]
+    course = Course.of(lines, Plane.around(lines))
+    sector = Passed(frozenset({"cobbles"}), "Stones", 1000, None)
+    # WHY: isolate the last label slot from the gazetteer and effort detector.
+    monkeypatch.setattr(generate_route_map, "passed_on", lambda *_: [sector])
+
+    effort = Highlight(Measured.SPEED, 2000, 3000, 1, 10)
+    monkeypatch.setattr(generate_route_map, "parts_of", lambda *_: [(effort, "Fast")])
+
+    stones = Ground("cobbles", 0.2, [Mark(500, 1500)])
+    [place] = generate_route_map._named_parts(day, course, "en", 1, [stones])
+    assert place.name == "Stones"
+
+
+@pytest.mark.usefixtures("ground")
+def test_a_long_map_waits_for_what_is_told_only_when_there_is_time(monkeypatch, studio):
+    rides = []
+    draws = generate_route_map.render_route
+
+    def drawn(painter, *args, **named):
+        rides.append(painter)
+        draws(painter, *args, **named)
+
+    monkeypatch.setattr(generate_route_map, "render_route", drawn)
+    line = [piece.line for piece in outing(5, SHARES).pieces]
+    x, y = Course.of(line, Plane.around(line)).at(1000.0)
+    told = Place("A climb", 1000.0, float(x), float(y))
+    # WHY: what a way tells of is found, and tested, elsewhere.
+    monkeypatch.setattr(generate_route_map, "_named_parts", lambda *_: [told])
+    asked = _asked(sketch=True)
+    asked = replace(
+        asked, unit=replace(asked.unit, options=asked.unit.options | {"follows": False})
+    )
+    for seconds in (SHORTEST_SECONDS, MAP_SECONDS, MAP_SECONDS + READ_SECONDS - 0.2):
+        draw_route_map(replace(asked, seconds=seconds), (), studio)
+    assert [len(each.ride.moment.waits) for each in rides] == [0, 0, 1]
+
+
+@pytest.mark.usefixtures("ground")
+def test_a_map_that_comes_back_goes_on_with_the_same_camera_from_where_it_stopped(
+    monkeypatch, studio
+):
+    drawn, prepared = [], []
+    prepares = generate_route_map.mapped_country
+    monkeypatch.setattr(
+        generate_route_map,
+        "mapped_country",
+        lambda *args, **named: prepared.append(1) or prepares(*args, **named),
+    )
+    monkeypatch.setattr(
+        generate_route_map,
+        "render_route",
+        lambda painter, *_args, **_named: drawn.append(painter),
+    )
+    cut = videos(film_of(others=6))
+    pieces = planned(outing(5, SHARES), cut, core=False, one_event=True, automatic=True)
+    assert len(pieces) > 2
+    for unit in pieces:
+        seconds = unit.beats * PLANNED_BEAT_SECONDS
+        # WHY: nothing is written, so what follows the drawing has no file to read.
+        with contextlib.suppress(OSError):
+            draw_route_map(UnitToDraw(unit, seconds, (), None, False), (), studio)
+        assert len(studio.ground) == (unit is not pieces[-1])
+
+    # Its ground is prepared once.
+    assert len(prepared) == 1
+    # Drawing asks again without the names there is no room for: the last one is what is shown.
+    shown = list({painter.ride.moment.starts: painter for painter in drawn}.values())
+    assert len(shown) == len(pieces)
+    assert len({pose for one in shown for pose in one.ride.poses}) == 1
+    for one, two in pairwise(shown):
+        assert one.ride.along[-1] == pytest.approx(two.ride.along[0], abs=1)
+        # The next shot opens on the way that is drawn already.
+        assert one.ride.moment.opens <= one.ride.along[-1] + 1
+    assert shown[0].ride.along[0] == 0
+    assert shown[-1].ride.along[-1] == pytest.approx(shown[-1].ride.course.length)
+
+    totals = [line.words for line in shown[-1]._block.totals()]
+    for one in shown[:-1]:
+        # Totals wait until the finish. Every piece tells the same measures as the last.
+        assert not [
+            line.words
+            for line, share in one._words_at(len(one) - 40)
+            if line.words in totals and share
+        ]
+        assert one._said.goes_on
+        assert [line.words for line in one._block.totals()] == totals
+    assert not shown[-1]._said.goes_on
+
+
+def _piece(number: int, *, seed: int | None = None) -> UnitToDraw:
+    cut = videos(film_of(others=6))
+    unit = planned(outing(5, SHARES), cut, core=False, one_event=True, automatic=True)[number]
+    if seed is not None:
+        unit = replace(unit, options={**unit.options, "seed": seed})
+    return UnitToDraw(unit, unit.beats * PLANNED_BEAT_SECONDS, (), None, False)
+
+
+def _painted(studio, asked, ground, day=None):
+    day = day or outing(5, SHARES)
+    return generate_route_map._painter(day, asked, studio.params, {}, ground=ground)
+
+
+@pytest.mark.usefixtures("ground")
+def test_each_return_to_the_map_keeps_distance_power_and_a_continuous_speed_curve(studio):
+    day = outing(5, SHARES)
+    [piece] = day.pieces
+    line = piece.line
+    # A steady first half and a slightly faster second half, with quite different efforts.
+    fraction = line.along() / line.metres
+    times = line.start + (line.end - line.start) * np.interp(fraction, [0, 0.5, 1], [0, 0.54, 1])
+    flat = replace(
+        line,
+        times=times,
+        altitudes=np.zeros(len(line)),
+        powers=np.where(fraction < 0.5, 100.0, 250.0),
+    )
+    day = replace(day, pieces=(replace(piece, line=flat),), climb=0)
+    for position in (0, 1, -1):
+        one = _painted(studio, _piece(position), {}, day)
+        middle = len(one) // 2
+        words = [line.words for line, share in one._words_at(middle) if share]
+        assert [word.split()[-1] for word in words] == ["km", "W", "km/h"]
+        assert not any(row.graph and row.graph.bars for row in one._said.rows)
+
+
+@pytest.mark.usefixtures("ground")
+def test_a_kept_ground_gives_the_same_picture_as_a_fresh_one(studio):
+    kept: dict = {}
+    first = _painted(studio, _piece(0), kept)
+    again, fresh = _painted(studio, _piece(1), kept), _painted(studio, _piece(1), {})
+
+    assert again._terrain is first._terrain and fresh._terrain is not first._terrain
+    for number in (0, len(again) // 2, len(again) - 1):
+        assert np.array_equal(again.frame(number), fresh.frame(number))
+
+
+@pytest.mark.usefixtures("ground")
+def test_another_outing_or_another_camera_never_gets_the_kept_ground(studio, monkeypatch):
+    def after_the_first(asked, day=None):
+        kept: dict = {}
+        first = _painted(studio, _piece(0), kept)
+        return first, _painted(studio, asked, kept, day)
+
+    first, other_seed = after_the_first(_piece(1, seed=4321))
+    assert other_seed._terrain is not first._terrain
+
+    elsewhere = _piece(1)
+    elsewhere = replace(
+        elsewhere,
+        unit=replace(elsewhere.unit, options={**elsewhere.unit.options, "day": "2024-05-05"}),
+    )
+    first, other_day = after_the_first(elsewhere)
+    assert other_day._terrain is not first._terrain
+
+    # The same map by name, but not the same view: the way is another one.
+    day = outing(5, SHARES)
+    [ridden] = day.pieces
+    half = ridden.line.part(slice(0, len(ridden.line) // 2))
+    first, other_way = after_the_first(
+        _piece(0), replace(day, pieces=(replace(ridden, line=half),))
+    )
+    assert other_way._terrain is not first._terrain
+
+
+@pytest.mark.usefixtures("ground")
+def test_the_ground_is_let_go_when_the_last_piece_fails(monkeypatch, studio):
+    draw_route_map(_piece(0), (), studio)
+    assert studio.ground
+
+    def lost(*_):
+        raise SourceMissing("a-picture-nobody-has")
+
+    monkeypatch.setattr(generate_route_map, "_pictures", lost)
+    with pytest.raises(SourceMissing):
+        draw_route_map(_piece(-1), (), studio)
+    assert not studio.ground
+
+
+def test_a_label_at_a_piece_boundary_is_read_once_within_the_original_length():
+    from immich_memories.route_map.painter import Said
+
+    day = _mountain()
+    line = day.pieces[0].line
+    course = Course.of([line], Plane.around([line]))
+    end = course.length / 2
+    said = Said(places=[Place("Rock", end, *course.at(end))])
+    assert not generate_route_map._read(said, course, 2, {}, (), (end, course.length))
+    [wait] = generate_route_map._read(said, course, 2, {}, (), (0, end))
+    assert wait.metre == end
+    assert generate_route_map._reading_time(course, said, 0, end, 9, []) == READ_SECONDS
+    assert generate_route_map._reading_time(course, said, 0, end, 9, [wait]) == 0
+    assert generate_route_map._reading_time(course, said, end, course.length, 9, []) == 0

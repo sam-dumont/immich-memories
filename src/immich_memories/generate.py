@@ -173,6 +173,8 @@ class GenerationParams:
     editorial_duration_realization: dict | None = None
     # The attempt the cut was selected from, so the run id can find its plan and trace.
     editorial_attempt_dir: Path | None = None
+    # Shared across render parameter copies so the CLI can explain a missing --include.
+    asked_left_out_for_duration: set[str] = field(default_factory=set, repr=False, compare=False)
     # Explicit review changes; the original editorial plan remains unchanged.
     editorial_owner_edits: dict | None = None
 
@@ -458,11 +460,13 @@ def _complete_music_phase(
     progress: PipelineProgress,
     mute_windows: list[tuple[float, float]] | None = None,
     music: FilmMusic | None = None,
+    film_parts: list[dict] | None = None,
 ):
     """Run or explicitly skip music while emitting the shared outer phase.
 
     ``music`` is the track made before the film was drawn, which is mixed as it is.
     """
+    from immich_memories.audio.mixer import music_lift_windows
     from immich_memories.generate_music import level_film_sound
 
     if not params.original_audio:
@@ -490,6 +494,7 @@ def _complete_music_phase(
         run_tracker,
         encoding_plan=encoding_plan,
         mute_windows=mute_windows,
+        lift_windows=music_lift_windows(params, film_parts or (), run_tracker.db.store),
         music=music,
     )
     if not result.applied:
@@ -801,6 +806,7 @@ def _generate_memory_inner(
                 operational,
                 pp,
                 mute_windows=prepared.music_mute_windows,
+                film_parts=prepared.film_parts,
                 music=music and replace(music, shot_times=prepared.shot_times),
             )
         _phase_times["music"] = _phase_times.get("music", 0.0) + music_span.duration

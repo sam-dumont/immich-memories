@@ -13,7 +13,11 @@ from immich_memories.audio.mixer import DuckingConfig, MixConfig, mix_audio_with
 from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
 from immich_memories.audio.music_generator_models import MusicStems
 from immich_memories.generate_music import apply_music_file, level_film_sound
-from immich_memories.processing.assembly_config import standalone_assembly_encoding_plan
+from immich_memories.processing.assembly_config import (
+    AssemblyClip,
+    standalone_assembly_encoding_plan,
+)
+from immich_memories.processing.streaming_audio import extract_and_mix_audio
 from tests.integration.features.film_probe import film_loudness
 
 pytestmark = pytest.mark.integration
@@ -173,3 +177,67 @@ def test_a_music_volume_somebody_set_leaves_the_videos_as_loud_as_they_were(
     for volume, quieter in ((0.5, 10), (0.0, 20)):
         assert video[volume] == pytest.approx(video[1.0], abs=0.2)
         assert song[1.0] - song[volume] == pytest.approx(quieter, abs=0.4)
+
+
+def _neighbouring_levels(work: Path, first: np.ndarray, second: np.ndarray) -> list[float]:
+    takes = [_write(work / "first.wav", first), _write(work / "second.wav", second)]
+    clips = [AssemblyClip(take, 2.0) for take in takes * (SECONDS // 4)]
+    sound = work / "clips.m4a"
+    extract_and_mix_audio(clips, ["cut"] * (len(clips) - 1), sound)
+    return _levels(sound, len(clips))
+
+
+def _speech(level: float) -> np.ndarray:
+    speech = np.load(Path(__file__).parents[2] / "fixtures/speech/synthetic_speech_16k.npy")
+    return np.repeat(speech[: 2 * 16000] / 32768, RATE // 16000) * level
+
+
+def test_one_click_does_not_turn_down_the_whole_conversation(tmp_path: Path) -> None:
+    quiet = _speech(0.1)
+    clicked = quiet.copy()
+    clicked[RATE // 4] = 0.9
+
+    # The middle second contains the same words in each take, after the click.
+    levels = _neighbouring_levels(tmp_path, quiet, clicked)
+    assert max(levels) - min(levels) < 2, levels
+
+
+@pytest.mark.parametrize("level", [0.05, 0.02])
+def test_a_bang_leaves_the_words_as_loud_as_in_the_next_clip(tmp_path: Path, level: float) -> None:
+    quiet = _speech(level)
+    # A 50 ms burst at 250 ms, clear of the second we measure.
+    start, length = RATE // 4, RATE // 20
+    quiet[start : start + length] = np.random.default_rng(42).uniform(-0.3, 0.3, length)
+
+    levels = _neighbouring_levels(tmp_path, quiet, _speech(0.8))
+    assert max(levels) - min(levels) < 2, levels
+
+
+def test_a_one_second_laugh_keeps_its_level(tmp_path: Path) -> None:
+    quiet = _speech(0.05)
+    laugh = quiet.copy()
+    # Repeat the fixture's first "ah" four times. Its ordinary speech pauses mid-clip.
+    laugh[RATE // 2 : 3 * RATE // 2] = np.tile(_speech(0.8)[: RATE // 4], 4)
+
+    # With the whole clip setting the gain, the laugh measured -13.22 dB.
+    levels = _neighbouring_levels(tmp_path, laugh, quiet)
+    for level in levels[::2]:
+        assert level == pytest.approx(-13.22, abs=1)
+
+
+def test_equal_clips_without_a_bang_keep_their_level(tmp_path: Path) -> None:
+    quiet = _speech(0.05)
+    # The same words measured -16.75 dB before discounting short hits.
+    for level in _neighbouring_levels(tmp_path, quiet, quiet):
+        assert level == pytest.approx(-16.75, abs=2.5)
+
+
+@pytest.mark.parametrize("peak", [0.001, 0.01])
+def test_one_faint_tap_does_not_bring_up_the_hiss(tmp_path: Path, peak: float) -> None:
+    hiss = np.random.default_rng(42).standard_normal(2 * RATE) * 0.00003
+    tap = hiss.copy()
+    # Measure the hiss after the tap, leaving the tap itself outside the middle second.
+    start, ms = RATE // 4, RATE // 1000
+    tap[start : start + ms] = peak * np.sin(2 * np.pi * 440 * np.arange(ms) / RATE)
+
+    assert max(_neighbouring_levels(tmp_path, hiss, tap)) < -70

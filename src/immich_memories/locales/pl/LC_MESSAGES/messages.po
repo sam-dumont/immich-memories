@@ -97,6 +97,21 @@ msgstr "{distance} po szutrze"
 msgid "surface.sand"
 msgstr "{distance} po piasku"
 
+msgid "part.road"
+msgstr "Droga — {name}"
+
+msgid "part.climb"
+msgstr "Wzniesienie"
+
+msgid "part.descent"
+msgstr "Spadek"
+
+msgid "part.speed"
+msgstr "Najszybszy odcinek"
+
+msgid "part.power"
+msgstr "Najcięższy odcinek"
+
 msgid "figure.average_speed"
 msgstr "średnio {speed}"
 
@@ -378,3 +393,45 @@ msgstr "Błąd: {error}"
 
 msgid "notify.body.warning"
 msgstr "Ostrzeżenie: {warning}"
+
+msgid "outing.ride"
+msgstr "Wycieczka rowerowa"
+
+msgid "outing.run"
+msgstr "Bieg"
+
+msgid "outing.walk"
+msgstr "Spacer"
+
+msgid "outing.hike"
+msgstr "Wędrówka"
+
+msgid "outing.ski"
+msgstr "Narty"
+
+msgid "outing.other"
+msgstr "Wycieczka"
+
+msgid "venue.ride_circuit"
+msgstr "Rowerem po torze {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Kurs jazdy"
+
+msgid "venue.circuit"
+msgstr "Tor wyścigowy"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Welodrom"
+
+msgid "venue.ski"
+msgstr "Ośrodek narciarski"
+
+msgid "venue.climbing"
+msgstr "Ścianka wspinaczkowa"
+
+msgid "venue.park"
+msgstr "Park rozrywki"

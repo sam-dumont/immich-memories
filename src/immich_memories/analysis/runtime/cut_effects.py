@@ -69,4 +69,5 @@ def settled_with_looks(
         walks=walks,
         action_of=actions,
         photo_of=photo_of,
+        download_original=backend.download_original,
     )

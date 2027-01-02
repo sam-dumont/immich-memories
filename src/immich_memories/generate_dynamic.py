@@ -24,7 +24,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
-from immich_memories.analysis.dynamic.cost import allowed, draws_slowly, is_4k
+from immich_memories.analysis.dynamic.cost import (
+    CHAIN,
+    LIVE_HOLD,
+    PARALLAX,
+    allowed,
+    can_tilt_map,
+    draws_slowly,
+    is_4k,
+)
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -33,10 +41,12 @@ from immich_memories.analysis.dynamic.cut import (
 )
 from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, Refused, fit_units
 from immich_memories.analysis.dynamic.passages import group_again, in_place
+from immich_memories.analysis.dynamic.render_budget import units_for_replay
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, PASSAGE, RUN, DynamicPlan, Unit
 from immich_memories.generate_canvas import resolve_generation_canvas
+from immich_memories.generate_chain import at_tempo, draw_chain
 from immich_memories.generate_extra_pictures import (
     PictureFile,
     picture_files,
@@ -45,7 +55,9 @@ from immich_memories.generate_extra_pictures import (
 from immich_memories.generate_face_run import draw_face_run
 from immich_memories.generate_film_effects import DrawnEffects, plan_of, standing_photos
 from immich_memories.generate_groups import draw_group
+from immich_memories.generate_live_hold import draw_live_hold
 from immich_memories.generate_moved_windows import can_meet, with_moved_windows
+from immich_memories.generate_parallax import draw_parallax
 from immich_memories.generate_route_map import draw_route_map, with_ground_for_all
 from immich_memories.generate_speed_ramp import draw_speed_ramp
 from immich_memories.operational_warnings import EFFECT_LEFT_OUT, render_warning
@@ -72,6 +84,7 @@ if TYPE_CHECKING:
         TitleScreenSettings,
     )
     from immich_memories.processing.beat_cuts import StillLengths
+    from immich_memories.route_map.country import Country
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +121,10 @@ class Studio:
     pictures: Mapping[str, PictureFile]
     # What the place of each of the film's shots is called, where anybody knows.
     names: Mapping[str, str] = field(default_factory=dict, repr=False)
+    # The ground of the map that comes back, one at the most, from its first piece to its last.
+    ground: dict[str, Country] = field(default_factory=dict, repr=False)
+    # Selected, prepared windows, including clips that share a screen earlier in the film.
+    motion: Mapping[str, AssemblyClip] = field(default_factory=dict, repr=False)
 
 
 class SourceMissing(Exception):
@@ -132,6 +149,9 @@ _DRAWERS: Mapping[str, Drawer] = {
     ROUTE_TILTED: draw_route_map,
     ROUTE_ABOVE: draw_route_map,
     SPEED_RAMP: draw_speed_ramp,
+    LIVE_HOLD: draw_live_hold,
+    PARALLAX: draw_parallax,
+    CHAIN: draw_chain,
 }
 _JOINS: frozenset[str] = DRAWN_JOINS
 
@@ -146,19 +166,35 @@ def _canvas(params: GenerationParams) -> tuple[int, int]:
     return canvas.width, canvas.height
 
 
+def _changes_cut(plan: DynamicPlan) -> bool:
+    return bool(plan.units or plan.lengths)
+
+
+def _map_view(params: GenerationParams, units: list[Unit]) -> list[Unit]:
+    """Keep the saved stops and timing when the new renderer can only look straight down."""
+    if not any(unit.effect == ROUTE_TILTED for unit in units) or can_tilt_map(params.config):
+        return units
+    if params.film_effects is not None:
+        # A worker whose GPU failed after planning can only omit units from the request.
+        return [unit for unit in units if unit.effect != ROUTE_TILTED]
+    return [
+        replace(unit, effect=ROUTE_ABOVE) if unit.effect == ROUTE_TILTED else unit for unit in units
+    ]
+
+
 def usable_plan(params: GenerationParams) -> DynamicPlan | None:
-    """The cut's plan with the units this render may and can draw, or None without any.
+    """The cut's plan with the units and photo lengths this render can use.
 
     Raises when the plan can't be read.
     """
-    effects, render = params.config.effects, params.config.render
+    render = params.config.render
     if not draws_effects(params.config) or params.editorial_render_timing is None:
         return None
     plan = plan_of(params)
     if plan is None:
         return None
-    in_4k = is_4k(_canvas(params))
-    wanted = [unit for unit in plan.units if allowed(effects, unit.effect, in_4k=in_4k)]
+    wanted = units_for_replay(params.config, _canvas(params), plan.units)
+    wanted = _map_view(params, wanted)
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
     if render.enabled:
         units = [unit for unit in units if worker_abilities(render).draws(unit.effect)]
@@ -169,9 +205,12 @@ def usable_plan(params: GenerationParams) -> DynamicPlan | None:
             "the render worker" if render.enabled else "this version",
         )
     units = [unit for unit in units if unit.effect != CARRY_ON or can_meet(params, unit)]
-    # The kept lengths were settled for every unit; with fewer they are worked out again.
+    # Keep the cut's photo lengths when the song is faster. If it is slower, fit_units
+    # checks whether they still pay for the chain before settling them again.
+    timed = tuple(at_tempo(unit, params.beat_period, plan.beat_seconds) for unit in units)
     lengths = plan.lengths if len(units) == len(plan.units) else {}
-    return replace(plan, units=tuple(units), lengths=lengths) if units else None
+    usable = replace(plan, units=timed, lengths=lengths)
+    return usable if _changes_cut(usable) else None
 
 
 def ready_for_its_joins(params: GenerationParams) -> GenerationParams:
@@ -299,6 +338,7 @@ def _fitted(
         still_floor(photo),
         overlap_of_one_more=fade if policy["transition"] == "crossfade" else 0.0,
         allowed_seconds=timeline.shots_on_screen,
+        target_seconds=timeline.target_duration,
         may_grow=plan.may_grow,
     )
     gone = {*params.departed_sources, *departed}
@@ -368,7 +408,7 @@ def cut_as_drawn(
     params: GenerationParams, drawn: DrawnEffects, cut: dict[str, Any], directory: Path
 ) -> dict[str, Any]:
     """The cut as a film that was drawn plays it, laid out from the shots and the units it had."""
-    if not drawn.plan.units:
+    if not _changes_cut(drawn.plan):
         return cut
     return _cut_with_units(params, drawn.plan, cut, directory, drawn)
 
@@ -468,10 +508,11 @@ def _row_of(
     if screen.shots:
         seconds = lengths.get(screen.near, seconds)
     row = near | {"end": near["start"] + seconds}
-    if screen.unit.kind in {GROUP, RUN}:
+    if screen.unit.kind in {GROUP, RUN} and not screen.unit.repeated:
         row |= {"members": [rows[key] for key in screen.shots]} | _STANDS_IN_THE_PLAN
     if not screen.shots:
-        row |= {"asset_id": screen.unit.key, "near": screen.near, "render_mode": "still"}
+        mode = "motion" if screen.unit.effect == CHAIN else "still"
+        row |= {"asset_id": screen.unit.key, "near": screen.near, "render_mode": mode}
     return row
 
 
@@ -574,9 +615,12 @@ class UnitLengths:
         self.files.add(drawn.path)
         shots = tuple(shot for clip in clips for shot in (clip.cells or (clip,)))
         near = source.near
-        if unit.kind in {GROUP, RUN}:
+        if unit.repeated:
+            # The closing shot keeps its sound and ends exactly where the cut did.
+            drawn = replace(drawn, head_reach=0.0, tail_reach=0.0, sound_margins=None)
+        elif unit.kind in {GROUP, RUN}:
             drawn, shots = _standing(drawn), tuple(_standing(shot) for shot in shots)
-        else:
+        elif unit.effect != CHAIN:
             # A video in slow motion needs less of its source for the same time on screen.
             tail = near.tail_reach / (unit.speed or 1.0)
             drawn = replace(drawn, tail_reach=tail, is_photo=near.is_photo)
@@ -632,22 +676,20 @@ def with_dynamic_units(
         if plan is None:
             return clips, 0.0
         drawings = directory / DRAWINGS_DIR
-        drawings.mkdir(parents=True, exist_ok=True)
+        if plan.units:
+            drawings.mkdir(parents=True, exist_ok=True)
         if draws_slowly(params.config, _canvas(params), {unit.effect for unit in plan.units}):
-            logger.warning(
-                "This film has heavy effects and no graphics chip to draw them: it takes long"
-            )
-        extras = [key for unit in plan.units for key in unit.extra]
+            logger.warning("Drawing heavy effects on the processor can add time to this film")
+        extras = [key for unit in plan.units for key in unit.added]
         pictures = picture_files(params, extras, directory)
         gone = {key for key in extras if key not in pictures}
-        names = {
-            shot.asset_id: shot.location_name
-            for clip in clips
-            for shot in (clip.cells or (clip,))
-            if shot.location_name
-        }
-        lengths = UnitLengths(Studio(params, settings, drawings, pictures, names), _DRAWERS)
+        shots = _shots(clips)
+        names = {shot.asset_id: shot.location_name for shot in shots if shot.location_name}
+        motion = {shot.asset_id: shot for shot in shots if not shot.is_photo}
+        studio = Studio(params, settings, drawings, pictures, names, motion=motion)
+        lengths = UnitLengths(studio, _DRAWERS)
         film, extra, refused, drawn = _drawn(params, plan, clips, lengths, stills, gone)
+        lengths.studio.ground.clear()
     except Exception as error:  # WHY: an effect that can't be read costs only itself
         logger.warning(
             "The cut's effects could not be used; it renders without them: %s", _why(error)

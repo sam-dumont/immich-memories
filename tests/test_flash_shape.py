@@ -109,6 +109,18 @@ async def test_both_scores_and_the_plan_are_kept_beside_the_take(tmp_path):
     assert sum(bars for _, bars in plan["plan"]) == 45
 
 
+async def test_the_plan_records_chapters_even_without_a_biggest_moment(tmp_path):
+    shape = FilmShape(89.0, None, chapter_seconds=(40.0,), video_stretches=((52.0, 64.0),))
+
+    data = await make_take(_Flash(_score()), _PAYLOAD, shape)
+    keep_score(data, tmp_path / "flash_v0.wav")
+
+    record = json.loads((tmp_path / "flash_v0.shape.json").read_text())
+    assert record["moment_seconds"] is None
+    assert record["chapter_seconds"] == [40.0]
+    assert record["video_stretches"] == [[52.0, 64.0]]
+
+
 async def test_flash_is_given_the_tempo_its_score_is_written_in():
     """Another tempo beside the same score makes Flash play another song."""
     # It says it kept 120 and writes 118.

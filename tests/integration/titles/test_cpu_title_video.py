@@ -104,6 +104,28 @@ def test_cpu_opening_keeps_content_background_and_fades_text(tmp_path: Path):
     assert stream["r_frame_rate"] == "20/1"
 
 
+def test_cpu_title_survives_an_unreadable_opening_clip(tmp_path: Path):
+    clip = tmp_path / "broken.mp4"
+    clip.write_bytes(b"not video")
+    output = tmp_path / "opening.mp4"
+    RenderingService(TitleScreenConfig(use_gpu_rendering=False)).create_title_video(
+        "Summer",
+        None,
+        TitleStyle(name="cpu"),
+        output,
+        width=320,
+        height=180,
+        duration=3.5,
+        fps=20,
+        animated_background=True,
+        content_clip_path=clip,
+        content_continues=True,
+    )
+    middle = extract_frame_rgb(output, 30, 320, 180)
+    last = extract_frame_rgb(output, 69, 320, 180)
+    assert middle[60:120].mean() > last[60:120].mean() + 5
+
+
 @pytest.mark.parametrize("transfer", ["hlg", "pq"])
 def test_cpu_title_keeps_hdr_transfer_and_ten_bit_pixels(tmp_path: Path, transfer: str):
     from dataclasses import replace

@@ -96,6 +96,21 @@ msgstr "{distance} de gravier"
 msgid "surface.sand"
 msgstr "{distance} de sable"
 
+msgid "part.road"
+msgstr "Route — {name}"
+
+msgid "part.climb"
+msgstr "Montée"
+
+msgid "part.descent"
+msgstr "Descente"
+
+msgid "part.speed"
+msgstr "Partie la plus rapide"
+
+msgid "part.power"
+msgstr "Partie la plus dure"
+
 msgid "figure.average_speed"
 msgstr "{speed} de moyenne"
 
@@ -373,3 +388,45 @@ msgstr "Erreur : {error}"
 
 msgid "notify.body.warning"
 msgstr "Attention : {warning}"
+
+msgid "outing.ride"
+msgstr "Sortie à vélo"
+
+msgid "outing.run"
+msgstr "Course à pied"
+
+msgid "outing.walk"
+msgstr "Balade"
+
+msgid "outing.hike"
+msgstr "Randonnée"
+
+msgid "outing.ski"
+msgstr "Ski"
+
+msgid "outing.other"
+msgstr "Sortie"
+
+msgid "venue.ride_circuit"
+msgstr "Vélo sur le {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Stage de pilotage"
+
+msgid "venue.circuit"
+msgstr "Circuit"
+
+msgid "venue.stadium"
+msgstr "Stade"
+
+msgid "venue.velodrome"
+msgstr "Vélodrome"
+
+msgid "venue.ski"
+msgstr "Station de ski"
+
+msgid "venue.climbing"
+msgstr "Salle d’escalade"
+
+msgid "venue.park"
+msgstr "Parc d’attractions"

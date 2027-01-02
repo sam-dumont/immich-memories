@@ -18,9 +18,9 @@ def music_file(music: str | None) -> Path | None:
 
 
 def plays_recordings(music: str | None, configured: str = "auto") -> bool | None:
-    """True: the film plays on its own recordings. False: on a song. None: nobody chose, so a song.
+    """True requests recordings and False requests a song. None leaves the choice to the cut.
 
-    What the run says comes first, then ``audio.soundtrack``.
+    What the run says comes first, then ``audio.soundtrack``. A supplied file plays directly.
     """
     if is_file(music):
         return None

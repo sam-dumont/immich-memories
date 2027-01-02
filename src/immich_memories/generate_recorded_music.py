@@ -1,4 +1,4 @@
-"""A film plays on the music recorded in its own videos, where that is asked for.
+"""A film plays on the music recorded in its own videos.
 
 The film's videos are heard at their own moment and play on under the photos after them. Where
 they don't reach, the other videos of those days fill in, a few at a time. The film is planned
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -63,6 +64,45 @@ class RecordedMusic:
         return lay_out_recordings(shots, self.recordings, repeated)
 
 
+def _performance(params: GenerationParams, shown: ShotTimes, seconds: float) -> bool:
+    """A performance has to fill most of the film. Music alone could be a radio at a party."""
+    from immich_memories.cache.embedding_cache import HeadFactStore
+    from immich_memories.db import opened_store
+    from immich_memories.triage.activity import ACTIVITY_HEAD
+
+    version = params.config.editorial.active_head_versions.get(ACTIVITY_HEAD)
+    store = opened_store(params.config)
+    if store is None or not version:
+        return False
+    bank = HeadFactStore(store)
+    facts = bank.facts_for(list(shown), head=ACTIVITY_HEAD, version=version)
+    # A shared screen divides its time between its pictures. A fade belongs to the next
+    # shot from the middle of the join, where the layout says that shot cuts in.
+    sharing = Counter(start for start, _ in shown.values())
+    starts = sorted(sharing)
+    ends = dict(zip(starts, [*starts[1:], seconds], strict=True))
+    performing = 0.0
+    for name, fact in facts.items():
+        if fact.label == "performing":
+            start, held = shown[name]
+            performing += min(held, ends[start] - start) / sharing[start]
+    return performing > seconds / 2
+
+
+def _distinct_music(recordings: Sequence[Recording], pieces: Sequence[Piece]) -> float:
+    """A video always keeps its own sound, even during applause. Count only music, once."""
+    spans = {recording.name: recording.music for recording in recordings}
+    played: dict[str, float] = {}
+    seconds = 0.0
+    for piece in sorted(pieces, key=lambda part: part.source):
+        start = max(piece.source, played.get(piece.recording, 0.0))
+        end = piece.source + piece.seconds
+        for left, right in spans[piece.recording]:
+            seconds += max(0.0, min(end, right) - max(start, left))
+        played[piece.recording] = max(start, end)
+    return seconds
+
+
 def recorded_music(
     params: GenerationParams, planned: ShotTimes, seconds: float, directory: Path
 ) -> RecordedMusic | None:
@@ -70,10 +110,39 @@ def recorded_music(
     asked = params.recorded_music
     if asked is None:
         asked = plays_recordings(None, params.config.audio.soundtrack)
-    if not asked or not params.original_audio or params.client is None:
+    if asked is False or not params.original_audio or params.client is None:
         return None
     assets = {clip.asset.id: clip.asset for clip in params.clips}
     shown = {name: times for name, times in planned.items() if name in assets}
+    if not shown or (asked is None and not _performance(params, shown, seconds)):
+        return None
+    music = _collect_recordings(params, assets, shown, seconds, directory)
+    pieces = music.pieces(shown, seconds)
+    if (
+        asked is None
+        and pieces
+        and _distinct_music(music.recordings, pieces) < seconds * (1 - REPEATED_SHARE)
+    ):
+        pieces = None
+    heard = sum(recording.seconds for recording in music.recordings)
+    logger.info(
+        "%.0f s of music recorded there in %d videos, %d of them not in the film, for %.0f s of film: %s",
+        heard,
+        len(music.recordings),
+        len(music.recordings) - len(music.videos),
+        seconds,
+        "it plays on them" if pieces else "too little, so it gets a song",
+    )
+    return music if pieces else None
+
+
+def _collect_recordings(
+    params: GenerationParams,
+    assets: Mapping[str, Asset],
+    shown: ShotTimes,
+    seconds: float,
+    directory: Path,
+) -> RecordedMusic:
     music = RecordedMusic(
         {name: assets[name].local_taken_at.timestamp() for name in shown},
         {name: params.clip_segments.get(name, (0.0, 0.0))[0] for name in _videos(params, shown)},
@@ -88,17 +157,7 @@ def recorded_music(
     _near_lonely_photos(music, shots, others, listener)
     while others and len(music.recordings) < _MOST_RECORDINGS and not music.covers(shots):
         listener.adds(others.pop(0), music)
-    pieces = music.pieces(shown, seconds)
-    heard = sum(recording.seconds for recording in music.recordings)
-    logger.info(
-        "%.0f s of music recorded there in %d videos, %d of them not in the film, for %.0f s of film: %s",
-        heard,
-        len(music.recordings),
-        len(music.recordings) - len(music.videos),
-        seconds,
-        "it plays on them" if pieces else "too little, so it gets a song",
-    )
-    return music if pieces else None
+    return music
 
 
 def _near_lonely_photos(

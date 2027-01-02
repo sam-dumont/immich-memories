@@ -31,7 +31,7 @@ your own hardware or outside your network.
 | Inference service | Previews and sampled frames for classification; generated WAV music for stem separation |
 | Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, the place names shown in the film, home coordinates and the map-tile switch. For a film with a [route map](../better/gpu-render.md#effects), the line of the days it shows, from the first position recorded to the last |
 | Geocoding/maps | Rounded coordinates or map tile requests |
-| Event search | The date, up to three places away from home, the sport, the kind of event, and distances read on signs; then requests for the public pages found |
+| Event search | The date, a verified public venue or up to two start or finish towns away from home and the sport or kind of event, followed by requests for public pages |
 | Generated music | Mood/genre/tempo text; stem separation can send audio |
 | Notifications | Run outcome/details, optionally a thumbnail |
 | Traces (`OTEL_EXPORTER_OTLP_ENDPOINT`) | Spans of each run to your collector: stage timings, and for dropped clips their asset id and file name; people's names, free text, prompts and replies only with content capture on ([details](./reference/privacy-egress.md)) |
@@ -86,6 +86,7 @@ network:
   geocoding_url: ""
   map_tiles: false
   overpass_url: ""
+  overpass_fallback_url: ""
 ```
 
 Geocoding gets city, village and trip names and names in the film's language. It sends
@@ -111,7 +112,16 @@ tiles off nothing is asked, and the route is drawn on plain paper.
 `overpass_url` has no default host. Set it to ask a server of your choice for
 [the surface of the roads on a route](../make/track-files.md#the-surface-of-the-way) you uploaded,
 and for the streets around it on a map from close by.
-It learns the area of the route, in squares about 11 km high.
+The app sends whole squares of a tenth of a degree (about 11 km high), never the route.
+The same squares can supply the public names of roads, passes, summits, cobbled sectors and
+sports venues. The server sees
+which kinds the app asks about. The app matches positions and heights on your machine.
+
+If the server is busy or times out, the app waits up to 10 seconds and tries once more.
+Set `overpass_fallback_url` to send the same question once to a second server if the first
+fails. For example, `https://overpass.private.coffee/api/interpreter` is a public server that
+states no rate limit. Both addresses are empty by default. The app skips a failed server for
+an hour and keeps any answer for the next film.
 
 ## Event search
 
@@ -122,41 +132,56 @@ network:
   event_search: "off"   # or duckduckgo
 ```
 
-With `duckduckgo`, a film of one outing whose signs don't settle its
-[event](../make/titles-maps-music.md#races-festivals-and-other-events) asks DuckDuckGo's plain HTML
+The app can name an [event](../make/titles-maps-music.md#races-festivals-and-other-events)
+from the text Immich found on your pictures and a matching recording. It checks the words
+against the day, place and sport locally. For the start and finish it tries cached place
+names first. With `duckduckgo`, a film of one outing can also ask DuckDuckGo's plain HTML
 page, `html.duckduckgo.com`, without a key or an account. **DuckDuckGo asks programs not to use
 that page, its terms are unclear on it, and it can stop working any day.** The app gives its own
 name and version, asks one question at a time and stops for a day when it is refused. It never
 pretends to be a browser.
 
-A question holds:
+When `title_screens.llm_titles` is on and the pictures already show an event, a model on
+this machine can read up to 40 cached previews per outing alongside Immich's text. Pictures
+of the start, finish, medals and race numbers come first. After two minutes it finishes
+the picture it's reading and stops. Only the app's own reader or an OpenAI-compatible
+server on the loopback interface gets the previews.
+A reader on another machine, even on the same home network, gets none. A private film skips
+this step. Both readings of a picture count as one witness. The second reading stays local.
 
-- the date;
-- up to three places: the towns the pictures were taken in, and the places a start or finish sign
-  names when two pictures show them;
-- the sport (running, cycling or hiking), when the captions of several pictures clearly show one;
-- the kind of event the captions show, one word such as "race" or "festival";
-- up to three distances printed on the signs, such as "20 km".
+The question gives the day, up to two checked towns at the start or finish and the sport or kind of
+event. For a recording that matches a public venue, the question can use the venue's
+published name in place of the towns. It never uses ticket text. A town on a start or finish sign needs two pictures and a match in Immich's places.
+The app never sends your home town, any town name on pictures taken at home or a place
+within about 300 m of home. It can send a neighbouring town within about 3 km only if
+the pictures show an event, for example a runner with a start number. Without a home base
+it can't tell what is home, so it doesn't ask.
 
-Never sent: names of people, anything else from the captions, the other words on a sign, pictures, file names,
-coordinates, the time of day, how far you went, or your home town and anything within about 3 km of
-home. Without a home base the app can't tell what is home, so it doesn't ask. It also needs a language model
-([`llm`](./config-file.md)), which gets the search results and the same facts plus the hour the
-outing started; a hosted model gets them too.
+Search works without a model. The app compares result headings with the words on the
+pictures. Several signs can supply the clues. The words on the signs stay on this machine.
+With model titles on, the [language model](./config-file.md) can also pick a name from
+the results. It gets those results and the same public facts as the search.
+A hosted model gets them too. Neither the search nor this prompt gets people's names from your
+library, pictures, captions, file names, coordinates, times of day or distances. If two events
+match the day and place, the app compares the start time and distance on this machine.
+It uses only a recording already matched to the pictures. An unresolved tie leaves the name out.
 
 The app then reads up to four of the public pages found. Their owners see your IP address and the
 app's name. A page counts only when it holds the name, the day and the town close together, and it
-names a film only when a sign agrees: it carries the name's own words, or, when no name can be read
-on the signs, at least one of them besides the town. Otherwise it becomes a question on the film's page.
+names a film only when the recording confirms the venue and sport or a sign agrees: it carries the name's own words, or, when no name can be read
+on the signs, at least one of them besides the town. For an event at a known venue,
+the venue's own page can confirm the event and sport. An independent result must then
+name that event at that venue on the exact date if the page lacks the date.
+Otherwise it becomes a question on the film's page.
 
 Each outing is searched once. The answer is kept in the store, "nothing found" included: that is
 asked again after four weeks for a recent outing, then after a year, three times in all. New
 distances on a sign, another kind of event, or **Look again** on the film's page, ask sooner. One film searches at most three
 outings, and a day at most twenty.
 
-A film waits about a minute at most for all of this, however slowly a site or the model answers. When
-no answer came, or the search can't be made (no home base, no language model, an Immich that doesn't
-read signs, a pause after a refusal), the film keeps its usual title and the run's report says why.
+A film waits about a minute at most for the web search, however slowly a site or the model answers. When
+no answer came, or the search can't be made (no home base, no readable signs or a pause after
+a refusal), the film keeps the name it could establish locally. The run's report says why.
 
 ## Update check
 
@@ -221,9 +246,15 @@ Each browser has its own choice. This only blurs what the UI displays.
 
 ## Track files
 
+With [automatic downloads](../make/track-files.md#download-recordings-for-a-film) on, each service
+gets its own credentials, the film's dates and the IDs of recordings you download. It gets no
+pictures, Immich details or files. Clearing the key stops requests and keeps downloaded originals.
+
 [GPX, TCX and FIT files](../make/track-files.md#privacy) stay on your server and are never sent
-anywhere. The app reads no heart rate or other health data from them. The store keeps the exact route of
-each recording, so your store backups contain where you live.
+anywhere. The app reads the power and the heart rate of an outing from them, for its map, and no other
+health data. Both are kept in the store. They go into no log, no report and no error, and to no model
+and no outside service. Only a [render worker](../make/track-files.md#privacy) you set up yourself gets
+them, for the map it draws. The store keeps the exact route of each recording, so your store backups contain where you live.
 
 ## Diagnostic reports
 

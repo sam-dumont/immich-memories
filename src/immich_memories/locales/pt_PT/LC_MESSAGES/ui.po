@@ -1410,6 +1410,14 @@ msgstr ""
 "Ficheiros GPX, TCX e FIT de um relógio, de um ciclocomputador ou de um telemóvel. Ficam no "
 "seu servidor, sem alterações, até que os elimine."
 
+#: web/lib/settingLabels.ts:166
+msgid "Garmin Connect personal API key"
+msgstr "Chave pessoal da API do Garmin Connect"
+
+#: web/lib/settingLabels.ts:167
+msgid "Garmin key expiry (YYYY-MM-DD)"
+msgstr "Validade da chave Garmin (AAAA-MM-DD)"
+
 #: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
@@ -1644,6 +1652,10 @@ msgstr "Idioma da interface"
 #: web/lib/labels.ts:33
 msgid "Interrupted"
 msgstr "Interrompida"
+
+#: web/lib/settingLabels.ts:168
+msgid "Intervals.icu personal API key"
+msgstr "Chave pessoal da API do Intervals.icu"
 
 #: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"
@@ -3064,6 +3076,10 @@ msgstr "Revisão {number}"
 #: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Revisions"
 msgstr "Revisões"
+
+#: web/lib/settingLabels.ts:172
+msgid "Fallback Overpass server URL"
+msgstr "URL do servidor Overpass alternativo"
 
 #: web/lib/settingLabels.ts:168
 msgid "Road surface lookup URL"

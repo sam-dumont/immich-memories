@@ -95,6 +95,21 @@ msgstr "{distance} Schotter"
 msgid "surface.sand"
 msgstr "{distance} Sand"
 
+msgid "part.road"
+msgstr "Straße — {name}"
+
+msgid "part.climb"
+msgstr "Anstieg"
+
+msgid "part.descent"
+msgstr "Gefälle"
+
+msgid "part.speed"
+msgstr "Schnellster Teil"
+
+msgid "part.power"
+msgstr "Härtester Teil"
+
 msgid "figure.average_speed"
 msgstr "im Schnitt {speed}"
 
@@ -372,3 +387,45 @@ msgstr "Fehler: {error}"
 
 msgid "notify.body.warning"
 msgstr "Warnung: {warning}"
+
+msgid "outing.ride"
+msgstr "Radtour"
+
+msgid "outing.run"
+msgstr "Lauf"
+
+msgid "outing.walk"
+msgstr "Spaziergang"
+
+msgid "outing.hike"
+msgstr "Wanderung"
+
+msgid "outing.ski"
+msgstr "Skifahren"
+
+msgid "outing.other"
+msgstr "Ausflug"
+
+msgid "venue.ride_circuit"
+msgstr "Radfahren auf der Strecke {name} · {year}"
+
+msgid "venue.driving"
+msgstr "Fahrtraining"
+
+msgid "venue.circuit"
+msgstr "Rennstrecke"
+
+msgid "venue.stadium"
+msgstr "Stadion"
+
+msgid "venue.velodrome"
+msgstr "Radrennbahn"
+
+msgid "venue.ski"
+msgstr "Skigebiet"
+
+msgid "venue.climbing"
+msgstr "Kletterhalle"
+
+msgid "venue.park"
+msgstr "Freizeitpark"

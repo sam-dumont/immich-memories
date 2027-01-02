@@ -111,3 +111,13 @@ def test_two_shots_that_share_a_slot_take_its_time_once() -> None:
     paired = preview_layout(clips, plan, titles, "crossfade", FADE, [["a2", "a3"]])
     assert paired.joins["a2"] == paired.joins["a3"]
     assert paired.joins["a8"] < alone.joins["a8"]
+
+
+def test_the_month_card_starts_halfway_through_its_fade() -> None:
+    clips = _clips(8)
+    titles = TitleScreenSettings(divider_mode="month", show_month_dividers=True)
+
+    layout = preview_layout(clips, _plan(clips), titles, "crossfade", FADE)
+
+    # A 3.5 s title, four shots (the title borrows 0.5 s), three fades and half a fade.
+    assert layout.cards == {"a4": 17.25}

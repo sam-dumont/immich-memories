@@ -3,7 +3,7 @@
 A shot's reason is built from its own facts, read off its annotation line: who is on it (the
 people the line names), what it shows (the caption, when the picture has one) or else where it was
 taken, and what made it beat the rest of its moment: a star, the owner keeping it, motion, the
-only frame with its people, the clearest view of them, the sharpest of its run.
+only frame with its people, better framing, the sharpest of its run.
 
 It never carries what the pipeline wrote for itself: timestamps, detector heads, subject-framing
 percentages, resolutions, the media tag, or a reader's own words such as "capture group". It
@@ -141,8 +141,9 @@ def _people_beats(line: str, facts: _Facts, siblings: Sequence[str]) -> list[str
             return [f"the only one with {facts.names[0]}"]
         return ["the only one with both" if len(own) == 2 else f"the only one with all {len(own)}"]
     rung = framing_visibility(line).rung
-    if rung and rung > max(framing_visibility(s).rung for s in sharing):
-        return [f"the clearest view of {_who(facts.names)}"]
+    # Framing records the face's position and size. Sharpness is measured separately.
+    if all(0 < framing_visibility(s).rung < rung for s in sharing):
+        return ["better framing"]
     return []
 
 

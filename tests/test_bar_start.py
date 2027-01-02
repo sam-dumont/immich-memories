@@ -30,10 +30,11 @@ def _song(
     chords_on: int = 0,
     bass_on: int | None = None,
     snare: float = 0.4,
+    every_beat: bool = False,
     seconds: float = 70.0,
     seed: int = 1,
 ) -> np.ndarray:
-    """A backbeat whose kick plays one and three as loud as ``kicks``.
+    """A backbeat with kicks on one and three, or the same kick and clap on every beat.
 
     The chord changes once a bar, on the beat ``chords_on``, and its bass note on ``bass_on``.
     """
@@ -56,7 +57,10 @@ def _song(
     kick = np.sin(2 * np.pi * 55 * drum) * np.exp(-drum * 25)
     clap = np.convolve(rng.standard_normal(drum.size) * np.exp(-drum * 40), np.ones(8) / 8, "same")
     for count in range(int((seconds - FIRST) / BEAT)):
-        hit = snare * clap if count % 2 else kicks[count % 4 // 2] * kick
+        if every_beat:
+            hit = snare * clap + kicks[0] * kick
+        else:
+            hit = snare * clap if count % 2 else kicks[count % 4 // 2] * kick
         at = int((FIRST + count * BEAT) * RATE)
         song[at : at + hit.size] += hit[: song.size - at]
     return song.astype(np.float32)
@@ -99,6 +103,20 @@ def test_a_song_that_never_changes_chord_leaves_the_bar_to_the_drums(
     song = _song(kicks, chords=chords, seed=seed)
 
     assert _opens_on(song) == 2 * int(np.argmax(kicks))
+
+
+@pytest.mark.parametrize("chords_on", [0, 1, 2, 3])
+def test_chords_open_the_bar_when_the_drums_play_every_beat(chords_on: int) -> None:
+    song = _song((0.5, 0.5), chords=ROUND, chords_on=chords_on, every_beat=True)
+
+    assert _opens_on(song) == chords_on
+
+
+@pytest.mark.parametrize(("seed", "opening"), [(1, 3), (2, 3), (3, 1)])
+def test_one_chord_leaves_the_bar_to_the_drums_on_every_beat(seed: int, opening: int) -> None:
+    song = _song((0.5, 0.5), chords=ONE_CHORD, every_beat=True, seed=seed)
+
+    assert _opens_on(song) == opening
 
 
 @pytest.mark.parametrize("beat", [1, 3])

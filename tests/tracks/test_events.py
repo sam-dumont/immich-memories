@@ -284,8 +284,9 @@ def test_in_a_longer_trip_it_is_a_highlight(tracks):
     routes, _ = stay(tracks, length=4)
 
     assert routes.role is Role.HIGHLIGHTS
-    assert [day.day.day for day in routes.days] == [2]
-    assert Special.EVENT in routes.days[0].special
+    # The long walk of another day adds something to it.
+    assert [day.day.day for day in routes.days] == [1, 2]
+    assert Special.EVENT in routes.days[1].special
 
 
 def test_a_second_event_is_never_left_out_for_want_of_room(tracks):

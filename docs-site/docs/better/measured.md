@@ -54,6 +54,99 @@ the containers used fresh app volumes with unpublished candidate artifacts. Shar
 and GPU preparation does more work than Basic. See [tested deployments](../run/tested-deployments.md)
 for the install routes and evidence.
 
+## What effects add to a film {#effect-times}
+
+Faces through time took 126.93 seconds to render on a small NAS. The plain film took 79.70
+seconds. Both play for 34.2 seconds, so the faces cost **47.23 seconds**. On a Mac the same
+effect added **5.97 seconds**. Both machines drew the film on the processor alone.
+
+These are extra seconds you wait for one effect in a film, compared with plain shots of the
+same total length. The 1.3.0 development build rendered 1080p SDR in software (H.264).
+The Celeron J4125 NAS had two cores and 4 GiB available. The M5 Max had 18 cores.
+
+| Effect | Film length (s) | J4125 extra (s) | M5 Max extra (s) | Full HD | 4K |
+|---|---:|---:|---:|---|---|
+| Whip | 24 | 2.42 | -0.08 | Light | Light |
+| Crossing | 24 | 3.76 | 0.42 | Light | Light |
+| Colour | 24 | 3.87 | 0.46 | Light | Light |
+| Punch | 24 | 5.41 | 0.22 | Light | Light |
+| Inset | 24 | 7.63 | 0.84 | Light | Light |
+| Carry on | 24 | 12.49 | 0.47 | Medium | Medium |
+| Opening | 24 | 33.94 | 2.24 | Medium | Heavy |
+| One person through time | 29.4 | 12.68 | 2.48 | Medium | Medium |
+| Large and small | 31.8 | 18.17 | 2.98 | Light | Heavy |
+| Mosaic | 31.8 | 19.70 | 2.68 | Light | Heavy |
+| Quick stills | 30.6 | 24.86 | 2.52 | Light | Heavy |
+| Wall | 30.6 | 25.84 | 3.38 | Light | Heavy |
+| Cloud | 33 | 29.36 | 3.81 | Light | Heavy |
+| Faces through time | 34.2 | 47.23 | 5.97 | Medium | Heavy |
+| Inset run | 32.4 | 47.72 | 3.73 | Medium | Heavy |
+| Carousel | 35.4 | 49.48 | 5.02 | Medium | Heavy |
+| Speed ramp | 24 | 28.19 | 2.75 | Light | Heavy |
+| Map from above | 39 | 13.27 | 3.41 | Light | Light |
+| Tilted map | 39 | 17.97 | 5.72 | Heavy | Heavy |
+| Stack | | not measured | not measured | Medium | Heavy |
+| Burst | | not measured | not measured | Light | Heavy |
+| Inset burst | | not measured | not measured | Medium | Heavy |
+| Split screen | | not measured | not measured | Light | Heavy |
+| Live Photo hold | | not measured | not measured | Light | Heavy |
+| Parallax | | not measured | not measured | Light | Heavy |
+| Chain of sounds | | not measured | not measured | Light | Heavy |
+
+The level goes by the full time one effect adds on the NAS. At 1080p, up to 30 seconds
+is Light and anything over that is Medium. In 4K anything over 15 seconds is Heavy.
+Faces through time, one person through time and carry on start at Medium because the
+search can take hundreds of photos. A tilted map always needs Heavy and a working GPU.
+
+The unmeasured rows use provisional estimates. A stack counts as a carousel, a burst
+as quick stills, an inset burst as an inset run and a split screen as large and small.
+Parallax, a Live Photo hold and a chain of sounds each count as a speed ramp.
+
+Take a wall of nine photos, one already in the cut. That's eight extra photos.
+At the reference cost of 25.84 seconds for a wall, that works out to 3.23 seconds per
+extra photo. A speed ramp costs 28.19 seconds and adds no new clip.
+
+Each measured effect ran once. Carry on and opening are benchmark samples only. The app leaves
+both out of films. Each sample starts with four stills and four moving shots, all synthetic.
+A join changes one of the seven cuts. A group or map adds footage, so the plain film gets
+extra shots to match. The groups use 5 to 12 pictures each, except faces through time,
+which uses 25. Both maps have a fixed camera over flat ground.
+
+The clock covers drawing each effect once and assembling the film. It leaves
+out downloads, selection, model searches, terrain preparation, titles, music and fitting the
+pictures to the beat. A second drawing to fit the beat costs extra. The whip on the Mac
+came out 0.08 seconds ahead. Running the plain film twice varied by more than that.
+
+You can get a rough idea by adding the times. A wall, a whip and an inset add up to 35.89
+seconds on the NAS. In a separate 60.6-second film they added 42.07 seconds. Quick stills,
+a punch, a colour join and a speed ramp added 64.36 seconds to the same length of film.
+On the Mac the two combinations added 3.91 and 5.39 seconds.
+
+With `effects.level: auto`, the estimated extra time for all effects together stays **under
+20%** of the time the app estimates for generating the same film with effects off. Route maps
+count separately. A map that comes back four times costs all four pieces, but takes nothing
+from the other effects' allowance.
+
+The estimate starts with two one-minute Basic films at 1080p, including selection and rendering.
+The [prepared NAS run](#longer-films-memory-and-duration) took 420 seconds, the warm M5 Max
+run 48 seconds. That's under 84 seconds for effects on the NAS and under 9.6 on the Mac.
+The app scales those times to the original cut including title cards. Extra footage costs time
+at the same rate. It never increases the allowance.
+
+Each join and speed ramp counts once. Groups and maps count for the time they're on screen.
+When the lot won't fit, the app favours the most new photos or clips per extra second of work.
+It counts each one once and spends what's left on ramps and joins.
+Title backgrounds move even with effects off, so they cost nothing out of that allowance.
+On the NAS, moving the background added 9.30 seconds to the render for a 3.5-second title
+and 3.18 seconds for a 2-second month card.
+
+The app estimates the time from the cores it can use, including container limits. It uses
+the two columns above, scaling with the inverse of the core count up to 18.
+Above 1080p it scales the effect costs by pixel count and keeps the 1080p allowance.
+For a [render worker](gpu-render.md#effects) it uses the two-core figures for both estimates.
+Two processors with the same number of cores can run at very different speeds. There's no stopwatch that
+cuts an effect short.
+
 ## 4K/HDR render cost vs 1080p {#4k-hdr-render-cost}
 
 Same cut, same machine, rendered again at 3840×2160 60 fps HEVC 10-bit HDR instead of 1080p60 SDR:

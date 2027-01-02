@@ -26,7 +26,7 @@ from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import household_people
 from tests.features.cli_harness import OutboundTrap, UserHome, basic_config
 from tests.integration.features.film_slice import FilmSlice, make_film, slice_library
-from tests.integration.features.group_films import Film, _film_with, _only
+from tests.integration.features.group_films import Film, _film_with, _group_level, _only
 from tests.integration.features.hdr_effects import films_in_hdr
 from tests.integration.features.immich_server import LibraryServer, real_immich_state
 from tests.integration.features.library import (
@@ -240,7 +240,7 @@ def film(
             server = libraries.enter_context(slice_library(root, fake_immich))
             made[kind, orientation] = make_film(
                 root, server, *_film_with(kind), "--orientation", orientation,
-                effects=_only(kind, orientation), env=outbound_trap.env(),
+                effects=_only(kind, orientation), env=outbound_trap.env() | _group_level(kind, orientation),
             )  # fmt: skip
         return made[kind, orientation]
 

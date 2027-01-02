@@ -3,9 +3,9 @@ track files in the owner's folder to the frames of the finished film."""
 
 from __future__ import annotations
 
-import subprocess
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 import yaml
@@ -37,6 +37,10 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
             config["network"] = {**config.get("network", {}), "map_tiles": True}
             home.write_config(config)
             lay(home, files)
+            if files:
+                # A film looks for new files for only ten seconds. These maps need the whole trip.
+                scan = home.run("tracks", "scan")
+                assert scan.returncode == 0, scan.explain()
 
         root = tmp_path / name
         root.mkdir()
@@ -46,17 +50,39 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
     return film
 
 
-def _maps(film: FilmSlice) -> np.ndarray:
-    """The frames of the film's maps, two a second."""
-    raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
-        ["ffmpeg", "-v", "error", "-i", str(film.film)]
-        + ["-vf", f"fps={1 / _EVERY},scale=640:360", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-        capture_output=True,
-        check=True,
-    ).stdout
-    frames = np.frombuffer(raw, np.uint8).reshape(-1, 360, 640, 3).astype(int)
-    ground = (np.abs(frames - _GROUND).max(axis=3) < 14).mean(axis=(1, 2)) > 0.5
-    return frames[ground]
+def _maps(film: FilmSlice) -> tuple[list[int], np.ndarray]:
+    """Count every frame of each map and sample twice a second from its own start.
+
+    A recording can change the shots between maps. Sampling the whole film twice a second
+    loses a sample on a 6.8 second map when the preceding shot grows by just two frames.
+    """
+    video = cv2.VideoCapture(str(film.film))
+    step = video.get(cv2.CAP_PROP_FPS) * _EVERY
+    # OpenCV reads BGR. Keep pixels less than 14 levels from the paper in every channel.
+    low = tuple(c - 13 for c in _GROUND[::-1])
+    high = tuple(c + 13 for c in _GROUND[::-1])
+    lengths: list[int] = []
+    frames = []
+    sample = None
+    try:
+        for _ in range(int(video.get(cv2.CAP_PROP_FRAME_COUNT))):
+            ok, frame = video.read()
+            assert ok
+            small = cv2.resize(frame, (640, 360))
+            ground = cv2.inRange(small, low, high)
+            if cv2.countNonZero(ground) <= ground.size / 2:
+                sample = None
+                continue
+            if sample is None:
+                lengths.append(0)
+                sample = step / 2
+            if lengths[-1] == int(sample):
+                frames.append(small[:, :, ::-1])
+                sample += step
+            lengths[-1] += 1
+    finally:
+        video.release()
+    return lengths, np.asarray(frames, dtype=np.int16)
 
 
 def _way(maps: np.ndarray, bare: np.ndarray) -> np.ndarray:
@@ -70,9 +96,11 @@ def _way(maps: np.ndarray, bare: np.ndarray) -> np.ndarray:
 def test_a_trip_that_was_recorded_shows_its_way_on_its_maps(make):
     recorded, plain = make("recorded", journey_files(), *_LONG), make("plain", {}, *_LONG)
 
-    maps, bare = _maps(recorded), _maps(plain)
+    lengths, maps = _maps(recorded)
+    plain_lengths, bare = _maps(plain)
     assert len(bare) > 4
     # A map is as long with a way as without one.
+    assert lengths == plain_lengths
     assert len(maps) == len(bare)
     assert (_way(maps, bare) > 100).mean() > 0.2
     assert "50." not in "".join(p.name for p in recorded.film.parent.rglob("*"))
@@ -81,7 +109,9 @@ def test_a_trip_that_was_recorded_shows_its_way_on_its_maps(make):
 @pytest.mark.feature("tracks.trip-maps")
 def test_a_trip_in_privacy_mode_shows_no_way(make):
     asked = ("--privacy-mode", *_LONG)
-    maps, bare = _maps(make("private", journey_files(), *asked)), _maps(make("bare", {}, *asked))
+    lengths, maps = _maps(make("private", journey_files(), *asked))
+    plain_lengths, bare = _maps(make("bare", {}, *asked))
 
+    assert lengths == plain_lengths
     assert len(maps) == len(bare) > 4
     assert not _way(maps, bare).any()

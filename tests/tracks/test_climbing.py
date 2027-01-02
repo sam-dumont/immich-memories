@@ -77,6 +77,31 @@ def test_a_file_without_a_total_is_counted(write):
     assert recording.climb == pytest.approx(600, rel=0.03)
 
 
+@pytest.mark.parametrize("base", [-6000, 10000, float("nan")])
+def test_bad_heights_cannot_make_a_climb_or_cost_the_route(base):
+    points = [replace(f, alt=base + 5 * i) for i, f in enumerate(ride(hours=1))]
+    (recording,) = read_track(gpx(points))[1]
+
+    assert recording.climb is None
+    assert len(recording.line) == len(points)
+    assert np.isnan(recording.line.altitudes).all()
+
+
+@pytest.mark.parametrize("write", [fit, gpx])
+def test_a_device_cannot_claim_more_climbing_than_the_whole_ride(write):
+    (recording,) = read_track(write(ride(hours=1), climb=60_000))[1]
+
+    assert recording.climb is None
+
+
+@pytest.mark.parametrize(("total", "expected"), [(2000, None), (640, 640)])
+def test_a_flat_25_km_recorded_every_100_metres_can_miss_only_so_many_hills(total, expected):
+    points = [replace(p, alt=50) for p in ride(hours=25 / 12, kmh=12, every=30)]
+    (recording,) = read_track(gpx(points, climb=total))[1]
+
+    assert recording.climb == expected
+
+
 def test_a_total_of_nothing_is_a_total():
     fixes = [Fix(f.time, f.lat, f.lon, 5.0 * i) for i, f in enumerate(ride(hours=1))]
     assert read_track(fit(fixes, climb=0))[1][0].climb == 0

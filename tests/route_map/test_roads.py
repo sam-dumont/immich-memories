@@ -71,23 +71,25 @@ def test_a_route_is_asked_about_once(ask):
 
 
 @pytest.mark.parametrize(
-    "server",
+    ("server", "attempts"),
     [
-        Server(status=429),
-        Server(status=504),
-        Server(body=b"<html>"),
-        Server(body=b'{"elements": [], "remark": "runtime error: Query timed out"}'),
-        Server({"tags": {"surface": "sett"}, "geometry": [{"lat": 1}, {"lat": 2}]}),
+        (Server(status=429), 2),
+        (Server(status=504), 2),
+        (Server(body=b"<html>"), 1),
+        (Server(body=b'{"elements": [], "remark": "runtime error: Query timed out"}'), 1),
+        (Server({"tags": {"surface": "sett"}, "geometry": [{"lat": 1}, {"lat": 2}]}), 1),
     ],
 )
-def test_a_server_that_fails_is_left_alone_for_a_while(ask, server, caplog):
+def test_a_server_that_fails_is_left_alone_for_a_while(ask, server, attempts, caplog, monkeypatch):
+    # WHY: the retry delay would hold up the test.
+    monkeypatch.setattr(roads_module.time, "sleep", lambda _: None)
     assert ask(server) == []
     assert "nothing of the surface" in caplog.text
     caplog.clear()
 
     assert ask(server) == []
 
-    assert len(server.asked) == 1
+    assert len(server.asked) == attempts
     # The second film without its surface says so too.
     assert "nothing of the surface" in caplog.text
     assert "roads.test" not in caplog.text
@@ -127,6 +129,8 @@ def test_a_road_keeps_its_place_out_of_its_repr(ask):
 def test_a_server_that_never_finishes_its_answer_costs_no_more_than_the_wait(
     tmp_path, monkeypatch, caplog
 ):
+    # WHY: exercise both request deadlines without sleeping between them.
+    monkeypatch.setattr(roads_module.time, "sleep", lambda _: None)
     monkeypatch.setattr(roads_module, "_WAIT_S", 0.5)
     over = threading.Event()
 

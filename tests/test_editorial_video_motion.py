@@ -167,6 +167,7 @@ def video_unit(video, residuals):
         motion_residuals=residuals,
         speech_regions={},
         config=Config(),
+        annotations={},
         pixel_facts={},
         clip_frames={},
         audience="family",

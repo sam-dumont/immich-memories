@@ -46,7 +46,7 @@ _EDGE_LENGTHS = {FADE: 1, LONG_FADE: 2, DIP: 1}
 # How many of those the two shots share. A dip's halves follow each other.
 _OVERLAP_LENGTHS = {FADE: 1, LONG_FADE: 2}
 # Cards that open a chapter of the film; every other card is a title or the ending.
-_CHAPTER_CARDS = ("month_divider_", "year_divider_", "location_")
+CHAPTER_CARDS = ("month_divider_", "year_divider_", "location_")
 # Sorts a shot known only to its day before that day's timed shots.
 _DAWN = datetime.min.replace(tzinfo=UTC)
 # A long fade that does not fit tries a plain one before it becomes a cut.
@@ -145,7 +145,7 @@ class ShotFacts:
 
     @property
     def opens_chapter(self) -> bool:
-        return self.card is not None and self.card.startswith(_CHAPTER_CARDS)
+        return self.card is not None and self.card.startswith(CHAPTER_CARDS)
 
 
 def parse_taken_at(value: object) -> datetime | None:

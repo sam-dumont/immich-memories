@@ -28,7 +28,6 @@ from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS, still
 from immich_memories.analysis.clips.motion_facts import sample_motion_members
 from immich_memories.analysis.clips.unit_motion import carries_motion
 from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
-from immich_memories.analysis.facts.subject_framing import framing_visibility
 from immich_memories.analysis.film.contract import (
     OpenPorts,
     RulesDraft,
@@ -112,6 +111,7 @@ from immich_memories.analysis.structure.framing import (
 from immich_memories.analysis.structure.freed_slots import further_frames
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.analysis.structure.owner_required import admit_owner_required
+from immich_memories.analysis.structure.people_and_views import play_order
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
     with_people_condition_exclusion,
@@ -370,6 +370,8 @@ def _plan_structure(
         write_secret_file(
             audit_dir / "shared-partners.private.json", json.dumps(joined, separators=(",", ":"))
         )
+        # A shared screen moves whole. Only now are its partners known.
+        run.carriers[:] = play_order(run.carriers, source=source)
     outcome.timing_binding = _timing_binding(source, run)
     write_for_cut(source, run.carriers, outcome.share_log.get("verdicts", {}))
     facts = PlanFacts(
@@ -584,6 +586,8 @@ def _select(
             "owner-required-after-audience",
             {"removed": sorted(required - {c["asset_id"] for c in run.carriers})},
         )
+    run.row_of = period_rows(selection, material.units, wall.anchor_label)
+    run.refuses_beside = gates.refuses_beside
     resolve_motion_and_timing(run, source, ports)
     # The review protects the same people the seat counts: in a person film, the subject's own.
     close_of = film_close_family(source)
@@ -644,9 +648,7 @@ def _select(
         ),
         era_of=era_of,
     )
-    record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
-    run.row_of = period_rows(selection, material.units, wall.anchor_label)
     # A draft waits for the film itself, unless it has no shot: refinement would never see it.
     is_the_film = finished or not run.carriers
     softness = (
@@ -656,14 +658,14 @@ def _select(
             ports,
             material,
             selection,
-            row_of=run.row_of,
-            admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+            gates=gates,
             partition_of=partition_of_taken,
             limit=partition_limit,
         )
         if is_the_film
         else {}
     )
+    record_story("picture-admission", {"checks": gates.decisions})
     check_finished_cut(
         source,
         selection,
@@ -676,7 +678,6 @@ def _select(
         finished=is_the_film,
     )
     summarise_the_film(source, ports, selection, run.carriers, record=record_story)
-    run.refuses_beside = gates.refuses_beside
     return PlanOutcome(
         contract=contract,
         carriers=run.carriers,
@@ -720,6 +721,8 @@ def _demote_saved_clips(run: PlanRun, source, ports, selection, material, wall, 
         admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
         era_of=era_of,
         owner_required=source.owner_required_asset_ids,
+        motion_residuals=source.motion_residuals,
+        assets=source.assets,
         **of_the_era,
     )
     selection.leave_out(silenced, EXPORT_NO_VOICE)
@@ -819,7 +822,8 @@ def _story_selection(
         moment_assets=pool.moment_assets,
         lines=material.story_lines,
         flagged=lambda asset_id: bool(FLAGGED_LINE.search(source.annotations.get(asset_id, ""))),
-        subject=lambda asset_id: framing_visibility(source.annotations.get(asset_id, "")),
+        faces=ports.face_view,
+        pixel_disqualified=material.builder.pixel_disqualified,
         # With no model to compare pictures, a capture group's frame is won on capture facts,
         # and on whatever a model already said about them on an earlier run.
         representative_rank=rule_representative_rank(

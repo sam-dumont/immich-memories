@@ -8,12 +8,15 @@ screen, and for what it leaves out of the photo; the crop that pays least is the
   behind counts for nothing. The rest of the head, up to its crown, costs what a person costs: the
   crop moves up for it, and leaves bands only where a lot of it would go.
 * A person is their head and shoulders, with all they reach and what they ride where that is known.
+  Up and down they go on to the waist: what they wear or hold is there. That moves the crop, and
+  never makes a band: a crop that needs one for it goes by head and shoulders alone.
 * The surroundings count where there is something to see, so a wall or a sky is cheap to lose
   (`photos.surroundings`). A little less of them costs next to nothing, most of them a lot.
 * Any band costs something, since thin ones look like a mistake, and wide ones cost more. They
   show the photo's own background made light. With nobody who counts in it, a photo the film goes
   through into its next one fills the screen around its opening instead.
-* With nobody who counts in it, whatever the photo was taken of costs what a person's reach does.
+* Whatever the photo was taken of costs what a person's reach does, the less the more of it the
+  people in it are already.
 * The move goes between this crop and a closer frame of it that still holds whoever the crop is
   for: them with what they ride or sit on where that is known, else heads and shoulders.
 
@@ -63,6 +66,8 @@ _ACROSS, _OF_A_SCREEN = 5.0, 0.5
 _OFF_CENTRE = 0.001
 # Up and down, heads sit a little above the middle of the crop.
 _HEADROOM = 0.08
+# From the crown to the waist, in heights of the face.
+_TO_THE_WAIST = 4.0
 _SHAPES, _PLACES = 45, 121
 # How far around a head the move keeps somebody whose outline isn't known: a part of the shoulders
 # above, whose outermost bit nobody misses.
@@ -114,7 +119,6 @@ class _Picture:
         """The crop that costs least, and whether it fills the screen."""
         across = self.shape >= 1
         filling = min(self.shape, 1 / self.shape)
-        side = 0 if across else 1
         people = [
             _Person(
                 _side(f, across), _side(self.head(f), across), weight, _along(f.outline, across)
@@ -122,9 +126,52 @@ class _Picture:
             for f, weight in zip(self.faces, self.weights, strict=True)
             if weight > 0
         ]
-        if not people and self.thing is not None:
+        # When there are people, only they can justify bands. The rest of the subject
+        # can move the crop within that space, even when it cannot all fit.
+        limit = 1.0
+        if self.thing is not None:
             reach = _side(self.thing, across)
-            people = [_Person(None, reach, 1.0, reach)]
+            shown = max((_reaches(person) for person in people), default=0.0)
+            if (weight := 1 - shown / max(reach[1] - reach[0], _EPS)) > 0:
+                if people:
+                    _, limit = self._cheapest(people, filling, across=across)
+                people.append(_Person(None, reach, weight, reach))
+        start, share = self._cheapest(people, filling, across=across, limit=limit)
+        if not across and self.faces:
+            lower, narrower = self._cheapest(people, filling, across=across, to_the_waist=True)
+            if narrower <= share + _EPS:
+                start, share = self._waist(start, share, lower, narrower)
+        window = (
+            CropWindow(start, 0.0, share, 1.0) if across else CropWindow(0.0, start, 1.0, share)
+        )
+        return window, share <= filling + _EPS
+
+    def _waist(
+        self, start: float, share: float, lower: float, narrower: float
+    ) -> tuple[float, float]:
+        """Keep a complete subject when it already fits with every head."""
+        thing = self.thing
+        if thing is None or start > thing.y1 or thing.y2 > start + share:
+            return lower, narrower
+        if any(start > head.y1 or head.y2 > start + share for head in self.heads):
+            return lower, narrower
+        if narrower < share:
+            if lower > thing.y1 or lower + narrower < thing.y2:
+                return start, share
+            return lower, narrower
+        return min(thing.y1, max(thing.y2 - share, lower)), share
+
+    def _cheapest(
+        self,
+        people: Sequence[_Person],
+        filling: float,
+        *,
+        across: bool,
+        to_the_waist: bool = False,
+        limit: float = 1.0,
+    ) -> tuple[float, float]:
+        """Where the crop that costs least starts, and its share of the side that is cropped."""
+        side = 0 if across else 1
         around = self.surroundings[side]
         cost, start, share = math.inf, 0.0, 1.0
         shares = np.linspace(filling, 1.0, _SHAPES)
@@ -134,15 +181,23 @@ class _Picture:
             around, shares = Surroundings()[side], shares[:1]
             middle = sum(_along(self.opening.outline, across) or (0.5, 0.5)) / 2
         for shown in shares:
+            if shown > limit:
+                break
             starts = np.linspace(0.0, 1.0 - shown, _PLACES)
-            costs = _cost(people, around, starts, shown, filling, across=across, nobody=middle)
+            costs = _cost(
+                people,
+                around,
+                starts,
+                shown,
+                filling,
+                across=across,
+                nobody=middle,
+                to_the_waist=to_the_waist,
+            )
             at = int(np.argmin(costs))
             if costs[at] < cost - _EPS:
                 cost, start, share = float(costs[at]), float(starts[at]), float(shown)
-        window = (
-            CropWindow(start, 0.0, share, 1.0) if across else CropWindow(0.0, start, 1.0, share)
-        )
-        return window, share <= filling + _EPS
+        return start, share
 
 
 def filled_framing(
@@ -206,6 +261,14 @@ class _Person:
     reach: tuple[float, float] | None = None
 
 
+def _reaches(person: _Person) -> float:
+    """How far a person goes along the side that is cropped."""
+    if person.face is None:
+        return 0.0
+    head = (person.face[1] - person.face[0]) * _ACROSS
+    return max(head, person.reach[1] - person.reach[0]) if person.reach else head
+
+
 def _side(face: FaceBox, across: bool) -> tuple[float, float]:
     return (face.x1, face.x2) if across else (face.y1, face.y2)
 
@@ -227,6 +290,7 @@ def _cost(
     *,
     across: bool,
     nobody: float,
+    to_the_waist: bool = False,
 ) -> np.ndarray:
     """What crops of ``share`` that start at ``starts`` pay, ``filling`` being a full screen.
 
@@ -247,10 +311,15 @@ def _cost(
             lost = lost + _part_outside(person.reach, starts, share)
         if person.face is not None:
             low, high = person.face
-            reach, middle = _shoulders(low, high, filling), (low + high) / 2
             # What the photo itself cuts off was never there to lose.
-            shoulders = max(0.0, middle - reach), min(1.0, middle + reach)
-            lost = lost + _part_outside(shoulders, starts, share)
+            if to_the_waist:
+                crown = person.head[0]
+                body = crown, min(1.0, crown + min(filling, _TO_THE_WAIST * (high - low)))
+                lost = lost + _part_outside(body, starts, share) ** _DEARER
+            else:
+                reach, middle = _shoulders(low, high, filling), (low + high) / 2
+                shoulders = max(0.0, middle - reach), min(1.0, middle + reach)
+                lost = lost + _part_outside(shoulders, starts, share)
             cost = cost + _NEVER * _part_outside(person.face, starts, share)
         cost = cost + _SOMEBODY * person.weight * lost
     return cost

@@ -395,6 +395,10 @@ next to the largest in the photo, and by how much of the film its person is in. 
 behind doesn't stop a photo filling the screen, and a baby beside a face close to the lens does. An
 edge of a head can still go.
 
+Two more things decide where the crop lies. Up and down, people go on to the waist, so what they wear
+or hold stays in where there is room; that never adds bands by itself. And whatever the photo was taken of
+counts, a tower as well as a dog, the less the more of it is the people themselves.
+
 Immich misses faces in helmets, from behind or far away. The app looks for those heads itself, on
 your machine, with the encoder preparation already uses (`advanced.triage.encoder`): it learns what
 a head looks like from up to 15 photos of the film whose faces Immich did find. It needs five of
@@ -495,7 +499,9 @@ configured generator still comes first. The `immich-memories music` commands rea
 [Your own music folder](../make/titles-maps-music.md#your-own-music-folder) has the layout.
 
 `audio.soundtrack: recordings` plays the music recorded in a film's own videos, for every film with
-enough of it. `auto` and `song` give it a song. `--music` goes first for one film.
+enough of it. With `auto`, the app uses the recordings when a performance takes up more than half
+the film and distinct recorded music covers at least three quarters of it. Otherwise it picks
+a song. `song` always picks a song. Use `--music` to choose for one film.
 [The music recorded in your videos](../make/titles-maps-music.md#the-music-recorded-in-your-videos)
 says when the recordings can carry a film.
 
@@ -842,14 +848,18 @@ title_screens:
   animated_background: true      # Animated titles and smooth map flights
   show_month_dividers: true      # When the video spans several months (all-or-none)
   use_first_name_only: true      # "Riley" instead of "Riley Smith" in titles
-  llm_titles: false              # Experimental: the reader names special days and writes the summary
+  llm_titles: false              # Experimental: refine catalogue titles and write the summary
 ```
 
-`llm_titles` is experimental and off by default. With a [text reader](../better/reader.md)
-configured and this on, the reader names special days and writes the film's summary, the second
-half of its Immich description. The results miss too often for now: the
-[planned rework](https://github.com/sam-dumont/immich-memories/issues/2594) tracks it. Off, every film gets the app's own title, no summary,
-and its Immich description is the title. `--llm-title` and `--no-llm-title` decide for one run.
+`llm_titles` is experimental and off by default. A [text reader](../better/reader.md) can
+choose between names, clean up a catalogue entry or translate it. It can't make up a title
+or subtitle. The reader also writes the film's summary, the second half of its Immich
+description. With this off, the description is the title alone. `--llm-title` and
+`--no-llm-title` decide for one run.
+
+[Event recognition](../make/titles-maps-music.md#races-festivals-and-other-events) works
+from Immich's text and any matching recording. `network.event_search` can check the name
+online even with `llm_titles` off.
 
 `fade_color` chooses what titles, cards and the ending go through: `blur` is the film's own pictures
 out of focus, `white` and `black` are fades. `blur` plays as `white` in a film without effects. `animated_background` controls movement;
@@ -867,15 +877,15 @@ effects:
 
 | Level | A film may have |
 |---|---|
-| `off` | No effects. This is the default |
+| `off` | Classic, the default. Smart transitions, white fades, moving photos and title backgrounds, two or three shots sharing a screen, Live Photos and cuts on the beat |
 | `light` | What needs nothing but the pictures and draws fast on any processor |
-| `medium` | Also what needs the app's own small models, or clearly more drawing. Fine on an ordinary processor |
+| `medium` | Also what needs the app's own small models, or clearly more drawing |
 | `heavy` | Also what takes very long on a small processor |
-| `auto` | What the machine that renders does well: `heavy` with a graphics chip, `medium` without one. A [`tier`](#tier) you chose decides instead: `medium` on `basic`, `heavy` on `gpu` and `full` |
+| `auto` | Together, effects add under 20% to the [estimated time](../better/measured.md#effect-times) to generate the same film with effects off. Route maps count separately. The [tier and render worker](../get-started/choose-your-setup.md#effects-by-machine) can limit the choice |
 
 A level is the most a film may have, and each one holds those before it. An effect above it takes its
 lighter form, or its shots play plainly. No level needs a language model. A level you choose counts on any
-machine: `heavy` without a graphics chip works, slowly, and `preflight` says so.
+machine. A tilted map needs a working GPU even on `heavy`.
 [What each effect needs](../get-started/choose-your-setup.md#effects-by-machine) lists them all.
 
 With effects on:
@@ -885,7 +895,7 @@ With effects on:
 - the title, the cards and the ending lie over a blur of the film's own pictures
   (`title_screens.fade_color: blur`);
 - two shots that both show a face never fade into each other;
-- from `medium` on, a film also shows some of the pictures it left out, many on one screen or one after
+- a film can also show some of the pictures it left out, many on one screen or one after
   another ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run a
   little longer for them;
 - an outing you recorded that stood out has
@@ -919,6 +929,7 @@ network:
   map_tiles: false        # server.arcgisonline.com (World Imagery), and heights and land cover from Amazon S3
   event_search: "off"     # or duckduckgo: html.duckduckgo.com, then the pages it finds
   overpass_url: ""        # a server that knows the surface of roads
+  overpass_fallback_url: ""  # a second Overpass server if the first fails
 ```
 
 | Key | What it sends | What you get |
@@ -926,8 +937,9 @@ network:
 | `geocoding` | each trip cluster's centroid, and the coordinates of the pictures in the film's window, rounded to about a kilometre, once per place (answers are kept in the store) | the city or village where Immich names a district or neighbouring town, on every name you read (story titles, captions, location cards, map stops, the report), trip names from the map instead of from EXIF, and place names in the film's language |
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
 | `map_tiles` | tile coordinates covering the trip area and your home base; for the route of a track file, those of its area | the trip fly-over, the static trip map, the map moves between places and the ground under a route, which is plain paper without it. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over), and for a route from [one more](../make/track-files.md#the-ground-under-it) |
-| `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport and the kind of event the pictures show, and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
-| `overpass_url` | which squares of a tenth of a degree the route of a track file passes (about 11 km from south to north), to this address, for the surface of the roads and, on a map from close by, for the streets; each once per route; empty asks nobody. Only read with `map_tiles: true` | [the surface of the way](../make/track-files.md#the-surface-of-the-way) on the map of a route |
+| `event_search` | with `duckduckgo`: the date, up to two start or finish towns away from home and the sport or kind of event. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs a home base. The language model is optional | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
+| `overpass_url` | whole squares of a tenth of a degree (about 11 km from south to north), never the route. Only with `map_tiles: true`. Leave empty to ask nobody | [road surfaces](../make/track-files.md#the-surface-of-the-way), streets and names of climbs, summits and cobbled sectors |
+| `overpass_fallback_url` | the same squares and question, once, if the first server fails. Empty by default | a [second Overpass server](../run/privacy.md#geocoding-and-maps) for the same map |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one
 step that does ([Fonts](../run/privacy.md#fonts)). `preflight` prints a row
@@ -939,12 +951,20 @@ for each switch you turn on, naming the host it will contact.
 tracks:
   folders: []             # more folders with GPX, TCX or FIT files, only read
   scan_minutes: 10        # 0 to 1440; 0 = no timer
+  garmin:
+    api_key: ""
+    expires_on: ""
+  intervals:
+    api_key: ""
 ```
 
 | Key | What it does |
 |---|---|
 | `folders` | Full paths, read besides the app's own `tracks` folder, subfolders included. Nothing is written there. A path inside another one of the list, the app's own data folder and `/` are refused |
 | `scan_minutes` | How long the web app waits between two looks for new, changed and deleted files. Each look can wake a sleeping disk |
+| `garmin.api_key` | [Download recordings](../make/track-files.md#download-recordings-for-a-film) from your own Garmin Connect account when making a cut. Empty turns this off |
+| `garmin.expires_on` | Optional expiry date of the key, YYYY-MM-DD. A cut warns you in the last week |
+| `intervals.api_key` | Download your own Intervals.icu recordings for the film's dates. Empty turns this off |
 
 In the environment, `IMMICH_MEMORIES_TRACKS__FOLDERS` takes a JSON list: `'["/tracks"]'`.
 [Track files](../make/track-files.md#use-a-folder-you-already-have) has the mounts.

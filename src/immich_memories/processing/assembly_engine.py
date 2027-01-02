@@ -20,7 +20,12 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.clip_encoder import ClipEncoder
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.ffmpeg_runner import AssemblyContext
-from immich_memories.processing.film_timeline import film_parts, lay_out
+from immich_memories.processing.film_timeline import (
+    film_parts,
+    fit_finished_film,
+    lay_out,
+    measure_film_timeline,
+)
 from immich_memories.processing.hdr_utilities import (
     detect_color_primaries,
     get_clip_hdr_types,
@@ -93,6 +98,8 @@ def create_assembly_context(
     target_w: int | None = None,
     target_h: int | None = None,
     announce_mixed_hdr: bool = True,
+    *,
+    target_fps: int | None = None,
 ) -> AssemblyContext:
     """Create an AssemblyContext with resolved HDR, pixel format, and colorspace.
 
@@ -104,7 +111,7 @@ def create_assembly_context(
 
     plan = settings.encoding_plan
     pix_fmt = plan.pixel_format
-    target_fps = prober.detect_max_framerate(clips)
+    target_fps = target_fps or prober.detect_max_framerate(clips)
     hdr_type = plan.target_transfer.value if plan.hdr else "sdr"
 
     # WHY: direct/standalone plans have no source provenance. Always inspect the
@@ -368,14 +375,25 @@ class AssemblyEngine:
             transitions, [c.duration for c in clips], self.settings.effective_transition_duration
         )
 
-        ctx = create_assembly_context(self.settings, self.prober, clips, target_w, target_h)
+        fps = self.prober.detect_max_framerate(clips)
         fade_duration = self.settings.effective_transition_duration
-        clips = with_spare_pictures(
+        fitted = fit_finished_film(
             clips,
             transitions,
-            ctx.target_fps,
-            int(fade_duration * ctx.target_fps),
-            self.settings.still_lengths,
+            fade_duration,
+            requested=self.settings.requested_duration,
+            fps=fps,
+            certified=self.settings.certified_live_ids,
+        )
+        if fitted is not clips and self.settings.film_timeline is not None:
+            self.settings.film_timeline = measure_film_timeline(fitted, self.settings.title_screens)
+        clips = with_spare_pictures(
+            fitted, transitions, fps, int(fade_duration * fps), self.settings.still_lengths
+        )
+        # A join can redraw an SDR photo in the film's HDR transfer. Probe the new files
+        # so the decoder doesn't convert those colours a second time.
+        ctx = create_assembly_context(
+            self.settings, self.prober, clips, target_w, target_h, target_fps=fps
         )
         clips = with_places(clips, target_w / target_h, ctx.target_fps, self._aspect_of)
         self._report_units_not_shown(clips)
@@ -392,6 +410,7 @@ class AssemblyEngine:
         self.settings.film_parts = film_parts(
             clips, transitions, fade_duration, ctx.target_fps, shown
         )
+        self.settings.note_sound_times(clips)
         plan = self.settings.encoding_plan
         if plan.hdr:
             logger.info("Streaming %s HDR assembly with %s", ctx.hdr_type.upper(), plan.encoder)
@@ -441,8 +460,16 @@ class AssemblyEngine:
 
     def _assemble_single_clip(self, clip: AssemblyClip, output_path: Path) -> Path:
         """Encode a single clip under the resolved final-output plan."""
+        [clip] = fit_finished_film(
+            [clip],
+            (),
+            0.0,
+            requested=self.settings.requested_duration,
+            certified=self.settings.certified_live_ids,
+        )
         self.settings.shot_times, _ = lay_out([clip], (), 0.0)
         self.settings.film_parts = film_parts([clip], (), 0.0)
+        self.settings.note_sound_times([clip])
         target_resolution = resolve_target_resolution(self.settings, self.prober, [clip])
         effective_plan = self.encoder.encode_single_clip(
             clip,

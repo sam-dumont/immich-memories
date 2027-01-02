@@ -34,8 +34,8 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
 @pytest.mark.feature("tracks.route-map")
 def test_a_month_shows_the_route_of_the_one_outing_that_stood_out(make):
     files = race_files() | commute_files()
-    film, _, again = make(files, about=MONTH, seconds=150)
-    bare, _, _ = make({}, name="bare", about=MONTH, seconds=150, again=False)
+    film, _, again = make(files, about=MONTH, seconds=130)
+    bare, _, _ = make({}, name="bare", about=MONTH, seconds=130, again=False)
 
     [unit] = maps_of(film)
     assert unit.options["day"] == RACE_DAY

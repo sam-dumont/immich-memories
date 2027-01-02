@@ -251,9 +251,8 @@ def rows_outside(
 def needs_a_reader(row: dict) -> bool:
     """Whether only a scan with a text model can judge this row again.
 
-    A scan with no model names births and birthdays alone (`special_day_scan.scan_year`). Every
-    other day it never judges: an event, a day a reader could not judge, a day added by hand,
-    or a row from before occasions, which may have been either. A year marker is no day.
+    A scan with no model can judge births, birthdays and recorded outings. Keep events,
+    unjudged days, hand edits and rows from before occasions. A year marker is no day.
     """
     from immich_memories.analysis.special_days.occasion import NAMED_BY_THE_APP
 

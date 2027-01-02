@@ -45,6 +45,42 @@ def _amplitude(samples, frequency, start, end):
     return abs(np.mean(section * np.exp(-2j * np.pi * frequency * time))) * 2
 
 
+@pytest.mark.parametrize("use_stems", [False, True], ids=["song", "stems"])
+def test_the_song_drops_six_db_for_a_loud_second_then_returns(tmp_path, use_stems):
+    time = np.arange(6 * RATE) / RATE
+    burst = (time >= 2) & (time < 3)
+    video = _film(tmp_path, np.where(burst, 0.15, 0.01) * np.sin(2 * np.pi * 1500 * time))
+    song, silence, mixed = (tmp_path / name for name in ("song.wav", "silence.wav", "mixed.mp4"))
+    _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
+    _write_audio(silence, np.zeros_like(time))
+    config = MixConfig(
+        ducking=DuckingConfig(threshold=1),  # isolate the extra drop from the compressor
+        normalize_audio=False,
+        fade_in_seconds=0,
+        fade_out_seconds=0,
+    )
+    # Two clips overlap in the fade. Their drops must not add up.
+    config.lift_windows = [(2.0, 2.7), (2.5, 3.0)]
+    if use_stems:
+        mix_audio_with_4stem_ducking(video, silence, silence, silence, song, mixed, config=config)
+    else:
+        mix_audio_with_ducking(video, song, mixed, config)
+    pcm = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(mixed)]
+        + ["-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"]
+    )
+    samples = np.frombuffer(pcm, dtype=np.float32)
+    before = _amplitude(samples, 440, 0.5, 1.5)
+
+    def level(at):
+        return 20 * np.log10(_amplitude(samples, 440, at - 0.05, at + 0.05) / before)
+
+    assert level(2.6) == pytest.approx(-6, abs=0.4)
+    assert level(1.85) == pytest.approx(-3, abs=0.5)
+    assert level(3.3) == pytest.approx(-3, abs=0.5)
+    assert level(4.0) == pytest.approx(0, abs=0.4)
+
+
 def test_stems_duck_under_speech_and_all_respect_existing_music(tmp_path):
     time = np.arange(6 * RATE) / RATE
     voice = 0.3 * np.sin(2 * np.pi * 1500 * time) * ((time >= 1) & (time < 2))

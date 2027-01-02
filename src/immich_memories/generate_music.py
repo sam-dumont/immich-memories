@@ -338,7 +338,7 @@ def _resolve_bundled_music(
     says which one the track came from, never the folder's path. A film never chains
     different tracks: one piece plays from the first frame to the last.
     """
-    from immich_memories.audio.bundled_music import bundled_track_for_mood
+    from immich_memories.audio.bundled_music import bundled_track_for_mood, track_map
 
     folder = "own" if from_your_folder else "bundled"
     cadence = photo_cadence_seconds(assembly_clips, transition_overlap=transition_overlap, fps=fps)
@@ -361,6 +361,21 @@ def _resolve_bundled_music(
     if video_duration is not None:
         looped = _covering(track, video_duration, run_output_dir)
     mastered = _master(looped.path if looped else track, run_output_dir)
+    if bundled_library and (mapped := track_map(track, bundled_library)):
+        if looped and video_duration is not None:
+            mapped = looped.repeated_map(mapped, video_duration)
+        record = {
+            "audio": mastered.name,
+            "score": None,
+            "map": mapped,
+            "evidence": {"source": "library"},
+        }
+        try:
+            (run_output_dir / "song_map_vlib.json").write_text(
+                json.dumps(record) + "\n", encoding="utf-8"
+            )
+        except OSError:
+            logger.warning("Could not save the library track's map")
     return MusicSelection(mastered, _music_outcome(warning, f"music_used_{folder}"), looped=looped)
 
 
@@ -822,6 +837,7 @@ def apply_music_file(
     encoding_plan: EncodingPlan,
     mute_windows: list[tuple[float, float]] | None = None,
     *,
+    lift_windows: list[tuple[float, float]] | None = None,
     stems: MusicStems | None = None,
     ending_seconds: float = 0.0,
     beats: tuple[float, ...] = (),
@@ -837,6 +853,7 @@ def apply_music_file(
     mix_config = MixConfig(
         ducking=DuckingConfig(music_volume_db=-20 + (volume * 20), usual_volume_db=0.0),
         mute_windows=mute_windows,
+        lift_windows=lift_windows or (),
         ending_seconds=ending_seconds,
         music_beats=beats,
     )

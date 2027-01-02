@@ -229,3 +229,17 @@ def test_a_trips_estimate_is_given_the_maps_and_home_the_render_is_given(tmp_pat
     assert (extras["map_move"].min_seconds, extras["map_move"].max_seconds) == (5.0, 9.0)
     assert (extras["home_lat"], extras["home_lon"], extras["home_radius_km"]) == (50.85, 4.35, 20.0)
     assert extras["trip_title_text"]
+
+
+def test_film_and_review_keep_a_person_at_each_end_in_the_saved_screen_order(attempt):
+    from immich_memories.operations.film_storyboard import film_carriers
+
+    plan = json.loads((attempt / PLAN_FILE).read_text())
+    first, middle, last = plan["carriers"]
+    plan["carriers"] = [middle, first, last]
+    order = [shot["asset_id"] for shot in plan["carriers"]]
+    plan["render_timing"] = {"source_ids": order}
+    (attempt / PLAN_FILE).write_text(json.dumps(plan))
+
+    assert [row["asset_id"] for row in film_carriers(attempt, None)] == order
+    assert [shot.asset_id for shot in film_storyboard(attempt, None).shots] == order

@@ -266,7 +266,9 @@ class EvidencePreparation:
                 ensure_ascii=False,
             ),
         )
-        exclusions: dict[str, Any] = screen_document_rejections(batch)
+        exclusions: dict[str, Any] = screen_document_rejections(
+            batch, protected=prepared.owner_required_asset_ids, starred=prepared.starred_ids
+        )
         write_secret_file(
             self.artifact_dir() / Path(self.report_name).parent / "source-gate.private.json",
             json.dumps(

@@ -21,6 +21,7 @@ from __future__ import annotations
 import math
 import os
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -39,11 +40,11 @@ from immich_memories.processing.assembly_config import (  # noqa: E402
 from immich_memories.processing.video_assembler import VideoAssembler  # noqa: E402
 from immich_memories.titles.kernels import KERNELS_AVAILABLE  # noqa: E402
 from tests.integration.conftest import requires_ffmpeg  # noqa: E402
+from tests.integration.titles.conftest import ffprobe_stream  # noqa: E402
 
 pytestmark = [
     pytest.mark.integration,
     requires_ffmpeg,
-    pytest.mark.skipif(not KERNELS_AVAILABLE, reason="no kernel library wheel for this platform"),
 ]
 
 WIDTH, HEIGHT = 320, 180
@@ -97,22 +98,63 @@ def _panning_clip(
     )
 
 
-def _render_film(clip: Path, out: Path, seconds: float) -> Path:
+def _render_film(
+    clip: Path,
+    out: Path,
+    seconds: float,
+    *,
+    transfer: str = "sdr",
+    animated: bool = True,
+    cards: bool = False,
+    effects_off: bool = False,
+) -> Path:
+    from immich_memories.processing.encoding_plan import HdrTransfer, OutputCodec
+
+    plan = standalone_assembly_encoding_plan(16)
+    if transfer != "sdr":
+        plan = replace(
+            plan,
+            codec=OutputCodec.H265,
+            encoder="libx265",
+            encoder_args=("-preset", "ultrafast", "-crf", "8", "-x265-params", "log-level=error"),
+            target_transfer=HdrTransfer(transfer),
+            pixel_format="yuv420p10le",
+        )
     settings = AssemblySettings(
-        encoding_plan=standalone_assembly_encoding_plan(16),
+        encoding_plan=plan,
         transition=TransitionType.CUT,
         auto_resolution=False,
         target_resolution=(WIDTH, HEIGHT),
         normalize_clip_audio=False,
         title_screens=TitleScreenSettings(
             year=2024,
+            animated_background=animated,
             title_duration=TITLE_SECONDS,
-            show_ending_screen=False,
-            show_month_dividers=False,
+            show_ending_screen=cards,
+            show_month_dividers=cards,
+            max_dividers=1,
         ),
     )
     film = out / "film.mp4"
-    VideoAssembler(settings).assemble_with_titles([AssemblyClip(path=clip, duration=seconds)], film)
+    if effects_off:
+        from immich_memories.config import Config
+        from immich_memories.generate import GenerationParams
+        from immich_memories.generate_soft_look import with_soft_look
+
+        params = GenerationParams(
+            clips=[], output_path=film, config=Config(effects={"level": "off"})
+        )
+        with_soft_look(params, settings)
+
+    clips = [AssemblyClip(path=clip, duration=seconds, date="2024-01-01", asset_id="a")]
+    if cards:
+        clips.append(AssemblyClip(path=clip, duration=seconds, date="2024-02-01", asset_id="b"))
+    VideoAssembler(settings).assemble_with_titles(clips, film)
+    if transfer != "sdr":
+        assert (
+            ffprobe_stream(film)["color_transfer"]
+            == {"pq": "smpte2084", "hlg": "arib-std-b67"}[transfer]
+        )
     return film
 
 
@@ -153,13 +195,27 @@ def _place_on_texture(frame: np.ndarray, texture: np.ndarray) -> float:
     return best + offset - margin
 
 
-def _render_pan(fps: int, out: Path, seconds: float) -> tuple[np.ndarray, np.ndarray, Path]:
+def _render_pan(
+    fps: int,
+    out: Path,
+    seconds: float,
+    *,
+    transfer: str = "sdr",
+    animated: bool = True,
+    cards: bool = False,
+) -> tuple[np.ndarray, np.ndarray, Path]:
     """Every frame of a film opening on a pan, the texture it pans across, and the clip."""
     texture_path = out / "texture.png"
     texture = _texture(texture_path, WIDTH + int(seconds * fps) * PAN_PX_PER_FRAME + 64)
     clip = out / "pan.mp4"
     _panning_clip(texture_path, clip, fps, seconds)
-    return _gray_frames(_render_film(clip, out, seconds)), texture, clip
+    return (
+        _gray_frames(
+            _render_film(clip, out, seconds, transfer=transfer, animated=animated, cards=cards)
+        ),
+        texture,
+        clip,
+    )
 
 
 def _pan_film(fps: int, out: Path, seconds: float = CLIP_SECONDS) -> tuple[list[float], int]:
@@ -183,12 +239,14 @@ def _title_renderer(monkeypatch: pytest.MonkeyPatch, *, kernels: bool) -> None:
     WHY: the renderer follows the GPU probe, so a Mac always took the kernel
     path and Linux CI never did. Kernels: the probe reports a backend and the
     CPU kernel backend counts as one; it runs the same kernels Metal, CUDA and
-    Vulkan do. Otherwise: no GPU, so the FFmpeg still-title path most NAS run.
+    Vulkan do. Otherwise: no GPU, so the FFmpeg renderer most NAS run.
     """
     probe = "immich_memories.titles.kernel_backend_probe.gpu_backend"
     if not kernels:
         monkeypatch.setattr(probe, lambda _system: (None, ("no GPU in this test",)))
         return
+    if not KERNELS_AVAILABLE:
+        pytest.skip("no kernel library wheel for this platform")
     monkeypatch.setattr(probe, lambda _system: ("CPU", ()))
     monkeypatch.setattr(
         "immich_memories.titles.rendering_service._GPU_BACKENDS",
@@ -239,6 +297,35 @@ def test_without_interpolation_the_reveal_plays_at_clip_speed(
     assert np.allclose(steps, PAN_PX_PER_FRAME, atol=0.25 * PAN_PX_PER_FRAME), steps
 
 
+@pytest.mark.parametrize("transfer", ["sdr", "hlg", "pq"])
+def test_the_cpu_plays_the_opening_month_card_and_ending_in_the_finished_film(
+    transfer: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IMMICH_FORCE_CPU", "1")
+    _title_renderer(monkeypatch, kernels=False)
+    fps = 30
+    frames, texture, _ = _render_pan(fps, tmp_path, CLIP_SECONDS, transfer=transfer, cards=True)
+    cut = int(TITLE_SECONDS * fps)
+    places = [_place_on_texture(frame, texture) for frame in frames[cut - 6 : cut + 1]]
+    # With or without interpolation the reveal moves forwards and the cut is one pan step.
+    steps = np.diff(places)
+    assert np.all(steps > 0.1 * PAN_PX_PER_FRAME), places
+    assert abs(steps[-1] - PAN_PX_PER_FRAME) < PLACE_TOLERANCE, places
+
+    # The ending keeps the clip moving at its own speed before it slows down.
+    from immich_memories.ending_timing import ENDING_SECONDS
+
+    end = len(frames) - round(ENDING_SECONDS * fps)
+    steps = np.diff([_place_on_texture(frame, texture) for frame in frames[end - 1 : end + 5]])
+    assert np.allclose(steps, PAN_PX_PER_FRAME, atol=PLACE_TOLERANCE), steps
+
+    # A two-second month card on a gradient. Look below the letters during its hold.
+    month = cut + int((CLIP_SECONDS - BORROWED_SECONDS) * fps)
+    before = frames[month + fps // 2, BAND].mean()
+    after = frames[month + 3 * fps // 2, BAND].mean()
+    assert abs(before - after) > 2, (before, after)
+
+
 def _still_shows(title_frame: np.ndarray, clip: Path) -> int:
     """Which frame of the clip a still title shows.
 
@@ -261,14 +348,14 @@ def _still_shows(title_frame: np.ndarray, clip: Path) -> int:
 def test_a_still_title_shows_the_frame_before_the_clip_resumes(
     fps: int, clip_seconds: float, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Without a GPU the title holds a blurred still, and the clip carries on from it.
+    """A title with animation switched off holds a blurred still, and the clip carries on from it.
 
     A clip that can spare half a second lends it to the title and resumes after
     it, so the still is the last lent frame. One too short (1.4 s) lends
     nothing and starts on its first frame, so the still is that frame.
     """
     _title_renderer(monkeypatch, kernels=False)
-    frames, texture, clip = _render_pan(fps, tmp_path, clip_seconds)
+    frames, texture, clip = _render_pan(fps, tmp_path, clip_seconds, animated=False)
     cut = int(TITLE_SECONDS * fps)
     lent = math.ceil(BORROWED_SECONDS * fps) if clip_seconds > BORROWED_SECONDS + 1.0 else 0
 
@@ -294,8 +381,6 @@ class _RedrawnMove:
         return clip.is_photo
 
     def __call__(self, clip: AssemblyClip) -> AssemblyClip:
-        from dataclasses import replace
-
         self.drawn.append(clip.duration)
         speed = self.path_px / (clip.duration * self.fps)
         out = self.folder / f"redrawn-{len(self.drawn)}.mp4"
@@ -360,3 +445,28 @@ def test_a_first_photo_the_beat_redraws_carries_on_from_the_title(
     )
     steps = np.diff([_place_on_texture(frames[n], texture) for n in range(cut, cut + 10)])
     assert np.allclose(steps, speed, atol=0.25 * speed), steps
+
+
+@pytest.mark.parametrize("transfer", ["sdr", "hlg", "pq"])
+def test_cpu_backgrounds_move_with_effects_off(
+    transfer: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from immich_memories.ending_timing import ENDING_SECONDS
+    from tests.integration.features.film_probe import grey_frame, luma_difference
+
+    monkeypatch.setenv("IMMICH_FORCE_CPU", "1")
+    _title_renderer(monkeypatch, kernels=False)
+    fps = 30
+    texture, clip = tmp_path / "texture.png", tmp_path / "pan.mp4"
+    _texture(texture, WIDTH + int(CLIP_SECONDS * fps) * PAN_PX_PER_FRAME + 64)
+    _panning_clip(texture, clip, fps, CLIP_SECONDS)
+    film = _render_film(
+        clip, tmp_path, CLIP_SECONDS, transfer=transfer, cards=True, effects_off=True
+    )
+    month = TITLE_SECONDS + CLIP_SECONDS - BORROWED_SECONDS
+    ending = float(ffprobe_stream(film)["duration"]) - ENDING_SECONDS
+    # One second apart, below the words and past the fade from white.
+    for at in (TITLE_SECONDS - 1.1, month + 0.5, ending + 0.1):
+        first = grey_frame(film, at, band="iw:ih/5:0:3*ih/4")
+        second = grey_frame(film, at + 1, band="iw:ih/5:0:3*ih/4")
+        assert luma_difference(first, second) > 2, at

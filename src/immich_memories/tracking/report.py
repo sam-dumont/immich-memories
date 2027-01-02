@@ -156,7 +156,7 @@ def _extra_pictures(record: dict[str, Any]) -> dict[str, Any]:
     """Counts of the pictures looked at to support a group, and what to do about missing facts."""
     refused = record.get("refused") or {}
     return (
-        _numbers(record, ("usable", "used", "not_looked_at"))
+        _numbers(record, ("usable", "used", "not_looked_at", "burst"))
         | {"refused": _numbers(refused, tuple(sorted(refused)))}
         | ({"advice": _PREPARE_AGAIN} if refused.get("facts") else {})
     )

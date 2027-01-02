@@ -30,6 +30,7 @@ from immich_memories.analysis.dynamic.rules import (
 )
 from immich_memories.analysis.dynamic.timing import planned_seconds
 from immich_memories.analysis.dynamic.units import (
+    ABOUT_OUTING,
     AFTER,
     BEFORE,
     ENDING,
@@ -43,6 +44,7 @@ from immich_memories.analysis.dynamic.units import (
     Picture,
     Unit,
 )
+from immich_memories.processing.group_grids import SPLIT, WALL, least_shown
 
 __all__ = ["FittedFilm", "OnScreen", "Refused", "fit_units"]
 
@@ -155,6 +157,8 @@ class _Fit:
                 whole_map=planned_seconds(group.need.least, self.beat)
                 if group.unit.options.get("whole")
                 else 0.0,
+                about=float(group.unit.options.get(ABOUT_OUTING, 0.0)),
+                photo_run=frozenset(group.unit.options.get("photo_run", ())),
             )
             for key, group in self.groups.items()
         }
@@ -204,6 +208,25 @@ class _Fit:
             undo()
             raise _NoTime("The film has no time for this unit, or too much left")
 
+    def _place_group(self, unit: Unit, whole: Need | None) -> _Group:
+        """Where the group plays and how much time its shots leave for it."""
+        need = need_of(unit, self.beat)
+        # A stored length was settled for all the pictures; with fewer the need decides again.
+        most = _most(unit, need) if need is whole else need.comfortable
+        start, end, near = self._stands(unit)
+        if unit.repeated and self.cut.shots[-1].moving:
+            # A moving finale plays exactly the window selected, with the pullback
+            # scaled to it. It can neither lend nor borrow time.
+            freed = self.cut.shots[-1].seconds
+            most = freed / self.beat
+            need = replace(need, least=most, comfortable=most)
+        else:
+            # Adding a shot where every join fades adds one more overlap.
+            freed = (
+                self.cut.freed_seconds(unit.chosen) if unit.chosen else self.cut.overlap_of_one_more
+            )
+        return _Group(unit, need, freed, need.least, most, start, end, near)
+
     def add_group(self, unit: Unit):
         if unit.seconds is not None or unit.speed is not None:
             raise ValueError("A group's length is counted in beats")
@@ -211,49 +234,56 @@ class _Fit:
         check_moments(unit, self.beat)
         unit = self._with_what_is_left(unit)
         self._check_pictures(unit)
-        need = need_of(unit, self.beat)
-        # A stored length was settled for all the pictures; with fewer the need decides again.
-        most = _most(unit, need) if need is whole else need.comfortable
-        start, end, near = self._stands(unit)
-        # Another shot in a film where every join fades overlaps its neighbours once more.
-        freed = self.cut.freed_seconds(unit.chosen) if unit.chosen else self.cut.overlap_of_one_more
-        self.groups[unit.key] = _Group(unit, need, freed, need.least, most, start, end, near)
+        if unit.effect == SPLIT and (
+            len(unit.chosen) != 2 or any(self.shot(key).slot != unit.chosen for key in unit.chosen)
+        ):
+            raise ValueError("The photos no longer share a screen")
+        group = self._place_group(unit, whole)
+        self.groups[unit.key] = group
         self.inside.update(dict.fromkeys(unit.chosen, unit.key))
-        self.extra.update(unit.extra)
-        if start == end:
-            self.between[start] = unit.key
+        self.extra.update(unit.added)
+        if group.start == group.end:
+            self.between[group.start] = unit.key
 
         def undo() -> None:
             del self.groups[unit.key]
             for asset_id in unit.chosen:
                 del self.inside[asset_id]
-            self.extra.difference_update(unit.extra)
-            if start == end:
-                del self.between[start]
+            self.extra.difference_update(unit.added)
+            if group.start == group.end:
+                del self.between[group.start]
 
         return undo
 
     def add_passage(self, unit: Unit):
         """Let in something of its own length between two shots that follow each other."""
         fixed = (unit.seconds, unit.speed, unit.leaves, unit.at, unit.anchor)
-        if unit.pictures or len(unit.beside) != 2 or any(value is not None for value in fixed):
-            raise ValueError("A passage has two neighbours and a length in beats, nothing else")
+        if unit.chosen or len(unit.beside) != 2 or any(value is not None for value in fixed):
+            raise ValueError("A passage has two neighbours, a length in beats and extra pictures")
+        planned = unit
+        unit = self._with_what_is_left(unit)
+        if unit.pictures:
+            self._check_pictures(unit)
         need = need_of(unit, self.beat)
         place = self._place_between(*unit.beside)
         self._check_free(place)
         shots = self.cut.shots
-        if place < len(shots) and shots[place].card:
+        # A recorded day without shots stands on the earlier side of the next day's card.
+        if place < len(shots) and shots[place].card and not unit.options.get("between_days"):
             raise ValueError("A card already stands between these shots")
         # It cuts from the one and into the other, so a fade between them plays no more.
         freed = -shots[place - 1].overlap_after if 0 < place < len(shots) else 0.0
         near = shots[max(0, place - 1)].asset_id
-        most = _most(unit, need)
+        # A stored length was settled for all the pictures; with fewer the need decides again.
+        most = _most(unit, need) if unit is planned else need.comfortable
         self.groups[unit.key] = _Group(unit, need, freed, need.least, most, place, place, near)
         self.between[place] = unit.key
+        self.extra.update(unit.extra)
 
         def undo() -> None:
             del self.groups[unit.key]
             del self.between[place]
+            self.extra.difference_update(unit.extra)
 
         return undo
 
@@ -279,7 +309,7 @@ class _Fit:
         check_one_side_of_cards(self.cut, start, end)
         if any(start < place < end for place in self.between):
             raise _Taken("Another unit stands between these shots")
-        if unit.extra:
+        if unit.added:
             check_dates(unit, self.cut, start, end)
         return start, end, unit.chosen[0]
 
@@ -326,8 +356,18 @@ class _Fit:
             raise ValueError("A group shows its shots out of the film's order")
         if self.extra & set(unit.extra):
             raise _Taken("Another unit already has one of these pictures")
-        if self.position.keys() & set(unit.extra):
+        if self.position.keys() & set(unit.added):
             raise ValueError("An extra picture is already in the film")
+        if unit.repeated:
+            self._check_closing_wall(unit)
+
+    def _check_closing_wall(self, unit: Unit) -> None:
+        repeated = unit.repeated
+        if len(repeated) < least_shown(WALL) - 1 or not repeated <= self.position.keys():
+            raise ValueError("A closing wall needs eight earlier shots of this cut")
+        last = self.cut.shots[-1]
+        if unit.chosen != (last.asset_id,) or last.slot:
+            raise ValueError("Only a wall around the last shot can repeat film pictures")
 
     def _with_what_is_left(self, unit: Unit) -> Unit:
         """The unit without the pictures whose sources are lost, extra ones included."""
@@ -428,6 +468,26 @@ def _refused(unit: Unit, error: Exception) -> list[Refused]:
     return [(unit, str(error))]
 
 
+def _broken_routes(fit: _Fit) -> list[Unit]:
+    """The pieces of a map have to run from the start to the planned end, in screen order. A lost
+    stop would leave a jump in the line, even if all the remaining pieces fit."""
+    routes: dict[tuple[str, int], list[_Group]] = {}
+    for group in fit.groups.values():
+        options = group.unit.options
+        if group.unit.kind == PASSAGE and "piece" in options:
+            routes.setdefault((options["day"], options["seed"]), []).append(group)
+    broken = []
+    for groups in routes.values():
+        units = [group.unit for group in sorted(groups, key=lambda group: group.start)]
+        pieces = [unit.options["piece"] for unit in units]
+        starts = [piece["since"] for piece in pieces]
+        ends = [piece["until"] for piece in pieces]
+        end = ends[-1] if pieces[-1].get("stops_here") else None
+        if [None, *ends] != [*starts, end]:
+            broken.extend(units)
+    return broken
+
+
 def fit_units(
     cut: SettledCut,
     units: Sequence[Unit],
@@ -451,6 +511,17 @@ def fit_units(
         fit = _Fit(cut, beat_seconds, departed)
         refused = fit.admit(units)
     refused += fit.admit(proposed)
+    if broken := _broken_routes(fit):
+        gaps = {unit.beside for unit in broken}
+
+        def stays(unit: Unit) -> bool:
+            return unit.beside not in gaps or "piece" not in unit.options
+
+        remaining = list(filter(stays, units))
+        offered = list(filter(stays, proposed))
+        whole = fit_units(cut, remaining, beat_seconds, departed, None, offered, lasts)
+        lost = [(unit, "Another piece of this map is missing") for unit in broken]
+        return replace(whole, refused=(*whole.refused, *lost))
     # Joins last: whether one still stands depends on what moved into a group.
     for unit in (unit for unit in (*units, *proposed) if unit.kind == JOIN):
         try:

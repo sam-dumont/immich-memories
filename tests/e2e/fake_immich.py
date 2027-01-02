@@ -854,8 +854,8 @@ def _generate_videos(media_dir: Path) -> dict[str, Path]:
 def _generate_photos(media_dir: Path) -> dict[str, Path]:
     """Serve each photograph as the library holds it, at the size its asset record advertises.
 
-    A photo edited in Immich's editor also gets its edited render: the same picture turned
-    upside down (`IMMICH_EDIT`), which Immich serves when asked for `edited=true`.
+    A photo edited in Immich's editor also gets its horizontal mirror (`IMMICH_EDIT`),
+    which Immich serves when asked for `edited=true`.
     """
     photos: dict[str, Path] = {}
     for picture in _PHOTOS:
@@ -865,10 +865,14 @@ def _generate_photos(media_dir: Path) -> dict[str, Path]:
         else:
             # The library file at its own size is what Immich would serve as the original.
             photos[picture.asset_id] = picture.source
-        if picture.edited:
-            edited = media_dir / f"{picture.asset_id}.edited.jpg"
-            _write_photo(picture, edited, photos, picture.asset_id + EDITED, _EDIT_FILTER)
+        _write_edit(picture, media_dir, photos)
     return photos
+
+
+def _write_edit(picture: Picture, media_dir: Path, photos: dict[str, Path]) -> None:
+    if picture.edited:
+        edited = media_dir / f"{picture.asset_id}.edited.jpg"
+        _write_photo(picture, edited, photos, picture.asset_id + EDITED, _EDIT_FILTER)
 
 
 def _draw_held(media_dir: Path, held: tuple[Picture, ...]) -> dict[str, Path]:
@@ -893,6 +897,7 @@ def _draw_held(media_dir: Path, held: tuple[Picture, ...]) -> dict[str, Path]:
             )
             _ffmpeg("-i", str(picture.source), "-vf", frame, "-q:v", "4", str(path))
             drawn[picture.asset_id] = path
+            _write_edit(picture, media_dir, drawn)
             continue
         if picture.ocr:
             page_w, page_h = width * 2 // 5, height * 4 // 5

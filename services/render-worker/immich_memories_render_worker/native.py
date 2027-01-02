@@ -7,6 +7,7 @@ from immich_memories.config.models.render import RenderWorkerConfig
 from immich_memories.generate_dynamic import drawn_effects
 from immich_memories.processing.hardware import get_ffmpeg_encoder
 from immich_memories.processing.hardware_detection import detect_hardware_acceleration
+from immich_memories.route_map.names import ROUTE_TILTED
 from immich_memories_render_worker.film_effects import effects_report, shots_of, shows_the_cut
 from immich_memories_render_worker.settings import HardwareBackend
 
@@ -33,14 +34,20 @@ def gpu_capabilities(backend: HardwareBackend = "auto") -> dict:
         )
         if works
     ]
+    titles = title_kernel_backend()
+    machine = _effects_machine(backend)
+    effects = drawn_effects()
+    # The tilted view uses the same kernel library as titles.
+    if machine != "gpu" or titles not in _GPU_TITLES:
+        effects = effects - {ROUTE_TILTED}
     return {
-        "titles": title_kernel_backend(),
+        "titles": titles,
         "encoders": encoders,
         "backend": hardware.backend.value,
         "fallback_from": hardware.fallback_from,
         # The app plans a film's effects for the machine that draws them.
-        "effects": sorted(drawn_effects()),
-        "effects_machine": _effects_machine(backend),
+        "effects": sorted(effects),
+        "effects_machine": machine,
     }
 
 

@@ -29,17 +29,10 @@ def _tile_luma(image: Image.Image) -> np.ndarray:
     return luma
 
 
-def _laplacian(luma: np.ndarray) -> np.ndarray:
+def laplacian(luma: np.ndarray) -> np.ndarray:
+    """The edges in a picture's light."""
     a = luma.astype(np.float32)
     return a[:-2, 1:-1] + a[2:, 1:-1] + a[1:-1, :-2] + a[1:-1, 2:] - 4 * a[1:-1, 1:-1]
-
-
-def tile_edges(preview: bytes) -> tuple[np.ndarray, np.ndarray]:
-    """The upright picture's light on the measuring tile, and the edges in it: the variance of
-    those edges over the whole frame is the ``sharpness`` fact."""
-    with Image.open(io.BytesIO(preview)) as original:
-        luma = _tile_luma(ImageOps.exif_transpose(original).convert("RGB"))
-    return luma.astype(np.float32), _laplacian(luma)
 
 
 def pixel_facts(preview: bytes) -> dict[str, object]:
@@ -57,9 +50,9 @@ def pixel_facts(preview: bytes) -> dict[str, object]:
             transposed.close()
         image = original.convert("RGB")
     luma = _tile_luma(image)
-    laplacian = _laplacian(luma)
+    edges = laplacian(luma)
     return {
-        "sharpness": round(float(laplacian.var()), 3),
+        "sharpness": round(float(edges.var()), 3),
         "brightness": round(float(luma.mean()), 3),
         "contrast": round(float(luma.std()), 3),
         "dark_fraction": round(float((luma < 30).mean()), 5),

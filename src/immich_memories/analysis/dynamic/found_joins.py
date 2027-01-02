@@ -30,6 +30,7 @@ from immich_memories.analysis.dynamic.finds import (
     two_scenes,
 )
 from immich_memories.analysis.dynamic.opening_finder import goes_through
+from immich_memories.analysis.dynamic.pan_finder import pans_on
 from immich_memories.analysis.dynamic.shared_joins import CUTS_A_JOIN, cuts_of, may_join
 from immich_memories.analysis.dynamic.units import JOIN, Picture, Unit
 from immich_memories.analysis.dynamic.unready import is_ready
@@ -38,6 +39,7 @@ from immich_memories.processing.drawn_joins import (
     CARRY_ON,
     CROSSING,
     OPENING,
+    WHIP,
     join_frames_around,
 )
 from immich_memories.processing.join_canvas import JOIN_RATE
@@ -53,7 +55,7 @@ __all__ = [
 ]
 
 # What looks for each of them; one that isn't ready is not asked.
-_FINDERS: Mapping[str, FinderBuilder] = {CARRY_ON: walks_on, OPENING: goes_through}
+_FINDERS: Mapping[str, FinderBuilder] = {CARRY_ON: walks_on, OPENING: goes_through, WHIP: pans_on}
 
 
 class FoundJoins:
@@ -71,7 +73,7 @@ class FoundJoins:
             (before.asset_id, after.asset_id): index
             for index, (before, after) in enumerate(pairwise(cut.shots))
             # The film opens on its first shot before anything is done to it.
-            if index and may_join(cut, before, after) and two_scenes(before, after)
+            if index and may_join(cut, before, after)
         }
         cuts = cuts_of(cut)
         found = [join for finder in self._finders for join in finder(cut)]
@@ -102,12 +104,19 @@ class FoundJoins:
 
 # Which of the two shots are videos. Only a video has something crossing it or somebody walking
 # through it, and only a photo stands still to go into.
-_MOVING = {OPENING: (False, None), CROSSING: (True, None), CARRY_ON: (True, True)}
+_MOVING = {
+    OPENING: (False, None),
+    CROSSING: (True, None),
+    CARRY_ON: (True, True),
+    WHIP: (True, True),
+}
 
 
 def _lasts(cut: SettledCut, index: int, join: FoundJoin) -> bool:
     """Whether both shots are of the right sort, and show as long as the join plays over them."""
     shots = cut.shots[index : index + 2]
+    if join.kind != WHIP and not two_scenes(*shots):
+        return False
     if any(
         wanted is not None and shot.moving != wanted
         for shot, wanted in zip(shots, _MOVING[join.kind], strict=True)

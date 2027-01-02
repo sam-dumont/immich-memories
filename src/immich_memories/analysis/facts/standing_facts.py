@@ -226,7 +226,8 @@ def names_a_person(caption: str) -> bool:
     return bool(_people_pattern().search(_living_text(caption)))
 
 
-def _names_an_animal(caption: str) -> bool:
+def names_an_animal(caption: str) -> bool:
+    """Recognise an animal in a caption using the standing check’s vocabulary."""
     return bool(_ANIMAL.search(_living_text(caption)))
 
 
@@ -251,7 +252,7 @@ def shows_only_a_body_part(
         return False
     if heads.get("frame_kind") == "body_part_closeup":
         return True
-    if not caption or not _BODY_PART.search(caption) or _names_an_animal(caption):
+    if not caption or not _BODY_PART.search(caption) or names_an_animal(caption):
         return False
     # With faces read and none found, a person the caption names is the body part it shows.
     return face is False or not names_someone_alive(caption)
@@ -325,7 +326,7 @@ def carries_nothing(
 def _caption_refuses(heads: Mapping[str, str], line: str, caption: str, face: bool | None) -> bool:
     named = names_someone_alive(caption)
     # A person the caption names is kept once a face is found; an animal has no face to find.
-    if named and (face is not False or _names_an_animal(caption)):
+    if named and (face is not False or names_an_animal(caption)):
         return False
     table = _CAPTION_TABLE if face is None else _CAPTION_FACES_TABLE
     goods = not named and bool(_GOODS.search(caption))

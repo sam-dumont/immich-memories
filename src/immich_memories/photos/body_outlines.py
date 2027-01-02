@@ -17,7 +17,7 @@ import numpy as np
 # As in `photos.found_heads`, which this branch does not have yet.
 Box = tuple[float, float, float, float]
 
-__all__ = ["Body", "Seen", "body_of", "likeness", "read_body", "written_body"]
+__all__ = ["Body", "Seen", "body_of", "how_large", "likeness", "read_body", "written_body"]
 
 # What the model sees on a photo: how sure it is of each person, their box by its centre and size
 # in shares of the photo, and their outline on a coarse square grid, above 0 where they are.
@@ -27,6 +27,8 @@ Seen = tuple[np.ndarray, np.ndarray, np.ndarray]
 _HIGH, _WIDE = 80, 112
 # How sure the model has to be of the person, and of somebody beside them.
 _SURE, _ALSO_THERE = 0.6, 0.5
+# Two people share less of the smaller one's box than this.
+_TWICE = 0.6
 # Nearer to an edge than this, the photo cuts the person off there.
 _AT_THE_EDGE, AT_THE_BOTTOM = 0.005, 0.985
 # The share of the photo's height a body has: a smaller one has too few pixels to fill a screen.
@@ -86,6 +88,26 @@ def body_of(seen: Seen, face: Box, size: tuple[int, int]) -> Body | None:
         return None
     outline = _outline(masks[row], middle, top, high_as, size)
     return Body(left, top, right, bottom, bottom > AT_THE_BOTTOM, np.packbits(outline).tobytes())
+
+
+def how_large(seen: Seen) -> list[float]:
+    """How large each person on a picture is, as the side of a square in shares of it."""
+    scores, boxes, _masks = seen
+    corners, people = list(_corners(boxes)), list[Box]()
+    for row in np.argsort(-scores):
+        if scores[row] < _SURE:
+            break
+        if not any(_the_same(corners[row], other) for other in people):
+            people.append(corners[row])
+    return [((right - left) * (bottom - top)) ** 0.5 for left, top, right, bottom in people]
+
+
+def _the_same(one: Box, other: Box) -> bool:
+    """Two boxes that mostly cover each other are one person the model found twice."""
+    wide = min(one[2], other[2]) - max(one[0], other[0])
+    high = min(one[3], other[3]) - max(one[1], other[1])
+    smaller = min((box[2] - box[0]) * (box[3] - box[1]) for box in (one, other))
+    return wide > 0 and high > 0 and wide * high > _TWICE * smaller
 
 
 def _corners(boxes: np.ndarray) -> Iterator[Box]:

@@ -162,17 +162,50 @@ def in_one_size(cards: Sequence[tuple[str, TitleStyle]], size: tuple[int, int]) 
     ]
 
 
-def _moving_input(backdrop: Iterator[np.ndarray], fps: float) -> tuple[list[str], Iterator[bytes]]:
-    """A card's moving backdrop as an FFmpeg input, and the frames to pipe into it.
+def _packed(
+    pictures: Iterator[np.ndarray],
+    transfer: HdrTransfer,
+    fade_frames: float,
+    colour: str,
+    wide: bool,
+) -> Iterator[bytes]:
+    """Convert a held frame just once. Bring up HDR pictures in ordinary light before the overlay."""
+    from immich_memories.processing.picture_mix import OrdinaryRgb
 
-    They are far smaller than the film's, which loses nothing: there is no detail in them."""
+    hdr = transfer is not HdrTransfer.NONE
+    light = OrdinaryRgb(transfer.value) if hdr and fade_frames else None
+    scale, dtype = (65535, "<u2") if wide else (255, "u1")
+    previous = None
+    for at, picture in enumerate(pictures):
+        if picture is not previous:
+            rgb = np.rint(picture * scale).astype(dtype)
+            packed = rgb.tobytes()
+            previous = picture
+        if light is not None and at < fade_frames:
+            yield light.faded(rgb, at / fade_frames, colour).tobytes()
+        else:
+            yield packed
+
+
+def _moving_input(
+    backdrop: Iterator[np.ndarray],
+    fps: float,
+    transfer: HdrTransfer,
+    opens: float,
+    colour: str,
+    card: bool,
+) -> tuple[list[str], Iterator[bytes], float]:
+    """Pipe the backdrop to FFmpeg at its own size. Only a reveal needs full-size frames."""
     first = next(backdrop)
     height, width = first.shape[:2]
-    frames = (
-        np.rint(picture * 65535).astype("<u2").tobytes() for picture in chain([first], backdrop)
-    )
-    source = ["-f", "rawvideo", "-pix_fmt", "rgb48le", "-s", f"{width}x{height}"]
-    return [*source, "-framerate", str(fps), "-i", "pipe:0"], frames
+    hdr = transfer is not HdrTransfer.NONE
+    # Keep the precision of small picture cards. Full-size SDR frames need half the pipe traffic.
+    wide = hdr or card
+    frames = _packed(chain([first], backdrop), transfer, opens * fps, colour, wide)
+    layout = "rgb48le" if wide else "rgb24"
+    source = ["-f", "rawvideo", "-pix_fmt", layout, "-s", f"{width}x{height}"]
+    # The HDR fade after the overlay reads files. A piped HDR backdrop already has the fade.
+    return [*source, "-framerate", str(fps), "-i", "pipe:0"], frames, 0.0 if hdr else opens
 
 
 def _moving_words(
@@ -373,16 +406,16 @@ def create_title_video(
     fade_color: str = "white",
     frame_transfer: HdrTransfer = HdrTransfer.NONE,
     backdrop: Callable[[], Iterator[np.ndarray]] | None = None,
-    opening: bool = False,
+    opening: bool | None = None,
     nits: float = WORDS_NITS,
 ) -> Path:
-    """Render typography once; FFmpeg moves the text over a still background.
+    """Draw the letters once and let FFmpeg put them over a still or moving picture.
 
     The resolved encoding plan owns codec, transfer, hardware upload, frame rate and
-    silent audio. No full-size background or text is rebuilt in Python per frame.
+    silent audio.
     `frame_transfer` is what the background is in, as in `create_title_video_gpu`.
-    `backdrop` draws a card's moving one, frame by frame and small: its words are drawn heavy with
-    a soft shadow, to be read on any picture, and stand still, and `opening` brings them up at the start.
+    `backdrop` supplies the moving background. Picture cards pass `opening` (True on the
+    first card) to use heavy, standing letters with a shadow. Other titles animate the words.
     `nits` is how light the letters are in frames that hold an HDR film's own values.
     """
     started = time.perf_counter()
@@ -393,6 +426,7 @@ def create_title_video(
         frame_progress(0, total_frames)
 
     moves = backdrop is not None
+    card = opening is not None
     # A card's moving backdrop takes the picture's place; its words are drawn without it.
     still = np.zeros((1, 1, 3), np.float32) if background_image is None else background_image
     if background_image is None and not moves:
@@ -409,32 +443,34 @@ def create_title_video(
             style,
             RenderSettings(width, height, fps, duration, False, plan.hdr, white),
             background_image=background_image,
-            heaviest=moves,
+            heaviest=card,
         ),
         title,
         subtitle,
-        shadow=moves,
+        shadow=card,
     )
 
     with tempfile.TemporaryDirectory(prefix="title-plates-", dir=output_path.parent) as scratch:
         plate_path = Path(scratch) / "text.png"
 
         background_path = Path(scratch) / "background.png"
+        opens = min(0.8, duration / 3) * fade_from_white
         frames: Iterator[bytes] | None = None
         if backdrop is None:
             background_input = _still_background(
                 still, background_path, fps, duration, in_film_transfer
             )
         else:
-            background_input, frames = _moving_input(backdrop(), fps)
+            background_input, frames, opens = _moving_input(
+                backdrop(), fps, frame_transfer, opens, fade_color, card
+            )
         plate.save(plate_path)
         synthesized = time.perf_counter()
         text, position = (
             _still_words(off_centre, fps, opening)
-            if moves
+            if opening is not None
             else _moving_words(style, plate.size, off_centre, fps, duration)
         )
-        opens = min(0.8, duration / 3) * fade_from_white
         ends = min(1.5, duration) * fade_to_white
         closes = (duration - ends, ends)
         size, fades = (width, height), (opens, closes, fade_color)

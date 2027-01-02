@@ -51,6 +51,7 @@ from immich_memories.analysis.lookahead import Lookahead
 from immich_memories.analysis.selection.lookalike import MOTION_KINDS
 from immich_memories.analysis.selection.repeat_exemptions import repeat_may_be_refused
 from immich_memories.analysis.selection.trim import sole_era_shots
+from immich_memories.analysis.stories.replies import people_on
 
 POLICY = "final-cached-hash-duplicates-v2"
 
@@ -158,12 +159,14 @@ def _far_apart(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
     return abs(_taken(left) - _taken(right)) > timedelta(minutes=MOMENT_WINDOW_MINUTES)
 
 
-def _scene_reach(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> bool:
+def _scene_reach(
+    candidate: Mapping[str, Any], keeper: Mapping[str, Any], *, adjacent_portrait: bool
+) -> bool:
     """Whether the candidate may be read as a repeat of the keeper's scene.
 
     A star is never refused for a picture the owner did not star, and a frame that plays is
-    never refused for a still. A pair on one day, starred or not, is read only within one
-    moment (`MOMENT_WINDOW_MINUTES`): a scene print says what KIND of scene a frame shows, and
+    never refused for a still. On one day only adjacent pictures of the same people can
+    extend the usual moment window. A scene print says what kind of scene a frame shows, and
     a single-event day is one kind all day long, so stage after stage an evening apart scored
     0.68 to 0.78 and five sets of one concert left the film as repeats of a sixth. On different
     days two starred frames are one scene only within `FAVOURITE_TWIN_DAYS`: further apart the
@@ -180,10 +183,35 @@ def _scene_reach(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> boo
     # nothing about which moment it shows, so the day is its moment.
     received = candidate.get("forwarded") or keeper.get("forwarded")
     if same_day and not received:
-        return apart <= timedelta(minutes=MOMENT_WINDOW_MINUTES)
+        return adjacent_portrait or apart <= timedelta(minutes=MOMENT_WINDOW_MINUTES)
     if candidate.get("favourite") and keeper.get("favourite"):
         return apart <= timedelta(days=FAVOURITE_TWIN_DAYS)
     return apart <= timedelta(days=SCENE_WINDOW_DAYS)
+
+
+def _adjacent_portraits(candidate, company) -> set[str]:
+    """When the same people appear back to back, ask about the scene even after a pause.
+
+    The review visits favourites first. Find the actual neighbours in the cut, including
+    shots still waiting for review. A pair considered in isolation has no such evidence.
+    """
+    if not company or candidate.get("favourite") or candidate.get("kind") != "still":
+        return set()
+    names = people_on(candidate.get("line") or "").keys()
+    story = candidate.get("story_episode")
+    if not names or not story:
+        return set()
+
+    ordered = sorted([*company, candidate], key=itemgetter("taken", "asset_id"))
+    index = ordered.index(candidate)
+    neighbours = ordered[max(0, index - 1) : index] + ordered[index + 1 : index + 2]
+    return {
+        other["asset_id"]
+        for other in neighbours
+        if other.get("kind") == "still"
+        and other.get("story_episode") == story
+        and names <= people_on(other.get("line") or "").keys()
+    }
 
 
 class _Repeats:
@@ -200,13 +228,13 @@ class _Repeats:
         self.scenes_compared = 0
 
     def of(
-        self, carrier: Mapping[str, Any], kept: Sequence[Mapping[str, Any]]
+        self, carrier: Mapping[str, Any], kept: Sequence[Mapping[str, Any]], *, company
     ) -> tuple[str | None, float | None]:
         """The kept frame this one repeats, and the scene similarity when the scene said so."""
         keeper = self._by_hash(carrier, kept)
         if keeper is not None:
             return keeper, None
-        return self._by_scene(carrier, kept)
+        return self._by_scene(carrier, kept, company)
 
     def _by_hash(self, carrier, kept) -> str | None:
         asset_id = carrier["asset_id"]
@@ -238,12 +266,15 @@ class _Repeats:
         own, theirs = self.print_of(carrier["asset_id"]), self.print_of(other["asset_id"])
         return own is not None and theirs is not None and own @ theirs < SAME_VIEW_SIMILARITY
 
-    def _by_scene(self, carrier, kept) -> tuple[str | None, float | None]:
+    def _by_scene(self, carrier, kept, company=()) -> tuple[str | None, float | None]:
         own = self.print_of(carrier["asset_id"])
         if own is None:
             return None, None
+        adjacent = _adjacent_portraits(carrier, company)
         for other in kept:
-            theirs = self.print_of(other["asset_id"]) if _scene_reach(carrier, other) else None
+            if not _scene_reach(carrier, other, adjacent_portrait=other["asset_id"] in adjacent):
+                continue
+            theirs = self.print_of(other["asset_id"])
             if theirs is None:
                 continue
             self.scenes_compared += 1
@@ -275,8 +306,8 @@ def scene_pair_relation(
 
     Reused where a further frame is admitted mid-selection for "showing something new"
     (`selection.lookalike.shows_something_new`): a frame this same review would call a
-    repeat once the cut is finished must not be added in its place. A pair outside the
-    review's own reach, or with no print on one side, is never called alike here either.
+    repeat once the cut is finished must not be added in its place. Only the cut itself
+    can tell whether portraits are adjacent, so a pair alone keeps the usual window.
     """
     # No hashes are given, so only the scene print is ever read: `_by_hash` always answers None.
     repeats = _Repeats({}, 0, scene_print)
@@ -356,7 +387,7 @@ def _refill(
     ahead = Lookahead(offered, prepare, itemgetter(1))
     for position, (rung, candidate) in enumerate(offered):
         ahead.reach(position)
-        repeated, _similarity = repeats.of(candidate, kept)
+        repeated, _similarity = repeats.of(candidate, kept, company=company)
         if repeated is None and admits(candidate, company):
             return rung, candidate
     return None, None
@@ -436,7 +467,9 @@ class _Cut:
     ) -> None:
         """Keep the carrier, or remove it as a repeat; ``offers`` is read only on removal."""
         self.pending.pop(carrier["asset_id"])
-        keeper, similarity = self.repeats.of(carrier, self.kept)
+        keeper, similarity = self.repeats.of(
+            carrier, self.kept, company=[*self.kept, *self.pending.values()]
+        )
         if keeper is None:
             self.kept.append(carrier)
             return

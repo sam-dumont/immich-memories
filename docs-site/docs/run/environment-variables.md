@@ -70,6 +70,10 @@ IMMICH_MEMORIES_TITLE_SCREENS__FADE_COLOR=black
 IMMICH_MEMORIES_EDITORIAL__PREPARATION__CAPTION_BASE_URL=http://captioner:8092/v1
 ```
 
+For [automatic track downloads](../make/track-files.md#download-recordings-for-a-film), set
+`IMMICH_MEMORIES_TRACKS__GARMIN__API_KEY` or `IMMICH_MEMORIES_TRACKS__INTERVALS__API_KEY`.
+`IMMICH_MEMORIES_TRACKS__GARMIN__EXPIRES_ON` takes the expiry date as YYYY-MM-DD.
+
 Lists and dictionaries take JSON:
 
 ```ini

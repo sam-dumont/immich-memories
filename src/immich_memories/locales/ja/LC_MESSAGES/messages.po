@@ -93,6 +93,21 @@ msgstr "砂利道 {distance}"
 msgid "surface.sand"
 msgstr "砂の道 {distance}"
 
+msgid "part.road"
+msgstr "道路 — {name}"
+
+msgid "part.climb"
+msgstr "上り"
+
+msgid "part.descent"
+msgstr "下り"
+
+msgid "part.speed"
+msgstr "最速区間"
+
+msgid "part.power"
+msgstr "最もきつい区間"
+
 msgid "figure.average_speed"
 msgstr "平均 {speed}"
 
@@ -366,3 +381,45 @@ msgstr "エラー：{error}"
 
 msgid "notify.body.warning"
 msgstr "警告：{warning}"
+
+msgid "outing.ride"
+msgstr "サイクリング"
+
+msgid "outing.run"
+msgstr "ランニング"
+
+msgid "outing.walk"
+msgstr "散歩"
+
+msgid "outing.hike"
+msgstr "ハイキング"
+
+msgid "outing.ski"
+msgstr "スキー"
+
+msgid "outing.other"
+msgstr "お出かけ"
+
+msgid "venue.ride_circuit"
+msgstr "{name}でサイクリング · {year}"
+
+msgid "venue.driving"
+msgstr "運転講習"
+
+msgid "venue.circuit"
+msgstr "サーキット"
+
+msgid "venue.stadium"
+msgstr "スタジアム"
+
+msgid "venue.velodrome"
+msgstr "自転車競技場"
+
+msgid "venue.ski"
+msgstr "スキー場"
+
+msgid "venue.climbing"
+msgstr "クライミングジム"
+
+msgid "venue.park"
+msgstr "遊園地"

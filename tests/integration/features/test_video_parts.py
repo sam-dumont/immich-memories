@@ -21,16 +21,18 @@ _SECONDS = 10.0
 # The clip stands still but for this: a flash of one colour nothing else has, with a loud noise.
 _SPLASH, _SPLASH_SECONDS = 8.0, 0.6
 _MAGENTA = np.array([255, 0, 255], np.float32)
-# WHY: the detector listens for a voice, and these clips have none. It hears one around the noise,
-# as it does with a laugh.
-_HEARS_A_LAUGH = """
+# WHY: the same clip can have music or speech. Only the model scores change.
+_SCORES = """
+import numpy as np
 from immich_memories.speech import fireredvad as _vad
-from immich_memories.speech.models import SpeechRegion as _Region
+
+def _scores(self, audio, sample_rate):
+    heard = np.zeros((round(len(audio) * 100 / sample_rate), 3))
+    heard[{start}:{end}] = {scores}
+    return heard
 
 _vad.FireRedSpeechDetector.available = property(lambda self: True)
-_vad.FireRedSpeechDetector.detect_with_music = lambda self, audio, rate: (
-    [_Region(start=7.0, end=9.8)], 0.0
-)
+_vad.FireRedSpeechDetector._probs = _scores
 """
 
 
@@ -40,7 +42,12 @@ def _clip(path: Path, still: Path) -> Path:
         [
             *("ffmpeg", "-hide_banner", "-loglevel", "error", "-y"),
             *("-loop", "1", "-framerate", "30", "-i", str(still)),
-            *("-f", "lavfi", "-i", f"anoisesrc=color=pink:amplitude=0.6:duration={_SECONDS}"),
+            *(
+                "-f",
+                "lavfi",
+                "-i",
+                f"anoisesrc=color=pink:seed=7:amplitude=0.6:duration={_SECONDS}",
+            ),
             "-vf",
             "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,"
             f"drawbox=color=magenta:t=fill:enable='{splash}',"
@@ -97,22 +104,51 @@ def _splashes(film: Path) -> int:
     return int(np.count_nonzero(np.diff(np.r_[False, seen].astype(int)) == 1))
 
 
-def test_every_shortened_video_still_shows_its_loudest_moment(tmp_path: Path):
-    videos = _videos(tmp_path / "clips", 8)
-    server = FakeImmichServer.start(tmp_path / "immich", held=tuple(videos))
+@pytest.fixture
+def videos(tmp_path: Path):
+    clips = _videos(tmp_path / "clips", 8)
+    server = FakeImmichServer.start(tmp_path / "immich", held=tuple(clips))
     try:
-        home = real_editor.home_on(tmp_path / "home", server, {})
-        made = real_editor.generate(
-            home,
-            *("--start", _DAY, "--end", _DAY, "--duration", "60", "--no-music", "--quiet"),
-            runner=partial(real_editor.run, child=_HEARS_A_LAUGH + real_editor._REAL_EDITOR),
-        )
+        yield server
     finally:
         server.close()
 
+
+def _film(root: Path, server: FakeImmichServer, scores: str) -> real_editor.EditedFilm:
+    home = real_editor.home_on(root, server, {})
+    return real_editor.generate(
+        home,
+        *("--start", _DAY, "--end", _DAY, "--duration", "60", "--no-music", "--quiet"),
+        runner=partial(real_editor.run, child=scores + real_editor._REAL_EDITOR),
+    )
+
+
+def test_every_shortened_video_still_shows_its_loudest_moment(tmp_path: Path, videos):
+    # A voice over music spans the splash. The film must finish that sentence.
+    scores = _SCORES.format(start=700, end=980, scores=(0.9, 0.1, 0.7))
+    made = _film(tmp_path / "home", videos, scores)
     played = [row for row in made.carriers if row["kind"] == "video"]
+    assert all(row["start_time"] <= 7.0 and row["end_time"] >= 9.8 for row in played)
     assert len(played) >= 6
     assert min(row["seconds"] for row in played) < _SECONDS - 1, "the film shortened some"
     assert _splashes(made.film) == len(played), [
         (row["start_time"], row["end_time"]) for row in played
     ]
+
+
+def test_a_song_does_not_pull_the_cut_back_from_the_flash(tmp_path: Path, videos):
+    # WHY: use the same clips without the detector as a control. What moves in each
+    # picture still gets a say in which part plays, but a song must never move it.
+    unavailable = """
+from immich_memories.speech.fireredvad import FireRedSpeechDetector
+FireRedSpeechDetector.available = property(lambda self: False)
+"""
+    plain = _film(tmp_path / "plain", videos, unavailable)
+    scores = _SCORES.format(start=100, end=750, scores=(0.6, 0.9, 0.7))
+    sung = _film(tmp_path / "sung", videos, scores)
+
+    def cuts(film):
+        return [(row["asset_id"], row["start_time"], row["end_time"]) for row in film.carriers]
+
+    assert cuts(sung) == cuts(plain)
+    assert _splashes(sung.film) == _splashes(plain.film) > 0

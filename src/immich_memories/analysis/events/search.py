@@ -144,7 +144,7 @@ def is_public(url: str) -> bool:
         return False
     try:
         found = socket.getaddrinfo(parts.hostname, None)
-    except OSError:
+    except (OSError, UnicodeError):
         return False
     return bool(found) and all(ipaddress.ip_address(a[4][0]).is_global for a in found)
 
@@ -166,7 +166,7 @@ def read_page(
                 if not answer.is_redirect:
                     return _text_in(answer, until)
                 url = urljoin(url, answer.headers.get("location", ""))
-        except (httpx.HTTPError, LookupError):
+        except (httpx.HTTPError, httpx.InvalidURL, LookupError, ValueError):
             return None
     return None
 

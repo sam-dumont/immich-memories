@@ -184,3 +184,18 @@ def test_pictures_are_offered_by_what_they_share_with_the_shots():
     assert offered("shot-1") == [["walk", "both"], ["both", "kit"]]
     assert offered("shot-1", "shot-2") == [["both", "kit"]]
     assert offered("shot-9") == offered() == []
+
+
+def test_a_week_is_not_one_outing_but_a_journey_can_span_episodes():
+    from tests.test_editorial_alternatives_pool import selection
+
+    chosen = selection([], {})
+    broad = {"key": "S1", "episodes": ["D1", "D2"]}
+    chosen.story.stories = [broad]
+    moments = {"walk": "M1", "bench": "M2", "kitchen": "M3"}
+    subjects = chosen.story_of(moments)
+    assert subjects["walk"] == subjects["bench"]
+    assert subjects["walk"] != subjects["kitchen"]
+
+    broad["trip"] = "One journey"
+    assert len(set(chosen.story_of(moments).values())) == 1
