@@ -16,6 +16,7 @@ __all__ = [
     "opening_finder",
     "passages",
     "person_passage",
+    "render_budget",
     "rules",
     "saved",
     "step",

@@ -40,6 +40,7 @@ from immich_memories.analysis.dynamic.cut import (
 )
 from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, Refused, fit_units
 from immich_memories.analysis.dynamic.passages import group_again, in_place
+from immich_memories.analysis.dynamic.render_budget import units_for_replay
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, PASSAGE, RUN, DynamicPlan, Unit
@@ -181,14 +182,13 @@ def usable_plan(params: GenerationParams) -> DynamicPlan | None:
 
     Raises when the plan can't be read.
     """
-    effects, render = params.config.effects, params.config.render
+    render = params.config.render
     if not draws_effects(params.config) or params.editorial_render_timing is None:
         return None
     plan = plan_of(params)
     if plan is None:
         return None
-    in_4k = is_4k(_canvas(params))
-    wanted = [unit for unit in plan.units if allowed(effects, unit.effect, in_4k=in_4k)]
+    wanted = units_for_replay(params.config, _canvas(params), plan.units)
     wanted = _map_view(params, wanted)
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
     if render.enabled:

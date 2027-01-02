@@ -64,31 +64,30 @@ does not turn on Full selection by itself.
 
 ## What each effect needs {#effects-by-machine}
 
-Effects are the drawn parts of a film: joins, groups of pictures, speed ramps and route maps.
-They are off until you set [`effects.level`](../reference/config-reference.md#effects): `auto` goes by
-your machine, `light`, `medium` and `heavy` are yours to choose.
+Classic is the default ([`effects.level: off`](../reference/config-reference.md#effects)).
+You get Smart transitions, white fades, moving photos, shared screens and Live Photos.
+For more effects, set `auto` or choose `light`, `medium` or `heavy`.
 
 | Effect | Needs | Full HD | 4K | Below that level |
 |---|---|---|---|---|
 | [Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures) | Nothing | light | light | |
 | [Route map](../make/track-files.md#the-route-in-a-film), seen from above | A recorded route | light | light | |
-| [Route map](../make/track-files.md#the-route-in-a-film), tilted | A recorded route | heavy | heavy | The map from above |
-| [Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures) | Memory, see below | medium | heavy | Its photo plays on its own |
+| [Route map](../make/track-files.md#the-route-in-a-film), tilted | A recorded route and an enabled GPU that can draw it | heavy | heavy | The map from above |
+| [Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures) | Memory, see below | light or medium | heavy | Its photo plays on its own |
 | One person through time | An outline model, 38 MB | medium | medium | Another group, or none |
-| Faces through time | The face detector that comes with the app | medium | medium | No run |
-| [Speed ramps](../make/titles-maps-music.md#speed-ramps) | The same face detector | medium | heavy | The video at its own speed |
+| Faces through time | The face detector that comes with the app | medium | heavy | No run |
+| [Speed ramps](../make/titles-maps-music.md#speed-ramps) | The same face detector | light | heavy | The video at its own speed |
 
-On the machine running the app, `auto` allows up to **one extra minute per minute of film**.
-For a 30-second clip, that leaves 30 seconds for effects.
-A tilted map for 15 seconds fits that on a small NAS. Ten seconds of
-faces through time cost nearly 47 seconds. The app [estimates the time](../better/measured.md#effect-times)
-before it picks the effects.
+At 1080p, a processor alone can draw a wall, a speed ramp or a join. With `auto` the app
+[estimates the time](../better/measured.md#effect-times) to generate the film with effects
+off. All the effects together must add less than 20% to that estimate. Route maps count
+separately. Below 4 GB of available memory, Auto skips tilted maps.
 
 If you chose **Basic**, `auto` also stops at medium. With **GPU** or **Full** it can pick from
 all three levels. If you left the tier on automatic, 4K without a graphics chip stops at medium.
 A [render worker](../better/gpu-render.md#effects) reports its graphics chip but no processor
-count, so the app uses the level alone there. With the tier on automatic that's heavy with a
-graphics chip, medium without one. A worker from before 1.3.0 draws none.
+count, so the app uses the two-core estimate. With the tier on automatic that's heavy with a
+graphics chip, medium without one. A worker that supports no effects draws none.
 
 This is the processor time for one second of film, in seconds, for a group drawn once. The film
 usually draws a group twice, once to know its length and once on the beat of the song, so in a film

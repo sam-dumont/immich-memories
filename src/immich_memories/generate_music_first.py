@@ -124,6 +124,9 @@ def make_film_music(
         beats, period = music_beats(selection.path)
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
+    # Classic still cuts on the beat. Both renderers take their pacing cues here.
+    if not params.config.effects.enabled:
+        return FilmMusic(selection, beats, period)
     # The mix starts the song with the film, so the map's seconds are the film's.
     cues = SongCues(
         bars=confirmed_bar_lines(selection.path),

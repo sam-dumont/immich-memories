@@ -118,16 +118,29 @@ seconds on the NAS. In a separate 60.6-second film they added 42.07 seconds. Qui
 a punch, a colour join and a speed ramp added 64.36 seconds to the same length of film.
 On the Mac the two combinations added 3.91 and 5.39 seconds.
 
-For a local render, `effects.level: auto` allows an extra second per second of finished film.
-It counts each join and speed ramp once. Groups and maps count for the time they're on screen.
+With `effects.level: auto`, the estimated extra time for all effects together stays **under
+20%** of the time the app estimates for generating the same film with effects off. Route maps
+count separately. A map that comes back four times costs all four pieces, but takes nothing
+from the other effects' allowance.
+
+The estimate starts with two one-minute Basic films at 1080p, including selection and rendering.
+The [prepared NAS run](#longer-films-memory-and-duration) took 420 seconds, the warm M5 Max
+run 48 seconds. That's under 84 seconds for effects on the NAS and under 9.6 on the Mac.
+The app scales those times to the original cut including title cards. Extra footage costs time
+at the same rate. It never increases the allowance.
+
+Each join and speed ramp counts once. Groups and maps count for the time they're on screen.
+When the lot won't fit, the app favours the most new photos or clips per extra second of work.
+It counts each one once and spends what's left on ramps and joins.
 Title backgrounds move even with effects off, so they cost nothing out of that allowance.
 On the NAS, moving the background added 9.30 seconds to the render for a 3.5-second title
 and 3.18 seconds for a 2-second month card.
 
 The app estimates the time from the cores it can use, including container limits. It uses
 the two columns above, scaling with the inverse of the core count up to 18.
-Above 1080p it scales the estimate by pixel count. Two processors
-with the same number of cores can run at very different speeds. There's no stopwatch that
+Above 1080p it scales the effect costs by pixel count and keeps the 1080p allowance.
+For a [render worker](gpu-render.md#effects) it uses the two-core figures for both estimates.
+Two processors with the same number of cores can run at very different speeds. There's no stopwatch that
 cuts an effect short.
 
 ## 4K/HDR render cost vs 1080p {#4k-hdr-render-cost}

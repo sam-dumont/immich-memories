@@ -1,9 +1,9 @@
-"""A film with effects off is the film the app made before it had any.
+"""Classic keeps the plain film's shots, with moving title backgrounds on the CPU too.
 
 The year of the fixture library goes through the user's `generate` with effects off.
-Its shots and its frames are held against `film_without_effects.json` and `.png`, which were
-recorded on the version before the first effect. Every change to an effect has to leave this film
-alone. A change that makes every film different on purpose records it again and shows both files:
+Its shots and frames must match the Classic film in `film_without_effects.json` and `.png`.
+Every change to an effect has to leave this film alone.
+A change that makes every film different on purpose records it again and shows both files:
 
     RECORD_PLAIN_FILM=1 make test-features FEATURE_ARGS="-k test_film_without_effects"
 

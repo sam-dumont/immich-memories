@@ -496,7 +496,7 @@ def many_pictures(film: FilmContext) -> ManyPictures | None:
     longer film."""
     if not any(film.may_have(kind) for kind in KINDS):
         return None
-    budget = memory_budget()
+    budget = None if film.worker else memory_budget()
     if film.canvas and budget and not holds_a_group(film.canvas, budget.size):
         logger.info("Not enough memory to draw groups of pictures at this size; none is planned")
         return None

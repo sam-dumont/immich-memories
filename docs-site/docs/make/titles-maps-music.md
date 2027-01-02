@@ -111,7 +111,10 @@ A join needs room: a fade takes its length from both shots, so a shot shorter th
 
 ### Effect levels
 
-Effects are off by default. Set [`effects.level`](../reference/config-reference.md#effects)
+Classic (`off`) is the default. Photos still move, two or three shots can share a screen
+and Live Photos play normally. You get Smart transitions and white fades by default.
+Title and month card backgrounds move in Classic too, even on a processor alone.
+Set [`effects.level`](../reference/config-reference.md#effects)
 to `auto` to let the app choose, or pick a level. Each level includes the ones below it.
 
 - **Light** has drawn joins and route maps from above. At full HD it also has walls,
@@ -173,7 +176,8 @@ Expect a few per long film, not one per join: clips are already chosen to end be
 
 ### Cuts on the beat
 
-Before the joins move onto the beat, a photo can hold two beats longer in a quiet stretch or one beat less in a chorus, with the other photos making up the difference.
+Classic cuts on the beat. With effects on, the film also follows bar lines and sections.
+Before the joins move onto the beat, a photo can then hold two beats longer in a quiet stretch or one beat less in a chorus, with the other photos making up the difference.
 
 The music is chosen or made before the film is drawn, so the joins can land on its beat. Each join can move as far as its outgoing shot allows, and the lengths are chosen for the whole film at once, so the most joins land on a beat:
 
@@ -202,7 +206,7 @@ Some joins stay where the cut put them:
 
 If the app can't pick out a beat, the render log says why. For example, with quiet drums you might see `No clear beat in the music (the drums do not stand out from the rest of the music): its cuts stay where they are`.
 
-A song made by [Flash](../better/music.md) also comes with a map of its bars. When the kick drum confirms where each bar starts, the cuts prefer those bar lines to other beats. The film never puts fewer joins on a beat to get there, and no shot gets more room than in the list above. A bundled track without a map, a file you pick with `--music` and a song whose map lacks that confirmation are all cut on the beat alone. When bar lines are in play, the log adds a line such as `Cuts on a bar line: 12 of 30 joins`.
+With effects on, a song made by [Flash](../better/music.md) can guide the cuts with its map of bars. When the kick drum confirms where each bar starts, the cuts prefer those bar lines to other beats. The film never puts fewer joins on a beat to get there, and no shot gets more room than in the list above. A bundled track without a map, a file you pick with `--music` and a song whose map lacks that confirmation are all cut on the beat alone. When bar lines are in play, the log adds a line such as `Cuts on a bar line: 12 of 30 joins`.
 
 A Flash song shaped to the film also has a peak, and the film's biggest moment is cut to land on it. The peak is the [chorus](../better/music.md) nearest the moment, when the app found it in the finished song. The join into the moment's first picture goes on the beat of the peak when that is within 4 seconds of where it would fall. The photos before it each hold up to a beat longer or shorter to get there, the photos after it give the time back, and the film stays within a beat of its length. A few other joins may land off the beat to make room. When the peak is further away, or the shots around the moment can't move enough (mostly videos, or a moment right at the start or the end), nothing is moved towards it. The log says which: `The biggest moment lands on the song's peak at 0:56.10, moved -1.90 s; 9 joins off the beat (8 without the peak)`, or `The biggest moment stays off the song's peak: the song's peak is 6.2 s from it`.
 

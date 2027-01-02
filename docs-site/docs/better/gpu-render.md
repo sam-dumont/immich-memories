@@ -130,6 +130,13 @@ films and in HDR. The app asks the worker which ones it draws, and whether a gra
 them, and plans the film for that. It then sends the finished plan with the cut, so the worker chooses
 nothing itself. What comes back has to be the planned film, shot by shot, or the job fails.
 
+With `auto`, the app keeps the [estimated extra time](measured.md#effect-times) for effects
+together under 20% of the time to generate the same film with effects off. Route maps count
+separately. The worker reports which effects it can draw and whether it has a GPU, but no
+CPU or memory limit. The app uses the two-core NAS times for both estimates and leaves its
+own CPU and memory limits out of the decision. The worker checks its own memory before drawing.
+A tilted map needs a working GPU and at least 4 GB of memory when the limit is known.
+
 - An effect the worker can't draw is left out alone: its shots play plainly, and the run log says why.
 - A worker from before effects renders the film without them. The log says it once: `The render worker
   is older than the app and draws no effects`.

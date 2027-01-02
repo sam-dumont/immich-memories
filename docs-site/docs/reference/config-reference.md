@@ -877,15 +877,15 @@ effects:
 
 | Level | A film may have |
 |---|---|
-| `off` | No effects. This is the default |
+| `off` | Classic, the default. Smart transitions, white fades, moving photos and title backgrounds, two or three shots sharing a screen, Live Photos and cuts on the beat |
 | `light` | What needs nothing but the pictures and draws fast on any processor |
 | `medium` | Also what needs the app's own small models, or clearly more drawing |
 | `heavy` | Also what takes very long on a small processor |
-| `auto` | Locally, up to one extra minute per finished minute, [estimated](../better/measured.md#effect-times). The [tier and render worker](../get-started/choose-your-setup.md#effects-by-machine) can limit the choice |
+| `auto` | Together, effects add under 20% to the [estimated time](../better/measured.md#effect-times) to generate the same film with effects off. Route maps count separately. The [tier and render worker](../get-started/choose-your-setup.md#effects-by-machine) can limit the choice |
 
 A level is the most a film may have, and each one holds those before it. An effect above it takes its
 lighter form, or its shots play plainly. No level needs a language model. A level you choose counts on any
-machine: `heavy` without a graphics chip works, slowly, and `preflight` says so.
+machine. A tilted map needs a working GPU even on `heavy`.
 [What each effect needs](../get-started/choose-your-setup.md#effects-by-machine) lists them all.
 
 With effects on:
@@ -895,7 +895,7 @@ With effects on:
 - the title, the cards and the ending lie over a blur of the film's own pictures
   (`title_screens.fade_color: blur`);
 - two shots that both show a face never fade into each other;
-- from `medium` on, a film also shows some of the pictures it left out, many on one screen or one after
+- a film can also show some of the pictures it left out, many on one screen or one after
   another ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run a
   little longer for them;
 - an outing you recorded that stood out has

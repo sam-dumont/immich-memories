@@ -29,7 +29,7 @@ from immich_memories.generate_dynamic import usable_plan
 from immich_memories.generate_film_effects import FilmEffects
 from immich_memories.preflight import CheckStatus
 from immich_memories.preflight_effects import check_effects
-from immich_memories.processing import hardware
+from immich_memories.processing import hardware, memory_budget
 from immich_memories.processing.drawn_joins import CARRY_ON, OPENING
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import CAROUSEL, ONE_PERSON, WALL
@@ -415,3 +415,25 @@ def test_a_worker_that_lost_its_gpu_omits_the_tilted_view_it_was_sent(tmp_path, 
     local = Config(effects={"level": "heavy"}, hardware={"enabled": False})
     received = replace(_render(tmp_path, local), film_effects=FilmEffects(saved_map))
     assert usable_plan(received) is None
+
+
+@pytest.mark.parametrize(
+    ("gb", "expected"), [(2, set()), (3, {WALL}), (4, {WALL, OPENING, ROUTE_TILTED})]
+)
+def test_auto_rechecks_memory_on_the_worker_before_drawing(
+    tmp_path, saved_map, monkeypatch, found, gb, expected
+):
+    # WHY: a worker has GPU map support but a smaller memory limit than the app.
+    found(HWAccelBackend.NVIDIA)
+    monkeypatch.setattr(gpu_work, "kernels_run_on_a_gpu", lambda: True)
+    monkeypatch.setattr(
+        memory_budget,
+        "memory_budget",
+        lambda: memory_budget.MemoryBudget(gb * 2**30, "container limit"),
+    )
+    wall = group("p4", "p5", least=11, comfortable=11)
+    arch = replace(join("p1", "p2"), effect=OPENING)
+    sent = replace(saved_map, units=(*saved_map.units, wall, arch))
+    received = replace(_render(tmp_path, Config()), film_effects=FilmEffects(sent))
+    usable = usable_plan(received)
+    assert ({unit.effect for unit in usable.units} if usable else set()) == expected

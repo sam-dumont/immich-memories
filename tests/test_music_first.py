@@ -56,6 +56,7 @@ def _run(tmp_path: Path, monkeypatch, music: FilmMusic | None, *, deferred: bool
     return events, rendered[0]
 
 
+@pytest.mark.usefixtures("effects_on")
 def test_the_music_is_made_before_the_film_is_drawn_and_its_beats_reach_the_render(
     tmp_path, monkeypatch
 ):
@@ -240,6 +241,7 @@ def _cues_of(
     ],
     ids=["nearby", "too-far", "nearest-unused"],
 )
+@pytest.mark.usefixtures("effects_on")
 def test_chapter_cards_take_the_nearest_unused_section_start(
     tmp_path, monkeypatch, cards, chapters
 ):
@@ -260,11 +262,38 @@ def test_chapter_cards_take_the_nearest_unused_section_start(
     assert _cues_of(tmp_path, monkeypatch, track, layout).chapters == chapters
 
 
+@pytest.mark.usefixtures("effects_on")
 def test_a_song_with_a_confirmed_downbeat_gives_the_film_its_bar_lines(tmp_path, monkeypatch):
     track = _click_track(tmp_path / "song.wav")
     # The score's first bar opens before the file does: the map holds it at 0.
     _map_beside(track, confirmed=True, bars=(0.0, 1.75, 3.75))
     assert _cues_of(tmp_path, monkeypatch, track) == SongCues(bars=(1.75, 3.75))
+
+
+def test_classic_keeps_beats_without_dynamic_pacing_locally_and_on_a_worker(tmp_path):
+    from immich_memories.generate_settings import build_assembly_settings
+    from immich_memories.processing.remote_render_plan import build_render_request
+    from tests.test_remote_render_waits import manual_params
+
+    params = manual_params(tmp_path)
+    params.music_path = _click_track(tmp_path / "song.wav")
+    _map_beside(
+        params.music_path,
+        confirmed=True,
+        bars=(0.0, 1.75, 3.75),
+        sections=(Section("chorus", 1.75, 3.75, confirmed=True),),
+    )
+    music = make_film_music(params, tmp_path)
+    assert music and music.beats == (0.25, 0.75)
+    params.beat_times, params.beat_period, params.song_cues = music.beats, music.period, music.cues
+    local = build_assembly_settings(params, [])
+    request = build_render_request(params)
+    assert local.beat_times == music.beats
+    assert request["plan"]["beats"] == list(music.beats)
+    assert "effects" not in request
+    assert request["titles"]["fade_color"] == "white"
+    assert local.song_cues == SongCues()
+    assert not any(request["plan"]["song_cues"].values())
 
 
 def test_the_film_cuts_on_the_confirmed_scores_beats(tmp_path, monkeypatch):
@@ -287,6 +316,7 @@ def test_the_film_cuts_on_the_confirmed_scores_beats(tmp_path, monkeypatch):
     ],
     ids=["downbeat-unconfirmed", "no-bars", "map-of-another-song", "no-map"],
 )
+@pytest.mark.usefixtures("effects_on")
 def test_a_song_without_a_trustworthy_bar_map_gives_no_bar_lines(tmp_path, monkeypatch, written):
     track = _click_track(tmp_path / "song.wav")
     if written is not None:
@@ -303,6 +333,7 @@ def test_a_song_without_a_trustworthy_bar_map_gives_no_bar_lines(tmp_path, monke
         '{"audio": "song.wav", "map": {"sections": [{"confirmed": true}]}}',
     ],
 )
+@pytest.mark.usefixtures("effects_on")
 def test_an_unreadable_map_costs_only_the_bar_lines(tmp_path, monkeypatch, content):
     track = _click_track(tmp_path / "song.wav")
     (tmp_path / "song_map_v0.json").write_text(content, encoding="utf-8")
@@ -342,6 +373,7 @@ def test_the_confirmed_chorus_near_the_plan_is_the_peak(tmp_path):
     ],
     ids=["chorus found", "chorus not found for sure"],
 )
+@pytest.mark.usefixtures("effects_on")
 def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
     tmp_path, monkeypatch, sure, cues
 ):
@@ -367,6 +399,7 @@ def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
     assert music.cues == cues
 
 
+@pytest.mark.usefixtures("effects_on")
 def test_the_render_gets_the_quiet_stretches_and_only_confirmed_choruses(tmp_path, monkeypatch):
     from immich_memories.audio.song_map import note_quiet
 
@@ -389,6 +422,7 @@ def test_the_render_gets_the_quiet_stretches_and_only_confirmed_choruses(tmp_pat
     assert cues.chorus == ((18.0, 24.0),)
 
 
+@pytest.mark.usefixtures("effects_on")
 def test_a_long_song_gives_both_renderers_the_first_hundred_stretches_of_each_kind(
     tmp_path, monkeypatch
 ):

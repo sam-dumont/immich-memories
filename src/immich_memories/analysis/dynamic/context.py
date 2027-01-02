@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from immich_memories.analysis.dynamic.cost import Level
+    from immich_memories.processing.render_worker_abilities import WorkerAbilities
     from immich_memories.route_map.stretches import Surfaces
     from immich_memories.timeperiod import DateRange
     from immich_memories.tracks.line import Line
@@ -49,6 +50,7 @@ class FilmContext:
     target_seconds: float = 0.0
     maps_can_follow: Callable[[], bool] | None = None
     can_tilt_map: Callable[[], bool] | None = None
+    worker: WorkerAbilities | None = None
 
     @property
     def may_grow(self) -> float:
@@ -61,6 +63,8 @@ class FilmContext:
     def may_have(self, effect: str) -> bool:
         """Whether an effect takes no more than the film's effects may, at its size."""
         in_4k = self.canvas is not None and is_4k(self.canvas)
+        if self.worker and not self.worker.draws(effect):
+            return False
         if self.ceiling and level_of(effect, in_4k=in_4k) > self.ceiling():
             return False
         return effect != ROUTE_TILTED or self.can_tilt_map is None or self.can_tilt_map()

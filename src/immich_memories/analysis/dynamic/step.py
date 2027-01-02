@@ -64,7 +64,12 @@ from immich_memories.analysis.dynamic.unready import is_ready
 from immich_memories.analysis.structure.group_material import SCENERY, THEMES, GroupMaterial
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import BURST, ONE_PERSON
-from immich_memories.processing.render_worker_abilities import draws_effects, say_it_draws_none
+from immich_memories.processing.render_worker_abilities import (
+    WorkerAbilities,
+    draws_effects,
+    say_it_draws_none,
+    worker_abilities,
+)
 from immich_memories.route_map.facts import surfaces_along
 
 if TYPE_CHECKING:
@@ -148,6 +153,7 @@ class DynamicStep:
     # time, and the subjects get what is left.
     first: tuple[UnitMaker, ...] = ()
     budget: Callable[[SettledCut], RenderBudget] | None = None
+    worker: WorkerAbilities | None = None
 
     @property
     def extra_pictures(self) -> tuple[str, ...] | None:
@@ -207,6 +213,8 @@ class DynamicStep:
     ) -> _Planned:
         """What these makers add to the units the film already has."""
         film = fit_units(cut, kept, PLANNED_BEAT_SECONDS)
+        initial = kept
+        offered: list[Unit] = []
         failed = left_out = 0
         for maker in makers:
             try:
@@ -216,11 +224,8 @@ class DynamicStep:
                     remaining = max(0.0, film.most_extra - film.extra)
                     known = replace(cut, may_grow=min(cut.may_grow, remaining))
                 made = self._made(maker, known, kept)
-                film = (
-                    budget.fit(cut, kept, made)
-                    if budget
-                    else fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
-                )
+                film = fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
+                offered.extend(made)
             except Exception:  # WHY: a maker with a bug costs the film its own units, no more
                 logger.debug("A maker of effects failed", exc_info=True)
                 failed += 1
@@ -231,6 +236,13 @@ class DynamicStep:
                 logger.info("%d joins gave way to a group with both their shots", swallowed)
             left_out += film.left_out - swallowed
             kept = [unit for unit in (*kept, *made) if unit in stand]
+        # Only now do we know what later makers can add. A cheap group from the
+        # last maker may show more new pictures than the first maker's offer.
+        if budget and not budget.fits(film, cut):
+            film = budget.fit(cut, initial, offered)
+            stand = [replace(row.unit, beats=None) for row in film.effects]
+            kept = [unit for unit in (*initial, *offered) if unit in stand]
+            left_out = film.left_out
         return _Planned(film, kept, left_out, failed)
 
     def _passages(
@@ -247,7 +259,7 @@ class DynamicStep:
             )
             if budget and units:
                 trial = fit_units(arranged(cut, passages), [*kept, *units], PLANNED_BEAT_SECONDS)
-                if not budget.fits(trial):
+                if not budget.fits(trial, cut):
                     return (), ()
             return passages, units
         except Exception:  # WHY: a film without passages runs by date, as it does with none found
@@ -271,6 +283,8 @@ class DynamicStep:
         ]
 
     def _drawn_here(self, effect: str | None) -> bool:
+        if self.worker and effect and not self.worker.draws(effect):
+            return False
         return self.ceiling is None or level_of(effect, in_4k=self.in_4k) <= self.ceiling()
 
 
@@ -358,6 +372,7 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
         surfaces=partial(surfaces_along, config=config),
         maps_can_follow=partial(maps_can_follow, config),
         can_tilt_map=cache(lambda: can_tilt_map(config)),
+        worker=worker_abilities(config.render) if config.render.enabled else None,
     )
 
     def built(builders: Iterable[MakerBuilder]) -> tuple[UnitMaker, ...]:
@@ -368,9 +383,8 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
         film_seed(film),
         built(_MAKERS),
         first=built(_FIRST),
-        budget=partial(budget_for, config, film.canvas)
-        if config.effects.level == "auto" and not config.render.enabled
-        else None,
+        worker=film.worker,
+        budget=partial(budget_for, config, film.canvas) if config.effects.level == "auto" else None,
         ceiling=most,
         orientation=film.orientation,
         may_grow=film.may_grow,
