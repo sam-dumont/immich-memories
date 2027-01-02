@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from immich_memories.tracks.activity import kind_of_travel
+from immich_memories.tracks.activity import kind_of_travel, stated_kind
 from immich_memories.tracks.measuring import Source, way_of
 from immich_memories.tracks.moving import device_timer, top_speed
 from immich_memories.tracks.reading import Recording, TrackKind, TrackProblem
@@ -139,7 +139,9 @@ def _span(recording: Recording) -> Span:
     kmh = line.metres / max(line.seconds, 1.0) * 3.6
     kind = kind_of_travel((recording.sport, recording.detail), kmh)
     way = way_of(line, walked=kind is SportFamily.FOOT, total=recording.totals.metres)
-    limit = TOP_KMH.get(kind)
+    # A drive home can raise the average enough to hide the original sport on the map.
+    sport = stated_kind(recording.sport) or stated_kind(recording.detail) or kind
+    limit = TOP_KMH.get(sport)
     too_fast = limit is not None and (top_speed(line) or 0.0) * 3.6 > limit
     timer = recording.totals.seconds if recording.chronological else None
     farthest = int(line.metres_from(line.latitudes[0], line.longitudes[0]).argmax())

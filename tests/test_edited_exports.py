@@ -599,6 +599,21 @@ def test_a_single_video_can_show_a_fixed_display_across_its_own_samples(tmp_path
     assert [c["asset_id"] for c in run.carriers] == ["still"]
 
 
+@pytest.mark.parametrize("axis", [0, 1])
+def test_bright_texture_that_moves_with_the_camera_is_not_a_display(axis):
+    import numpy as np
+
+    from immich_memories.analysis.corpus.video_displays import fixed_display
+
+    rng = np.random.default_rng(42)
+    scene = rng.integers(30, 160, (324, 576), dtype=np.uint8)
+    for x in (100, 300):
+        flecks = rng.random((32, 32)) < 0.4
+        scene[100:196, x : x + 96][flecks.repeat(3, 0).repeat(3, 1)] = 235
+
+    assert not fixed_display([np.roll(scene, step, axis) for step in range(3)])
+
+
 def test_a_star_and_an_include_keep_their_own_views_beside_an_outside_photo():
     assert _display_cut(
         [

@@ -36,9 +36,10 @@ _DAY = datetime(2031, 1, 1, 12, tzinfo=UTC)
 def _pictures(root, orientation, transfer):
     rng = np.random.default_rng(42)
     # A red photo and a green one a minute apart are the only pair of the opposite shape.
-    for n, minute in enumerate((-180, -120, -60, 0, 1, 60, 120, 180, 240)):
+    # Eight pictures leave the pair its time. A ninth could fill a closing wall.
+    for n, minute in enumerate((-180, -120, -60, 0, 1, 60, 120, 180)):
         key = f"picture-{n}"
-        video = n == 8 and transfer == HLG
+        video = n == 7 and transfer == HLG
         wide = (orientation == "landscape") != (n in (3, 4))
         width, height = (1200, 900) if wide else (900, 1200)
         if video:
@@ -68,7 +69,7 @@ def _pictures(root, orientation, transfer):
             height=height,
             source_id=key,
             source_file=str(path),
-            is_favorite=n in (3, 8),
+            is_favorite=n in (3, 7),
         )
 
 

@@ -11,11 +11,12 @@ import logging
 import re
 import time
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from operator import itemgetter
 from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 import httpx
 from babel.languages import get_official_languages
@@ -51,7 +52,14 @@ from immich_memories.analysis.events.signs import SignPicture, shows_an_event
 from immich_memories.analysis.events.sport import captions_of, sport_shown
 from immich_memories.analysis.events.start_signs import StartSign, places_on_start_signs
 from immich_memories.analysis.events.venues import recorded_venue, signed_venue, venue_fallback
-from immich_memories.analysis.events.words import SMALL_WORDS, is_town, plain, town_words, words_of
+from immich_memories.analysis.events.words import (
+    SMALL_WORDS,
+    is_town,
+    plain,
+    town_spellings,
+    town_words,
+    words_of,
+)
 from immich_memories.analysis.places.home_radius import home_of
 from immich_memories.analysis.places.names import shown_city
 from immich_memories.analysis.preparation.document_ocr import document_ocr_port
@@ -246,6 +254,23 @@ def _work_out(
     _name_groups(groups, signs, assets, config, store, lookup)
 
 
+def _previous_findings(
+    store: Store, groups: Sequence[Group]
+) -> Iterator[tuple[Group, Event | None]]:
+    """Resolve the old links before a new reading can change them. Outings split from one
+    earlier result keep its search wait, but only one can write back to the original row."""
+    ordered = sorted(groups, key=lambda group: -group.evidence)
+    previous = [event_of(store, g.asset_ids, g.span, g.place) for g in ordered]
+    shared = Counter(event.id for event in previous if event)
+    used: set[str] = set()
+    for group, known in zip(ordered, previous, strict=True):
+        if known and shared[known.id] > 1 and known.source != "owner":
+            key = uuid4().hex if known.id in used else known.id
+            used.add(known.id)
+            known = replace(known, id=key, starts_at=group.span[0], ends_at=group.span[1])
+        yield group, known
+
+
 def _name_groups(
     groups: Sequence[Group],
     signs: _Signs,
@@ -263,12 +288,11 @@ def _name_groups(
         return reader(key) if reader and signs.is_the_households(assets[key]) else ()
 
     # The outings with the most pictures of an event first: they are the ones worth a search.
-    for group in sorted(groups, key=lambda group: -group.evidence):
+    for group, known in _previous_findings(store, groups):
         # An outing worked out a moment ago may have named a festival's other day.
         if around := festival_around(store, group.span, group.place):
             join(store, around, group.asset_ids, group.span)
             continue
-        known = event_of(store, group.asset_ids, group.span, group.place)
         # Resolve public query fields before the second reading. No new words leave here.
         if reader and group.evidence:
             group = replace(group, signs=read_banners(group.signs, read))
@@ -437,7 +461,11 @@ class _Home:
     def may_be_named(self, name: str, at: tuple[float, float]) -> bool:
         """Exclude home by position and by every spelling of its names."""
         names = {self.town or "", *self.other_names}
-        if self.distance(at) <= _HOME_DEGREES or name in names:
+        if self.distance(at) <= _HOME_DEGREES:
+            return False
+        # The sign reader ignores short words, even when one is the whole town name.
+        spellings = town_spellings(name.strip())
+        if any(spellings & town_spellings(town.strip()) for town in names):
             return False
         called_home = town_words(names)
         return not any(is_town(word, called_home) for word in town_words({name}))

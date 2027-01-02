@@ -72,6 +72,19 @@ def test_five_fast_minutes_in_the_middle_of_an_outing(sport, usual, fast, source
     assert span.length_by is source
 
 
+def test_a_drive_home_cannot_make_a_running_recording_trustworthy_again():
+    # The five-minute drive takes the average above the 25 km/h limit for a run.
+    run = ride(hours=20 / 60, kmh=10)
+    last = run[-1]
+    drive = ride(start=last.time, lat=last.lat, hours=5 / 60, kmh=90)
+    data = gpx(run + drive[1:], sport="running", metres=10_833, seconds=1500)
+
+    _, recordings = read_track(data)
+    (span,) = spans_of(recordings)
+
+    assert span.length_by is Source.DOUBTFUL
+
+
 @pytest.mark.parametrize("kind", [TrackKind.GPX, TrackKind.TCX])
 def test_names_are_gone_before_a_reader_sees_the_file(kind, monkeypatch):
     """The libraries would keep them; they get a document that no longer has them."""

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import random
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from operator import itemgetter
 
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.group_choice import Layout, layouts, shape_of_film
 from immich_memories.analysis.dynamic.group_looks import Looks
+from immich_memories.analysis.dynamic.group_places import without_a_place
 from immich_memories.analysis.dynamic.group_times import COMES, OPENS, SHOWN, group_times
 from immich_memories.analysis.dynamic.units import GROUP, Need, Picture, Unit
 from immich_memories.processing import memory_budget
@@ -44,9 +45,40 @@ class ClosingCollage:
             for grid in grids(WALL, self.frame, layout.cells)
             if grid.pictures <= shots + len(cut.material.extras)
         ]
-        whole = [pair for pair in sizes if pair[0] >= shots]
-        count, layout = min(whole, key=itemgetter(0)) if whole else max(sizes, key=itemgetter(0))
-        yield _wall(cut, count, layout, look, rng)
+        largest = min((count for count, _ in sizes if count >= shots), default=shots)
+        for count, layout in sorted(sizes, key=itemgetter(0), reverse=True):
+            if count > largest:
+                continue
+            if wall := _placed(cut, _wall(cut, count, layout, look, rng)):
+                yield wall
+                return
+
+
+def _placed(cut: SettledCut, unit: Unit) -> Unit | None:
+    """Replace only the tiles that would crop faces or enlarge a picture too far."""
+    repeated = unit.repeated
+    earlier = (
+        Picture(shot.asset_id, "extra", options={"again": True})
+        for shot in cut.shots[:-1]
+        if shot.asset_id not in repeated
+    )
+    fillers = (
+        Picture(row.asset_id, "extra", taken_at=row.taken.isoformat())
+        for row in cut.material.extras[len(unit.added) :]
+    )
+    rows = list(unit.pictures)
+    while lost := without_a_place(unit, cut):
+        if unit.key in lost:
+            return None
+        for n, row in enumerate(rows):
+            if row.asset_id not in lost:
+                continue
+            other = next(earlier if row.options.get("again") else fillers, None)
+            if other is None:
+                return None
+            rows[n] = replace(other, enters=row.enters)
+        unit = replace(unit, pictures=tuple(rows))
+    return unit
 
 
 def _wall(cut: SettledCut, count: int, layout: Layout, look: dict, rng: random.Random) -> Unit:

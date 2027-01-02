@@ -705,18 +705,21 @@ def test_a_page_is_its_title_and_text():
 
 
 @pytest.mark.parametrize(
-    "town,caption,sign,at_home,search",
+    "home,town,caption,sign,at_home,search",
     [
-        ("Nextdoor", "Runner with start number 714", "", False, True),
-        ("Nextdoor", "", "SHOP", False, False),
-        ("Mossburg", "Runner with start number 714", "", False, False),
-        ("Mossbourg", "Runner with start number 714", "", False, False),
-        ("Nextdoor", "Runner with start number 714", "", True, False),
-        ("Nextdoor", "Runners at the start line", "MOSSBURG NEXTDOOR", False, True),
+        ("Mossburg", "Nextdoor", "Runner with start number 714", "", False, True),
+        ("Mossburg", "Nextdoor", "", "SHOP", False, False),
+        ("Mossburg", "Mossburg", "Runner with start number 714", "", False, False),
+        ("Mossburg", "Mossbourg", "Runner with start number 714", "", False, False),
+        ("Nûx", "Nux", "Runner with start number 714", "", False, False),
+        ("Nux", "NUX", "Runner with start number 714", "", False, False),
+        ("Nûx", "Nextdoor", "Runner with start number 714", "", False, True),
+        ("Mossburg", "Nextdoor", "Runner with start number 714", "", True, False),
+        ("Mossburg", "Nextdoor", "Runners at the start line", "MOSSBURG NEXTDOOR", False, True),
     ],
 )
 def test_search_a_race_in_the_next_town(
-    tmp_path, monkeypatch, town, caption, sign, at_home, search
+    tmp_path, monkeypatch, home, town, caption, sign, at_home, search
 ):
     from immich_memories.analysis.events import film
     from immich_memories.analysis.events.recognise import Lookup
@@ -739,7 +742,7 @@ def test_search_a_race_in_the_next_town(
     immich.search_places.side_effect = lambda name: [
         Place(name=name.capitalize(), latitude=nearby[0], longitude=nearby[1])
     ]
-    monkeypatch.setattr(film, "home_town", lambda _: "Mossburg")
+    monkeypatch.setattr(film, "home_town", lambda _: home)
     # WHY: capture both the lookup and the exact questions the search site would receive.
     asked: list[Outing] = []
     monkeypatch.setattr(film, "_lookup_for", lambda *_: Lookup("test", asked.append))
@@ -793,6 +796,30 @@ def test_an_article_can_use_immichs_town_name_without_sending_it(tmp_path, monke
     shown = title(store, cfg, immich, pictures)
     assert site.asked and all("Allée de la Tour" in q and "Torendreef" not in q for q in site.asked)
     assert shown == "Lintklassiek · 2024"
+
+
+def test_a_later_outing_cannot_erase_the_race_name_when_an_old_group_splits(tmp_path):
+    from tests.store.test_event_names import START, banners, picture, race, title
+
+    cfg = Config()
+    cfg.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+    store = open_store(cfg)
+    runners = race()
+    later = [picture("later", 330), picture("dinner", 345)]
+    pictures = runners + later
+    start = START.replace(tzinfo=None)
+    span = start, start + timedelta(minutes=345)
+    old = Event(*span, searched_at=now_db(), searches=1)
+    ids = [asset.id for asset in pictures]
+    join(store, keep_event(store, old), ids, span)
+    immich = banners("race-00", "race-04", "race-08")
+
+    assert title(store, cfg, immich, pictures) == "Oakford Trail · 2024"
+    found = events_by_picture(store, ids)
+    assert found["race-00"].id != found["later"].id
+    assert found["later"].searches == 1
+    assert title(store, cfg, immich, later) is None
+    assert title(store, cfg, immich, runners) == "Oakford Trail · 2024"
 
 
 def test_a_busy_day_is_named_even_when_only_odd_pictures_carry_the_name(tmp_path):

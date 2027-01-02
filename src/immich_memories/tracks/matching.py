@@ -386,17 +386,20 @@ def _placed(recorded: Recorded, lines: list[Line], film: Film) -> _Outing | NotU
     difference, line = 0.0, Line.joined(lines)
     during = film.pictures.during(line.start, line.end)
     along = pictures_along(line, during)
-    if not along and (found := clock_difference(line, film.pictures, film.is_own)) is not None:
-        difference, line = found, line.shifted(found)
+    if not along:
+        difference = clock_difference(line, film.pictures, film.is_own) or 0.0
+    # A warm-up can settle the camera clock, but only the retained route can confirm the outing.
+    event_parts = film.is_one_event and len(lines) > 1
+    if event_parts:
+        recorded, lines = _event_recording(recorded, lines)
+    if difference or event_parts:
+        line = Line.joined(lines).shifted(difference)
         during = film.pictures.during(line.start, line.end)
         along = pictures_along(line, during)
     if not film.covers(line.start, line.end):
         return NotUsed.NO_PICTURES
     if not along and (refused := _unconfirmed(line, during, film)) is not None:
         return refused
-    if film.is_one_event and len(lines) > 1:
-        recorded, lines = _event_recording(recorded, lines)
-        line = Line.joined(lines).shifted(difference)
     days = film.days_of(line.start, line.end)
     used = tuple(
         UsedTrack(stretch.track.id, own.shifted(difference), difference, days[0])

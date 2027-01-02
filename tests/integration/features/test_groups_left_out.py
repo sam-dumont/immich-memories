@@ -29,8 +29,13 @@ pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
 # An install that reads dates and places only, not even with the small checks on the processor.
 _NOTHING_READ = """
+from immich_memories.analysis.dynamic import step
 from immich_memories.config import tiers
 tiers.TIERS["basic"][tiers._PREPARATION] = "metadata_only"
+# WHY: the split and closing wall can use the cut alone. This film checks groups that add pictures.
+step._MAKERS = tuple(
+    make for make in step._MAKERS if make not in (step.split_pair, step.closing_collage)
+)
 """
 
 
@@ -115,8 +120,8 @@ def test_without_the_memory_for_a_group_the_film_is_made_of_plain_shots(
     small = """
 from immich_memories.processing import memory_budget as budgets
 budgets.memory_budget = lambda *_root: budgets.MemoryBudget(2 * 2**30, "container limit")
-from immich_memories.analysis.dynamic import many_pictures
-many_pictures.memory_budget = budgets.memory_budget
+from immich_memories.analysis.dynamic import many_pictures, split_pair
+many_pictures.memory_budget = split_pair.memory_budget = budgets.memory_budget
 """
     with slice_library(tmp_path, fake_immich) as server:
         made = make_film(

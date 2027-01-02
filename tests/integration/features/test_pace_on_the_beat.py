@@ -1,6 +1,7 @@
 """Time the shots in the finished film, including the pass that cuts to the music."""
 
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +20,14 @@ from tests.integration.features.hdr_films import (
     assert_standard,
     frames_of,
 )
-from tests.integration.features.real_editor import generate, home_on, library_with_held
+from tests.integration.features.real_editor import (
+    _REAL_EDITOR,
+    generate,
+    home_on,
+    library_with_held,
+    run,
+)
+from tests.integration.features.scripted_preparation import NO_GROUPS
 from tests.panning_video import pan_video
 
 pytestmark = [
@@ -91,7 +99,7 @@ def test_the_film_quickens_then_settles_on_the_beat(
         *("--duration", "60", "--orientation", orientation, "--transition", "smart"),
         *("--music", str(song), "--quiet"),
     )
-    # Smart joins without overlap give the photos a plan with no other effects.
+    # Keep each photo on its own screen so its colour measures its length to the frame.
     env = outbound_trap.env() | {
         "IMMICH_MEMORIES_TITLE_SCREENS__ENABLED": "false",
         "IMMICH_MEMORIES_DEFAULTS__TRANSITION_DURATION": "0",
@@ -100,7 +108,7 @@ def test_the_film_quickens_then_settles_on_the_beat(
         env |= HDR_OUTPUT
     with library_with_held(tmp_path / "immich", fake_immich, pictures) as server:
         home = home_on(tmp_path / "on", server, env | {"IMMICH_MEMORIES_EFFECTS__LEVEL": "light"})
-        made = generate(home, *args)
+        made = generate(home, *args, runner=partial(run, child=NO_GROUPS + _REAL_EDITOR))
         if transfer == STANDARD and orientation == "landscape":
             home = home_on(
                 tmp_path / "off", server, env | {"IMMICH_MEMORIES_EFFECTS__LEVEL": "off"}

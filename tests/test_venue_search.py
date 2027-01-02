@@ -375,6 +375,21 @@ def test_an_article_can_give_the_sport_apart_from_the_name():
     assert (found.name, found.page) == ("Roues Libres", "https://race.example")
 
 
+@pytest.mark.parametrize(
+    "deadline",
+    ["Registration closes", "Fin des inscriptions", "Inschrijvingen sluiten", "Anmeldeschluss"],
+)
+def test_an_articles_registration_deadline_is_not_another_race(deadline):
+    page = (
+        "Roues Libres\n"
+        "Roues Libres returns to Oakford on 12 May 2024.\n"
+        "The cycling race covers 21 km.\n"
+        f"{deadline} 1 May 2024.\n"
+        "Roues Libres starts at the station."
+    )
+    assert _article(page).course_metres == (21000,)
+
+
 def test_one_cyclist_in_an_article_about_a_car_rally_cannot_prove_a_ride():
     page = (
         "Roues Libres\n"
@@ -384,6 +399,20 @@ def test_one_cyclist_in_an_article_about_a_car_rally_cannot_prove_a_ride():
         "Le 14 mai 2023, Roues Libres partait du parc."
     )
     assert _article(page).page is None
+
+
+@pytest.mark.parametrize(
+    ("day", "url", "courses"), [(19, None, ()), (12, "https://race.example", (21000,))]
+)
+def test_a_repeated_heading_cannot_borrow_a_neighbours_date_or_course(day, url, courses):
+    page = (
+        "Roues Libres\n"
+        f"Roues Libres · vélo · Oakford · {day} mai 2024 · 21 km\n"
+        "Roues Libres programme\n"
+        "Lac Bleu · vélo · Oakford · 12 mai 2024 · 50 km"
+    )
+    found = _article(page)
+    assert (found.page, found.course_metres) == (url, courses)
 
 
 @pytest.mark.parametrize(
@@ -414,6 +443,17 @@ def test_an_article_only_offers_distances_from_this_edition(past):
         f"{past}, le parcours de Roues Libres faisait 50 km."
     )
     assert _article(page).course_metres == (21000,)
+
+
+@pytest.mark.parametrize("past", ["Le 14 mai 2023", "En 2023"])
+def test_last_years_ride_cannot_prove_this_years_sport(past):
+    page = (
+        "Roues Libres\n"
+        "Roues Libres revient à Oakford le 12 mai 2024.\n"
+        "Cette année, Roues Libres propose une randonnée.\n"
+        f"{past}, Roues Libres proposait une course cycliste à vélo."
+    )
+    assert _article(page).page is None
 
 
 @pytest.mark.parametrize("heading", ["Résultats", "Roues Libres et autres résultats"])

@@ -437,12 +437,19 @@ def _is_article(text: str, name: str, heading: str) -> bool:
     return titled and sum(label in line for line in body.splitlines()) >= 2
 
 
+_DEADLINE = re.compile(
+    r"^(?:registration closes|fin des inscriptions|cloture des inscriptions"
+    r"|inschrijvingen sluiten|anmeldeschluss)\b"
+)
+
+
 def _this_edition(text: str, year: int) -> str:
-    """An article's own lines, without those that tell of another year."""
+    """A registration deadline and last year's race cannot date this edition."""
     return "\n".join(
         line
-        for line in text.splitlines()
-        if all(said == str(year) for said in re.findall(r"\b20\d\d\b", line))
+        for line in _ENTRY_BREAK.split(text)
+        if not _DEADLINE.match(line.strip())
+        and all(said == str(year) for said in re.findall(r"\b20\d\d\b", line))
     )
 
 
@@ -486,11 +493,14 @@ def _details(entry: str, name: str) -> str:
     return "\n".join(keep)
 
 
+def _separate_sessions(lines: Sequence[str]) -> bool:
+    return sum(1 for line in lines for _ in sessions(line)) >= 2
+
+
 def _calendar_rows(text: str, names: Sequence[str]) -> Iterable[tuple[str, Sequence[str]]]:
     """Dates of other meetings and past editions cannot prove this one."""
     lines = _ENTRY_BREAK.split(text)
-    dated = sum(1 for line in lines for _ in sessions(line))
-    if dated < 2 and sum(plain(name) in text for name in names) <= 1:
+    if not _separate_sessions(lines) and sum(plain(name) in text for name in names) <= 1:
         yield text, names
         return
     for i, line in enumerate(lines):
@@ -513,16 +523,19 @@ def _entries(
         return
     here = tuple(s for town in (*outing.towns, *outing.also_called) for s in town_spellings(town))
     day = outing.start.date()
+    edition = _this_edition(text, day.year)
     for name in names:
         if (
             outing.sport
             and _is_article(text, name, heading)
-            and _told_sport(text, outing)
-            and proves(text, name=name, day=day, places=here)
+            and not _separate_sessions(_ENTRY_BREAK.split(edition))
+            and _told_sport(edition, outing)
+            and proves(edition, name=name, day=day, places=here)
         ):
-            yield name, _this_edition(text, day.year)
+            yield name, edition
             return
     for entry, candidates in _calendar_rows(text, names):
+        entry = _this_edition(entry, day.year)
         for name in candidates:
             if _right_sport(entry, name, outing, heading) and proves(
                 entry, name=name, day=outing.start.date(), places=outing.towns

@@ -27,10 +27,11 @@ from tests.integration.features.film_slice import (
 # WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
 _ONLY = """
 from immich_memories.analysis.dynamic import many_pictures, step
-# The split and closing wall have their own film tests outside the rotation pinned here.
-step._MAKERS = tuple(
-    make for make in step._MAKERS if make not in (step.split_pair, step.closing_collage)
+# Other group makers have their own films and can take this group's photo or time.
+_other_groups = (
+    step.split_pair, step.closing_collage, step.day_run, step.comes_back, step.close_shots,
 )
+step._MAKERS = tuple(make for make in step._MAKERS if make not in _other_groups)
 many_pictures._turns = lambda seed, **_: [[({kind!r},)], [({kind!r},)]]
 """
 
@@ -89,6 +90,9 @@ _IN_FILMS_OF_THEIR_OWN = {
     ROUTE_TILTED,
     ROUTE_ABOVE,
     "speed-ramp",
+    "chain",
+    "live_hold",
+    "parallax",
     "burst",
     "stack",
     "inset_burst",
@@ -109,6 +113,13 @@ def _film_with(kind: str) -> tuple[str, ...]:
     """A film long enough for a group of this kind: a cloud takes nine seconds, which a film of
     one minute has no room for."""
     return (*_FILM, "--duration", "90") if kind == "cloud" else _FILM
+
+
+def _group_level(kind: str, orientation: str) -> dict[str, str]:
+    """The drawing tests need the group even where Auto omits it on a small CPU."""
+    if kind == "inset_run" or (kind == "carousel" and orientation == "square"):
+        return {"IMMICH_MEMORIES_EFFECTS__LEVEL": "medium"}
+    return {}
 
 
 def _only(kind: str, orientation: str = "portrait") -> str:

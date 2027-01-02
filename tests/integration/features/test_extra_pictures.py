@@ -1,6 +1,6 @@
 """Groups with extra pictures, from the search beside a real film to its finished file.
 
-No effect of this version makes one, so the child gets a throwaway maker and drawer: a group is
+The child gets a simple maker and drawer so the test knows exactly when each photo appears. A group is
 one photo of the film and one extra picture that comes in over its right half.
 """
 
@@ -31,6 +31,7 @@ from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic import step
 from immich_memories.analysis.dynamic.rules import wall_clock
 from immich_memories.analysis.dynamic.units import Need, Picture, Unit
+from tests.integration.features.film_slice import COLOURS
 
 
 class Groups:
@@ -52,6 +53,8 @@ class Groups:
             # Past a place card on either side, an extra picture would be from another place.
             fits = [
                 row for row in cut.material.extras if row.beside == shot.asset_id
+                # The test reads the two photos by colour. The palette repeats after 24 stills.
+                and COLOURS.get(row.asset_id) != COLOURS.get(shot.asset_id)
                 and not (shot.card and wall_clock(row.taken.isoformat()) < shot.taken_at)
                 and not (ends and wall_clock(row.taken.isoformat()) > shot.taken_at)
             ]
@@ -87,7 +90,7 @@ def halves(asked, clips, studio):
     return replace(clips[0], path=path, duration=asked.seconds)
 
 
-# WHY: no maker or drawer of this version uses extra pictures, and without one nothing asks.
+# WHY: the right half must stay empty until the third beat of every group.
 step._MAKERS = (lambda _film: Groups(),)
 generate_dynamic._DRAWERS = {"halves": halves}
 """

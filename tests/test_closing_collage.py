@@ -11,12 +11,15 @@ from immich_memories.analysis.dynamic.closing_collage import closing_collage
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.group_places import without_a_place
 from immich_memories.analysis.dynamic.many_pictures import group_unit
 from immich_memories.analysis.dynamic.render_budget import RenderBudget
 from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.dynamic.step import DynamicStep, production_step
 from immich_memories.analysis.dynamic.units import Picture, plan_from, plan_record
+from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.analysis.runtime.group_counts import count_extra_pictures
+from immich_memories.analysis.structure.group_material import GroupScreen
 from immich_memories.config.loader import Config
 from immich_memories.generate_dynamic import with_dynamic_units
 from immich_memories.operations.candidate_fates import CandidateFates
@@ -27,6 +30,7 @@ from immich_memories.processing.assembly_config import (
     standalone_assembly_encoding_plan,
 )
 from immich_memories.processing.group_grids import SPLIT, WALL
+from immich_memories.processing.group_scene import ScenePicture
 from immich_memories.tracking.timing import collecting
 from tests.integration.features.hdr_films import frames_of
 from tests.render_workers import with_worker
@@ -63,6 +67,67 @@ def test_nine_photos_close_on_one_wall_without_losing_any_shot(tmp_path):
     assert film.sequence[-1].unit == wall
     assert film.extra <= 0.000001
     assert all(seconds >= cut.shortest_photo for seconds in film.lengths.values())
+
+
+def _screen_with_faces_apart(key):
+    # The full photo shows both faces. An upright tile must cut one off.
+    faces = tuple(FaceBox(x, 0.4, x + 0.1, 0.6, named=True) for x in (0.05, 0.85))
+
+    def picture(asset_id, _box):
+        return ScenePicture(4 / 3, faces if asset_id == key else (), key=asset_id)
+
+    return GroupScreen((720, 1280), picture)
+
+
+def test_the_wall_swaps_an_earlier_shot_whose_faces_would_be_cut(tmp_path):
+    cut = _cut(23)
+    step = _step(tmp_path)
+    [first] = step.plan(cut).units
+    wide = first.extra[0]
+    screen = _screen_with_faces_apart(wide)
+    step = replace(step, material=replace(cut.material, screen=screen))
+
+    [wall] = step.plan(cut).units
+
+    assert wide not in wall.repeated
+    assert len(wall.repeated) == len(first.repeated) == 19
+    assert first.repeated - wall.repeated == {wide}
+    assert wall.chosen == first.chosen and wall.beats == first.beats
+    assert step.plan(cut).units == (wall,)
+    assert not without_a_place(wall, replace(cut, material=step.material, beat_seconds=0.6))
+
+
+def test_the_wall_can_use_a_smaller_grid_when_no_shot_can_take_a_place(tmp_path):
+    cut = _cut(12)
+    screen = _screen_with_faces_apart("shot-2")
+    step = replace(_step(tmp_path), material=replace(cut.material, screen=screen))
+
+    [wall] = step.plan(cut).units
+
+    assert len(wall.repeated) == 8 and "shot-2" not in wall.repeated
+    assert wall.chosen == ("shot-11",)
+
+
+@pytest.mark.parametrize(("count", "wide"), [(9, "shot-4"), (23, "shot-22")])
+def test_the_wall_needs_its_last_shot_and_eight_earlier_ones_that_fit(tmp_path, count, wide):
+    cut = _cut(count)
+    screen = _screen_with_faces_apart(wide)
+    step = replace(_step(tmp_path), material=replace(cut.material, screen=screen))
+
+    assert not step.plan(cut).units
+
+
+def test_the_wall_keeps_its_shots_when_a_filler_cannot_be_shown(tmp_path):
+    cut = _film(10, extras_a_day=1)
+    first = cut.material.extras[0].asset_id
+    screen = _screen_with_faces_apart(first)
+    maker = closing_collage(FilmContext(tmp_path, "day", (), orientation="portrait"))
+    step = DynamicStep(cut.seed, (maker,), replace(cut.material, screen=screen))
+
+    [wall] = step.plan(cut).units
+
+    assert len(wall.repeated) == 9
+    assert set(wall.added) == {row.asset_id for row in cut.material.extras[1:3]}
 
 
 @pytest.mark.parametrize("count", [5, 8])

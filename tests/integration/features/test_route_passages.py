@@ -91,7 +91,9 @@ def _check(film: FilmSlice, beats) -> None:
     assert len(line) > 400
     draws_what_it_says(film, ends - 1.8, 270)
     assert np.all(line.min(axis=0) > 20) and np.all(line.max(axis=0) < (1260, 700))
-    assert _names_the_place_beside_the_way(film, ends - 1.8)
+    # The runner passes the town two thirds of the way round. Its name fades before the totals.
+    assert _names_the_place_beside_the_way(film, starts + 7.5)
+    assert not _names_the_place_beside_the_way(film, ends - 1.8)
     # The recording is a phone's, without a total: its length holds up, and is told.
     assert letters_on(film, ends - 1.8) >= 3
 
@@ -179,11 +181,23 @@ def test_a_film_of_an_asked_length_has_a_map_when_there_is_time_for_one(make, se
 @pytest.mark.feature("tracks.route-map")
 def test_the_map_changes_no_shot_and_a_broken_file_or_privacy_mode_has_none(make):
     film, _, _ = make(race_files(), again=False)
+    # Keep the recording in the control. Without it the cut can also include the rest of the day.
+    plain, _, _ = make(
+        race_files(),
+        name="plain",
+        again=False,
+        effects="from immich_memories.analysis.dynamic import step\nstep._FIRST = ()\n",
+    )
     broken, _, _ = make({"private-race.gpx": b"<gpx>"}, name="broken", again=False)
     private, _, _ = make(race_files(), "--privacy-mode", name="private", again=False)
 
     assert maps_of(film)
-    assert shots_of(film) == shots_of(broken)
+    assert not maps_of(plain)
+    assert shots_of(film) == shots_of(plain)
+    race = {picture.asset_id for picture in RACE}
+    assert [key for key in shots_of(film) if key in race] == [
+        key for key in shots_of(broken) if key in race
+    ]
     assert set(shots_of(film)) <= COLOURS.keys()
     assert not maps_of(broken)
     assert not any(private.drawn(unit) for unit in maps_of(private))

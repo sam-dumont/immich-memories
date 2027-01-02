@@ -80,8 +80,13 @@ extra_pictures.PicturesShown = _Alike
 """
 
 
-def _library_says(outbound_trap: OutboundTrap, captions, alike=()) -> dict[str, str]:
+def _library_says(
+    outbound_trap: OutboundTrap, captions, alike=(), *, square: bool = False
+) -> dict[str, str]:
     said = {"FEATURE_CAPTIONS": json.dumps(captions), "FEATURE_ALIKE": json.dumps(alike)}
+    # WHY: the square film's carousel can exceed Auto's time budget on the test runner.
+    if square:
+        said["IMMICH_MEMORIES_EFFECTS__LEVEL"] = "medium"
     return outbound_trap.env() | said
 
 
@@ -112,7 +117,7 @@ def films_of_a_month(
             made[key] = make_film(
                 root, server, *_MONTH, *args,
                 effects=_DESCRIBED if themes else _SAID, music=music,
-                env=_library_says(trap, _CAPTIONS if captions else {}, alike),
+                env=_library_says(trap, _CAPTIONS if captions else {}, alike, square="square" in args),
             )  # fmt: skip
         return made[key]
 

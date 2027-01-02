@@ -24,6 +24,7 @@ from tests.integration.features.group_films import (
     _OVER_THE_SCREEN,
     Film,
     _film_with,
+    _group_level,
     _groups,
     _only,
     _span,
@@ -132,13 +133,16 @@ def films_in_hdr(
                 *(_WHOLE if effect in ("", FADES) else ()),
                 *(("--transition", "crossfade") if effect == FADES else ()),
                 effects=_NOTHING if effect in ("", FADES) else only + (_NEAR if near else ""),
-                env=trap.env() | HDR_OUTPUT | (_TO_WHITE if effect == FADES else {})
+                env=trap.env() | HDR_OUTPUT | _group_level(effect, orientation)
+                | (_TO_WHITE if effect == FADES else {})
                 | (_IN_STANDARD if transfer == STANDARD else {}),
             )  # fmt: skip
         if transfer == STANDARD:
             assert_standard(made[which].film)
         else:
             assert_hdr(made[which].film, transfer)
+        if effect in KINDS_OF_GROUP:
+            assert {unit.effect for unit in _groups(made[which])} == {effect}
         return made[which]
 
     with libraries:

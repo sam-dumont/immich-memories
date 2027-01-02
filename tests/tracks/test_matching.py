@@ -266,6 +266,23 @@ def test_only_the_race_counts(tracks, parts, picture_before, late):
 
 
 @pytest.mark.parametrize(
+    ("race_pictures", "reason"),
+    [(0, "pictures_taken_elsewhere"), (1, "same_outing_recorded_twice")],
+)
+def test_only_pictures_on_the_race_count_against_an_overlapping_run(tracks, race_pictures, reason):
+    warm_up, race = record_parts(tracks, EASY_RIDE, RACE)
+    run = out(10, kmh=10, hour=1, at_km=100)
+    keep(tracks, "run", run, "running")
+    taken = photos(warm_up, 6) + photos(race, race_pictures) + photos(run, 5)
+
+    routes, tally = match_tracks(tracks, replace(film(taken), is_one_event=True))
+
+    (day,) = routes.days
+    assert (day.sport, day.pictures_taken) == (SportFamily.RUN, 5)
+    assert tally.not_used == {reason: 1}
+
+
+@pytest.mark.parametrize(
     ("first", "second", "sport", "one_event"),
     [
         pytest.param((7.5, 5, None), (12, 5.1, None), "hiking", True, id="hike"),
