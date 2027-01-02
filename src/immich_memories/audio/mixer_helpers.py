@@ -21,6 +21,7 @@ from immich_memories.audio.mixer import (
     film_sound_filter,
     get_audio_duration,
     get_video_duration,
+    lift_filter,
     loop_audio_to_duration,
     step_aside_filter,
     step_back,
@@ -223,6 +224,7 @@ def mix_audio_with_4stem_ducking(
             stem_filter = f"{audio_file_source(stem)},atrim=0:{video_duration}"
             stem_filter += f",volume={ducking.music_volume_db}dB"
             stem_filter += step_aside_filter(aside, config.music_beats)
+            stem_filter += lift_filter(config.lift_windows)
             if config.fade_in_seconds > 0:
                 stem_filter += f",afade=t=in:st={config.music_starts_at}:d={config.fade_in_seconds}"
             if config.fade_out_seconds > 0:

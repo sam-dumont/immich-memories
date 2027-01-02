@@ -174,7 +174,26 @@ def build_assembly_settings(
         debug_preserve_intermediates=params.debug_preserve_intermediates,
         privacy_mode=params.privacy_mode,
         certified_content_intervals=certified_intervals,
+        sound_origins=_sound_origins(params, assembly_clips),
     )
+
+
+def _sound_origins(params: GenerationParams, clips: list[AssemblyClip]) -> dict[str, float]:
+    from immich_memories.api.models import AssetType
+    from immich_memories.generate_clips import segment_window
+
+    if not params.config.effects.enabled:
+        return {}
+    starts = {
+        clip.asset.id: segment_window(params, clip)[0]
+        for clip in params.clips
+        if clip.asset.type == AssetType.VIDEO and clip.editorial_live_manifest is None
+    }
+    return {
+        clip.asset_id: starts[clip.asset_id] - clip.input_seek
+        for clip in clips
+        if not clip.is_photo and clip.asset_id in starts
+    }
 
 
 def _film_capabilities(config: Config) -> HWAccelCapabilities:
@@ -660,6 +679,7 @@ def run_music_phase(
     *,
     encoding_plan: EncodingPlan,
     mute_windows: list[tuple[float, float]] | None = None,
+    lift_windows: list[tuple[float, float]] | None = None,
     source: MusicSource = MusicSource.AUTO,
     music: FilmMusic | None = None,
 ) -> MusicPhaseResult:
@@ -676,7 +696,9 @@ def run_music_phase(
     )
 
     if music is not None:
-        return _mix_film_music(params, music, result_path, run_tracker, encoding_plan, mute_windows)
+        return _mix_film_music(
+            params, music, result_path, run_tracker, encoding_plan, mute_windows, lift_windows
+        )
 
     def _report_fn(phase: str, progress: float, msg: str) -> None:
         if params.progress_callback:
@@ -721,6 +743,7 @@ def run_music_phase(
                 params.music_volume,
                 encoding_plan,
                 mute_windows=mute_windows,
+                lift_windows=lift_windows,
                 stems=selection.stems,
                 ending_seconds=_ending_seconds(params),
             )
@@ -750,6 +773,7 @@ def _mix_film_music(
     run_tracker: RunTracker,
     encoding_plan: EncodingPlan,
     mute_windows: list[tuple[float, float]] | None,
+    lift_windows: list[tuple[float, float]] | None,
 ) -> MusicPhaseResult:
     """Mix the music made before the render into the drawn film."""
     from immich_memories.generate_music import MusicPhaseResult, apply_music_file
@@ -768,6 +792,7 @@ def _mix_film_music(
             params.music_volume,
             encoding_plan,
             mute_windows=mute_windows,
+            lift_windows=lift_windows,
             stems=selection.stems,
             ending_seconds=_ending_seconds(params),
             beats=music.beats,

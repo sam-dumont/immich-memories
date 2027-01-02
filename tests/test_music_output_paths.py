@@ -804,6 +804,7 @@ def test_music_phase_passes_exact_encoding_plan_to_publication(tmp_path: Path) -
         params.music_volume,
         plan,
         mute_windows=None,
+        lift_windows=None,
         stems=None,
         ending_seconds=ENDING_SECONDS,
     )

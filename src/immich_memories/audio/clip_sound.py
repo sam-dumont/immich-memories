@@ -13,6 +13,7 @@ import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from statistics import median
 
 import numpy as np
 
@@ -37,6 +38,26 @@ _RATE = 8000
 _BLOCK = 0.02  # seconds
 
 Gap = tuple[float, float]
+
+
+def loud_moments(loudness: Sequence[tuple[float, float]], speech: Sequence[Gap]) -> list[Gap]:
+    """Short runs of loud half-seconds outside speech, on the video's own clock."""
+    from immich_memories.analysis.clips.clip_facts import LOUDNESS_BIN_SECONDS
+
+    if not loudness:
+        return []
+    threshold = median(db for _, db in loudness) + 8
+    runs: list[Gap] = []
+    for at, db in loudness:
+        # The bank places each bin to the millisecond, including a minute heard mid-clip.
+        end = round(at + LOUDNESS_BIN_SECONDS, 3)
+        if db < threshold or any(start < end and stop > at for start, stop in speech):
+            continue
+        if runs and at == runs[-1][1]:
+            runs[-1] = (runs[-1][0], end)
+        else:
+            runs.append((at, end))
+    return [(start, end) for start, end in runs if round(end - start, 3) <= 6]
 
 
 def short_gaps(

@@ -326,6 +326,8 @@ With maps off, a trip uses ordinary title and location cards. The maps are drawn
 
 In **Render**, choose **Automatic**, **No music**, or upload your own MP3, M4A or WAV. **Music volume** changes the mix; the music drops under the clips' own sound. When a clip's own sound is music or singing, the soundtrack steps aside while it can be heard instead of competing with it.
 
+With effects on, the music drops another 6 dB for a sudden loud sound outside speech, like a laugh or a cheer. A door slamming counts too. The app goes by volume alone. The sound has to last half a second to 6 seconds and rise at least 8 dB above the video's median level.
+
 Untick **Keep original audio** to remove all sound recorded in videos and Live Photos, including speech. The film keeps its motion and plays only the soundtrack. With **No music** selected too, it is silent. Original audio stays on by default.
 
 For the same choice on the CLI, add `--no-original-audio` to `generate` or `runs render`:

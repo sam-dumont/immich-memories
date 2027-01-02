@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import math
 import subprocess
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from immich_memories.db import Store
+    from immich_memories.generate import GenerationParams
 
 from immich_memories.audio.audio_decode import audio_timeout
 from immich_memories.audio.film_sound_encode import put_sound_on_film
@@ -18,6 +24,7 @@ from immich_memories.audio.clip_sound import (
     Gap,
     Heard,
     gap_filter,
+    loud_moments,
     short_gaps,
     while_heard,
 )
@@ -101,6 +108,8 @@ class MixConfig:
     mute_windows: list[tuple[float, float]] | None = None
     # The song's beats in the film's seconds, where they are known: it is back on one of them.
     music_beats: tuple[float, ...] = ()
+    # Where the film lets a short loud sound stand out above the song.
+    lift_windows: Sequence[Gap] = ()
 
 
 def get_audio_duration(audio_path: Path) -> float:
@@ -371,7 +380,9 @@ def song_returns_at(fades: float, gone: float, beats: Sequence[float]) -> float:
     return next(on_beat, gone + _RETURN_SECONDS)
 
 
-def step_aside_filter(aside: Sequence[Heard], beats: Sequence[float]) -> str:
+def step_aside_filter(
+    aside: Sequence[Heard], beats: Sequence[float], *, level: float = _ASIDE
+) -> str:
     """The music out of the way of the clips' own music while that is heard, then evenly back.
 
     It leaves as that comes in and returns as it fades, by the same number of dB each moment.
@@ -387,9 +398,21 @@ def step_aside_filter(aside: Sequence[Heard], beats: Sequence[float]) -> str:
         returning = f"({back}-t)/{back - own.fades}"
         steps += (
             f",volume=eval=frame:volume='if(between(t,{own.comes},{back}),"
-            f"pow({_ASIDE},min(1,min({leaving},{returning}))),1)'"
+            f"pow({level},min(1,min({leaving},{returning}))),1)'"
         )
     return steps
+
+
+def lift_filter(windows: Sequence[Gap]) -> str:
+    """Lower the song by 6 dB for each burst. Overlapping fades take it down only once."""
+    heard: list[Heard] = []
+    for start, end in sorted(windows):
+        comes = start - HEARS_AHEAD_SECONDS
+        if heard and comes <= heard[-1].gone:
+            previous = heard.pop()
+            comes, start, end = previous.comes, previous.full, max(previous.fades, end)
+        heard.append(Heard(comes, start, end, end + _RETURN_SECONDS))
+    return step_aside_filter(heard, (), level=0.5)
 
 
 def _build_ducking_filter(
@@ -411,6 +434,7 @@ def _build_ducking_filter(
     music_filter = f"{audio_file_source(music_path)},atrim=0:{video_duration}"
     music_filter += f",volume={ducking.music_volume_db}dB"
     music_filter += step_aside_filter(aside, config.music_beats)
+    music_filter += lift_filter(config.lift_windows)
 
     if config.fade_in_seconds > 0:
         music_filter += f",afade=t=in:st={config.music_starts_at}:d={config.fade_in_seconds}"
@@ -485,3 +509,44 @@ def music_mute_windows(
                 windows.append((start, until))
         start = end
     return [(start / fps, end / fps) for start, end in windows]
+
+
+def _banked_windows(params: GenerationParams, sounds: Collection[str], store: Store) -> dict:
+    from immich_memories.analysis.clips.bound_sample import source_metadata_digest
+    from immich_memories.analysis.clips.clip_facts import facts_producer
+    from immich_memories.store.cut_measurements import banked_motion_residuals
+
+    digests = {
+        clip.asset.id: source_metadata_digest(clip.asset)
+        for clip in params.clips
+        if clip.asset.id in sounds
+    }
+    speech = params.config.speech
+    facts = {}
+    if speech.enabled:
+        producer = facts_producer(json.dumps(speech.model_dump(), sort_keys=True))
+        facts = banked_motion_residuals(store, digests, producer)
+    # The window pass also banks loudness where the speech detector wasn't installed.
+    missing = {key: digest for key, digest in digests.items() if key not in facts}
+    if missing:
+        facts.update(banked_motion_residuals(store, missing, facts_producer("no-speech")))
+    return facts
+
+
+def music_lift_windows(params: GenerationParams, parts: Sequence[dict], store: Store) -> list[Gap]:
+    """Map banked rises onto the finished film, including the trims the renderer made."""
+    if not params.original_audio or not params.config.effects.enabled:
+        return []
+    sounds = {part["key"]: part["sound"] for part in parts if "sound" in part}
+    if not sounds:
+        return []
+    speech = {choice.asset_id: choice.speech for choice in params.editorial_selections}
+    windows = []
+    for key, row in _banked_windows(params, sounds, store).items():
+        source, at, held = sounds[key]
+        words = [*speech.get(key, ()), *row.get("speech", ())]
+        for start, end in loud_moments(row.get("loudness", ()), words):
+            left, right = max(source, start), min(source + held, end)
+            if round(right - left, 3) >= 0.5:
+                windows.append((at + left - source, at + right - source))
+    return sorted(windows)

@@ -190,6 +190,8 @@ class AssemblySettings:
     # included): timeline windows where a clip's own audio is music, so the
     # music phase can step the soundtrack aside (#466).
     music_mute_windows: list[tuple[float, float]] | None = None
+    # Source second at the start of each prepared video file, before the assembly's seek.
+    sound_origins: dict[str, float] = field(default_factory=dict)
     # Recorded there too: when each shot starts in the film and how long it holds.
     shot_times: ShotTimes = field(default_factory=dict)
     # Everything the film plays, in order, each with the join it leaves by (`film_parts`).
@@ -256,6 +258,19 @@ class AssemblySettings:
     requested_duration: float | None = None
     # Unlike other editorial intervals, certified Live motion must play in full.
     certified_live_ids: frozenset[str] = frozenset()
+
+    def note_sound_times(self, clips: list[AssemblyClip]) -> None:
+        """Keep the original and film clocks together for the mixer, also on a worker.
+
+        A title can trim more from the front. A shared screen or a drawn unit (such as a
+        speed ramp) doesn't give us one video playing at its original speed.
+        """
+        for clip, part in zip(clips, self.film_parts, strict=True):
+            origin = self.sound_origins.get(clip.asset_id)
+            if origin is None or clip.cells or clip.moments or clip.has_music or clip.sound_off:
+                continue
+            start, held = self.shot_times[clip.asset_id]
+            part["sound"] = (origin + clip.input_seek, start, held + clip.sound_tail)
 
     @property
     def effective_transition_duration(self) -> float:

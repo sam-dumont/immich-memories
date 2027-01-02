@@ -1193,6 +1193,7 @@ class TestRunMusicPhase:
             0.7,
             encoding_plan,
             mute_windows=None,
+            lift_windows=None,
             stems=None,
             ending_seconds=ENDING_SECONDS,
         )

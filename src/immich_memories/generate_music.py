@@ -837,6 +837,7 @@ def apply_music_file(
     encoding_plan: EncodingPlan,
     mute_windows: list[tuple[float, float]] | None = None,
     *,
+    lift_windows: list[tuple[float, float]] | None = None,
     stems: MusicStems | None = None,
     ending_seconds: float = 0.0,
     beats: tuple[float, ...] = (),
@@ -852,6 +853,7 @@ def apply_music_file(
     mix_config = MixConfig(
         ducking=DuckingConfig(music_volume_db=-20 + (volume * 20), usual_volume_db=0.0),
         mute_windows=mute_windows,
+        lift_windows=lift_windows or (),
         ending_seconds=ending_seconds,
         music_beats=beats,
     )

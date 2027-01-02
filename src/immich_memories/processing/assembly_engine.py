@@ -410,6 +410,7 @@ class AssemblyEngine:
         self.settings.film_parts = film_parts(
             clips, transitions, fade_duration, ctx.target_fps, shown
         )
+        self.settings.note_sound_times(clips)
         plan = self.settings.encoding_plan
         if plan.hdr:
             logger.info("Streaming %s HDR assembly with %s", ctx.hdr_type.upper(), plan.encoder)
@@ -468,6 +469,7 @@ class AssemblyEngine:
         )
         self.settings.shot_times, _ = lay_out([clip], (), 0.0)
         self.settings.film_parts = film_parts([clip], (), 0.0)
+        self.settings.note_sound_times([clip])
         target_resolution = resolve_target_resolution(self.settings, self.prober, [clip])
         effective_plan = self.encoder.encode_single_clip(
             clip,
