@@ -7,6 +7,9 @@ title: tracks
 List, add and scan the GPX, TCX and FIT files the app reads. [Track files](../track-files.md) explains
 what is accepted and where they live.
 
+For [Garmin Connect or Intervals.icu](../track-files.md#check-one-outing), make a new cut with
+`generate --no-render`. The commands on this page only work with local files and mounted folders.
+
 In Docker, run these commands from the installation folder with
 `docker compose exec immich-memories` before `immich-memories`.
 

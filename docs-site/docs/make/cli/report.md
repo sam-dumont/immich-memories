@@ -32,6 +32,11 @@ The report removes credentials, names, places, coordinates, network addresses an
 
 Sentence requests also include a redacted interpretation trace. Captions stay out unless you pass `--include-flagged-captions`. Review those captions before sharing.
 
+For [Garmin Connect and Intervals.icu](../track-files.md#check-one-outing), open the report
+of the run that made the cut. `tracks.sync` says what each service downloaded.
+`tracks.used` and `tracks.not_used` tell you what the cut did with the files.
+A later `runs render` has its own report and skips the download.
+
 ## Say what you thought of a film
 
 After you watched a film, mark what was wrong in it, or nice. The marks stay on the run.
