@@ -22,6 +22,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     SQUARE,
+    STACK,
     STILLS,
     UPRIGHT,
     WALL,
@@ -43,7 +44,7 @@ from tests.test_many_pictures import _film, _planned
 
 CANVASES = {WIDE: (1920.0, 1080.0), SQUARE: (1080.0, 1080.0)}
 BEAT = 0.6
-KINDS = [WALL, MOSAIC, CAROUSEL, CLOUD, LARGE, STILLS, INSET]
+KINDS = [WALL, MOSAIC, CAROUSEL, CLOUD, LARGE, STACK, STILLS, INSET]
 CASES = [
     pytest.param(layout, count, id=f"{frame}-{kind}-{layout.cells}-{count}")
     for frame in CANVASES

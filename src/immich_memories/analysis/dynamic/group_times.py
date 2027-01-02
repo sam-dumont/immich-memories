@@ -18,6 +18,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    STACK,
     STILLS,
     WALL,
 )
@@ -75,6 +76,10 @@ def group_times(kind: str, count: int) -> GroupTimes:
         # Two beats a card, the first one there from the start, and three for the photo alone.
         comes = tuple(2.0 * n for n in range(others))
         return GroupTimes(2.0 * count + 3, 2.0 * count + 3, comes, 2.0 * others, 2.0 * count)
+    if kind == STACK:
+        # A beat per print, then three with the film's photo alone.
+        comes = tuple(float(n) for n in range(others))
+        return GroupTimes(count + 3, count + 3, comes, others, count)
     if kind == LARGE:
         comes = tuple(3.0 + 2 * n for n in range(others))
         return GroupTimes(2.0 * others + 5, 2.0 * others + 5, comes, 2.0)

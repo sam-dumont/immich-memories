@@ -47,6 +47,7 @@ _EFFECTS = frozenset(
         group_grids.WALL,
         group_grids.MOSAIC,
         group_grids.CAROUSEL,
+        group_grids.STACK,
         group_grids.CLOUD,
         group_grids.LARGE,
         group_grids.ONE_PERSON,

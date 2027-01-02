@@ -78,7 +78,7 @@ _BESIDE_LONG_FILMS = _IN_LONG_FILMS | {"large_and_small"}
 # `test_stills_and_insets_in_a_film.py`, and the same in PQ and in HLG. A square film has none of them:
 # no picture has its shape, which quick stills need, and an inset run has no room beside faces there.
 _OVER_THE_SCREEN = {"quick_stills", "inset_run"}
-# These need a person, a recording, a video with a runner or a camera burst.
+# These have their own film tests.
 _IN_FILMS_OF_THEIR_OWN = {
     "one_person",
     "face_run",
@@ -86,6 +86,7 @@ _IN_FILMS_OF_THEIR_OWN = {
     ROUTE_ABOVE,
     "speed-ramp",
     "burst",
+    "stack",
 }
 
 

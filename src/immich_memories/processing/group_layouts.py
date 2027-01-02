@@ -23,6 +23,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    STACK,
     STILLS,
     UPRIGHT,
     WALL,
@@ -41,6 +42,7 @@ from immich_memories.processing.group_scene import (
     ScenePicture,
     TooSmall,
 )
+from immich_memories.processing.group_stack import stack
 from immich_memories.processing.group_wall import wall
 
 __all__ = ["WHOLE_SCREEN", "counted_size", "decoded_box", "lay_out"]
@@ -49,6 +51,7 @@ _LAYOUTS: dict[str, Callable[..., Scene]] = {
     WALL: wall,
     MOSAIC: mosaic,
     CAROUSEL: carousel,
+    STACK: stack,
     CLOUD: cloud,
     LARGE: large_and_small,
     ONE_PERSON: one_person,

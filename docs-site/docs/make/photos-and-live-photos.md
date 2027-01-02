@@ -88,6 +88,7 @@ If your hand moved a bit, the app crops the edges to line up the background. If 
 - **A mosaic** is three leaning columns, 9 or 12 pictures. On a landscape film it has more columns, 8 to 18 pictures, and covers the whole screen. The columns glide in one after another, then the film's photo comes forward and fills the screen.
 - **A cloud**: the film's photo draws back to a print with a white edge, 6 to 8 others come up around it, nearer and further away, and the photo fills the screen again.
 - **A carousel** is a row of 5 to 8 large cards, one after another. The last one is the film's photo, which opens to the full screen.
+- **A stack** turns slowly as 5 to 7 prints land in the middle, one per beat. The extras arrive in the order you took them. The film's photo lands last and fills the screen for 3 beats.
 - **Large and small**: the film's photo moves back to the middle, and 3 or 4 small ones land around it.
 - **One person through time** is 3 to 7 photos of the same person on days at least a week apart, in the same pose. They stand in the same place on the screen, at the same size, while everything around them changes. The first photo stays for two beats, each of the others for one, the last for two.
 - **Faces through time** is up to 60 photos of the same person's face, about eight a second, with the eyes always in the same place on the screen. The last faces stay longer. The last one belongs to a photo of the film, which opens to the whole picture and stands still.

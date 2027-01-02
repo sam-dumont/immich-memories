@@ -39,6 +39,12 @@ def test_the_bench_plays_five_frames_and_holds_the_photo(tmp_path):
     assert measured("burst", bench)["film_seconds"] == pytest.approx(1.7, abs=0.05)
 
 
+def test_the_bench_draws_a_stack_of_seven_prints_in_hdr(tmp_path):
+    files = sorted(effects_bench.PICTURES.glob("*.jpg"))[:7]
+    bench = Bench({path.stem: path for path in files}, (320, 180), True, False, tmp_path)
+    assert measured("stack", bench)["film_seconds"] == pytest.approx(6.0, abs=0.05)
+
+
 @pytest.mark.parametrize("kind", [kind for kind in KINDS if kind != ONE_PERSON])
 def test_a_processor_draws_a_group_in_full_hd_and_leaves_it_out_in_4k(kind):
     # Measured in every shape of film, each of them takes more than a plain photo in a wide HDR one.

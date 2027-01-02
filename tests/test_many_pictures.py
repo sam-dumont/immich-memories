@@ -34,6 +34,7 @@ from immich_memories.processing.group_grids import (
     INSET,
     LARGE,
     MOSAIC,
+    STACK,
     STILLS,
     WALL,
 )
@@ -172,6 +173,14 @@ def test_a_film_with_few_pictures_gets_the_kinds_that_show_few():
         assert {unit.effect for unit in units} <= {STILLS, INSET, LARGE}
 
 
+@pytest.mark.parametrize("count", [4, 5, 6, 7])
+def test_a_stack_needs_at_least_five_pictures_including_the_film_photo(monkeypatch, count):
+    # WHY: let the stack have the first choice at every turn.
+    monkeypatch.setattr(planner, "_turns", lambda *_, **__: [[(STACK,)], [(STACK,)]])
+    groups = _planned(_film(extras_a_day=count - 1))
+    assert {len(unit.pictures) for unit in groups} == ({count} if count >= 5 else set())
+
+
 def _tied(cut: SettledCut, ties: dict[str, tuple[str, ...]]) -> SettledCut:
     return replace(cut, material=replace(cut.material, ties=ties))
 
@@ -267,6 +276,7 @@ _AS_IN_THE_FILM = {
     MOSAIC: (CLOSES, 1, 10, {1, 2, 3}, 13),
     CLOUD: (BOTH, 2, 12, {3, 4, 5}, 15),
     CAROUSEL: (CLOSES, 14, 16, {0, 2, 4, 6, 8, 10, 12}, 19),
+    STACK: (CLOSES, 6, 7, {0, 1, 2, 3, 4, 5}, 10),
     LARGE: (OPENS, 2, None, {3, 5, 7, 9}, 13),
     STILLS: (OPENS, 0, None, {2, 4, 6, 8}, 11),
     INSET: (OPENS, 0, 14, {2, 5, 8, 11}, 14),
@@ -336,7 +346,7 @@ def test_none_leans_like_the_group_before_it_or_comes_like_the_last_of_its_kind(
 
 
 def test_every_group_is_as_full_as_it_can_be_and_has_spare_pictures():
-    counts = {CLOUD: 9, CAROUSEL: 8, STILLS: 5, INSET: 5, LARGE: 5}
+    counts = {CLOUD: 9, CAROUSEL: 8, STACK: 7, STILLS: 5, INSET: 5, LARGE: 5}
     for seed in range(6):
         for unit in _planned(_film(extras_a_day=24, seed=seed)):
             spare = [row for row in unit.pictures if row.options.get(SPARE)]

@@ -18,6 +18,7 @@ from immich_memories.processing.group_grids import (
     LARGE,
     MOSAIC,
     SQUARE,
+    STACK,
     STILLS,
     UPRIGHT,
     WALL,
@@ -38,6 +39,7 @@ _PICTURE = {UPRIGHT: "portrait", WIDE: "landscape"}
 _COUNTS = {
     CLOUD: (9, 8, 7),
     CAROUSEL: (8, 7, 6, 5),
+    STACK: (7, 6, 5),
     STILLS: (5, 4),
     INSET: (5, 4, 3),
     LARGE: (5, 4),

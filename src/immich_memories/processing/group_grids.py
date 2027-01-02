@@ -22,6 +22,7 @@ __all__ = [
     "MOSAIC",
     "ONE_PERSON",
     "SQUARE",
+    "STACK",
     "STILLS",
     "UPRIGHT",
     "WALL",
@@ -36,6 +37,7 @@ __all__ = [
 WALL = "wall"
 MOSAIC = "mosaic"
 CAROUSEL = "carousel"
+STACK = "stack"
 CLOUD = "cloud"
 LARGE = "large_and_small"
 ONE_PERSON = "one_person"
@@ -86,6 +88,7 @@ _IN_GRIDS = (WALL, MOSAIC)
 # that lost pictures.
 _PLACES: dict[str, tuple[int, int]] = {
     CAROUSEL: (4, 8),
+    STACK: (5, 7),
     CLOUD: (5, 10),
     LARGE: (3, 5),
     ONE_PERSON: (3, 7),

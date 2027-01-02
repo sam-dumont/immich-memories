@@ -58,6 +58,7 @@ from immich_memories.processing.group_grids import (
     KINDS,
     LARGE,
     MOSAIC,
+    STACK,
     STILLS,
     UPRIGHT,
     WALL,
@@ -77,7 +78,7 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 # Where that is for the kinds that don't open with it.
-_SHOWN = {MOSAIC: CLOSES, CAROUSEL: CLOSES, CLOUD: BOTH}
+_SHOWN = {MOSAIC: CLOSES, CAROUSEL: CLOSES, STACK: CLOSES, CLOUD: BOTH}
 # How many spare pictures a group has.
 SPARES = 4
 
@@ -105,15 +106,15 @@ _WAYS_TRIED = 12
 # These show their pictures by date and end with the film's photo, or show them all at once, so
 # they may look back. The others go on from their photo: an older picture after it would be a step
 # back in time.
-_LOOK_BACK = frozenset({WALL, MOSAIC, CLOUD, CAROUSEL})
+_LOOK_BACK = frozenset({WALL, MOSAIC, CLOUD, CAROUSEL, STACK})
 # The kinds take turns between two halves, so no two of a kind are ever side by side, whatever
 # pictures there are. Those that look alike are in the same half, and each half has one that is
 # happy with few pictures.
 _HALVES = (
-    ((WALL, MOSAIC, LARGE, INSET), (CLOUD, CAROUSEL, STILLS)),
+    ((WALL, MOSAIC, LARGE, INSET), (CLOUD, CAROUSEL, STACK, STILLS)),
     ((WALL, MOSAIC, CLOUD, STILLS), (CAROUSEL, LARGE, INSET)),
     ((WALL, MOSAIC, CAROUSEL, STILLS), (CLOUD, LARGE, INSET)),
-    ((WALL, MOSAIC, CLOUD, CAROUSEL), (STILLS, LARGE, INSET)),
+    ((WALL, MOSAIC, CLOUD, CAROUSEL, STACK), (STILLS, LARGE, INSET)),
 )
 # Kinds that look alike: none follows another of its family either.
 _FAMILY = {

@@ -11,11 +11,12 @@ import numpy as np
 import pytest
 
 from immich_memories.analysis.facts.subject_framing import FaceBox
-from immich_memories.processing.group_grids import MOSAIC, WALL, Grid, grids, whole_grid
+from immich_memories.processing.group_grids import MOSAIC, WALL, Grid, grids, most_shown, whole_grid
 from immich_memories.processing.group_layouts import lay_out
 from immich_memories.processing.group_mosaic import mosaic
 from immich_memories.processing.group_scene import (
     FacesCut,
+    Ground,
     GroupMoments,
     Scene,
     ScenePicture,
@@ -47,6 +48,66 @@ def _corners(pose) -> np.ndarray:
 
 def _face(x: float, y: float, wide: float = 0.1) -> FaceBox:
     return FaceBox(x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2, named=False)
+
+
+def _stack(seed=1, count=7, canvas=(1080, 1920), *, at_edge=False):
+    rows = [ScenePicture(0.75, (_face(0.5, 0.4),))] * count
+    if at_edge:
+        rows[3] = ScenePicture(0.75, (_face(0.05, 0.5),))
+    photo = full_screen(0, "chosen", rows[0], canvas)
+    moments = GroupMoments(
+        tuple(n * BEAT for n in range(count - 1)),
+        count * BEAT,
+        (count + 3) * BEAT,
+        (count - 1) * BEAT,
+    )
+    return lay_out("stack", canvas, rows, moments, {"seed": seed, "lean": 0.6}, photo)
+
+
+@pytest.mark.parametrize("count", [5, 6, 7])
+@pytest.mark.parametrize("canvas", [(1080, 1920), (1920, 1080)])
+def test_the_stack_turns_one_way_and_opens_onto_the_film_photo(count, canvas):
+    scene = _stack(count=count, canvas=canvas)
+    assert scene.grounds == (Ground(0),)
+    for n in range(count):
+        for at in (0, 0.5, 0.999):
+            top = scene.at((n + at) * BEAT).poses[-1]
+            assert top.index == (n + 1) % count
+            assert top.presence == 1
+            if n < count - 1:
+                assert top.border > 0 and top.shadow
+                assert np.all((_corners(top) >= 0) & (_corners(top) <= canvas))
+    pile = scene.at((count - 1) * BEAT).poses
+    assert len({pose.angle for pose in pile}) == count
+    turns = [scene.at(n * BEAT / 2).poses[0].angle for n in range(2 * (count - 1) + 1)]
+    assert 12 <= abs(turns[-1] - turns[0]) <= 20
+    assert np.diff(turns) == pytest.approx(np.diff(turns)[0])
+    assert scene.alone[0] == pytest.approx(count * BEAT)
+    for at in (count, count + 1, count + 2.99):
+        end = scene.at(at * BEAT)
+        assert end.alone == 1 and end.photo.index == 0
+        assert (end.photo.width, end.photo.height, end.photo.angle) == (*canvas, 0)
+
+
+def test_the_seed_decides_the_turn_and_the_lean_of_each_print():
+    def poses(seed):
+        scene = _stack(seed)
+        return [scene.at(t).poses for t in (0.0, 1.8, 3.6)]
+
+    assert poses(4) == poses(4)
+    assert poses(4) != poses(5)
+    turns = [rows[-1][0].angle - rows[0][0].angle for rows in map(poses, range(8))]
+    assert min(turns) < 0 < max(turns)
+
+
+def test_a_stack_refuses_a_print_whose_frame_would_cover_a_face():
+    with pytest.raises(FacesCut) as cut:
+        _stack(at_edge=True)
+    assert cut.value.indices == (3,)
+
+
+def test_four_pictures_do_not_make_a_stack():
+    assert most_shown("stack", 4) is None
 
 
 @pytest.mark.parametrize(("seed", "seconds"), [(0, 0.1), (1, 0.12)])
