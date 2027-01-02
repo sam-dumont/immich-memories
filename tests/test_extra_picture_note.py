@@ -85,6 +85,19 @@ def test_the_report_gives_no_advice_when_every_fact_is_there():
     assert "extra_pictures" not in _report()
 
 
+def test_report_counts_frames_of_a_burst_once_even_when_a_wall_can_use_one_too():
+    material = _film(extras_a_day=4).material
+    frames = material.extras[:3]
+    record = GroupMaterial(
+        extras=frames[:1], bursts={"shot": frames}, refused={"repeat": (frames[1].asset_id,)}
+    ).as_record()
+    with collecting() as collected:
+        count_extra_pictures(record, None)
+    counts = _report(**collected.diagnostics)["extra_pictures"]
+    assert counts["burst"] == counts["usable"] == 3
+    assert counts["used"] == counts["refused"]["repeat"] == 0
+
+
 def test_why_says_when_a_face_is_used_even_if_it_would_repeat_a_photo_in_a_wall(tmp_path):
     cut = _with(_film(shots=150), _faces(52))
     key = "face-01"

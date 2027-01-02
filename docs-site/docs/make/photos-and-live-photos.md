@@ -78,6 +78,8 @@ How lively a film is, the app reads from its own shots: people posing or an empt
 
 A film leaves most pictures out. Some of them come back as a group, around a photo the film already has: many pictures on one screen, or a few in quick turns.
 
+If you took 5 photos a second apart and the film picked one, the other 4 can count as a burst. The app looks for the same camera make and model, with at most 3 seconds between pictures. It keeps 3 to 5 extra photos per burst, skipping copies, blurry shots and anything the film's privacy checks rule out. In the [report](cli/report.md), `burst` counts those extra photos. A photo that also fits a wall counts once in `usable`.
+
 - **A wall** is a straight grid of 12, 16 or 20 pictures. On a landscape film, one with upright pictures around a wide photo has 9, 17 or 20. It opens on the film's photo, the view pulls back, and the others settle around it. Once in a film, a wall can show the face of whoever is on most of its shots, one from every part of the film's time, around a late photo of them. They are alone on each photo, and a face too dark to know beside their others stays out. Where a part of the time has no face, the wall is smaller, or it isn't there.
 - **A mosaic** is three leaning columns, 9 or 12 pictures. On a landscape film it has more columns, 8 to 18 pictures, and covers the whole screen. The columns glide in one after another, then the film's photo comes forward and fills the screen.
 - **A cloud**: the film's photo draws back to a print with a white edge, 6 to 8 others come up around it, nearer and further away, and the photo fills the screen again.

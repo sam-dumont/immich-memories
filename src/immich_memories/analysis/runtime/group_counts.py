@@ -22,6 +22,8 @@ def count_extra_pictures(found: Mapping[str, Any] | None, plan: DynamicPlan | No
     usable = {row["asset_id"] for row in found["extras"]}
     usable.update(row["asset_id"] for row in found.get("of_themes", ()))
     usable.update(row["asset_id"] for run in runs for row in run.get("pictures", ()))
+    burst = {row["asset_id"] for frames in found.get("bursts", {}).values() for row in frames}
+    usable.update(burst)
     used = {
         row.asset_id
         for unit in (plan.units if plan is not None else ())
@@ -33,4 +35,4 @@ def count_extra_pictures(found: Mapping[str, Any] | None, plan: DynamicPlan | No
         "used": len(used),
         "refused": {reason: len(set(ids) - usable) for reason, ids in found["refused"].items()},
         "not_looked_at": len(set(found["not_looked_at"]) - usable),
-    }
+    } | ({"burst": len(burst)} if burst else {})

@@ -29,7 +29,7 @@ from immich_memories.analysis.structure.extra_pictures import (
 )
 from immich_memories.analysis.structure.group_material import THEMES, GroupMaterial
 from immich_memories.analysis.structure.planner import plan_structure
-from immich_memories.api.models import Person
+from immich_memories.api.models import ExifInfo, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.loader import Config
 from immich_memories.db.tables import head_facts
@@ -280,6 +280,60 @@ def test_the_best_picture_of_a_day_goes_first_and_a_star_before_that(tmp_path, a
 
 def _flag(source, asset_id):
     source.shareability_flags[asset_id] = (FlagRow(asset_id, "never_auto", "", "owner"),)
+
+
+def _burst(tmp_path, count=5):
+    source = library(tmp_path, days=1, pictures=count)
+    keys = next(iter(source.moment_asset_ids.values()))
+    start = source.assets[keys[0]].file_created_at
+    for second, key in enumerate(keys):
+        source.assets[key].file_created_at = start + timedelta(seconds=second)
+        source.assets[key].exif_info = ExifInfo(make="Camera", model="A")
+    return source, [{"asset_id": keys[0], "kind": "still", "seconds": 4}], keys
+
+
+def test_a_burst_keeps_other_views_of_the_scene_without_changing_the_wall_or_cut(tmp_path):
+    source, cut, (shot, *others) = _burst(tmp_path)
+    found = searched(source, cut, scene_print=_all_alike(source, 0.95, {}))
+    assert not found.extras
+    assert cut == [{"asset_id": shot, "kind": "still", "seconds": 4}]
+    assert [row.asset_id for row in found.bursts[shot]] == others
+    saved = GroupMaterial.from_record(found.as_record())
+    assert saved.picture(others[0]) == found.bursts[shot][0]
+
+
+def test_burst_frames_still_pass_the_privacy_and_sharpness_checks(tmp_path):
+    source, cut, (shot, private, doc, person, flagged, soft, weak, *others) = _burst(tmp_path, 9)
+    heads(source, private, venue="bedroom")
+    source.annotations[doc] += " | document=table"
+    source.assets[person].people = [Person(id="excluded")]
+    source = replace(source, case=replace(source.case, excluded_person_ids=("excluded",)))
+    _flag(source, flagged)
+    source.annotations[soft] += " | SOFT (blurry)"
+    source.annotations[weak] += " | DARK"
+    assert [row.asset_id for row in searched(source, cut).bursts[shot]] == [weak, *others]
+
+
+def test_a_burst_skips_copies_and_other_cameras(tmp_path):
+    source, cut, (shot, first, copy, same, other, *rest) = _burst(tmp_path, 7)
+    source.assets[other].exif_info.make = "Another"
+    copies = {copy: first, same: shot}
+    found = beside(source, cut, thumbnail_hash=lambda key: _apart(copies.get(key, key)))
+    assert [row["asset_id"] for row in found["bursts"][shot]] == [first, *rest]
+
+
+def test_two_other_frames_make_no_burst_and_a_record_without_bursts_loads(tmp_path):
+    source, cut, keys = _burst(tmp_path, 4)
+    source.assets[keys[-1]].file_created_at += timedelta(seconds=3)
+    record = beside(source, cut)
+    assert "bursts" not in record
+    assert GroupMaterial.from_record(record).as_record() == record
+
+
+def test_a_long_burst_spreads_five_frames_between_the_ends(tmp_path):
+    source, cut, (*others, shot) = _burst(tmp_path, 10)
+    cut[0]["asset_id"] = shot
+    assert [row.asset_id for row in searched(source, cut).bursts[shot]] == others[::2]
 
 
 def _undescribed(source, asset_id):

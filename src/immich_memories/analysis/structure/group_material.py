@@ -192,6 +192,8 @@ class GroupMaterial:
     # Where a group is shown, to find out if every picture has a place there; None when nobody can
     # tell.
     screen: GroupScreen | None = field(default=None, compare=False, repr=False)
+    # Other frames in capture order, by the photo the film chose.
+    bursts: dict[str, tuple[ExtraPicture, ...]] = field(default_factory=dict)
 
     @property
     def for_themes(self) -> tuple[ExtraPicture, ...]:
@@ -227,7 +229,7 @@ class GroupMaterial:
         """The picture with this id that a group, a theme or a run of the film may show."""
         runs = [run.pictures for run in self.person_runs]
         faces = self.faces.pictures if self.faces else ()
-        every = chain(self.for_themes, *runs, faces)
+        every = chain(self.for_themes, *runs, faces, *self.bursts.values())
         return next((extra for extra in every if extra.asset_id == asset_id), None)
 
     def why_not(self, asset_id: str) -> str | None:
@@ -282,6 +284,7 @@ class GroupMaterial:
             "kinds": dict(self.kinds),
             "themes": [asdict(theme) for theme in self.themes],
             "of_themes": [_row(extra) for extra in self.of_themes],
+            "bursts": {key: [_row(row) for row in frames] for key, frames in self.bursts.items()},
             "person_runs": [
                 {
                     "pictures": [_row(row) for row in run.pictures],
@@ -315,6 +318,10 @@ class GroupMaterial:
             heads={key: _box(box) for key, box in record.get("heads", {}).items()},
             themes=tuple(Theme.from_record(row) for row in record.get("themes", ())),
             of_themes=tuple(ExtraPicture(**_dated(row)) for row in record.get("of_themes", ())),
+            bursts={
+                key: tuple(ExtraPicture(**_dated(row)) for row in frames)
+                for key, frames in record.get("bursts", {}).items()
+            },
             kinds=dict(record.get("kinds", {})),
             alike={key: tuple(others) for key, others in record.get("alike", {}).items()},
         )

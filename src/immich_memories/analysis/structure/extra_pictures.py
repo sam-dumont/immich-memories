@@ -11,10 +11,11 @@ film's days, starred and better pictures first, and what was left is counted.
 from __future__ import annotations
 
 import logging
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from itertools import chain, zip_longest
 from typing import Any
@@ -32,6 +33,7 @@ from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material, Wall
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
+from immich_memories.analysis.stories.shortlist import spread_evenly
 from immich_memories.analysis.structure.extra_picture_rules import ExtraPictureRules
 from immich_memories.analysis.structure.face_search import Eyes, FaceSearch, whose_time
 from immich_memories.analysis.structure.face_series import FacePhoto
@@ -81,6 +83,7 @@ GROUP_MATERIAL = "group_material"
 _MOST_LOOKS = 1000
 # Pictures prepared together: one round of the caption server and the privacy reader.
 _ROUND = 32
+_BURST_GAP = timedelta(seconds=3)
 
 Rows = Sequence[Mapping[str, Any]]
 
@@ -112,19 +115,19 @@ def group_material(
         search.run()
         shots = [source.assets[row["asset_id"]] for row in cut]
 
-        dark = search.dark([asset.id for asset in (*search.found, *search.of_themes)])
+        photos = tuple(
+            replace(row, empty=rules.nobody_on(source.assets[row.asset_id]))
+            for row in movable_photos(cut, source.assets, moment_of)
+        )
+        bursts = search.bursts(photos)
+        offered = chain(search.found, search.of_themes, *bursts.values())
+        dark = search.dark([asset.id for asset in offered])
 
         def extra(asset: Asset) -> ExtraPicture:
             found = _extra(asset, shots, moment_of, rules.who(asset) or "", quality(asset.id))
             return replace(found, kind=rules.kind(asset), dark=dark.get(asset.id, 0.0))
 
-        extras, of_themes = (
-            [extra(asset) for asset in found] for found in (search.found, search.of_themes)
-        )
-        photos = tuple(
-            replace(row, empty=rules.nobody_on(source.assets[row.asset_id]))
-            for row in movable_photos(cut, source.assets, moment_of)
-        )
+        extras = list(map(extra, search.found))
         if search.one_event:
             strangers = _strangers(shots, search.found)
             extras = [
@@ -143,6 +146,7 @@ def group_material(
             {reason: tuple(sorted(ids)) for reason, ids in sorted(search.refused.items())},
             tuple(sorted(search.left)),
             search.one_event,
+            bursts={key: tuple(map(extra, frames)) for key, frames in bursts.items()},
             person_runs=tuple(
                 PersonRun(
                     tuple(extra(source.assets[row.asset_id]) for row in run),
@@ -151,7 +155,7 @@ def group_material(
                 for run in runs
             ),
             themes=search.themes,
-            of_themes=tuple(of_themes),
+            of_themes=tuple(map(extra, search.of_themes)),
             alike=search.look_alikes(),
             kinds=rules.kinds(shots),
             likeness=search.likeness,
@@ -237,6 +241,24 @@ def _strangers(shots: Sequence[Asset], found: Sequence[Asset]) -> set[str]:
     }
 
 
+def _camera(asset: Asset) -> tuple[str, str] | None:
+    exif = asset.exif_info
+    return (exif.make, exif.model) if exif and exif.make and exif.model else None
+
+
+def _around(taken: datetime, pictures: Sequence[Asset]) -> Sequence[Asset]:
+    """Follow the chain both ways from the film's photo, which isn't among the candidates."""
+    start = end = bisect_left(pictures, taken, key=lambda a: a.local_taken_at)
+    first = last = taken
+    while start and first - pictures[start - 1].local_taken_at <= _BURST_GAP:
+        start -= 1
+        first = pictures[start].local_taken_at
+    while end < len(pictures) and pictures[end].local_taken_at - last <= _BURST_GAP:
+        last = pictures[end].local_taken_at
+        end += 1
+    return pictures[start:end]
+
+
 class _Search:
     """One pass over the pictures the film left out."""
 
@@ -252,6 +274,7 @@ class _Search:
         self._source, self._rules, self._gate, self._quality = source, rules, gate, quality
         self._cut = cut
         self._in_film = tuple(dict.fromkeys(a for row in cut for a in _pictures(row)))
+        self._candidates = rules.candidates(frozenset(self._in_film))
         self._offered = frozenset(source.extra_pictures or ())
         self.one_event = is_one_event(
             source.case.product, {asset.local_taken_at.date() for asset in source.assets.values()}
@@ -267,7 +290,7 @@ class _Search:
 
     def run(self) -> None:
         waiting = []
-        for asset in self._rules.candidates(frozenset(self._in_film)):
+        for asset in self._candidates:
             if reason := self._rules.refusal(asset):
                 self.refused[reason].add(asset.id)
             else:
@@ -451,16 +474,49 @@ class _Search:
             logger.debug("Looking for runs of one person failed", exc_info=True)
             return []
 
+    def bursts(self, photos: Sequence[FilmPhoto]) -> dict[str, list[Asset]]:
+        """Other frames from the same camera, in capture order, for each photo of the film."""
+        cameras: dict[tuple[str, str], list[Asset]] = defaultdict(list)
+        for asset in self._candidates:
+            if camera := _camera(asset):
+                cameras[camera].append(asset)
+        found = {}
+        for photo in photos:
+            camera = _camera(self._source.assets[photo.asset_id])
+            if camera is None:
+                continue
+            kept = self._frames(photo, _around(photo.taken, cameras[camera]))
+            if len(kept) >= 3:
+                found[photo.asset_id] = spread_evenly(kept, 5)
+        return found
+
+    def _frames(self, photo: FilmPhoto, nearby: Sequence[Asset]) -> list[Asset]:
+        if len(nearby) < 3 or not self._shown.readable(photo.asset_id):
+            return []
+        seen = [photo.asset_id]
+        kept = []
+        for asset in nearby:
+            if self._rules.refusal(asset) not in (None, "weak"):
+                continue
+            if self._clear(asset, seen, burst=True):
+                kept.append(asset)
+                seen.append(asset.id)
+        return kept
+
     def _may_show(self, asset: Asset) -> bool:
         """Every check on a picture but the one on repeats, of which only a copy is refused."""
-        return (
-            self._shown.readable(asset.id)
-            and not any(self._shown.copies(asset.id, shot) for shot in self._in_film)
-            and not self._rules.blurred(asset)
-            and self._reads([asset])
-            and not self._rules.refusal_once_prepared(asset, self._exposure([asset.id]))
-            and self._allowed(asset)
-        )
+        return self._clear(asset, self._in_film)
+
+    def _clear(self, asset: Asset, seen: Sequence[str], *, burst: bool = False) -> bool:
+        if not self._shown.readable(asset.id) or any(
+            self._shown.copies(asset.id, key) for key in seen
+        ):
+            return False
+        if self._rules.blurred(asset) or not self._reads([asset]):
+            return False
+        # A burst frame needn't stand alone. Preparation checks that again, alongside privacy.
+        reason = self._rules.refusal_once_prepared(asset, self._exposure([asset.id]))
+        return (reason is None or (burst and reason == "weak")) and self._allowed(asset)
 
     def faces(
         self, shots: Sequence[Asset], photos: Sequence[FilmPhoto], eyes: Eyes | None
