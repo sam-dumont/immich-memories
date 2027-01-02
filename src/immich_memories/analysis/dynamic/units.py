@@ -28,6 +28,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any
 
+from immich_memories.processing.group_grids import WALL
+
 __all__ = [
     "ABOUT_OUTING",
     "AFTER",
@@ -145,8 +147,25 @@ class Unit:
 
     @property
     def extra(self) -> tuple[str, ...]:
-        """The pictures it shows that the cut doesn't have."""
+        """The pictures it shows beside its own shots."""
         return tuple(row.asset_id for row in self.pictures if row.role != "chosen")
+
+    @property
+    def repeated(self) -> frozenset[str]:
+        """Only a closing wall can show shots already seen in the film."""
+        if self.kind != GROUP or self.effect != WALL:
+            return frozenset()
+        return frozenset(
+            row.asset_id
+            for row in self.pictures
+            if row.role == "extra" and row.options.get("again")
+        )
+
+    @property
+    def added(self) -> tuple[str, ...]:
+        """Pictures to get from outside the cut, in the order the unit shows them."""
+        repeated = self.repeated
+        return tuple(key for key in self.extra if key not in repeated)
 
 
 @dataclass(frozen=True, slots=True)

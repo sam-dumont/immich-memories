@@ -878,7 +878,7 @@ features:
       - tests/integration/features/test_pace_beside_a_calm_film_in_hlg.py::test_a_lively_hlg_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_hlg.py::test_the_groups_of_a_lively_hlg_film_show_each_picture_in_its_colours
   - id: photos.groups
-    promise: "With effects on, a film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel, on a turning stack of prints, as small ones around a large one, as quick stills or over a photo. An inset burst flips through 3 to 6 photos of the same moment in one window. A burst plays in capture order before holding on the film's photo. A split screen slides one photo of an existing pair beside the other. The film keeps every shot. With effects off, pairs and trios still share the screen."
+    promise: "With effects on, a film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel, on a turning stack of prints, as small ones around a large one, as quick stills or over a photo. An inset burst flips through 3 to 6 photos of the same moment in one window. A burst plays in capture order before holding on the film's photo. A split screen slides one photo of an existing pair beside the other. The closing wall can bring earlier shots back around the last one, with motion in every video tile. The film keeps every shot. With effects off, pairs and trios still share the screen."
     doc: make/photos-and-live-photos.md#groups-of-pictures
     tests:
       - tests/integration/features/test_length_with_effects.py::test_a_film_of_a_minute_the_app_chose_has_time_for_a_carousel
@@ -899,6 +899,7 @@ features:
       - tests/integration/features/test_stack_in_a_film.py::test_the_stack_plays_one_print_a_beat_then_the_film_photo
       - tests/integration/features/test_inset_burst_in_a_film.py::test_one_window_flips_through_the_photos_of_a_moment
       - tests/integration/features/test_split_in_a_film.py::test_a_partner_slides_beside_the_photo_the_cut_already_paired_it_with
+      - tests/integration/features/test_closing_collage_in_a_film.py::test_last_video_draws_back_into_playing_tiles
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_group_plays_between_the_shots_its_photos_stood_between

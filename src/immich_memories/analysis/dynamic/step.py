@@ -22,6 +22,7 @@ from immich_memories.analysis.dynamic.action_chain import action_chain
 from immich_memories.analysis.dynamic.broken_run import broken_run
 from immich_memories.analysis.dynamic.burst_passage import burst_passage
 from immich_memories.analysis.dynamic.close_shots import CloseShots, close_shots
+from immich_memories.analysis.dynamic.closing_collage import closing_collage
 from immich_memories.analysis.dynamic.comes_back import comes_back
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import (
@@ -291,7 +292,7 @@ class DynamicStep:
 
 def _taken_by(units: Collection[Unit]) -> frozenset[str]:
     """The pictures no other unit may touch: the units' own, and the two shots a map goes between."""
-    own = {row.asset_id for unit in units for row in unit.pictures}
+    own = {key for unit in units for key in (*unit.chosen, *unit.added)}
     return frozenset(own | {key for unit in units for key in unit.beside if key is not None})
 
 
@@ -327,17 +328,18 @@ def _may_show(unit: Unit, material: GroupMaterial, maker: UnitMaker) -> bool:
     if isinstance(maker, CloseShots):
         return set(unit.extra) <= {row.asset_id for row in material.things}
     who = {extra.asset_id: extra.who for extra in material.extras}
-    refused = [material.why_not(k) or "only in its theme" for k in unit.extra if k not in who]
-    if not refused and sum(who[key] == SCENERY for key in unit.extra) <= 1:
+    refused = [material.why_not(k) or "only in its theme" for k in unit.added if k not in who]
+    if not refused and sum(who[key] == SCENERY for key in unit.added) <= 1:
         return True
     logger.debug("A unit has extra pictures it may not show: %s", refused or SCENERY)
     return False
 
 
-# The makers of this version, asked in this order. The run of faces comes first: it has one place it
-# can end in. A join never stands beside a map or a group's own shots. The effects on single shots
-# keep away from all of it. An existing pair can slide together with whatever time is still free.
+# Reserve the closing shot before the other groups. A join never stands beside a map or a group's
+# own shots. Single-shot effects keep away from all of it. An existing pair can slide together
+# with whatever time is still free.
 _MAKERS: tuple[MakerBuilder, ...] = (
+    closing_collage,
     face_passage,
     face_wall,
     burst_passage,

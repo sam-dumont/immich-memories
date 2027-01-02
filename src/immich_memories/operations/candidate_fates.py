@@ -133,7 +133,8 @@ class CandidateFates:
             time = next((starts[key] for key in group.shots if key in starts), None)
             if time is not None:
                 shown = because("Shown with other pictures of the cut at {time}", time=time)
-                outcomes.update(dict.fromkeys(group.extra, shown))
+                # Earlier shots keep their own time even when the closing wall repeats them.
+                outcomes.update(dict.fromkeys(set(group.extra) - starts.keys(), shown))
         fallback = named("Not in this cut's pool") if trace else _UNRECORDED
         return cls(board, trace, outcomes, fallback)
 

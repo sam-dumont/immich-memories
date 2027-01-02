@@ -121,6 +121,8 @@ class Studio:
     names: Mapping[str, str] = field(default_factory=dict, repr=False)
     # The ground of the map that comes back, one at the most, from its first piece to its last.
     ground: dict[str, Country] = field(default_factory=dict, repr=False)
+    # Selected, prepared windows, including clips that share a screen earlier in the film.
+    motion: Mapping[str, AssemblyClip] = field(default_factory=dict, repr=False)
 
 
 class SourceMissing(Exception):
@@ -503,7 +505,7 @@ def _row_of(
     if screen.shots:
         seconds = lengths.get(screen.near, seconds)
     row = near | {"end": near["start"] + seconds}
-    if screen.unit.kind in {GROUP, RUN}:
+    if screen.unit.kind in {GROUP, RUN} and not screen.unit.repeated:
         row |= {"members": [rows[key] for key in screen.shots]} | _STANDS_IN_THE_PLAN
     if not screen.shots:
         mode = "motion" if screen.unit.effect == CHAIN else "still"
@@ -610,7 +612,10 @@ class UnitLengths:
         self.files.add(drawn.path)
         shots = tuple(shot for clip in clips for shot in (clip.cells or (clip,)))
         near = source.near
-        if unit.kind in {GROUP, RUN}:
+        if unit.repeated:
+            # The closing shot keeps its sound and ends exactly where the cut did.
+            drawn = replace(drawn, head_reach=0.0, tail_reach=0.0, sound_margins=None)
+        elif unit.kind in {GROUP, RUN}:
             drawn, shots = _standing(drawn), tuple(_standing(shot) for shot in shots)
         elif unit.effect != CHAIN:
             # A video in slow motion needs less of its source for the same time on screen.
@@ -672,16 +677,14 @@ def with_dynamic_units(
             drawings.mkdir(parents=True, exist_ok=True)
         if draws_slowly(params.config, _canvas(params), {unit.effect for unit in plan.units}):
             logger.warning("Drawing heavy effects on the processor can add time to this film")
-        extras = [key for unit in plan.units for key in unit.extra]
+        extras = [key for unit in plan.units for key in unit.added]
         pictures = picture_files(params, extras, directory)
         gone = {key for key in extras if key not in pictures}
-        names = {
-            shot.asset_id: shot.location_name
-            for clip in clips
-            for shot in (clip.cells or (clip,))
-            if shot.location_name
-        }
-        lengths = UnitLengths(Studio(params, settings, drawings, pictures, names), _DRAWERS)
+        shots = _shots(clips)
+        names = {shot.asset_id: shot.location_name for shot in shots if shot.location_name}
+        motion = {shot.asset_id: shot for shot in shots if not shot.is_photo}
+        studio = Studio(params, settings, drawings, pictures, names, motion=motion)
+        lengths = UnitLengths(studio, _DRAWERS)
         film, extra, refused, drawn = _drawn(params, plan, clips, lengths, stills, gone)
         lengths.studio.ground.clear()
     except Exception as error:  # WHY: an effect that can't be read costs only itself

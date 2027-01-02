@@ -311,6 +311,25 @@ def _at_pipe_depth(img: np.ndarray, *, sixteen_bit: bool) -> np.ndarray:
     return img
 
 
+def film_rgb_filters(plan: EncodingPlan, *, hdr: bool) -> tuple[str, str, str]:
+    """The RGB pipe format, conversion into it and encoder filter for film-colour frames."""
+    if hdr:
+        matrix, fmt = "bt2020", "rgb48le"
+        frame_vf = (
+            "scale=in_range=full:out_color_matrix=bt2020:out_range=tv,format=yuv420p10le"
+            f",setparams=range=tv:color_primaries=bt2020:color_trc={_TRC_NAME[plan.target_transfer]}"
+            ":colorspace=bt2020nc"
+        )
+    else:
+        matrix, fmt = "bt709", "rgb24"
+        frame_vf = _SDR_CHAIN
+    to_rgb = (
+        f"scale=in_color_matrix={matrix}:in_range=tv:out_range=full"
+        f":flags=accurate_rnd+full_chroma_int,format={fmt}"
+    )
+    return fmt, to_rgb, frame_vf
+
+
 def _convert_still_once(
     source: np.ndarray, pix_fmt: str, vf: str, *, hdr: bool, plan: EncodingPlan
 ) -> tuple[np.ndarray, str, str]:
@@ -326,20 +345,7 @@ def _convert_still_once(
     # its edge, as the film's encode rounds its own frame, and cropped back afterwards.
     source = np.pad(source, ((0, rows % 2), (0, columns % 2), (0, 0)), mode="edge")
     height, width = source.shape[:2]
-    if hdr:
-        matrix, back, out_fmt = "bt2020", "rgb48le", "rgb48le"
-        frame_vf = (
-            "scale=in_range=full:out_color_matrix=bt2020:out_range=tv,format=yuv420p10le"
-            f",setparams=range=tv:color_primaries=bt2020:color_trc={_TRC_NAME[plan.target_transfer]}"
-            ":colorspace=bt2020nc"
-        )
-    else:
-        matrix, back, out_fmt = "bt709", "rgb24", "rgb24"
-        frame_vf = _SDR_CHAIN
-    to_rgb = (
-        f"scale=in_color_matrix={matrix}:in_range=tv:out_range=full"
-        f":flags=accurate_rnd+full_chroma_int,format={back}"
-    )
+    out_fmt, to_rgb, frame_vf = film_rgb_filters(plan, hdr=hdr)
     result = subprocess.run(  # noqa: S603
         with_cpu_threads(
             [
@@ -620,13 +626,21 @@ def encode_rgb_frames(
     fps: int,
     seconds: float,
     exact: bool = False,
+    sound: AssemblyClip | None = None,
 ) -> None:
-    """Encode RGB frames as a photo's clip, silent, as they come: one in memory at a time.
+    """Encode RGB frames with silence or a shot's own sound, one in memory at a time.
 
     `frames` draws them from the first one, again when the hardware encoder fails halfway.
     `exact` says the frames last `seconds` to the frame, so nothing has to end the other early.
     FFmpeg's way to do that holds back seconds of frames: 0.8 GB more for 12 of them in 4K HDR.
     """
+
+    audio = ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+    if sound is not None:
+        audio = [
+            "-ss", str(sound.input_seek), "-t", str(seconds), "-i", str(sound.path),
+            "-map", "0:v:0", "-map", "1:a:0", "-af", "aresample=async=1:first_pts=0,apad",
+        ]  # fmt: skip
 
     def _buffers() -> Iterator[memoryview]:
         for frame in frames():
@@ -651,10 +665,7 @@ def encode_rgb_frames(
                         str(fps),
                         "-i",
                         "pipe:0",
-                        "-f",
-                        "lavfi",
-                        "-i",
-                        "anullsrc=r=48000:cl=stereo",
+                        *audio,
                         "-vf",
                         vf,
                         *encoder_args_for_plan(used, frame_size=size),

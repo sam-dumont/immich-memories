@@ -27,8 +27,10 @@ from tests.integration.features.film_slice import (
 # WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
 _ONLY = """
 from immich_memories.analysis.dynamic import many_pictures, step
-# A split dresses an existing pair outside the rotation this test pins.
-step._MAKERS = tuple(make for make in step._MAKERS if make is not step.split_pair)
+# The split and closing wall have their own film tests outside the rotation pinned here.
+step._MAKERS = tuple(
+    make for make in step._MAKERS if make not in (step.split_pair, step.closing_collage)
+)
 many_pictures._turns = lambda seed, **_: [[({kind!r},)], [({kind!r},)]]
 """
 

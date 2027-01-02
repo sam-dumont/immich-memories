@@ -28,7 +28,7 @@ def count_extra_pictures(found: Mapping[str, Any] | None, plan: DynamicPlan | No
         row.asset_id
         for unit in (plan.units if plan is not None else ())
         for row in unit.pictures
-        if row.role != "chosen" and not row.options.get(SPARE)
+        if row.role != "chosen" and row.asset_id not in unit.repeated and not row.options.get(SPARE)
     }
     collected.diagnostics["extra_pictures"] = {
         "usable": len(usable),

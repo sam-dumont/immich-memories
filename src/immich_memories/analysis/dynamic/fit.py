@@ -44,7 +44,7 @@ from immich_memories.analysis.dynamic.units import (
     Picture,
     Unit,
 )
-from immich_memories.processing.group_grids import SPLIT
+from immich_memories.processing.group_grids import SPLIT, WALL, least_shown
 
 __all__ = ["FittedFilm", "OnScreen", "Refused", "fit_units"]
 
@@ -208,6 +208,25 @@ class _Fit:
             undo()
             raise _NoTime("The film has no time for this unit, or too much left")
 
+    def _place_group(self, unit: Unit, whole: Need | None) -> _Group:
+        """Where the group plays and how much time its shots leave for it."""
+        need = need_of(unit, self.beat)
+        # A stored length was settled for all the pictures; with fewer the need decides again.
+        most = _most(unit, need) if need is whole else need.comfortable
+        start, end, near = self._stands(unit)
+        if unit.repeated and self.cut.shots[-1].moving:
+            # A moving finale plays exactly the window selected, with the pullback
+            # scaled to it. It can neither lend nor borrow time.
+            freed = self.cut.shots[-1].seconds
+            most = freed / self.beat
+            need = replace(need, least=most, comfortable=most)
+        else:
+            # Adding a shot where every join fades adds one more overlap.
+            freed = (
+                self.cut.freed_seconds(unit.chosen) if unit.chosen else self.cut.overlap_of_one_more
+            )
+        return _Group(unit, need, freed, need.least, most, start, end, near)
+
     def add_group(self, unit: Unit):
         if unit.seconds is not None or unit.speed is not None:
             raise ValueError("A group's length is counted in beats")
@@ -219,25 +238,20 @@ class _Fit:
             len(unit.chosen) != 2 or any(self.shot(key).slot != unit.chosen for key in unit.chosen)
         ):
             raise ValueError("The photos no longer share a screen")
-        need = need_of(unit, self.beat)
-        # A stored length was settled for all the pictures; with fewer the need decides again.
-        most = _most(unit, need) if need is whole else need.comfortable
-        start, end, near = self._stands(unit)
-        # Another shot in a film where every join fades overlaps its neighbours once more.
-        freed = self.cut.freed_seconds(unit.chosen) if unit.chosen else self.cut.overlap_of_one_more
-        self.groups[unit.key] = _Group(unit, need, freed, need.least, most, start, end, near)
+        group = self._place_group(unit, whole)
+        self.groups[unit.key] = group
         self.inside.update(dict.fromkeys(unit.chosen, unit.key))
-        self.extra.update(unit.extra)
-        if start == end:
-            self.between[start] = unit.key
+        self.extra.update(unit.added)
+        if group.start == group.end:
+            self.between[group.start] = unit.key
 
         def undo() -> None:
             del self.groups[unit.key]
             for asset_id in unit.chosen:
                 del self.inside[asset_id]
-            self.extra.difference_update(unit.extra)
-            if start == end:
-                del self.between[start]
+            self.extra.difference_update(unit.added)
+            if group.start == group.end:
+                del self.between[group.start]
 
         return undo
 
@@ -294,7 +308,7 @@ class _Fit:
         check_one_side_of_cards(self.cut, start, end)
         if any(start < place < end for place in self.between):
             raise _Taken("Another unit stands between these shots")
-        if unit.extra:
+        if unit.added:
             check_dates(unit, self.cut, start, end)
         return start, end, unit.chosen[0]
 
@@ -341,8 +355,18 @@ class _Fit:
             raise ValueError("A group shows its shots out of the film's order")
         if self.extra & set(unit.extra):
             raise _Taken("Another unit already has one of these pictures")
-        if self.position.keys() & set(unit.extra):
+        if self.position.keys() & set(unit.added):
             raise ValueError("An extra picture is already in the film")
+        if unit.repeated:
+            self._check_closing_wall(unit)
+
+    def _check_closing_wall(self, unit: Unit) -> None:
+        repeated = unit.repeated
+        if len(repeated) < least_shown(WALL) - 1 or not repeated <= self.position.keys():
+            raise ValueError("A closing wall needs eight earlier shots of this cut")
+        last = self.cut.shots[-1]
+        if unit.chosen != (last.asset_id,) or last.slot:
+            raise ValueError("Only a wall around the last shot can repeat film pictures")
 
     def _with_what_is_left(self, unit: Unit) -> Unit:
         """The unit without the pictures whose sources are lost, extra ones included."""

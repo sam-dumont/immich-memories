@@ -128,12 +128,16 @@ def check_dates(unit: Unit, cut: SettledCut, start: int, end: int, *, after: boo
     A group in which `TIME_PASSES` stands where its last picture was taken, or ends on a shot of the
     film; the ones before it are from any time since the film began.
     """
+    repeated = unit.repeated
+    if repeated:
+        # The closing wall spans the film, including any fillers for its last row.
+        start, end = 0, len(cut.shots)
     earliest, latest = _span(cut, start, end, after)
     earliest = min(earliest, _looks_back_to(unit, cut, start) or earliest)
     leads_up = unit.kind == GROUP and unit.options.get(TIME_PASSES)
     began = opens_on(cut.shots[0]) if leads_up else earliest
     for row in unit.pictures:
-        if row.role == "chosen":
+        if row.role == "chosen" or row.asset_id in repeated:
             continue
         taken = wall_clock(row.taken_at)
         if taken is None:
