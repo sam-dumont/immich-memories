@@ -387,7 +387,7 @@ def _named_parts(
         if part.name:
             others = [place._replace(comes=first.comes) for place in others]
             others += [place._replace(quiet=True) for place in (first, *others)]
-        labels = named if part.name else other
+        labels = named if part.name or part.kind == "finish" else other
         labels.append(first._replace(others=others))
     sectors = [
         each
@@ -396,6 +396,10 @@ def _named_parts(
     ]
     hardest = hardest_of(sectors, course, at_most - len(named))
     named.extend(_sector_label(each, course) for each in hardest)
+    for visit in found.visits:
+        # Try smaller lettering at the same point. A pass has no measured stretch.
+        label = _on_the_way(visit.name, visit.along, course)
+        named.append(label._replace(others=[label._replace(quiet=True)]))
     return [*named, *other][:at_most]
 
 

@@ -278,7 +278,7 @@ def test_power_is_told_beside_what_else_changes():
     assert totals_of(quick, "en") == ("70 km", "250 W on average", "35 km/h on average")
     assert going_of(quick, 0.25) == ["17 km", "150 W", "30 km/h"]
 
-    # Of three things that change, the two that do the most.
+    # The hill leaves room for speed and power.
     hilly = travelled(SportFamily.RIDE, [30, 40], hill=3_000, base=0, climb=3_000)
     assert len([row for row in rows(_with_power(hilly, 150, 350)) if row.graph]) == 2
 
@@ -520,20 +520,20 @@ def _with_heart(day, *beats):
     return replace(day, pieces=(replace(piece, line=line),))
 
 
-def test_the_heart_has_a_graph_where_nothing_says_more():
+def test_the_heart_takes_the_place_of_missing_power():
     even = _with_heart(travelled(SportFamily.RIDE, [30]), 120, 150, 170)
     assert totals_of(even, "en")[:2] == ("60 km", "147 bpm on average")
     assert going_of(even, 0.9)[1] == "170 bpm"
 
     hilly = _with_heart(travelled(SportFamily.RIDE, [15, 30], hill=1_500, climb=1_500), 140, 150)
-    assert "bpm" not in " ".join(totals_of(hilly, "en"))
+    assert totals_of(hilly, "en") == ("45 km", "22 km/h on average", "145 bpm on average")
 
 
 def test_a_run_never_goes_without_its_pace():
     run = travelled(SportFamily.RUN, [11.6, 12.4], hill=900, climb=900)
     told = totals_of(_with_heart(_with_power(run, 150, 300), 120, 175), "en")
 
-    assert told == ("24 km", "+900 m", "5:00 min/km")
+    assert told == ("24 km", "225 W on average", "5:00 min/km")
 
 
 def test_two_graphs_of_the_same_shape_say_one_thing():
@@ -556,3 +556,21 @@ def test_zones_take_the_place_of_a_curve_that_says_little(beats, zoned):
     heart = next(row.graph for row in rows(day) if row.graph and row.graph.what.value == "heart")
 
     assert list(heart.zones) == ([0.3, 0.6, 0.1] if zoned else [])
+
+
+def test_the_live_figures_on_a_short_climb_do_not_average_in_the_fast_approach():
+    # A short climb in a long stage, with much faster riding on either side.
+    day = travelled(
+        SportFamily.RIDE, [36, 44, 44, 36, 40] * 5 + [20] + [36, 44, 44, 36, 40] * 5, hours=5.1
+    )
+    [piece] = day.pieces
+    line = piece.line
+    along = line.along()
+    inside = np.abs(along - line.metres / 2) < 1000
+    line = replace(line, powers=np.where(inside, 400.0, 150.0 + 50 * np.sin(along / 3000)))
+    day = replace(day, pieces=(replace(piece, line=line),))
+    course = Course.of([line], Plane.around([line]))
+    shown = [
+        r.going(course.length / 2) for r in rows_of(day, course, "en", continuous=True) if r.going
+    ]
+    assert "20 km/h" in shown and "400 W" in shown

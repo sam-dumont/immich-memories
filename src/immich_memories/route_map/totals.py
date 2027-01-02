@@ -90,15 +90,16 @@ def rows_of(
     found = list(_figures(day, line, locale))
     rows += [_ground_row(ground, day, course, locale) for ground in grounds[:_OTHERS]]
     left = _OTHERS - len(grounds[:_OTHERS])
-    # Nobody tells of a run or a walk without its pace.
-    always = Measured.SPEED if day.sport in _ON_FOOT else None
-    measured = measured_on(course, lines, sure_length=sure, always=always)
+    effort = day.sport in {SportFamily.RIDE, SportFamily.RUN}
+    always = Measured.SPEED if day.sport in {*_ON_FOOT, SportFamily.RIDE} else None
+    measured = measured_on(course, lines, sure_length=sure, always=always, effort=effort)
     for number, series in enumerate(measured[:left] if grounds else measured):
         own = _own_of(series.what, found, line, locale) if left else None
         if own is not None:
             left -= 1
             found = [figure for figure in found if figure != own]
-        going = _going(series.what, series.at, day.sport, locale)
+        at = _near_marker(series, course, live=continuous and effort)
+        going = _going(series.what, at, day.sport, locale)
         # A map that returns between shots can stop mid-split. Keep tracing the speed at the marker.
         splits = (
             splits_of(series, course, gone, seed)
@@ -138,7 +139,9 @@ def parts_of(
     gone = Gone.of(day, course)
     best = highlights_on(day, course, named)
     # A name comes before a score: the two are not of one kind.
-    best = sorted(best, key=lambda part: (not part.name, -part.score))[:at_most]
+    best = sorted(best, key=lambda part: (part.kind != "finish", not part.name, -part.score))[
+        :at_most
+    ]
     return [(part, " · ".join(_words(part, day, gone, course, locale))) for part in best]
 
 
@@ -225,6 +228,22 @@ def _graph_of(
     return replace(graph, zones=[each / sum(zones.seconds) for each in zones.seconds])
 
 
+def _near_marker(series: Series, course: Course, *, live: bool) -> Callable[[float], float]:
+    """The graph may span an entire stage. Don't average a short climb with its approach."""
+    if not live or series.what is Measured.HEIGHT or course.length <= 8_000:
+        return series.at
+    sensor = next((name for name, what in SENSORS.items() if what is series.what), None)
+    measure = partial(course.mean, sensor) if sensor else course.speed
+
+    def nearby(metre: float) -> float:
+        value = measure(max(0.0, metre - 100), min(course.length, metre + 100))
+        if not math.isfinite(value) or (not sensor and not value):
+            return series.at(metre)
+        return value
+
+    return nearby
+
+
 def _in_its(splits: Sequence[Split], metre: float) -> float:
     """The mean of the part a place is in."""
     return next((split.mean for split in splits if metre < split.until), splits[-1].mean)
@@ -270,9 +289,9 @@ def _figures(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
             yield high
     if (watts := mean_power(line)) is not None:
         yield _Figure(_average(_watts(watts, locale), locale), Measured.POWER)
-    yield from speeds[1:]
     if (beats := mean_of(line, "hearts")) is not None:
         yield _Figure(_average(_beats(beats), locale), Measured.HEART)
+    yield from speeds[1:]
 
 
 def _is_hilly(line: Line) -> bool:

@@ -149,6 +149,33 @@ def _definition(local: int, message: int, fields: list[tuple[int, int, int]]) ->
     return body + b"".join(struct.pack("<BBB", *field) for field in fields)
 
 
+@dataclass(frozen=True)
+class FitSensor:
+    """One developer field in each record. Fields from the same app share an index."""
+
+    name: str
+    units: str
+    values: list[int | None]
+    index: int = 0
+
+
+def _with_sensors(record: bytes, sensors: tuple[FitSensor, ...]) -> bytes:
+    if not sensors:
+        return record
+    # Declare the apps, then each field's index, number, unsigned type, name and units.
+    body = _definition(3, 207, [(3, 1, 2)])
+    for index in sorted({sensor.index for sensor in sensors}):
+        body += bytes((3, index))
+    body += _definition(4, 206, [(0, 1, 2), (1, 1, 2), (2, 1, 2), (3, 32, 7), (8, 8, 7)])
+    fields = bytes((len(sensors),))
+    for n, sensor in enumerate(sensors):
+        body += struct.pack(
+            "<BBBB32s8s", 4, sensor.index, n, 0x84, sensor.name.encode(), sensor.units.encode()
+        )
+        fields += bytes((n, 2, sensor.index))
+    return body + bytes((record[0] | 0x20,)) + record[1:] + fields
+
+
 def fit(
     fixes: list[Fix],
     *,
@@ -159,6 +186,8 @@ def fit(
     metres: float | None = None,
     seconds: float | None = None,
     watts: int | None = None,
+    sensors: tuple[FitSensor, ...] = (),
+    zones: bool = False,
 ) -> bytes:
     """A FIT activity: `record` messages with a heart rate, then a `session`.
 
@@ -177,8 +206,8 @@ def fit(
     record = [(253, 4, 0x86), (0, 4, 0x85), (1, 4, 0x85), (2, 2, 0x84), (3, 1, 0x02)]
     record.append((7, 2, 0x84))
     body = _definition(2, 0, [(0, 1, 0x00), (1, 2, 0x84)]) + struct.pack("<BBH", 2, 4, maker)
-    body += _definition(0, 20, record)
-    for f in fixes:
+    body += _with_sensors(_definition(0, 20, record), sensors)
+    for n, f in enumerate(fixes):
         body += struct.pack(
             "<BIiiHBH",
             0,
@@ -189,11 +218,15 @@ def fit(
             f.bpm,
             0xFFFF if f.watts is None else f.watts,
         )
+        for sensor in sensors:
+            value = sensor.values[n]
+            body += struct.pack("<H", 0xFFFF if value is None else value)
     body += _definition(
         1,
         18,
         [(253, 4, 0x86), (5, 1, 0x00), (6, 1, 0x00), (22, 2, 0x84)]
-        + [(9, 4, 0x86), (8, 4, 0x86), (20, 2, 0x84)],
+        + [(9, 4, 0x86), (8, 4, 0x86), (20, 2, 0x84)]
+        + ([(65, 8, 0x86), (68, 8, 0x86)] if zones else []),
     )
     body += struct.pack(
         "<BIBBHIIH",
@@ -206,6 +239,8 @@ def fit(
         0xFFFFFFFF if seconds is None else round(seconds * 1000),
         0xFFFF if watts is None else watts,
     )
+    if zones:
+        body += struct.pack("<IIII", 6000, 14000, 11000, 9000)
     header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(body), b".FIT")
     header += struct.pack("<H", _crc(header))
     return header + body + struct.pack("<H", _crc(header + body))

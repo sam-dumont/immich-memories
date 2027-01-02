@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from immich_memories.route_map.climbs import Climb
+from immich_memories.route_map.climbs import Climb, piece_at
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.series import SAYS_NOTHING, SENSORS, Measured, Series, measured_on
 from immich_memories.tracks.line import Floats, Line
@@ -37,6 +37,10 @@ _LEAST_RISE_M, _ROLLS = 100.0, -0.01
 _STEP_S, _MOST_STEPS, _PUSH = 5.0, 1_440, 13
 # The most of a part that may not have been recorded.
 _MISSING = 0.1
+# Read the gradient over about 200 m. Long rides have fewer heights per kilometre.
+_EITHER_SIDE_M, _EITHER_SIDE_POINTS = 100.0, 4
+# A one-percent rise reads as uphill. The same ceiling applies to a whole climb.
+_UPHILL, _STEEPEST = 0.01, 0.5
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,34 @@ class Highlight:
     @property
     def metres(self) -> float:
         return self.until - self.since
+
+    def grade(self, course: Course, metre: float) -> float | None:
+        """The slope near the marker, only while climbing this part of the way."""
+        if self.what is not Measured.HEIGHT or not 0 < self.mean <= _STEEPEST:
+            return None
+        if course.altitudes is None or not self.since <= metre < self.until:
+            return None
+        piece = piece_at(course, metre)
+        along = course.along[piece]
+        radius = max(_EITHER_SIDE_M, _EITHER_SIDE_POINTS * (along[1] - along[0]))
+        first, last = max(self.since, metre - radius), min(self.until, metre + radius)
+        if any(end > first and start < last for start, end in course.height_gaps):
+            return None
+        inside = (along >= first) & (along <= last)
+        return _gradient(along[inside], course.altitudes[piece][inside])
+
+
+def _gradient(along: Floats, heights: Floats) -> float | None:
+    # Pair readings half a window apart. One bad reading cannot set the grade.
+    half = len(along) // 2
+    if half < 2:
+        return None
+    slope = float(np.median((heights[half:] - heights[:-half]) / (along[half:] - along[:-half])))
+    if not _UPHILL <= slope <= _STEEPEST:
+        return None
+    # If the heights wander more than the way rises, the sensor is telling us very little.
+    spread = np.ptp(np.percentile(heights - slope * along, [10, 90]))
+    return slope if spread < slope * np.ptp(along) else None
 
 
 def highlights_on(day: RouteDay, course: Course, named: Sequence[Climb] = ()) -> list[Highlight]:
@@ -84,7 +116,9 @@ def highlights_on(day: RouteDay, course: Course, named: Sequence[Climb] = ()) ->
     # Keep the hardest ascent first. Give the next slot to a well-known climb if there is one.
     if day.sport is SportFamily.SKI:
         named = ()
-    by_effort = sorted(named, key=lambda climb: _named(climb).score, reverse=True)
+    by_effort = sorted(
+        named, key=lambda climb: (climb.kind == "finish", _named(climb).score), reverse=True
+    )
     climbs = by_effort[:1] + sorted(by_effort[1:], key=lambda climb: climb.links, reverse=True)
     parts = [part for part in parts if _is_sure(part, day.sport, course)]
     ranked = [

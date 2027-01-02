@@ -31,7 +31,8 @@ from immich_memories.tracks.reading import TrackKind, TrackProblem
 # 6: check device climb against a smoothed profile before trusting noisy heights.
 # 7: check sustained speed by sport and cap the climb missing between points.
 # 8: keep the recorded sport's speed limit even when the average rules out that sport.
-READER_VERSION = 8
+# 9: prefer Stryd on runs and keep heart rate across recording pauses.
+READER_VERSION = 9
 _WRITE_LOCK_CLASS = 871_0022
 
 

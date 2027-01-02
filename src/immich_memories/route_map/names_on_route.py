@@ -6,7 +6,13 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from immich_memories.route_map.climb_names import matched_climbs
-from immich_memories.route_map.climbs import Climb, detected_climbs, fallback_climbs
+from immich_memories.route_map.climbs import (
+    Climb,
+    detected_climbs,
+    fallback_climbs,
+    reached_top,
+    summit_finish,
+)
 from immich_memories.route_map.course import Course, Plane
 from immich_memories.route_map.facts import ground_folder, map_server
 from immich_memories.route_map.grounds import Mark
@@ -30,6 +36,36 @@ class Names(NamedTuple):
     stops: list[Passed]
     climbs: list[Climb]
     sectors: list[Passed]
+    visits: Sequence[Passed] = ()
+
+
+def _visited_passes(
+    course: Course, passed: Sequence[Passed], climbs: Sequence[Climb]
+) -> list[Passed]:
+    """A pass on the way down is a place, even when no climb ends there."""
+    visits = [
+        point
+        for point in passed
+        if "pass" in point.kinds
+        and not point.rough
+        and point.height is not None
+        and not any(first < point.along < last for first, last in course.height_gaps)
+        and reached_top(course, point.along, point, passed)
+        and not any(
+            point.name == climb.name or abs(point.along - climb.until) <= ON_IT for climb in climbs
+        )
+    ]
+    # Prefer the better known name at one spot. Leave a tie unsaid.
+    once: dict[str, Passed] = {}
+    for point in sorted(visits, key=lambda each: (-each.links, each.away)):
+        if not any(
+            other.name != point.name
+            and abs(other.along - point.along) <= ON_IT
+            and other.links >= point.links
+            for other in visits
+        ):
+            once.setdefault(point.name, point)
+    return list(once.values())
 
 
 def features_on(
@@ -105,5 +141,8 @@ def names_on_route(
     if day.sport is not SportFamily.RIDE:
         candidates = [place for place in passed if place.kinds != {"climb"}]
     climbs = fallback_climbs(course, candidates, mapped, detected=detected)
+    if day.sport is SportFamily.RIDE and (finish := summit_finish(course, detected, climbs)):
+        climbs.append(finish)
     stones = _with_stones(day, course, grounds, elements)
-    return Names(circuits, climbs, named_sectors(course, plane, stones, passed, elements, locale))
+    sectors = named_sectors(course, plane, stones, passed, elements, locale)
+    return Names(circuits, climbs, sectors, _visited_passes(course, candidates, climbs))

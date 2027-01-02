@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from datetime import timedelta
 
 import numpy as np
 import pytest
@@ -162,3 +163,12 @@ def test_zones_stay_with_the_whole_line_and_on_this_machine():
     assert line.shifted(5).zones == line.zones
     assert line.between(line.start, line.end).zones == line.zones
     assert line.part(slice(0, 20)).zones is None
+
+
+def test_a_long_pause_is_not_a_stuck_heart_sensor():
+    fixes = beating(waving)
+    paused = [
+        replace(fix, time=fix.time + timedelta(minutes=35)) if i >= 500 else fix
+        for i, fix in enumerate(fixes)
+    ]
+    np.testing.assert_array_equal(hearts(fit(paused)), hearts(fit(fixes)))

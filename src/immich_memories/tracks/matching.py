@@ -49,6 +49,7 @@ from immich_memories.tracks.pictures import (
     most_telling_first,
     pictures_on,
 )
+from immich_memories.tracks.power import power_for_map
 from immich_memories.tracks.reading import TrackUnreadable
 from immich_memories.tracks.routes import FilmRoutes, Role, RouteDay, RoutePiece, UsedTrack, lay_out
 from immich_memories.tracks.rules import SportFamily
@@ -402,7 +403,12 @@ def _placed(recorded: Recorded, lines: list[Line], film: Film) -> _Outing | NotU
         return refused
     days = film.days_of(line.start, line.end)
     used = tuple(
-        UsedTrack(stretch.track.id, own.shifted(difference), difference, days[0])
+        UsedTrack(
+            stretch.track.id,
+            power_for_map(own, stretch.span.sport, stretch.span.detail).shifted(difference),
+            difference,
+            days[0],
+        )
         for stretch, own in zip(recorded.stretches, lines, strict=True)
     )
     return _Outing(recorded.span, line, used, days, len(along))

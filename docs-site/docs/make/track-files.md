@@ -406,13 +406,23 @@ along the way, each with a small graph under its number. The app picks the graph
   impossible heights and keeps the positions. A ride below sea level still gets its graph.
 - **Speed**, unless it was the same all the way. On foot it is the pace, and faster is higher in the graph.
 - **Power**, when the file has it for nearly the whole way. A FIT, TCX or GPX file can
-  hold it (a GPX file as `power` or `PowerInWatts`), and a foot pod adds it to a FIT file of a run. Numbers that can't be watts are left out. Seconds without pedalling count, seconds the sensor missed don't. The
-  average is the one of the device; when the points don't come to it, no power is shown.
+  hold it (a GPX file as `power` or `PowerInWatts`), and a foot pod adds it to a FIT file of a run. On a run with both Stryd and watch power, the app uses Stryd for the whole run when it has enough good readings. Otherwise it uses the watch. Form power and air power stay out. The watch’s average and power zones belong to the watch alone.
+  Seconds coasting at zero watts count. A missing reading doesn’t. When the readings disagree with the device’s own average, the map leaves power out.
 - **Heart rate**, when the file has it for nearly the whole way. One that stays on a single number, or leaps up
   and down as a loose strap does, isn't used.
 
+On a ride or run, speed or pace shares the map with power. Heart rate takes its place when
+there’s no usable power. A recording pause ends a run of identical heart readings.
+
+On an ordinary bike, a very low average gets a second look. It has to be below **35 W** and
+below half the estimate for a 55 kg rider on a 10 kg road bike at the recorded speeds.
+A sustained climb can clear the meter. If it recorded enough work to lift that rider and bike
+up the slope, the map keeps the readings. Otherwise it hides power for the recording.
+The estimate never appears on screen. E-bike rides and runs skip this check.
+
 When the map comes back between shots, it keeps the same figures each time. If it shows speed or
-pace, the curve picks up where the marker stopped.
+pace, the curve picks up where the marker stopped. On a long ride or run the live readings cover
+about 200 metres around the marker, so the fast approach doesn’t set the speed on a short climb.
 
 On a map shown in one piece, a steady pace or speed gets a bar per kilometre, or per 5 or 10 km on a
 longer outing. The number above the bars gives the average for the stretch the marker is on. The fastest
@@ -424,7 +434,12 @@ easiest quarter of that outing to dark for the fastest or hardest. The graph on 
 On the way the map also points out the one or two parts that were furthest from the rest of that outing: a
 climb, a descent, the fastest part or the greatest effort. A climb has its length, how steep it was and
 the time to the top without the stops, such as "Climb · 6.2 km · 8% · 32 mins". Above 50% the map
-leaves the percentage off a climb or descent. The greatest effort has its time
+leaves the percentage off a climb or descent. The label gives the average grade.
+While the marker climbs, a smaller percentage beside it follows the local slope. It disappears
+where the heights are unreliable or the words won’t fit. A ride that ends on a substantial
+climb can show the ascent even when no name is certain. For a climb of at least 3 km with\n300 m of gain, you can ride up to 2 km past the top. The highlight still ends at the crest.
+
+The greatest effort has its time
 and average, such as "Hardest part · 6:30 min · 255 W": the part that stood out the most for its length, by the
 power, or by the heart rate when there is no power. It can be half a minute or an hour. The label
 appears just before the marker reaches that stretch and fades as it leaves. Only what is sure is told: a climb or a descent from 100 metres of height, and no fastest part for a walk
@@ -433,15 +448,15 @@ words has no mark, and so has an outing whose length is in doubt. The line has n
 
 An outing with more than one has two graphs, the one that changes most on top. They share one distance, so a
 climb stands right over the speed it cost. What is missing, in doubt or a flat line has no graph, and a stop
-is no dip. A run or a walk gets its pace when the recording supports it, and two graphs that go up and down together aren't shown when
-another one says more.
+is no dip. A walk keeps its pace when the recording supports it. When there’s a choice for a free graph,
+the app prefers one that tells you something different.
 
 The recording has to show a climb before the map looks for its name. With
 [the road lookup](#the-surface-of-the-way) on, the app checks OpenStreetMap for a pass or saddle at
 the top. Next comes a summit, only if you reached it at its height. Otherwise you can see the name of
 the road you followed for most of the climb. Two roads beside each other can leave it unnamed.
-A summit marker can sit a few metres off the path. The app allows more room when there's
-only one possible summit. It can correct a watch that reads too high or too low when two
+For a single mountain summit the marker can sit up to 50 metres off the path. The recorded
+crest must still agree with its height. A pass or a competing peak rules out that extra room. It can correct a watch that reads too high or too low when two
 other markers on that stretch show the same error.
 The map uses the film's language where it can, then the local spelling.
 

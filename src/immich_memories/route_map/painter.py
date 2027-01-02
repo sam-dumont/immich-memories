@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from itertools import product
 from typing import NamedTuple
 
 import numpy as np
@@ -27,7 +28,7 @@ from immich_memories.route_map.journey import Label, Photo, Ride, Wait
 from immich_memories.route_map.marks import point
 from immich_memories.route_map.pace import FLIGHT_SECONDS, READ_SECONDS, WAIT_SECONDS
 from immich_memories.route_map.pictures import Print
-from immich_memories.route_map.series import SENSORS
+from immich_memories.route_map.series import SENSORS, Measured
 from immich_memories.route_map.terrain import Terrain
 from immich_memories.route_map.view import Above, Lens, Pose, Tilted, View, up_to_the_hills
 from immich_memories.route_map.words import credit_lines, write
@@ -36,8 +37,11 @@ from immich_memories.titles.map_look import BLUE, ink_on
 from immich_memories.titles.map_pins import (
     CLEAR,
     QUIET,
+    SIDES,
     Box,
+    Lettering,
     Pin,
+    PinSpot,
     by_weight,
     clear_of,
     covers,
@@ -64,6 +68,10 @@ _TOTALS_IN = 0.4
 _CREDIT_FROM, _CREDIT_BY = 0.2, 0.7
 # The figures that go with the marker are read anew this often, in seconds.
 _TOLD_EVERY = 0.4
+# A climb and its changing grade need to be legible on a phone, like the live figures.
+_CLIMB = Lettering(0.078, "Bold", stack=True)
+_SMALL_CLIMB = CLEAR._replace(stack=True)
+_GRADE = Lettering(0.090, "Bold")
 # A place comes up as the marker gets to it, in seconds.
 _ARRIVES_IN = 0.5
 # How often the moving map is looked at for a name that lies on the way, in seconds.
@@ -93,9 +101,17 @@ class Place(NamedTuple):
         return bool(self.part or self.others)
 
 
+def _lettering(place: Place) -> Lettering:
+    if place.part and place.part.what is Measured.HEIGHT and place.part.mean > 0:
+        return _SMALL_CLIMB if place.quiet else _CLIMB
+    return QUIET if place.quiet else CLEAR
+
+
 def label_of(place: Place, size: tuple[int, int]) -> Label:
     """What the name of a place takes on a frame this large, above or below it."""
-    spot = spot_of(Pin(0.0, 0.0, place.name, letters=CLEAR), (size[0] / 2, size[1] / 2), size)
+    spot = spot_of(
+        Pin(0.0, 0.0, place.name, letters=_lettering(place)), (size[0] / 2, size[1] / 2), size
+    )
     assert spot is not None
     half = (spot.letters.right - spot.letters.left) / 2
     comes = place.comes if not place.part or place.part.name else None
@@ -137,6 +153,8 @@ class Painter:
         self._rest = rest, rest.ground()
         self._ink = self._worked_out()
         self._block = Block(said.rows, ride.course.length, self.size, ride.corner)
+        # Measuring every reading of the rows once keeps it out of the frame loop.
+        self._block_box = self._block.box
         # The shades of the way are those of the graph that has some.
         graphs = [row.graph for row in said.rows if row.graph is not None]
         self._buckets = next((graph.buckets for graph in graphs if graph.buckets), None)
@@ -377,7 +395,7 @@ class Painter:
         views = [(1.0, [(float(x), float(y)) for x, y in at])]
         way, _ = self._placed(rest, np.linspace(0, self.ride.course.length, 600))
         taken = [Box(*line.box) for line in self._credit_lines()]
-        if (block := self._block.box) is not None:
+        if (block := self._block_box) is not None:
             taken.append(block)
         moves_clear = self._clear_on_the_way(places)
 
@@ -437,7 +455,7 @@ class Painter:
         marker = _MARKER_PX * self._unit
         keeps_off = [Box(x - marker, y - marker, x + marker, y + marker)]
         keeps_off += [Box(*line.box) for line in self._credit_lines()]
-        if (block := self._block.box) is not None:
+        if (block := self._block_box) is not None:
             keeps_off.append(block)
         for pin in self._pins:
             place = self._named[pin.name or ""]
@@ -503,7 +521,52 @@ class Painter:
                     clear = clear_of(spot.letters, Box(*line.box), self.size)
                     shows *= 1 - there * (1 - clear)
             spots.append((spot, shows))
+        if grade := self._grade(number, spots):
+            spots.append((grade, 1.0))
         return draw_spots(frame, spots, self._ink)
+
+    def _reading(self, seconds: float) -> float:
+        """Read anew every so often. Nobody can read a figure that is new on every frame."""
+        since = int(seconds / _TOLD_EVERY) * _TOLD_EVERY
+        return float(self.ride.along[min(round(since * self.ride.fps), len(self) - 1)])
+
+    def _grade_at(self, number: int) -> float | None:
+        ride = self.ride
+        seconds, here = number / ride.fps, float(ride.along[number])
+        if not FLIGHT_SECONDS < seconds < ride.rests:
+            return None
+        if any(
+            start <= seconds < start + w.seconds for w, start in ride.waits if w.picture is not None
+        ):
+            return None
+        for place in self._named.values():
+            part = place.part
+            if part and part.since <= here < part.until:
+                return part.grade(ride.course, max(part.since, self._reading(seconds)))
+        return None
+
+    def _grade(self, number: int, spots: Sequence[tuple[PinSpot | None, float]]) -> PinSpot | None:
+        if (grade := self._grade_at(number)) is None:
+            return None
+        here = float(self.ride.along[number])
+        taken = [spot.letters for spot, share in spots if spot and share > 0]
+        taken += [Box(*line.box) for line in self._credit_lines()]
+        if (block := self._block_box) is not None:
+            taken.append(block)
+        way, _ = self._placed(self._lens(number), np.linspace(0.0, here, 600))
+        at = float(way[-1, 0]), float(way[-1, 1])
+        # A bend and the climb name can take every side. Try one letter farther out.
+        near = 18 * self._unit
+        for gap, side in product((near, near + _CLIMB.share * min(self.size)), SIDES):
+            pin = Pin(0, 0, f"{grade:+.0%}", side=side, gap=gap, letters=_GRADE)
+            spot = spot_of(pin, at, self.size)
+            if not spot or spot.pushed or spot.letters.bottom > self.size[1] * 0.98:
+                continue
+            if covers(pin, at=at, size=self.size, way=way):
+                continue
+            if all(clear_of(spot.letters, box, self.size) >= 1 for box in taken):
+                return spot
+        return None
 
     def _visibility(self, place: Place, number: int) -> float:
         """Names belong to one passage. Efforts last for the measured stretch."""
@@ -565,9 +628,7 @@ class Painter:
         words += [(line, named) for line in self._credit_lines()]
         comes, goes = self._going_shows(seconds)
         if comes * goes > 0:
-            # Read anew every so often: nobody can read a figure that is new on every frame.
-            since = int(seconds / _TOLD_EVERY) * _TOLD_EVERY
-            along = float(ride.along[min(round(since * ride.fps), len(self) - 1)])
+            along = self._reading(seconds)
             shows = min(comes, goes) * stays
             words += [(line, shows) for line in self._block.told(along) if line.words]
         return words
@@ -603,8 +664,8 @@ def _choices(ranked: Sequence[Place], unit: float) -> tuple[list[Place], list[in
                         0.0,
                         0.0,
                         each.name,
-                        letters=QUIET if each.quiet else CLEAR,
-                        gap=gap * CLEAR.share * 1080 * unit,
+                        letters=_lettering(each),
+                        gap=gap * _lettering(each).share * 1080 * unit,
                     )
                 )
     return places, whose, pins

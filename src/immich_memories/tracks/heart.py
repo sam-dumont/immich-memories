@@ -34,7 +34,11 @@ def told_heart(line: Line) -> Line:
     times, values = line.times[known], beats[known]
     changed = np.diff(values)
     leaps = (np.abs(changed) >= _LEAPS) & (np.diff(times) <= _WITHIN_S)
-    changes = np.concatenate((times[:1], times[1:][changed != 0], times[-1:]))
+    # A pause breaks a run of identical readings. No sample stands for the missing minutes.
+    since = np.diff(times)
+    elapsed = np.cumsum(np.minimum(since, 10.0))
+    breaks = (changed != 0) | (since > 10.0)
+    changes = np.concatenate(([0.0], elapsed[breaks], elapsed[-1:]))
     if leaps.sum() > np.ceil(line.seconds / 3600) or np.diff(changes).max() > _STUCK_S:
         return _without(line)
     return replace(line, hearts=beats)

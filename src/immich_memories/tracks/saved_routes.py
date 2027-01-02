@@ -15,6 +15,7 @@ from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.outings import Special
 from immich_memories.tracks.pictures import Confidence, PlacedBy, RoutePicture, When
+from immich_memories.tracks.power import power_for_map
 from immich_memories.tracks.reading import TrackUnreadable
 from immich_memories.tracks.routes import (
     ROUTES_FILE,
@@ -108,7 +109,10 @@ def _lines_of(library: TrackLibrary, wanted: set[str]) -> dict[str, list[Line]]:
 
 def _lines_in(library: TrackLibrary, file: TrackFile) -> list[Line]:
     try:
-        return [recording.line for recording in library.recordings(file)]
+        return [
+            power_for_map(recording.line, recording.sport, recording.detail)
+            for recording in library.recordings(file)
+        ]
     except TrackUnreadable:
         return []
 

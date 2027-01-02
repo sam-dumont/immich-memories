@@ -18,6 +18,8 @@ _MOST_POINTS = 4000
 _BETWEEN_PIECES_M = 1e-3
 # Slower than this, in metres a second, is a stop.
 _STANDS = 0.3
+# A straight line between heights this far apart tells too little for a local gradient.
+_HEIGHT_GAP_M = 100.0
 
 
 @dataclass(frozen=True, eq=False)
@@ -37,6 +39,8 @@ class Course:
     times: Floats = field(repr=False)
     # By the column of the line: what a sensor came to up to each point, and over how many seconds.
     sensed: dict[str, tuple[Floats, Floats]] = field(default_factory=dict, repr=False)
+    # What the profile bridges only for drawing.
+    height_gaps: tuple[tuple[float, float], ...] = field(default=(), repr=False)
 
     @classmethod
     def of(cls, lines: Sequence[Line], plane: Plane) -> Self:
@@ -47,6 +51,7 @@ class Course:
         sensors = [name for name in OF_THE_BODY if mean_of(whole, name) is not None]
         rows: list[tuple[Floats, ...]] = []
         starts: list[int] = []
+        gaps: list[tuple[float, float]] = []
         base = 0.0
         done = np.zeros((len(sensors), 2))
         for line in lines:
@@ -54,10 +59,11 @@ class Course:
             at = np.linspace(0.0, travelled[-1], max(2, math.ceil(travelled[-1] / step) + 1))
             x, y = plane.metres(line.latitudes, line.longitudes)
             high = np.isfinite(line.altitudes)
+            known_at = travelled[high]
+            for i in np.flatnonzero(np.diff(known_at) > _HEIGHT_GAP_M):
+                gaps.append((base + known_at[i], base + known_at[i + 1]))
             heights = (
-                np.interp(at, travelled[high], line.altitudes[high])
-                if high.any()
-                else np.zeros_like(at)
+                np.interp(at, known_at, line.altitudes[high]) if high.any() else np.zeros_like(at)
             )
             sensed = [
                 before[:, None] + _sensed(line, name)
@@ -80,7 +86,16 @@ class Course:
         along, x, y, heights, times, *others = columns
         shown = heights if min(known) > 0.9 else None
         pairs = zip(others[::2], others[1::2], strict=True)
-        return cls(along, x, y, shown, tuple(starts), times, dict(zip(sensors, pairs, strict=True)))
+        return cls(
+            along,
+            x,
+            y,
+            shown,
+            tuple(starts),
+            times,
+            dict(zip(sensors, pairs, strict=True)),
+            tuple(gaps),
+        )
 
     @property
     def length(self) -> float:

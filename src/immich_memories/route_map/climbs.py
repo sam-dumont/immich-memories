@@ -20,6 +20,7 @@ __all__ = [
     "named_climbs",
     "piece_at",
     "reached_top",
+    "summit_finish",
     "top_height",
 ]
 
@@ -33,7 +34,7 @@ _AS_HIGH = 60.0
 # The same height, for a place whose point is not on the way itself, or for the end of two climbs.
 _THE_SAME = 30.0
 # GPS and the mapped marker can each miss by a few metres. Only an isolated top gets this room.
-_ISOLATED_M = 15.0
+_ISOLATED_M, _MOUNTAIN_M = 15.0, 50.0
 # Coming down by this share of what it climbs after ends the climb before.
 _COMES_DOWN = 0.25
 # Of two names for one climb the first is right when the other is this many metres further off.
@@ -84,7 +85,9 @@ def piece_at(course: Course, along: float) -> slice:
 
 def reached_top(course: Course, along: float, point: Passed, places: Sequence[Passed] = ()) -> bool:
     """The recording must reach the mapped height at the point itself and at the top."""
-    if course.altitudes is None or point.away > _ISOLATED_M or abs(along - point.along) > ON_IT:
+    mountain = point.kinds == {"mountain"}
+    reach = _MOUNTAIN_M if mountain else _ISOLATED_M
+    if course.altitudes is None or point.away > reach or abs(along - point.along) > ON_IT:
         return False
     if point.away > NEAR_M and (point.rough or _another_top(point, places)):
         return False
@@ -95,7 +98,12 @@ def reached_top(course: Course, along: float, point: Passed, places: Sequence[Pa
     top, there = np.interp([along, point.along], course.along, course.altitudes)
     levels = [float(top), float(there)]
     if point.height is not None:
-        levels.append(point.height + _height_offset(course, point, places))
+        mapped = point.height + _height_offset(course, point, places)
+        # On a steep approach the closest GPS fix can still be below the crest. Both
+        # the mapped summit and the closest fix must agree with the recorded top.
+        if mountain and point.away > _ISOLATED_M:
+            return bool(max(abs(mapped - top), abs(there - top)) <= _THE_SAME)
+        levels.append(mapped)
     return bool(np.ptp(levels) <= _THE_SAME)
 
 
@@ -144,10 +152,39 @@ def _another_top(point: Passed, places: Sequence[Passed]) -> bool:
     return any(
         other.name != point.name
         and other.kinds & {"mountain", "pass"}
-        and other.away <= _ISOLATED_M
+        and other.away <= (_MOUNTAIN_M if point.kinds == {"mountain"} else _ISOLATED_M)
         and abs(point.along - other.along) <= ON_IT
         for other in places
     )
+
+
+def summit_finish(
+    course: Course, detected: Sequence[Climb], named: Sequence[Climb]
+) -> Climb | None:
+    """A substantial last climb still earns a place when no name is certain."""
+    if not detected or course.altitudes is None:
+        return None
+    # A short rise on the way down must not hide a major crest. Stay on the last recording.
+    first = course.along[course.starts[-1]]
+    earliest = max(first, course.length - 2_000)
+    major = next(
+        (
+            climb
+            for climb in reversed(detected)
+            if climb.until >= earliest and climb.rise >= 300 and climb.until - climb.since >= 3_000
+        ),
+        None,
+    )
+    last = major or detected[-1]
+    if major is None and (
+        last.rise < 100
+        or last.until < max(first, course.length - _AT_THE_TOP)
+        or last.top - course.altitudes[-1] > _THE_SAME
+    ):
+        return None
+    if any(_overlap(last, hit) for hit in named):
+        return None
+    return last._replace(kind="finish")
 
 
 def fallback_climbs(

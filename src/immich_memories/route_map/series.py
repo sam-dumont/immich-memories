@@ -84,10 +84,16 @@ class Series:
 
 
 def measured_on(
-    course: Course, lines: Sequence[Line], *, sure_length: bool, always: Measured | None = None
+    course: Course,
+    lines: Sequence[Line],
+    *,
+    sure_length: bool,
+    always: Measured | None = None,
+    effort: bool = False,
 ) -> list[Series]:
     """The two of all that can be trusted that change the most, the first of them first. What says little is there too, but no flat line.
-    `always` is one of the two whenever it is known."""
+    `always` is one of the two whenever it is known. A ride or run pairs it with
+    power, then heart rate if power is missing."""
     found: list[Series] = []
     if course.altitudes is not None:
         found += _heights(course, all(climb_of(line) is not None for line in lines))
@@ -103,6 +109,9 @@ def measured_on(
     others = [series for series in found if series is not first]
     # The same shape twice says one thing: what goes another way comes before it.
     others.sort(key=lambda series: _alike(series, first))
+    if effort:
+        sensor = Measured.POWER if "powers" in course.sensed else Measured.HEART
+        others.sort(key=lambda series: series.what is not sensor)
     return sorted([first, *others[: _AT_ONCE - 1]], key=lambda series: -series.changes)
 
 

@@ -4,9 +4,9 @@ The three formats are read by libraries (gpxpy, tcxreader, fitdecode). What this
 what a file from a stranger needs. An XML file is parsed by defusedxml with DTDs refused, which
 rules out entity expansion and external entities, and is cut down to the few elements a route
 needs before gpxpy or tcxreader sees it (`sieve.py`): names, notes and every sensor value but the
-power and the heart rate are gone by then. In a FIT file only `record` positions, power and heart
-rate, the sport, the maker and four totals (the way, the climbing, the time on the way, the average power)
-are looked at. Files are read one at a time, however many come in at once.
+power and the heart rate are gone by then. In a FIT file we read positions, power and heart
+rate, the fields that identify a foot pod, the sport, the maker, the totals and the zones.
+Files are read one at a time, however many come in at once.
 
 An indoor or virtual ride is refused: some of them come with positions, in places nobody went to.
 
@@ -29,10 +29,12 @@ from io import BytesIO
 from itertools import islice, pairwise
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
 from immich_memories.tracks.climbing import climb_of, device_climb
 from immich_memories.tracks.heart import told_heart
 from immich_memories.tracks.line import Line, Point, Zones, epoch
-from immich_memories.tracks.power import told_power
+from immich_memories.tracks.power import mean_power, told_power
 from immich_memories.tracks.sieve import (
     MAX_TRACK_POINTS,
     OtherRoot,
@@ -117,12 +119,15 @@ class Recording:
     chronological: bool = True
 
 
-# (sport, detail), what the device says of all of it, the points, and the zones.
-_Read = tuple[tuple[str, str], Totals, list[Point], Zones | None]
+# (sport, detail), what the device says of all of it, the points, and FIT sensor data.
+_Read = tuple[tuple[str, str], Totals, list[Point], "_Told | None"]
 # Garmin's published word for the power, and the plain one most others write.
 _GPX_POWER = ("PowerInWatts", "power")
 # What a field that somebody added to a FIT file is called and measured in when it is the power.
 _ADDED_POWER, _WATTS = {"power", "running power", "run power"}, {"w", "watt", "watts"}
+_POD_POWER = _ADDED_POWER | {"stryd power"}
+# Older Stryd apps declare these together without naming the pod.
+_POD_FIELDS = {"form power", "leg spring stiffness"}
 # Parent to the children worth reading. Anything else in the file is
 # dropped before a reader sees it.
 _GPX = Schema(
@@ -206,7 +211,7 @@ def _read(payload: bytes) -> tuple[TrackKind, tuple[Recording, ...]]:
     if kind is None:
         raise TrackUnreadable(TrackProblem.NOT_A_TRACK)
     try:
-        (sport, detail), totals, points, zones = _READERS[kind](payload)
+        (sport, detail), totals, points, told = _READERS[kind](payload)
     except TrackUnreadable:
         raise
     except TooMuch:
@@ -222,7 +227,11 @@ def _read(payload: bytes) -> tuple[TrackKind, tuple[Recording, ...]]:
     line = Line.of(points).on_land()
     if len(line) < 2:
         raise TrackUnreadable(TrackProblem.NO_ROUTE)
-    line = replace(told_heart(told_power(line, totals.watts)), zones=zones)
+    if told is not None:
+        line, totals = told.measured(line, sport, totals)
+    else:
+        line = told_power(line, totals.watts)
+    line = told_heart(line)
     parts = line.split(line.times[1:] - line.times[:-1] > RECORDING_SILENCE_S)
     outings = [day for part in parts if len(part) > 1 for day in _days_of(part) if len(day) > 1]
     # The file's totals are those of all of it: of several days they say nothing about any one.
@@ -387,8 +396,11 @@ class _Told:
         self.details: list[str] = []
         self.sessions: list[dict[str, Any]] = []
         self.zones: list[Zones] = []
+        self.pod = _FootPod()
 
     def note(self, frame: Any) -> None:
+        if frame.name == "field_description":
+            self.pod.describe(frame)
         if frame.name == "file_id":
             _refuse_virtual([str(frame.get_value("manufacturer", fallback="") or "")])
         if frame.name in {"session", "time_in_zone"}:
@@ -398,11 +410,69 @@ class _Told:
             self.details.append(_word(str(frame.get_value("sub_sport", fallback="") or "")))
             self.sessions.extend(_session(frame))
 
-    def own_zones(self) -> Zones | None:
-        """Of several outings in a file nobody knows whose they are."""
-        if len(self.sessions) != 1:
-            return None
-        return max(self.zones, key=lambda each: each.of, default=None)
+    def measured(self, line: Line, sport: str, totals: Totals) -> tuple[Line, Totals]:
+        """A watch's average and power zones say nothing about a foot pod's readings."""
+        zones = self.zones if len(self.sessions) == 1 else []
+        if sport == "running" and self.pod.samples:
+            readings = told_power(self.pod.readings(line), None)
+            if mean_power(readings) is not None:
+                hearts = next((z for z in zones if z.of == "hearts"), None)
+                return replace(readings, zones=hearts), replace(totals, watts=None)
+            line = self.pod.watch(line)
+        own = max(zones, key=lambda each: each.of, default=None)
+        return replace(told_power(line, totals.watts), zones=own), totals
+
+
+class _FootPod:
+    """Identify a Stryd field by the other fields declared by the same FIT app."""
+
+    def __init__(self) -> None:
+        self._names: dict[int, set[str]] = {}
+        self._index: int | None = None
+        self.samples: dict[float, float | None] = {}
+        self._silent: set[float] = set()
+
+    def describe(self, frame: Any) -> None:
+        index = frame.get_value("developer_data_index", fallback=None)
+        if self._index is not None or not isinstance(index, int):
+            return
+        name = str(frame.get_value("field_name", fallback="")).replace("_", " ").lower()
+        names = self._names.setdefault(index, set())
+        if name in _POD_FIELDS:
+            names.add(name)
+        if name.startswith("stryd ") or names >= _POD_FIELDS:
+            self._index = index
+
+    def record(self, frame: Any, point: Point) -> None:
+        # As in Line.of, the first position at a time keeps its own readings.
+        time = point[0]
+        if self._index is None or time in self.samples or not _on_earth(point):
+            return
+        watch = None
+        for field in frame.fields:
+            index = getattr(field.field_def, "dev_data_index", None)
+            if index is None and field.name == "power":
+                watch = field.value
+            if (
+                index == self._index
+                and str(field.name).replace("_", " ").lower() in _POD_POWER
+                and str(field.units).lower() in _WATTS
+            ):
+                self.samples[time] = _amount(field.value)
+                # FIT stores native fields before the developer fields.
+                if watch is None:
+                    self._silent.add(time)
+                return
+
+    def readings(self, line: Line) -> Line:
+        powers = np.array([self.samples.get(t) for t in line.times], dtype=float)
+        return replace(line, powers=powers)
+
+    def watch(self, line: Line) -> Line:
+        # The usual reader fills a missing native field from a developer field.
+        # When the pod drops out, keep the watch's own gaps too.
+        silent = np.isin(line.times, list(self._silent))
+        return replace(line, powers=np.where(silent, np.nan, line.powers))
 
 
 def _read_fit(payload: bytes) -> _Read:
@@ -424,6 +494,7 @@ def _read_fit(payload: bytes) -> _Read:
                 if frame.name != "record":
                     told.note(frame)
                 elif (point := _fit_point(frame)) is not None:
+                    told.pod.record(frame, point)
                     yield point
 
     points = list(islice(positions(), MAX_TRACK_POINTS + 1))
@@ -432,7 +503,7 @@ def _read_fit(payload: bytes) -> _Read:
     # The session is where the sport stands, and it comes after the points.
     _refuse_virtual(told.details)
     names = next(filter(None, told.sports), ""), next(filter(None, told.details), "")
-    return names, _fit_totals(told.sessions), points, told.own_zones()
+    return names, _fit_totals(told.sessions), points, told
 
 
 def _fit_totals(sessions: Sequence[Mapping[str, Any]]) -> Totals:

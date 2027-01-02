@@ -27,6 +27,7 @@ class Lettering(NamedTuple):
 
     share: float
     weight: FontWeight
+    stack: bool = False
 
 
 # On a map of one or two places, under a title; and on one of a whole way, read at arm's length.
@@ -94,6 +95,7 @@ class PinSpot:
     letters: Box = Box(0, 0, 0, 0)
     # How far the edge of the frame has pushed the name onto its place.
     pushed: float = 0.0
+    rows: tuple[str, ...] = field(default=(), repr=False)
 
 
 @lru_cache(maxsize=256)
@@ -117,6 +119,27 @@ def by_weight(count: int) -> list[int]:
     return [0, *([count - 1] if count > 1 else []), *range(1, count - 1)] if count else []
 
 
+@lru_cache(maxsize=256)
+def _caption(
+    name: str, letters: Lettering, size: tuple[int, int]
+) -> tuple[Font, tuple[str, ...], int, int]:
+    """Keep the climb name above its figures when they would shrink it."""
+    w, h = size
+    base = max(12, int(min(w, h) * letters.share))
+    limit = w - 2 * int(w * 0.02)
+    floor = max(6, int(w * MIN_PIN_LABEL_RATIO))
+    font, wide = cached_pin_label_font(name, base, limit, floor, letters.weight)
+    rows: tuple[str, ...] = (name,)
+    if letters.stack and " · " in name and getattr(font, "size", base) < base:
+        rows = tuple(name.split(" · ", 1))
+        for row in rows:
+            font, _ = cached_pin_label_font(row, base, limit, floor, letters.weight)
+            base = getattr(font, "size", base)
+        wide = math.ceil(max(font.getbbox(row)[2] - font.getbbox(row)[0] for row in rows))
+    high = getattr(font, "size", 14)
+    return font, rows, wide, high + (len(rows) - 1) * (high + 2)
+
+
 def spot_of(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot | None:
     """Where a pin and its name stand on a frame this large, None when it is out of sight."""
     w, h = size
@@ -128,16 +151,8 @@ def spot_of(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot
     box = Box(sx - ring, sy - ring, sx + ring, sy + ring)
     if not pin.name:
         return PinSpot(at, unit, None, at, None, box)
-    # Labels never wrap next to a pin, so a long name only has shrink + clamp (#1954).
     aside, top = int(w * 0.02), int(h * 0.02)
-    font, wide = cached_pin_label_font(
-        pin.name,
-        max(12, int(min(w, h) * pin.letters.share)),
-        w - 2 * aside,
-        max(6, int(w * MIN_PIN_LABEL_RATIO)),
-        pin.letters.weight,
-    )
-    high = getattr(font, "size", 14)
+    font, rows, wide, high = _caption(pin.name, pin.letters, size)
     # Clear of the travelling point too, which ends its way on a place.
     beside = round(28 * unit)
     x, y = {
@@ -155,9 +170,14 @@ def spot_of(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot
     inside = max(aside, min(w - aside - wide, x)), max(top, y)
     pushed = inside[1] - y + (abs(inside[0] - x) if pin.side in {"left", "right"} else 0)
     x, y = inside
-    left, up, right, down = font.getbbox(pin.name)
-    letters = Box(x + left, y + up, x + right, y + down)
-    return PinSpot(at, unit, pin.name, (x, y), font, _around((box, letters)), letters, pushed)
+    boxes = []
+    step = getattr(font, "size", 14) + 2
+    for number, row in enumerate(rows):
+        left, up, right, down = font.getbbox(row)
+        start = y + number * step
+        boxes.append(Box(x + left, start + up, x + right, start + down))
+    letters = _around(boxes)
+    return PinSpot(at, unit, pin.name, (x, y), font, _around((box, letters)), letters, pushed, rows)
 
 
 def name_beside(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot:
@@ -318,9 +338,10 @@ def _write(frame: Pixels, spot: PinSpot, ink: MapInk, seen: float) -> None:
         math.ceil(spot.letters.bottom) + room - top,
     )
     letters, rim = Image.new("L", size), Image.new("L", size)
-    name, at = spot.name or "", (x - left, y - top)
-    ImageDraw.Draw(letters).text(at, name, fill=255, font=spot.font)
-    around = rim_of(getattr(spot.font, "size", 14))
-    ImageDraw.Draw(rim).text(at, name, fill=255, font=spot.font, stroke_width=around)
+    height = getattr(spot.font, "size", 14)
+    for number, row in enumerate(spot.rows or (spot.name or "",)):
+        at = (x - left, y - top + number * (height + 2))
+        ImageDraw.Draw(letters).text(at, row, fill=255, font=spot.font)
+        ImageDraw.Draw(rim).text(at, row, fill=255, font=spot.font, stroke_width=rim_of(height))
     lay(frame, np.asarray(rim, np.float32) / np.float32(255), ink.around, (left, top), seen)
     lay(frame, np.asarray(letters, np.float32) / np.float32(255), ink.letters, (left, top), seen)

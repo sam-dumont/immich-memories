@@ -326,3 +326,21 @@ def test_a_calibrated_pass_shows_the_mapped_height_without_changing_the_ascent()
     ]
     [bundled] = fallback_climbs(course, passed)
     assert (bundled.kind, bundled.top, bundled.rise) == ("pass", 200, rise.rise)
+
+
+def test_only_an_isolated_mountain_can_be_up_to_fifty_metres_off_the_way():
+    course, _ = _route((100, 350, 100))
+    [rise] = detected_climbs(course)
+    # The nearest position is still on the slope, below the recorded crest.
+    point = Passed(frozenset({"mountain"}), "Stone", rise.until - 110, 365, away=50)
+    [hit] = fallback_climbs(course, [point])
+    assert (hit.name, hit.until, hit.top) == ("Stone", rise.until, 365)
+    for wrong in (
+        point._replace(away=50.1),
+        point._replace(rough=True),
+        point._replace(height=395),
+        point._replace(kinds=frozenset({"pass"})),
+        point._replace(along=rise.until - 150),
+    ):
+        assert not fallback_climbs(course, [wrong])
+    assert not fallback_climbs(course, [point, point._replace(name="Rival", away=30)])
