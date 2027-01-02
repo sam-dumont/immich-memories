@@ -196,6 +196,8 @@ def _song_cues(params: GenerationParams) -> dict:
         "peak": cues.peak,
         "moment": cues.moment,
         "chapters": [list(chapter) for chapter in cues.chapters],
+        "quiet": [list(stretch) for stretch in cues.quiet],
+        "chorus": [list(stretch) for stretch in cues.chorus],
     }
 
 

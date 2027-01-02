@@ -245,7 +245,12 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
     params.beat_times = (0.25, 0.75, 1.25)
     params.beat_period = 0.5
     params.song_cues = SongCues(
-        bars=(0.25, 2.25), peak=1.25, moment=clip.asset.id, chapters=(("next", 2.25),)
+        bars=(0.25, 2.25),
+        peak=1.25,
+        moment=clip.asset.id,
+        chapters=(("next", 2.25),),
+        quiet=((0.25, 1.25),),
+        chorus=((1.25, 2.25),),
     )
 
     from immich_memories.i18n import resolve_film_locale

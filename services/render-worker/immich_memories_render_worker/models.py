@@ -102,6 +102,8 @@ class SongCues(Contract):
     chapters: list[tuple[Annotated[str, Field(max_length=100)], float]] = Field(
         default_factory=list, max_length=500
     )
+    quiet: list[tuple[float, float]] = Field(default_factory=list, max_length=100)
+    chorus: list[tuple[float, float]] = Field(default_factory=list, max_length=100)
 
 
 class RenderPlan(Contract):

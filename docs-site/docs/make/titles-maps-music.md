@@ -158,6 +158,8 @@ Expect a few per long film, not one per join: clips are already chosen to end be
 
 ### Cuts on the beat
 
+Before the joins move onto the beat, a photo can hold two beats longer in a quiet stretch or one beat less in a chorus, with the other photos making up the difference.
+
 The music is chosen or made before the film is drawn, so the joins can land on its beat. Each join can move as far as its outgoing shot allows, and the lengths are chosen for the whole film at once, so the most joins land on a beat:
 
 - a photo can hold up to one beat longer or shorter, and always keeps at least a second of its own outside its fades;

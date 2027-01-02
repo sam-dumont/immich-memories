@@ -35,6 +35,7 @@ import numpy as np
 
 from immich_memories.processing.join_policy import CHAPTER_CARDS, CUT, edge_frames, overlap_frames
 from immich_memories.processing.song_cues import SongCues
+from immich_memories.processing.song_pace import paced_frames
 
 if TYPE_CHECKING:
     from immich_memories.processing.assembly_config import AssemblyClip
@@ -365,12 +366,27 @@ def on_the_beat(
     if not beats or period <= 0:
         return list(clips)
     joins = [CUT, *transitions, CUT]
-    shots = [
-        _shot(clip, (joins[i], joins[i + 1]), fps, fade_frames, round(period * fps), redrawn)
-        for i, clip in enumerate(clips)
-    ]
+    beat = round(period * fps)
+
+    def limits(sequence: Sequence[AssemblyClip]) -> list[Shot]:
+        return [
+            _shot(clip, (joins[i], joins[i + 1]), fps, fade_frames, beat, redrawn)
+            for i, clip in enumerate(sequence)
+        ]
+
+    def at_lengths(lengths: list[int]) -> list[AssemblyClip]:
+        return [
+            clip if now == was else replace(clip, duration=(now + 0.5) / fps)
+            for clip, was, now in zip(clips, drawn, lengths, strict=True)
+        ]
+
+    shots = limits(clips)
     peak = _peak_of(clips, cues)
     drawn = [shot.frames for shot in shots]
+    if cues.quiet or cues.chorus:
+        bounds = [0.0, *join_frames(drawn, joins[1:], fade_frames)]
+        paced = paced_frames(clips, shots, bounds, fps, beat, cues)
+        shots = limits(at_lengths(paced))
     frames, refused = _fit(
         shots, transitions, fade_frames, fps, beats, period, cues.bars, peak, _chapters(clips, cues)
     )
@@ -381,10 +397,7 @@ def on_the_beat(
         laid = [join_frames(each, transitions, fade_frames) for each in (drawn, frames, without)]
         _log_peak(*laid, peak=peak, beats=beats, fps=fps)
     _log_moves(drawn, frames, transitions, fps, fade_frames, beats, cues)
-    return [
-        clip if now == shot.frames else replace(clip, duration=(now + 0.5) / fps)
-        for clip, shot, now in zip(clips, shots, frames, strict=True)
-    ]
+    return at_lengths(frames)
 
 
 def _peak_of(clips: Sequence[AssemblyClip], cues: SongCues) -> Peak | None:

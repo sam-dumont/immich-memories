@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 # The beat pass may lengthen the film by up to a beat: the music runs on past the
 # longest film the layout allows, and the mixer fades it out with the film.
 _BEAT_ROOM_SECONDS = 2.0
+# Both renderers use the same stretches, up to the worker's limit for each kind.
+_MAX_STRETCHES = 100
 MUSIC_WORK_DIR = ".music-first"
 
 
@@ -75,7 +77,13 @@ def make_film_music(
     """Make or choose the music for the film the cut will render to; None leaves it for later."""
     from immich_memories.audio.beat_grid import music_beats
     from immich_memories.audio.film_shape import biggest_moment
-    from immich_memories.audio.song_map import confirmed_bar_lines, mapped_beats, song_peak
+    from immich_memories.audio.song_map import (
+        choruses,
+        confirmed_bar_lines,
+        mapped_beats,
+        quiet_stretches,
+        song_peak,
+    )
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
@@ -117,7 +125,11 @@ def make_film_music(
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
     # The mix starts the song with the film, so the map's seconds are the film's.
-    cues = SongCues(confirmed_bar_lines(selection.path))
+    cues = SongCues(
+        bars=confirmed_bar_lines(selection.path),
+        quiet=quiet_stretches(selection.path)[:_MAX_STRETCHES],
+        chorus=choruses(selection.path)[:_MAX_STRETCHES],
+    )
     if layout and (moment := biggest_moment(clips, params.editorial_attempt_dir)):
         peak = song_peak(selection.path, layout.joins[moment])
         if peak is not None:

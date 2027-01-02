@@ -336,7 +336,10 @@ def test_the_confirmed_chorus_near_the_plan_is_the_peak(tmp_path):
 
 @pytest.mark.parametrize(
     ("sure", "cues"),
-    [(True, SongCues(peak=22.0, moment="a5")), (False, SongCues())],
+    [
+        (True, SongCues(peak=22.0, moment="a5", chorus=((22.0, 30.0), (90.0, 99.0)))),
+        (False, SongCues(chorus=((90.0, 99.0),))),
+    ],
     ids=["chorus found", "chorus not found for sure"],
 )
 def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
@@ -362,3 +365,46 @@ def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
     music = make_film_music(params, tmp_path)
 
     assert music.cues == cues
+
+
+def test_the_render_gets_the_quiet_stretches_and_only_confirmed_choruses(tmp_path, monkeypatch):
+    from immich_memories.audio.song_map import note_quiet
+
+    track = _click_track(tmp_path / "song.wav")
+    _map_beside(
+        track,
+        confirmed=False,
+        bars=(),
+        sections=(
+            Section("verse", 0.0, 5.0, confirmed=True),
+            Section("chorus", 5.0, 10.0, confirmed=False),
+            Section("Last Chorus", 18.0, 24.0, confirmed=True),
+        ),
+    )
+    note_quiet(track, ((12.0, 18.0),))
+
+    cues = _cues_of(tmp_path, monkeypatch, track)
+
+    assert cues.quiet == ((12.0, 18.0),)
+    assert cues.chorus == ((18.0, 24.0),)
+
+
+def test_a_long_song_gives_both_renderers_the_first_hundred_stretches_of_each_kind(
+    tmp_path, monkeypatch
+):
+    from immich_memories.audio.song_map import note_quiet
+
+    track = _click_track(tmp_path / "song.wav")
+    quiet = tuple((i * 2.0, i * 2.0 + 1) for i in range(101))
+    chorus = tuple((end, end + 1) for _, end in quiet)
+    _map_beside(
+        track,
+        confirmed=True,
+        bars=(),
+        sections=tuple(Section("chorus", start, end, confirmed=True) for start, end in chorus),
+    )
+    note_quiet(track, quiet)
+    cues = _cues_of(tmp_path, monkeypatch, track)
+
+    assert cues.quiet == quiet[:100]
+    assert cues.chorus == chorus[:100]

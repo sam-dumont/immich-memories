@@ -501,13 +501,32 @@ def section_starts(audio: Path) -> tuple[float, ...]:
     return tuple(start for start in _confirmed_starts(audio, chorus_only=False) if start > 0)
 
 
+def _confirmed_sections(audio: Path, *, chorus_only: bool) -> Iterable[dict[str, Any]]:
+    _, record = _record_of(audio)
+    return (
+        section
+        for section in (record.get("map") or {}).get("sections") or ()
+        if section["confirmed"] and (not chorus_only or "chorus" in section["name"].lower())
+    )
+
+
 def _confirmed_starts(audio: Path, *, chorus_only: bool) -> tuple[float, ...]:
     try:
-        _, record = _record_of(audio)
         return tuple(
             float(section["start"])
-            for section in (record.get("map") or {}).get("sections") or ()
-            if section["confirmed"] and (not chorus_only or "chorus" in section["name"].lower())
+            for section in _confirmed_sections(audio, chorus_only=chorus_only)
+        )
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        logger.warning("Unreadable song map; no section is read from it")
+        return ()
+
+
+def choruses(audio: Path) -> tuple[tuple[float, float], ...]:
+    """The confirmed choruses in seconds of the finished song."""
+    try:
+        return tuple(
+            (float(section["start"]), float(section["end"]))
+            for section in _confirmed_sections(audio, chorus_only=True)
         )
     except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
         logger.warning("Unreadable song map; no section is read from it")
