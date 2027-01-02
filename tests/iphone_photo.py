@@ -1,4 +1,4 @@
-"""An iPhone's HDR photo, made here: a HEIC in Display P3 with Apple's gain map beside it.
+"""Synthetic HEIC photos with an auxiliary gain map or depth image.
 
 A phone's own photos aren't ours to ship. This has what one is read by: the auxiliary picture that
 Apple calls `hdrgainmap`, and the two numbers in the maker note that say how bright it may get.
@@ -32,7 +32,39 @@ def iphone_photo(path: Path, picture: Image.Image, gain_map: Image.Image) -> Pat
     file.info["icc_profile"], file.info["icc_profile_type"] = _p3_profile(), "prof"
     file.add_from_pillow(gain_map.convert("L"))
     file.save(path, quality=95, chroma=444, exif=exif.tobytes())
-    path.write_bytes(_with_an_auxiliary_picture(path.read_bytes()))
+    path.write_bytes(_with_an_auxiliary_picture(path.read_bytes(), _GAIN_MAP))
+    return path
+
+
+def depth_photo(
+    path: Path,
+    picture: Image.Image,
+    depth: Image.Image,
+    *,
+    representation: int | None = 0,
+    orientation: int = 1,
+    orient_depth: bool = False,
+) -> Path:
+    """Save a HEIC with a depth image, by default inverse Z (near is white)."""
+    pillow_heif = pytest.importorskip("pillow_heif")
+    exif = Image.Exif()
+    exif[274] = orientation
+    file = pillow_heif.from_pillow(picture)
+    item = file.add_from_pillow(depth)
+    if orient_depth:
+        item.info["exif"] = exif.tobytes()
+    file.save(path, quality=-1, chroma=444, exif=exif.tobytes() if orientation != 1 else None)
+
+    subtype = b""
+    if representation is not None:
+        # HEVC depth_representation_info: no range fields, then the Exp-Golomb
+        # code for inverse Z, disparity or Z, followed by the alignment bit.
+        payload = {0: 0b1100, 1: 0b0101, 2: 0b0111}[representation]
+        nal = bytes([0x4E, 1, 177, 1, payload, 0x80])  # prefix SEI, one payload byte
+        subtype = struct.pack(">II", 4 + len(nal), len(nal)) + nal
+    path.write_bytes(
+        _with_an_auxiliary_picture(path.read_bytes(), b"urn:mpeg:hevc:2015:auxid:2", subtype)
+    )
     return path
 
 
@@ -56,8 +88,8 @@ def _box(name: bytes, content: bytes) -> bytes:
     return struct.pack(">I4s", 8 + len(content), name) + content
 
 
-def _with_an_auxiliary_picture(file: bytes) -> bytes:
-    """Make the second picture of a HEIF file the gain map of the first.
+def _with_an_auxiliary_picture(file: bytes, auxiliary_type: bytes, subtype: bytes = b"") -> bytes:
+    """Make the second picture of a HEIF file an auxiliary of the first.
 
     pillow-heif has no way to say so: it takes a property that names the kind of picture (`auxC`)
     and a reference from the one to the other (`auxl`), as ISO 23008-12 has them.
@@ -69,7 +101,7 @@ def _with_an_auxiliary_picture(file: bytes) -> bytes:
     [second] = [number for number, kind in items if kind == b"hvc1" and number != first]
 
     properties = dict(_boxes(meta[b"iprp"]))
-    kinds = properties[b"ipco"] + _box(b"auxC", bytes(4) + _GAIN_MAP + b"\0")
+    kinds = properties[b"ipco"] + _box(b"auxC", bytes(4) + auxiliary_type + b"\0" + subtype)
     names = _naming(properties[b"ipma"], second, len(list(_boxes(kinds))))
     meta[b"iprp"] = _box(b"ipco", kinds) + _box(b"ipma", names)
     references = meta.get(b"iref", bytes(4))
