@@ -273,16 +273,40 @@ class ProbeCache:
         if (stat.st_size, stat.st_mtime_ns) != (key.size, key.mtime_ns):
             raise ProbeError("Source changed during presentation certification")
 
-    def get(self, path: Path | str) -> VideoProbe:
+    @staticmethod
+    def _key(path: Path | str) -> ProbeKey:
         validated = validate_video_path(path, must_exist=True)
         stat = validated.stat()
-        key = ProbeKey(validated, stat.st_size, stat.st_mtime_ns)
-        cached = self._entries.get(validated)
+        return ProbeKey(validated, stat.st_size, stat.st_mtime_ns)
+
+    def export_entry(self, path: Path | str) -> tuple[ProbeKey, VideoProbe] | None:
+        """Return just the worker's existing metadata for this segment, without probing."""
+        if not self._entries:
+            return None
+        try:
+            key = self._key(path)
+        except (OSError, ValueError):
+            return None
+        cached = self._entries.get(key.path)
+        return cached if cached is not None and cached[0] == key else None
+
+    def import_entry(self, path: Path | str, entry: tuple[ProbeKey, VideoProbe]) -> None:
+        """Keep a worker's metadata only if the delivered file still matches."""
+        try:
+            key = self._key(path)
+        except (OSError, ValueError):
+            return
+        if key == entry[0]:
+            self._entries[key.path] = entry
+
+    def get(self, path: Path | str) -> VideoProbe:
+        key = self._key(path)
+        cached = self._entries.get(key.path)
         if cached is not None and cached[0] == key:
             return cached[1]
 
-        probe = self._probe(validated)
-        self._entries[validated] = (key, probe)
+        probe = self._probe(key.path)
+        self._entries[key.path] = (key, probe)
         return probe
 
     def invalidate(self, path: Path | str) -> None:
