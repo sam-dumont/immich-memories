@@ -57,7 +57,13 @@ def days_in_order(
     seed: int, photo: FilmPhoto, best: Mapping[date, ExtraPicture], days: Sequence[date]
 ) -> Unit:
     """Play the earlier days in turn, then hold on the photo the film chose."""
-    return _unit(seed, photo, [best[day] for day in sorted(days)])
+    return quick_stills(seed, photo, [best[day] for day in days])
+
+
+def quick_stills(seed: int, photo: FilmPhoto, extras: Sequence[ExtraPicture]) -> Unit:
+    """Keep the film's local day order, even when two pictures were taken in different zones."""
+    ordered = sorted(extras, key=lambda row: (row.taken.date(), row.taken, row.asset_id))
+    return _unit(seed, photo, ordered)
 
 
 def _unit(seed: int, photo: FilmPhoto, extras: list[ExtraPicture]) -> Unit:

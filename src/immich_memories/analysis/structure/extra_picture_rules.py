@@ -25,7 +25,12 @@ from immich_memories.analysis.audience.shareability import (
 )
 from immich_memories.analysis.corpus.forwarded_fallback import is_forwarded_copy
 from immich_memories.analysis.corpus.name_filter import not_on_the_timeline
-from immich_memories.analysis.facts.carrier_eligibility import PLACE_KIND
+from immich_memories.analysis.facts.carrier_eligibility import (
+    PLACE_KIND,
+    SCREEN_DOCUMENT_LABELS,
+    excluded_carrier_sources,
+    screen_flagged,
+)
 from immich_memories.analysis.facts.standing_facts import names_someone_alive
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material
@@ -194,6 +199,20 @@ class ExtraPictureRules:
 
     def _empty_scenery(self, asset: Asset) -> bool:
         return self._heads(asset.id).get("frame_kind") == PLACE_KIND and self.nobody_on(asset)
+
+    def thing(self, asset: Asset) -> bool:
+        """A close shot of our own. A star cannot admit a guest's upload or a screen here."""
+        heads = self._heads(asset.id)
+        if heads.get("frame_kind") not in {"meaningful_record", "lone_everyday_object"}:
+            return False
+        if screen_flagged(heads) or heads.get("doc_docling") in SCREEN_DOCUMENT_LABELS:
+            return False
+        if asset.is_favorite and (
+            not self._took_it(asset)
+            or excluded_carrier_sources({asset.id: self._source.annotations[asset.id]})
+        ):
+            return False
+        return self.nobody_on(asset)
 
     def nobody_on(self, asset: Asset) -> bool:
         """Whether everything read about the picture says that nobody is on it, seen from behind

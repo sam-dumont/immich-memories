@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Protocol
 from immich_memories.analysis.dynamic.action_chain import action_chain
 from immich_memories.analysis.dynamic.broken_run import broken_run
 from immich_memories.analysis.dynamic.burst_passage import burst_passage
+from immich_memories.analysis.dynamic.close_shots import CloseShots, close_shots
 from immich_memories.analysis.dynamic.comes_back import comes_back
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import (
@@ -265,7 +266,7 @@ class DynamicStep:
         return [
             stored_unit(replace(unit, beats=None))
             for unit in maker.units(known)
-            if self._drawn_here(unit.effect) and _may_show(unit, self.material)
+            if self._drawn_here(unit.effect) and _may_show(unit, self.material, maker)
         ]
 
     def _drawn_here(self, effect: str | None) -> bool:
@@ -294,7 +295,7 @@ def _chain_videos(unit: Unit, material: GroupMaterial) -> bool:
     return set(unit.extra) <= {row.asset_id for row in material.videos if row.sound}
 
 
-def _may_show(unit: Unit, material: GroupMaterial) -> bool:
+def _may_show(unit: Unit, material: GroupMaterial, maker: UnitMaker) -> bool:
     """Whether every extra picture of a unit passed the film's checks, with one picture of
     empty scenery at most in a film about a person."""
     if unit.effect == ONE_PERSON and material.of_one_person_run(unit.extra):
@@ -307,6 +308,8 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
     if unit.effect == BURST:
         # Another frame of this burst may look too like the shot for a wall.
         return set(unit.extra) <= {row.asset_id for row in material.bursts.get(unit.key, ())}
+    if isinstance(maker, CloseShots):
+        return set(unit.extra) <= {row.asset_id for row in material.things}
     who = {extra.asset_id: extra.who for extra in material.extras}
     refused = [material.why_not(k) or "only in its theme" for k in unit.extra if k not in who]
     if not refused and sum(who[key] == SCENERY for key in unit.extra) <= 1:
@@ -324,6 +327,7 @@ _MAKERS: tuple[MakerBuilder, ...] = (
     burst_passage,
     comes_back,
     day_run,
+    close_shots,
     many_pictures,
     action_chain,
     broken_run,

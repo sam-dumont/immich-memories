@@ -215,6 +215,8 @@ class GroupMaterial:
     videos: tuple[ExtraVideo, ...] = ()
     # Known people on each geotagged picture, by id. Two empty sets match too.
     people: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    # Close shots in capture order. A picture too weak to stand alone can still play here.
+    things: tuple[ExtraPicture, ...] = ()
 
     def with_people_at_places(self, pictures: Iterable[Asset]) -> GroupMaterial:
         """Keep the same set of people together whichever order Immich reported them in."""
@@ -259,7 +261,7 @@ class GroupMaterial:
         """The picture with this id that a group, a theme or a run of the film may show."""
         runs = [run.pictures for run in self.person_runs]
         faces = self.faces.pictures if self.faces else ()
-        every = chain(self.for_themes, *runs, faces, *self.bursts.values())
+        every = chain(self.for_themes, *runs, faces, self.things, *self.bursts.values())
         return next((extra for extra in every if extra.asset_id == asset_id), None)
 
     def why_not(self, asset_id: str) -> str | None:
@@ -283,6 +285,7 @@ class GroupMaterial:
             self,
             photos=tuple(photo for photo in self.photos if photo.asset_id not in asset_ids),
             extras=tuple(extra for extra in self.extras if extra.asset_id not in gone),
+            things=tuple(row for row in self.things if row.asset_id not in gone),
             videos=tuple(video for video in self.videos if video.asset_id not in gone),
             of_themes=tuple(extra for extra in self.of_themes if extra.asset_id not in gone),
             # A run that lost a picture to another unit is one no longer.
@@ -314,6 +317,7 @@ class GroupMaterial:
             "one_event": self.one_event,
             "people": {key: list(ids) for key, ids in self.people.items()},
             "videos": [_row(video) for video in self.videos],
+            "things": [_row(row) for row in self.things],
             "kinds": dict(self.kinds),
             "themes": [asdict(theme) for theme in self.themes],
             "of_themes": [_row(extra) for extra in self.of_themes],
@@ -341,6 +345,7 @@ class GroupMaterial:
             bool(record.get("one_event")),
             people={key: tuple(ids) for key, ids in record.get("people", {}).items()},
             videos=tuple(ExtraVideo(**_dated(row)) for row in record.get("videos", ())),
+            things=tuple(ExtraPicture(**_dated(row)) for row in record.get("things", ())),
             ties={asset_id: tuple(ties) for asset_id, ties in record.get("ties", {}).items()},
             person_runs=tuple(
                 PersonRun(

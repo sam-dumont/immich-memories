@@ -1,11 +1,7 @@
 """Extra pictures: what the film left out that may stand beside its shots in a group.
 
-This runs once the film is finished and written down, and only when something would use the
-pictures. It never changes a shot. It asks the cheap questions of every picture the film could
-have shown, then reads the rest a few at a time and returns every one that may be shown: how
-many a group takes, and how long it lasts for it, is the group's business. Few or none is a
-normal answer. Only a very large period is not read to its end; it is read from all over the
-film's days, starred and better pictures first, and what was left is counted.
+Only a finished film asks for them. The search changes no shot. In a long period it looks
+across the film's days, starred and better pictures first, and counts what it didn't read.
 """
 
 from __future__ import annotations
@@ -85,9 +81,7 @@ logger = logging.getLogger(__name__)
 
 # On the plan: what groups can be made of (`GroupMaterial.as_record`).
 GROUP_MATERIAL = "group_material"
-# Pictures one film may look at closely (preview, caption, privacy check). Each costs a read of
-# its preview, and a caption where the install describes pictures. The ones another part has in
-# mind are always looked at, however many they are.
+# The limit on previews and captions, except for pictures another part explicitly asks for.
 _MOST_LOOKS = 1000
 # Pictures prepared together: one round of the caption server and the privacy reader.
 _ROUND = 32
@@ -115,14 +109,9 @@ def group_material(
     moment_of = wall.moment_of_asset
     try:
         rules = ExtraPictureRules(source, ports, material, cut)
-        gate = film_gate(
-            source,
-            ports,
-            material,
-            BankWithoutHolds(library),
-            # Named for the gate; a bank without holds never asks for it to be written.
-            bank_path=source.artifact_dir / "derived-decisions" / "extra-pictures.private.json",
-        )
+        # A bank without holds never asks for this file to be written.
+        path = source.artifact_dir / "derived-decisions" / "extra-pictures.private.json"
+        gate = film_gate(source, ports, material, BankWithoutHolds(library), bank_path=path)
         quality = material.builder.quality
         search = _Search(cut, source, ports, rules, gate, quality)
         search.run()
@@ -173,10 +162,7 @@ def group_material(
             kinds=rules.kinds(shots),
             likeness=search.likeness,
             ties=picture_ties(
-                shots,
-                (*search.found, *search.of_themes),
-                story_of,
-                one_event=search.one_event,
+                shots, (*search.found, *search.of_themes), story_of, one_event=search.one_event
             ),
             heads={} if faces else search.heads(shots, photos, ports.eyes),
             screen=_screen(source, ports),
@@ -188,6 +174,7 @@ def group_material(
             if faces
             else None,
             videos=search.videos(shots, moment_of),
+            things=tuple(map(extra, search.things())),
         ).with_people_at_places(chain(shots, search.found))
     except Exception:  # WHY: extra pictures never cost a film; its shots stand without them
         logger.warning("Extra pictures could not be chosen; the film is made without them")
@@ -598,6 +585,19 @@ class _Search:
                 seen.append(key)
         return tuple(found)
 
+    def things(self) -> Iterator[Asset]:
+        """Only weak pictures need the remaining checks. The others have passed them."""
+        found = {asset.id for asset in self.found}
+        weak = self.refused.get("weak", set())
+        thing = self._rules.thing
+        seen = list(self._in_film)
+        for asset in self._candidates:
+            if asset.id in weak and thing(asset) and self._clear(asset, seen, burst=True):
+                found.add(asset.id)
+            if asset.id in found and thing(asset):
+                seen.append(asset.id)
+                yield asset
+
     def bursts(self, photos: Sequence[FilmPhoto]) -> dict[str, list[Asset]]:
         """Other frames from the same camera, in capture order, for each photo of the film."""
         cameras: dict[tuple[str, str], list[Asset]] = defaultdict(list)
@@ -638,7 +638,7 @@ class _Search:
             return False
         if self._rules.blurred(asset) or not self._reads([asset]):
             return False
-        # A burst frame or a short piece of video needn't stand alone. Privacy still applies.
+        # A picture shown briefly needn't stand alone. Privacy still applies.
         reason = self._rules.refusal_once_prepared(asset, self._exposure([asset.id]))
         return (reason is None or (burst and reason == "weak")) and self._allowed(asset)
 

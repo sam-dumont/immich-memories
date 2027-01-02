@@ -101,6 +101,8 @@ If your hand moved a bit, the app crops the edges to line up the background. If 
 
 If the film covers at least 14 days, it can show 5 days in quick stills near the middle. The app picks one photo from each of 4 earlier days, starting with days the film missed. You see them in date order, 2 beats each, then the photo the film picked. This happens at most once per film.
 
+You took a photo of your lunch and another of a sign by the road. A trip film, or any film that covers several days, can show 3 to 5 of those close shots in a row, once. They come from at least 2 days and play in order before a photo the film already chose. For these shots the app skips screens, documents and any picture with somebody in it.
+
 Say you took a photo from the same spot on 5 mornings in a month. If the last photo there made the final third of the film, you can see those mornings in order, one photo per day. The app looks for 4 to 6 photos within 2 km of that last one, with the same people tagged in Immich or nobody tagged. It picks one spot, the one with the most days, then the most stars in a tie. A spot that turns up on a third of the days or more is probably home, so it skips it.
 
 For **Large and small** and **An inset run**, a nearby photo of the film with a face in it gets first pick of the large spot. If only the small pictures have faces, the app tries a carousel so each gets a turn in the middle. It keeps the original layout if the carousel would need more time or the pictures don't fit.
