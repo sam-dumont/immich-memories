@@ -892,6 +892,7 @@ features:
       - tests/integration/features/test_wide_long_groups_in_a_film.py::test_a_wide_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_groups_in_square_films.py::test_a_square_film_shows_groups_around_its_own_photos
       - tests/integration/features/test_burst_in_a_film.py::test_a_burst_steps_across_the_screen_then_stays_on_the_chosen_photo
+      - tests/integration/features/test_day_run_in_a_film.py::test_five_days_play_in_order_two_beats_apart
       - tests/integration/features/test_stack_in_a_film.py::test_the_stack_plays_one_print_a_beat_then_the_film_photo
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
       - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together

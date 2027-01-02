@@ -30,6 +30,7 @@ from immich_memories.analysis.dynamic.cost import (
     maps_can_follow,
 )
 from immich_memories.analysis.dynamic.cut import SettledCut
+from immich_memories.analysis.dynamic.day_run import day_run
 from immich_memories.analysis.dynamic.face_passage import face_passage
 from immich_memories.analysis.dynamic.face_wall import face_wall
 from immich_memories.analysis.dynamic.fit import FittedFilm, fit_units
@@ -308,6 +309,7 @@ _MAKERS: tuple[MakerBuilder, ...] = (
     face_passage,
     face_wall,
     burst_passage,
+    day_run,
     many_pictures,
     action_chain,
     found_joins,

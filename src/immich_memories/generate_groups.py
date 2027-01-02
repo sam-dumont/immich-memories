@@ -24,6 +24,7 @@ import numpy as np
 
 from immich_memories.analysis.dynamic.group_places import shown_rows
 from immich_memories.analysis.dynamic.group_times import COMES
+from immich_memories.analysis.dynamic.rules import TIME_PASSES
 from immich_memories.analysis.facts.framing_target import PictureFaces, picture_faces
 from immich_memories.generate_beat_redraws import slot_canvas, stills_at_film_rate
 from immich_memories.photos.ken_burns_moves import film_subject
@@ -39,7 +40,7 @@ from immich_memories.processing.drawn_file import CannotDraw
 from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.group_burst import steadied
 from immich_memories.processing.group_frames import GroupPainter, blurred_canvas, group_frames
-from immich_memories.processing.group_grids import BURST, ONE_PERSON, frame_of
+from immich_memories.processing.group_grids import BURST, ONE_PERSON, STILLS, frame_of
 from immich_memories.processing.group_layouts import (
     WHOLE_SCREEN,
     counted_size,
@@ -174,12 +175,14 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         return AssemblyClip(output, frames / fps, is_photo=True)
     # Its words are about the photo that has the screen to itself.
     about = next((clip for clip in clips if clip.asset_id == photo.key), clips[0])
+    # In a run of days the film's photo closes the group instead of opening it.
+    caption = scene.stands if kind == STILLS and look.get(TIME_PASSES) else scene.alone
     return replace(
         about,
         path=output,
         duration=frames / fps,
         rotation_override=None,
-        caption_shows=(scene.alone[0], min(scene.alone[1], frames / fps)),
+        caption_shows=(caption[0], min(caption[1], frames / fps)),
         gain_map_hdr=any(clip.gain_map_hdr for clip in clips),
     )
 
