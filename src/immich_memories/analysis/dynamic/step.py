@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Protocol
 from immich_memories.analysis.dynamic.action_chain import action_chain
 from immich_memories.analysis.dynamic.broken_run import broken_run
 from immich_memories.analysis.dynamic.burst_passage import burst_passage
+from immich_memories.analysis.dynamic.comes_back import comes_back
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import (
     CHAIN,
@@ -321,6 +322,7 @@ _MAKERS: tuple[MakerBuilder, ...] = (
     face_passage,
     face_wall,
     burst_passage,
+    comes_back,
     day_run,
     many_pictures,
     action_chain,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -50,7 +50,14 @@ class DayRun:
                 best.setdefault(day, extra)
         if len(best) >= _OTHER_DAYS:
             days = sorted(best, key=shown.__contains__)[:_OTHER_DAYS]
-            yield _unit(cut.seed, photo, [best[day] for day in sorted(days)])
+            yield days_in_order(cut.seed, photo, best, days)
+
+
+def days_in_order(
+    seed: int, photo: FilmPhoto, best: Mapping[date, ExtraPicture], days: Sequence[date]
+) -> Unit:
+    """Play the earlier days in turn, then hold on the photo the film chose."""
+    return _unit(seed, photo, [best[day] for day in sorted(days)])
 
 
 def _unit(seed: int, photo: FilmPhoto, extras: list[ExtraPicture]) -> Unit:

@@ -37,6 +37,7 @@ from immich_memories.analysis.clips.bound_sample import source_metadata_digest
 from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
 from immich_memories.analysis.film.material import Material, Wall
+from immich_memories.analysis.film.straight_cuts import shot_facts
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
 from immich_memories.analysis.stories.shortlist import spread_evenly
 from immich_memories.analysis.structure.extra_picture_rules import ExtraPictureRules
@@ -187,7 +188,7 @@ def group_material(
             if faces
             else None,
             videos=search.videos(shots, moment_of),
-        )
+        ).with_people_at_places(chain(shots, search.found))
     except Exception:  # WHY: extra pictures never cost a film; its shots stand without them
         logger.warning("Extra pictures could not be chosen; the film is made without them")
         logger.debug("Choosing extra pictures failed", exc_info=True)
@@ -244,6 +245,7 @@ def _extra(
         starred=asset.is_favorite,
         quality=quality,
         shape=shape_of(asset),
+        place=shot_facts(asset).place,
     )
 
 

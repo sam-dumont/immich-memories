@@ -17,6 +17,7 @@ from itertools import chain
 from typing import Any, Literal
 
 from immich_memories.analysis.film.material import STILL_KINDS
+from immich_memories.analysis.film.straight_cuts import shot_facts
 from immich_memories.api.models import Asset
 from immich_memories.processing.face_run import Face
 from immich_memories.processing.group_scene import ScenePicture
@@ -85,6 +86,7 @@ class ExtraPicture:
     dark: float = 0.0
     # What kind of picture it is, in the words of the film's `kinds`.
     kind: str = ""
+    place: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +213,17 @@ class GroupMaterial:
     # Other frames in capture order, by the photo the film chose.
     bursts: dict[str, tuple[ExtraPicture, ...]] = field(default_factory=dict)
     videos: tuple[ExtraVideo, ...] = ()
+    # Known people on each geotagged picture, by id. Two empty sets match too.
+    people: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def with_people_at_places(self, pictures: Iterable[Asset]) -> GroupMaterial:
+        """Keep the same set of people together whichever order Immich reported them in."""
+        people = {
+            asset.id: tuple(sorted({person.id for person in asset.people}))
+            for asset in pictures
+            if asset.people and shot_facts(asset).place is not None
+        }
+        return replace(self, people=people)
 
     @property
     def for_themes(self) -> tuple[ExtraPicture, ...]:
@@ -299,6 +312,7 @@ class GroupMaterial:
         """What most films don't have, and their record doesn't name."""
         some = {
             "one_event": self.one_event,
+            "people": {key: list(ids) for key, ids in self.people.items()},
             "videos": [_row(video) for video in self.videos],
             "kinds": dict(self.kinds),
             "themes": [asdict(theme) for theme in self.themes],
@@ -325,6 +339,7 @@ class GroupMaterial:
             {reason: tuple(ids) for reason, ids in record.get("refused", {}).items()},
             tuple(record.get("not_looked_at", ())),
             bool(record.get("one_event")),
+            people={key: tuple(ids) for key, ids in record.get("people", {}).items()},
             videos=tuple(ExtraVideo(**_dated(row)) for row in record.get("videos", ())),
             ties={asset_id: tuple(ties) for asset_id, ties in record.get("ties", {}).items()},
             person_runs=tuple(
@@ -364,11 +379,17 @@ def _faces_from(record: Mapping[str, Any]) -> FacesInTime:
 
 
 def _row(picture: FilmPhoto | ExtraPicture | ExtraVideo) -> dict[str, Any]:
-    return asdict(picture) | {"taken": picture.taken.isoformat()}
+    row = asdict(picture) | {"taken": picture.taken.isoformat()}
+    if place := row.pop("place", None):
+        row["place"] = list(place)
+    return row
 
 
 def _dated(row: Mapping[str, Any]) -> dict[str, Any]:
-    return {**row, "taken": datetime.fromisoformat(row["taken"])}
+    dated = {**row, "taken": datetime.fromisoformat(row["taken"])}
+    if place := row.get("place"):
+        dated["place"] = tuple(place)
+    return dated
 
 
 def shape_of(asset: Asset) -> Shape:

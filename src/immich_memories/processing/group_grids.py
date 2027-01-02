@@ -92,7 +92,7 @@ _PLACES: dict[str, tuple[int, int]] = {
     CLOUD: (5, 10),
     LARGE: (3, 5),
     ONE_PERSON: (3, 7),
-    STILLS: (3, 5),
+    STILLS: (3, 6),  # Only a return to one place plans a sixth picture.
     BURST: (4, 6),
     INSET: (2, 5),
 }

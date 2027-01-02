@@ -96,10 +96,12 @@ If your hand moved a bit, the app crops the edges to line up the background. If 
 - **Large and small**: the film's photo moves back to the middle, and 3 or 4 small ones land around it.
 - **One person through time** is 3 to 7 photos of the same person on days at least a week apart, in the same pose. They stand in the same place on the screen, at the same size, while everything around them changes. The first photo stays for two beats, each of the others for one, the last for two.
 - **Faces through time** is up to 60 photos of the same person's face, about eight a second, with the eyes always in the same place on the screen. The last faces stay longer. The last one belongs to a photo of the film, which opens to the whole picture and stands still.
-- **Quick stills** are 4 or 5 pictures full screen, about a second each, all of the same shape as the film. The film's photo usually comes first.
+- **Quick stills** are 4 to 6 pictures full screen, about a second each, all of the same shape as the film. The film's photo usually comes first.
 - **An inset run** keeps the film's photo full screen and shows 2 to 4 others over it, one after another. The small pictures go above, below or beside the faces, wherever there's room through the whole move.
 
 If the film covers at least 14 days, it can show 5 days in quick stills near the middle. The app picks one photo from each of 4 earlier days, starting with days the film missed. You see them in date order, 2 beats each, then the photo the film picked. This happens at most once per film.
+
+Say you took a photo from the same spot on 5 mornings in a month. If the last photo there made the final third of the film, you can see those mornings in order, one photo per day. The app looks for 4 to 6 photos within 2 km of that last one, with the same people tagged in Immich or nobody tagged. It picks one spot, the one with the most days, then the most stars in a tie. A spot that turns up on a third of the days or more is probably home, so it skips it.
 
 For **Large and small** and **An inset run**, a nearby photo of the film with a face in it gets first pick of the large spot. If only the small pictures have faces, the app tries a carousel so each gets a turn in the middle. It keeps the original layout if the carousel would need more time or the pictures don't fit.
 
