@@ -387,7 +387,7 @@ def _named_parts(
         if part.name:
             others = [place._replace(comes=first.comes) for place in others]
             others += [place._replace(quiet=True) for place in (first, *others)]
-        labels = named if part.name or part.kind == "finish" else other
+        labels = named if part.notable else other
         labels.append(first._replace(others=others))
     sectors = [
         each
@@ -477,7 +477,9 @@ def _said(
     elements = features_on(day, course, passed, grounds, config)
     found = names_on_route(day, course, locale, passed, grounds, elements)
     credit = ROADS_CREDIT if marked or elements else ""
-    parts = _named_parts(day, course, locale, TOLD_AT_MOST - len(grounds), grounds, found)
+    # Surface readings already have a row. A stretch with a verified name gets its own turn.
+    limit = max(TOLD_AT_MOST - len(grounds), len(found.landmarks(day, course)))
+    parts = _named_parts(day, course, locale, limit, grounds, found)
     return Said(
         rows_of(
             day,

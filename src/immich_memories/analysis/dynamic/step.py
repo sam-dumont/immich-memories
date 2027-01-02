@@ -73,6 +73,7 @@ from immich_memories.processing.render_worker_abilities import (
     worker_abilities,
 )
 from immich_memories.route_map.facts import surfaces_along
+from immich_memories.route_map.names_on_route import route_stops
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -374,6 +375,7 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
         film,
         ceiling=most,
         surfaces=partial(surfaces_along, config=config),
+        route_stops=partial(route_stops, config=config),
         maps_can_follow=partial(maps_can_follow, config),
         can_tilt_map=cache(lambda: can_tilt_map(config)),
         worker=worker_abilities(config.render) if config.render.enabled else None,

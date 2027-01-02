@@ -769,3 +769,19 @@ def test_a_point_from_another_piece_cannot_take_a_label_slot():
     one = painter(said=Said(places=(first, last)), starts=0.5, ends=1.0)
     assert "First" not in one.told
     assert "Last" in one.told
+
+
+def test_a_name_frees_its_place_when_the_way_returns_long_after_it_faded():
+    route = drawn([-3000, 0, 3000, 0, -3000], [0, 0, 0, 0, 0])
+    x, y = route.at(3000.0)
+    first = Place("Ridge", 3000.0, float(x), float(y))
+    last = Place("Pass", 9000.0, first.x, first.y)
+    one = painter(said=Said(places=(first, last)), starts=0, ends=1, on=route, tilted=False)
+    assert one.told == {"Ridge", "Pass"}
+
+
+def test_a_name_keeps_its_place_while_the_marker_is_still_there():
+    first = on_way("Ridge", 0.4 * TOTAL)
+    other = first._replace(name="Pass")
+    one = painter(said=Said(places=(first, other)), starts=0, ends=1, tilted=False)
+    assert one.told == {"Ridge"}

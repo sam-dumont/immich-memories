@@ -19,6 +19,7 @@ from immich_memories.route_map.roads import (
     answer_file,
     answer_kept,
     boxes,
+    hold_large_group,
     keep_elements,
     squares_of,
 )
@@ -90,7 +91,9 @@ def _ask_together(address: str, folder: Path, together: Wants, pending: dict[Pat
     question = _question(together)
     replies = answer_kept(address, question, folder, lambda rows: [_usable(rows)], _UNSAID)
     if not replies:
-        return False
+        return hold_large_group(
+            address, question, folder, [_question(day) for day in pending.values()]
+        )
     combined = answer_file(address, question, folder)
     for file, wanted in pending.items():
         if file != combined:

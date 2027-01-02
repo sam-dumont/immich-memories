@@ -32,6 +32,7 @@ import logging
 import random
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import cached_property
 from itertools import cycle, pairwise
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -218,22 +219,23 @@ class RoutePassages:
             if (gap := outing.last_gap(cut, central=bool(about)))
         ]
         left, about = self._map_time(cut, mapped, left, about)
+        reserved = sum(len(o.landmarks) for o, _ in mapped) if core else 0
         for number, (outing, last) in enumerate(mapped, 1):
             if left < SHORTEST_SECONDS:
                 return
             unit = self._map(outing, last, rng)
             # Each outing has its map before one of them stops for anything.
             spare = max(0.0, left - whole * (len(mapped) - number + 1))
-            stops = min(_STOPS if core else _STOPS_BESIDE, int(spare / WAIT_SECONDS))
-            shown = outing.pictures(cut, stops, near_the_end=False)
-            # A camera that follows only sees the end of the way: not where there is more to show.
-            follow = next(follows) and len(shown) < 2 and self._can_follow(unit)
-            if follow:
-                shown = outing.pictures(cut, stops, near_the_end=True) or shown
+            for_pictures = max(0.0, spare - reserved * READ_SECONDS)
+            stops = min(_STOPS if core else _STOPS_BESIDE, int(for_pictures / WAIT_SECONDS))
+            early = outing.landmarks if core else ()
+            reserved -= len(early)
+            follow = next(follows) and not any(at < 1 - FOLLOWED for at in early)
+            shown, follow = self._pictures(outing, cut, stops, unit, follow)
             unit = replace(
                 unit, options={**unit.options, "follows": follow, "whole": True, **about}
             )
-            spare -= len(shown) * WAIT_SECONDS
+            spare = max(0.0, spare - len(shown) * WAIT_SECONDS - reserved * READ_SECONDS)
             reads = min(outing.reads(follow), int(spare / READ_SECONDS)) if core else 0
             # The film takes the first of these it has time for.
             for many in range(len(shown), -1, -1):
@@ -241,6 +243,15 @@ class RoutePassages:
                 needs = _needs(many, whole, reads * READ_SECONDS)
                 yield replace(unit, pictures=tuple(rows), needs=needs)
             left -= min(left, whole + reads * READ_SECONDS + len(shown) * WAIT_SECONDS)
+
+    def _pictures(
+        self, outing: _Outing, cut: SettledCut, stops: int, unit: Unit, follow: bool
+    ) -> tuple[list[Picture], bool]:
+        # A following camera sees only the end of the way. Several photos need an overview.
+        shown = outing.pictures(cut, stops, near_the_end=False)
+        if not follow or len(shown) >= 2 or not self._can_follow(unit):
+            return shown, False
+        return outing.pictures(cut, stops, near_the_end=True) or shown, True
 
     def _map_time(
         self,
@@ -253,7 +264,7 @@ class RoutePassages:
         if not about or not self._film.automatic_length:
             return left, about
         overlap = {shot.asset_id: shot.overlap_after for shot in cut.shots}
-        maps = MAP_SECONDS * len(mapped)
+        maps = sum(MAP_SECONDS + READ_SECONDS * len(outing.landmarks) for outing, _ in mapped)
         extra = maps + sum(overlap[gap.before] for _, gap in mapped)
         return max(left, maps + ROUNDING), {ABOUT_OUTING: max(about[ABOUT_OUTING], extra)}
 
@@ -274,7 +285,7 @@ class RoutePassages:
             pieces = list(pairwise([0.0, *(stop.share for stop in stops)]))
             lasts = [
                 piece_seconds(_covers(piece), last=number == len(pieces))
-                + READ_SECONDS * any(piece[0] < share <= piece[1] for share in told)
+                + READ_SECONDS * sum(piece[0] < share <= piece[1] for share in told)
                 for number, piece in enumerate(pieces, 1)
             ]
             if sum(lasts) <= left:
@@ -324,7 +335,7 @@ class RoutePassages:
         }
         if gap.between_days:
             options["between_days"] = True
-        for name, fact in zip(("surface", "second_surface"), outing.facts(), strict=False):
+        for name, fact in zip(("surface", "second_surface"), outing.facts, strict=False):
             options[name] = _kept(fact)
         return Unit(
             PASSAGE,
@@ -401,17 +412,30 @@ class _Outing:
             return None
         return at
 
-    def told(self) -> list[float]:
-        """How far along the way each part ends that a map tells something of, as shares."""
+    @cached_property
+    def landmarks(self) -> list[float]:
+        """The named parts that need time before the camera leaves them behind."""
+        if not self._film.route_stops:
+            return []
         lines = [piece.line for piece in self.day.pieces]
         course = Course.of(lines, Plane.around(lines))
-        parts = highlights_on(self.day, course)[: max(0, TOLD_AT_MOST - len(self.facts()))]
+        stops = self._film.route_stops(self.day, course, self.facts)
+        return [stop / course.length for stop in stops] if course.length else []
+
+    def told(self) -> list[float]:
+        """How far along the way each part ends that a map tells something of, as shares."""
+        if self.landmarks:
+            return self.landmarks
+        lines = [piece.line for piece in self.day.pieces]
+        course = Course.of(lines, Plane.around(lines))
+        parts = highlights_on(self.day, course)[: max(0, TOLD_AT_MOST - len(self.facts))]
         return [part.until / course.length for part in parts]
 
     def reads(self, follow: bool) -> int:
         """How many parts of the way a map tells something of, each worth a moment to be read."""
         return sum(share >= (1 - FOLLOWED if follow else 0.0) for share in self.told())
 
+    @cached_property
     def facts(self) -> list[Surfaced]:
         """What the ground was, the most worth telling first. Asked only for an outing that gets a
         map."""

@@ -191,3 +191,13 @@ def test_a_long_caption_keeps_the_name_above_the_numbers_in_portrait(seen):
     assert seen[0].name == full.name
     assert seen[0].font.size >= int(0.048 * min(one.size))
     assert seen[0].letters.bottom - seen[0].letters.top > 0.075 * min(one.size)
+
+
+def test_a_long_pass_name_wraps_beside_the_road_without_losing_a_word(seen):
+    route = drawn([0, 3000], [0, 10000])
+    part = replace(CLIMB, since=3000, until=5000, name="Golden Lantern")
+    x, y = route.at(part.until)
+    pass_name = Place(part.name, part.until, float(x), float(y), part)
+    one = painter((360, 640), Said(places=[pass_name]), on=route, starts=0, ends=1, tilted=False)
+    one.frame(int(np.searchsorted(one.ride.along, part.until)) + one.ride.fps)
+    assert [spot.rows for spot in seen] == [("Golden", "Lantern")]

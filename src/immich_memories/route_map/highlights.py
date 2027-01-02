@@ -58,10 +58,18 @@ class Highlight:
     name: str = ""
     kind: str = ""
     top: float = 0.0
+    links: int = 0
 
     @property
     def metres(self) -> float:
         return self.until - self.since
+
+    @property
+    def notable(self) -> bool:
+        """A confirmed climb, pass or peak, or the substantial climb at the finish."""
+        return self.kind in {"mountain", "pass", "climb", "finish"} or (
+            self.kind == "road" and self.links > 0
+        )
 
     def grade(self, course: Course, metre: float) -> float | None:
         """The slope near the marker, only while climbing this part of the way."""
@@ -136,7 +144,15 @@ def _named(climb: Climb) -> Highlight:
     steep = climb.rise / (climb.until - climb.since)
     score = climb.rise * steep
     return Highlight(
-        Measured.HEIGHT, climb.since, climb.until, score, steep, climb.name, climb.kind, climb.top
+        Measured.HEIGHT,
+        climb.since,
+        climb.until,
+        score,
+        steep,
+        climb.name,
+        climb.kind,
+        climb.top,
+        climb.links,
     )
 
 
@@ -195,7 +211,15 @@ def _best_of(parts: Iterable[Highlight]) -> list[Highlight]:
         ):
             continue
         kept.append(part)
-    return sorted(kept[:_AT_MOST], key=lambda part: part.since)
+    # A named pass halfway round a long day is still a pass. Limit ordinary
+    # comparisons (fastest stretch, hardest effort, road names) as before.
+    chosen = [part for part in kept if part.notable]
+    for part in kept:
+        if len(chosen) >= _AT_MOST:
+            break
+        if part not in chosen:
+            chosen.append(part)
+    return sorted(chosen, key=lambda part: part.since)
 
 
 def _parts_of(series: Series) -> Iterator[Highlight]:

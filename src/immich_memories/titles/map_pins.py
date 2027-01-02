@@ -28,6 +28,7 @@ class Lettering(NamedTuple):
     share: float
     weight: FontWeight
     stack: bool = False
+    wrap: bool = False
 
 
 # On a map of one or two places, under a title; and on one of a whole way, read at arm's length.
@@ -130,8 +131,12 @@ def _caption(
     floor = max(6, int(w * MIN_PIN_LABEL_RATIO))
     font, wide = cached_pin_label_font(name, base, limit, floor, letters.weight)
     rows: tuple[str, ...] = (name,)
-    if letters.stack and " · " in name and getattr(font, "size", base) < base:
+    if letters.wrap and " " in name:
+        choices = ((name[:i], name[i + 1 :]) for i, char in enumerate(name) if char == " ")
+        rows = min(choices, key=lambda pair: max(font.getlength(row) for row in pair))
+    elif letters.stack and " · " in name and getattr(font, "size", base) < base:
         rows = tuple(name.split(" · ", 1))
+    if len(rows) > 1:
         for row in rows:
             font, _ = cached_pin_label_font(row, base, limit, floor, letters.weight)
             base = getattr(font, "size", base)
@@ -274,26 +279,28 @@ def with_room(
     size: tuple[int, int],
     way: Floats | Callable[[int], Floats] | None = None,
     stays_clear: Callable[[Pin, int], bool] | None = None,
+    together: Callable[[int, int], bool] | None = None,
 ) -> list[Pin]:
     """The pins there is room for where the camera lands, the first ones first, each with its
     name on the side where it fits. One that finds none goes, and its name with it.
 
     `views` are points of the flight, the landing last, and where each pin is on the frame there.
-    A temporary pin may supply the visible way by pin number.
+    Temporary pins may supply the visible way and which pairs ever show together by pin number.
     No name stands on the `way`, nor where `stays_clear` says that a pin of this number, with its
     name on this side, would cover it before. A pin comes up once nothing is in its way any more: it never goes
     again.
     """
     kept: list[tuple[Pin, int]] = []
-    boxes = list(taken)
+    placed: list[tuple[int, Box]] = []
     for number, (pin, at) in enumerate(zip(pins, views[-1][1], strict=True)):
+        boxes = [*taken, *(box for i, box in placed if together is None or together(number, i))]
         visible = way(number) if callable(way) else way
         for tried, spot in _positions(pin, at, size, visible):
             if not _free(spot.box, boxes, size):
                 continue
             if stays_clear is None or stays_clear(tried, number):
                 kept.append((tried, number))
-                boxes.append(spot.box)
+                placed.append((number, spot.box))
                 break
     return [
         replace(pin, since=_since(kept[: index + 1], views[:-1], taken, size))

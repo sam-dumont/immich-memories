@@ -36,6 +36,7 @@ __all__ = [
     "Road",
     "answer_kept",
     "answer_file",
+    "hold_large_group",
     "keep_elements",
     "boxes",
     "roads_around",
@@ -54,6 +55,7 @@ _SQUARES_A_DEGREE = 10
 MOST_SQUARES = 80
 _SERVER_S, _WAIT_S = 25, 30.0
 _LARGEST_ANSWER = 32_000_000
+_OVER_LIMIT = "this question exceeded the answer size limit"
 
 
 class MapServer(str):
@@ -78,6 +80,10 @@ class Road:
 
 class _NoAnswer(Exception):
     """The server can't say. It never says where."""
+
+
+class _TooLarge(_NoAnswer):
+    """The reply exceeded our limit. The server itself still answers."""
 
 
 def local_name(tags: dict[str, Any], locale: str, key: str = "name") -> str:
@@ -118,6 +124,30 @@ def keep_elements(file: Path, elements: Sequence[dict[str, Any]]) -> None:
     _keep(file, json.dumps({"elements": elements}, ensure_ascii=False).encode())
 
 
+def _servers(address: str) -> list[str]:
+    if isinstance(address, MapServer) and address.fallback:
+        return [address, address.fallback]
+    return [address]
+
+
+def _limit_file(server: str, question: str, folder: Path) -> Path:
+    return answer_file(server, question, folder).with_suffix(".failed")
+
+
+def hold_large_group(address: str, question: str, folder: Path, days: Sequence[str]) -> bool:
+    """Hold the days of a group that exceeded our limit so drawing won't ask for each alone."""
+    limited = False
+    for server in _servers(address):
+        if not failed_lately(_limit_file(server, question, folder)):
+            continue
+        limited = True
+        for day in days:
+            file = _limit_file(server, day, folder)
+            if not failed_lately(file):
+                remember_failure(file)
+    return limited
+
+
 def answer_kept(
     address: str,
     question: str,
@@ -130,21 +160,26 @@ def answer_kept(
     """What `parse` makes of the server's answer, kept for the next film. Nothing where nobody can
     say; the log then says `unsaid` and never where."""
     kept = answer_file(address, question, folder)
-    servers = [(address, _asked_with_retry)]
-    if isinstance(address, MapServer) and address.fallback:
-        servers.append((address.fallback, _asked))
     reason = "the server failed less than an hour ago"
-    for server, ask in servers:
+    for number, server in enumerate(_servers(address)):
+        ask = _asked if number else _asked_with_retry
         failed = folder / _failed_name(server)
+        too_large = _limit_file(server, question, folder)
         try:
             if server == address and (content := _kept(kept)) is not None:
                 return parse(_elements(content))
+            if failed_lately(too_large):
+                reason = _OVER_LIMIT
+                continue
             if failed_lately(failed):
                 continue
             content = ask(server, _query(question), client)
             got = parse(_elements(content))
             _keep(kept, content)
             return got
+        except _TooLarge:
+            reason = _OVER_LIMIT
+            remember_failure(too_large)
         except (_NoAnswer, httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
             # The kind of error alone: its message could hold a place.
             reason = type(error).__name__
@@ -201,9 +236,9 @@ def _asked(address: str, question: str, client: httpx.Client | None) -> bytes:
         answer.raise_for_status()
         body = bytearray()
         for part in answer.iter_bytes():
+            if len(body) + len(part) > _LARGEST_ANSWER:
+                raise _TooLarge
             body += part
-            if len(body) > _LARGEST_ANSWER:
-                raise _NoAnswer
     return bytes(body)
 
 

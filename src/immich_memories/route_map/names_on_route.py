@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from immich_memories.i18n import resolve_film_locale
 from immich_memories.route_map.climb_names import matched_climbs
 from immich_memories.route_map.climbs import (
     Climb,
@@ -16,13 +17,14 @@ from immich_memories.route_map.climbs import (
 from immich_memories.route_map.course import Course, Plane
 from immich_memories.route_map.facts import ground_folder, map_server
 from immich_memories.route_map.grounds import Mark
+from immich_memories.route_map.highlights import highlights_on
 from immich_memories.route_map.laps import circuits_on
 from immich_memories.route_map.lookup import Wants, mapped_features, questions
-from immich_memories.route_map.named_ways import ON_IT, Passed, sectors_on
+from immich_memories.route_map.named_ways import ON_IT, Passed, passed_on, sectors_on
 from immich_memories.route_map.roads import roads
 from immich_memories.route_map.sector_names import named_sectors
 from immich_memories.route_map.ski import ski_stops
-from immich_memories.route_map.stretches import Surfaces
+from immich_memories.route_map.stretches import Surfaced, Surfaces
 from immich_memories.route_map.totals import Ground
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.routes import RouteDay
@@ -37,6 +39,39 @@ class Names(NamedTuple):
     climbs: list[Climb]
     sectors: list[Passed]
     visits: Sequence[Passed] = ()
+
+    def landmarks(self, day: RouteDay, course: Course) -> list[float]:
+        """One reading stop for each confirmed climb, pass or sector, even on a return trip."""
+        spots = {
+            part.name: part.until
+            for part in highlights_on(day, course, self.climbs)
+            if part.notable
+        }
+        for point in (*self.visits, *self.sectors):
+            spots.setdefault(point.name, point.along)
+        return sorted(spots.values())
+
+
+def route_stops(
+    day: RouteDay, course: Course, facts: Sequence[Surfaced], *, config: Config
+) -> list[float]:
+    """Reserve time for the same names that drawing reads from the map cache."""
+    locale = resolve_film_locale(config.title_screens.locale)
+    grounds = [
+        Ground(
+            fact.word,
+            fact.share,
+            [
+                Mark(course.along_at(round(a, 1)), course.along_at(round(b, 1)))
+                for a, b in fact.stretches
+            ],
+        )
+        for fact in facts[:2]
+    ]
+    passed = passed_on(course, [piece.line for piece in day.pieces], locale)
+    elements = features_on(day, course, passed, grounds, config)
+    found = names_on_route(day, course, locale, passed, grounds, elements)
+    return found.landmarks(day, course)
 
 
 def _visited_passes(

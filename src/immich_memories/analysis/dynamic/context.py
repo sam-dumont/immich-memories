@@ -15,9 +15,11 @@ if TYPE_CHECKING:
 
     from immich_memories.analysis.dynamic.cost import Level
     from immich_memories.processing.render_worker_abilities import WorkerAbilities
-    from immich_memories.route_map.stretches import Surfaces
+    from immich_memories.route_map.course import Course
+    from immich_memories.route_map.stretches import Surfaced, Surfaces
     from immich_memories.timeperiod import DateRange
     from immich_memories.tracks.line import Line
+    from immich_memories.tracks.routes import RouteDay
     from immich_memories.tracks.rules import SportFamily
 
 __all__ = ["FilmContext"]
@@ -51,6 +53,7 @@ class FilmContext:
     maps_can_follow: Callable[[], bool] | None = None
     can_tilt_map: Callable[[], bool] | None = None
     worker: WorkerAbilities | None = None
+    route_stops: Callable[[RouteDay, Course, Sequence[Surfaced]], list[float]] | None = None
 
     @property
     def may_grow(self) -> float:

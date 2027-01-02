@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import product
 from typing import NamedTuple
 
@@ -423,8 +424,23 @@ class Painter:
                 return True
             return False
 
+        @cache
+        def frames(place: Place) -> set[int]:
+            return {n for n in range(len(self)) if self._visibility(place, n) > 0}
+
+        def together(i: int, j: int) -> bool:
+            # Try all positions of a caption against the same frames, fades and pauses included.
+            first, second = (frames(places[k]._replace(others=())) for k in (i, j))
+            return not first.isdisjoint(second)
+
         kept = with_room(
-            pins, views, taken, self.size, lambda i: self._visible_way(places[i], rest, way), clear
+            pins,
+            views,
+            taken,
+            self.size,
+            lambda i: self._visible_way(places[i], rest, way),
+            clear,
+            together,
         )
         return kept, {place.name: place for place in named.values()}
 
@@ -655,8 +671,11 @@ def _choices(ranked: Sequence[Place], unit: float) -> tuple[list[Place], list[in
     places, whose, pins = [], [], []
     for number, place in enumerate(ranked):
         gaps = (0, 0.5, 1) if place.on_route else (0,)
-        for gap in gaps:
+        for wrap, gap in product((False, True), gaps):
             for each in (place, *place.others):
+                if wrap and (not place.on_route or " · " in each.name or " " not in each.name):
+                    continue
+                letters = _lettering(each)._replace(wrap=wrap)
                 places.append(each)
                 whose.append(number)
                 pins.append(
@@ -664,8 +683,8 @@ def _choices(ranked: Sequence[Place], unit: float) -> tuple[list[Place], list[in
                         0.0,
                         0.0,
                         each.name,
-                        letters=_lettering(each),
-                        gap=gap * _lettering(each).share * 1080 * unit,
+                        letters=letters,
+                        gap=gap * letters.share * 1080 * unit,
                     )
                 )
     return places, whose, pins

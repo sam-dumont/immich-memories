@@ -431,13 +431,19 @@ bar is the darkest. If the pace changes a lot within each stretch, you get a cur
 When speed or power changes the most, the route itself has four shades, from light for the slowest or
 easiest quarter of that outing to dark for the fastest or hardest. The graph on top has the same.
 
-On the way the map also points out the one or two parts that were furthest from the rest of that outing: a
-climb, a descent, the fastest part or the greatest effort. A climb has its length, how steep it was and
+If you climbed three passes, the map can name all three. If you crossed a fourth on the way
+down, you get its name without a fourth climb. A stretch of gravel gets its own row. With the
+film length on Auto and the outing as the subject, the map gets two extra seconds per named
+climb, pass or cobbled sector.
+
+On a day without those names the map picks up to two parts that stood out, such as a climb,
+a descent, the fastest stretch or the hardest effort. A climb has its length, how steep it was and
 the time to the top without the stops, such as "Climb · 6.2 km · 8% · 32 mins". Above 50% the map
 leaves the percentage off a climb or descent. The label gives the average grade.
-While the marker climbs, a smaller percentage beside it follows the local slope. It disappears
-where the heights are unreliable or the words won’t fit. A ride that ends on a substantial
-climb can show the ascent even when no name is certain. For a climb of at least 3 km with\n300 m of gain, you can ride up to 2 km past the top. The highlight still ends at the crest.
+While the marker climbs, a percentage beside it follows the local slope. It disappears
+where the heights are unreliable or the words won’t fit. A summit finish can show the climb
+without guessing its name. For a climb of at least 3 km with
+300 m of gain, you can ride up to 2 km past the top. The highlight still ends at the crest.
 
 The greatest effort has its time
 and average, such as "Hardest part · 6:30 min · 255 W": the part that stood out the most for its length, by the
@@ -473,8 +479,9 @@ needs two laps of the right length.
 A cobbled street can have three names and still be an ordinary street. The map checks that you
 followed the cobbles and looks for a sector name. A local or alternate name needs another source,
 such as a sector on the same stretch in the bundled list. A crossing doesn't count.
-The map favours the hardest climb and the better known sectors, then the longer sectors. How hard
-you rode breaks a tie. A label that would cover the route stays off the map.
+The map tries the better known sectors first, then the longer ones. How hard you rode breaks a tie.
+A long name can take two lines. Once it fades, the next name can use the same space. A label
+that would cover the route stays off the map.
 
 Zones are one thin bar with the share of the time in each, from easy to hard. They take the place of a heart rate
 or power that hardly changed, and only when the device wrote its own zones into a FIT file: the app
@@ -591,8 +598,9 @@ places to look for and the squares of a tenth of a degree the route passes,
 about 11 km from south to north. The server also sees your internet address and the time. It never
 gets the route, its times, your photos or names. The answers stay in the `route-ground` folder, so the
 server isn't asked the same thing twice. If it fails or needs more than 30 seconds, the map goes
-without, and the server isn't asked again for an hour. A route that passes more than 80 squares
-isn't looked up. The log says so each time.
+without, and the server isn't asked again for an hour. If a reply exceeds 32 MB, only that
+request waits an hour. The app can still ask about other routes. It skips a route that passes
+through more than 80 squares. The log says so each time.
 
 The marked part looks like what it was: light beads for cobbles, dark ones for gravel and sand, a bright line
 for earth and grass. A strip in the corner has the whole way with the same marks, under how far you have come on it. The rest of

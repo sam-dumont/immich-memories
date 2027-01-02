@@ -490,3 +490,79 @@ def test_a_combined_answer_keeps_the_ski_area_and_sector_with_their_own_map(tmp_
     cache_features(address, tmp_path, [ski, ride])
     assert mapped_features(address, tmp_path, ski) == [area]
     assert mapped_features(address, tmp_path, ride) == [stones]
+
+
+@pytest.fixture
+def limited_map(monkeypatch):
+    from immich_memories.route_map import roads
+
+    top = {"type": "node", "lat": 2.15, "lon": 1.05, "tags": {"natural": "peak", "name": "Fir"}}
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        if len(requests) == 1 or request.url.host == "second.invalid":
+            return httpx.Response(200, content=b'{"elements":[]}' + b" " * 256)
+        return httpx.Response(200, json={"elements": [top]})
+
+    # WHY: use the real streaming reader with a small limit and no map server.
+    monkeypatch.setattr(roads, "_LARGEST_ANSWER", 256)
+    monkeypatch.setattr(
+        httpx, "Client", partial(httpx.Client, transport=httpx.MockTransport(respond))
+    )
+    return requests, top
+
+
+def test_a_reply_over_the_limit_does_not_cost_another_map_its_names(tmp_path, limited_map):
+    requests, top = limited_map
+    address = "https://first.invalid"
+    peak = 'node["natural"="peak"]["name"]'
+    large = {(20, 10): {peak}}
+    small = {(21, 10): {peak}}
+    assert not mapped_features(address, tmp_path, large)
+    assert not list(tmp_path.glob("*.roads"))
+    assert not mapped_features(address, tmp_path, large)
+    assert mapped_features(address, tmp_path, small) == [top]
+    assert len(requests) == 2
+
+
+def test_an_oversized_group_leaves_the_next_batch_intact(tmp_path, limited_map):
+    import os
+    import time
+
+    from immich_memories.route_map.lookup import cache_features
+    from immich_memories.route_map.roads import MapServer
+
+    requests, top = limited_map
+    address = MapServer("https://first.invalid", "https://second.invalid")
+    peak = 'node["natural"="peak"]["name"]'
+    days = [{(a, 10): {peak} for a in range(start, start + 40)} for start in (-60, -20)]
+    last = {(21, 10): {peak}}
+
+    cache_features(address, tmp_path, [*days, last])
+    assert [r.url.host for r in requests] == ["first.invalid", "second.invalid", "first.invalid"]
+    for day in days:
+        assert not mapped_features(address, tmp_path, day)
+    assert mapped_features(address, tmp_path, last) == [top]
+    cache_features(address, tmp_path, [*days, last])
+    assert len(requests) == 3
+
+    # An expired hold allows a fresh group, with no request for the day already cached.
+    earlier = time.time() - 3601
+    for marker in tmp_path.glob("*.failed"):
+        os.utime(marker, (earlier, earlier))
+    cache_features(address, tmp_path, [*days, last])
+    assert len(requests) == 4 and requests[-1].content == requests[0].content
+    assert mapped_features(address, tmp_path, last) == [top]
+
+
+def test_an_oversized_answer_allows_a_cached_reply_from_the_second_server(overpass, monkeypatch):
+    from immich_memories.route_map import roads
+
+    lookup, answer, hosts, waits = overpass
+    # WHY: check a byte over the local limit and a reply exactly at it.
+    monkeypatch.setattr(roads, "_LARGEST_ANSWER", len(answer.content))
+    large = httpx.Response(200, content=answer.content + b" ")
+    assert lookup(large, answer, second=True) == ["Cumbre"]
+    assert lookup() == ["Cumbre"]
+    assert hosts == ["first.invalid", "second.invalid"] and not waits

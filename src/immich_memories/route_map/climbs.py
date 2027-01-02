@@ -197,9 +197,33 @@ def fallback_climbs(
     """Keep the map's matches and use bundled names for climbs the map missed."""
     if detected is None:
         detected = detected_climbs(course)
-    unmatched = [rise for rise in detected if not any(_overlap(rise, hit) for hit in mapped)]
+    # A road can run over a pass or carry a famous climb. Prefer its verified name.
+    tops = [hit for hit in mapped if hit.kind != "road"]
+    unmatched = [rise for rise in detected if not any(_overlap(rise, hit) for hit in tops)]
     known = named_climbs(course, passed, detected=unmatched)
-    return sorted([*mapped, *known], key=lambda climb: climb.since)
+    roads = [
+        hit._replace(links=_road_links(hit, passed))
+        for hit in mapped
+        if hit.kind == "road" and not any(_overlap(hit, climb) for climb in known)
+    ]
+    return sorted([*tops, *known, *roads], key=lambda climb: climb.since)
+
+
+def _road_links(road: Climb, passed: Sequence[Passed]) -> int:
+    """A point on the ascent can support a road's importance without naming its summit."""
+    return max(
+        (
+            point.links
+            for point in passed
+            if "climb" in point.kinds
+            and not point.rough
+            and point.away <= ON_IT
+            and road.since <= point.along <= road.until
+            and point.name
+            and road.name.casefold().startswith(point.name.casefold())
+        ),
+        default=0,
+    )
 
 
 def named_climbs(
@@ -267,7 +291,7 @@ def _climb(along: np.ndarray, heights: np.ndarray, to: Passed) -> Climb | None:
     if parts is None and "climb" in to.kinds:
         parts = _over(along, heights, to)
     climb = _measured(along, heights, parts)
-    kind = next((kind for kind in ("pass", "mountain") if kind in to.kinds), "")
+    kind = next((kind for kind in ("pass", "mountain", "climb") if kind in to.kinds), "")
     return climb._replace(name=to.name, links=to.links, kind=kind) if climb else None
 
 
