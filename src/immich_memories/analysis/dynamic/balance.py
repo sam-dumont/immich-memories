@@ -16,7 +16,7 @@ An outing can use its own allowance for the map without shortening any shot.
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 
 from immich_memories.analysis.clips.budget import (
@@ -62,6 +62,8 @@ class Ask:
     least: float = 0.0
     whole_map: float = 0.0
     about: float = 0.0
+    # A video breaking a run of photos may borrow only from that run.
+    photo_run: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +136,16 @@ class Room:
         length = self.cut.seconds + min(extra, wanted)
         if not self.about_outing and maps > length * MAPS_SHARE + ROUNDING:
             return False
-        return wanted - given <= extra + ROUNDING
+        if wanted - given > extra + ROUNDING:
+            return False
+        if not any(ask.photo_run for ask in self.asked.values()):
+            return True
+        return all(
+            not self.cut.may_grow
+            and seconds <= sum(self.can_give(shot) for shot in _outwards(self, ask)) + ROUNDING
+            for ask, seconds in _from_photos(self)
+            if ask.photo_run
+        )
 
     @property
     def stays_full(self) -> bool:
@@ -170,6 +181,17 @@ class Room:
         return self._most_missing - unspent <= over <= self.most_extra + ROUNDING
 
 
+def _from_photos(room: Room) -> Iterator[tuple[Ask, float]]:
+    """Reserve time for the runs first. Other units can borrow from any photo."""
+    free = room.most_extra + sum(-ask.seconds for ask in room.asked.values() if ask.seconds < 0)
+    for ask in sorted(room.asked.values(), key=lambda row: not row.photo_run):
+        if ask.seconds > 0:
+            paid = min(ask.seconds, free)
+            free -= paid
+            if ask.seconds > paid:
+                yield ask, ask.seconds - paid
+
+
 def balanced(room: Room, lasts: float | None = None) -> dict[str, float]:
     """The new length of every photo that changes, by asset id.
 
@@ -179,17 +201,11 @@ def balanced(room: Room, lasts: float | None = None) -> dict[str, float]:
     the seconds past its cut it was planned to run. In a film about an outing nobody takes over what
     a unit left: it is longer than its cut as it is.
     """
-    spare = sum(-ask.seconds for ask in room.asked.values() if ask.seconds < 0)
-    grows = room.most_extra
     changes: dict[str, float] = {}
-    for ask in room.asked.values():
-        if ask.seconds > 0:
-            paid = min(ask.seconds, spare)
-            spare -= paid
-            longer = min(ask.seconds - paid, grows)
-            grows -= longer
-            _take(room, ask, ask.seconds - paid - longer, changes)
+    for ask, seconds in _from_photos(room):
+        _take(room, ask, seconds, changes)
     if not room.about_outing:
+        spare = -sum(ask.seconds for ask in room.asked.values())
         _hand_out(room, spare, changes)
     if lasts is not None:
         runs = sum(ask.seconds for ask in room.asked.values()) + sum(changes.values())
@@ -244,5 +260,7 @@ def _outwards(room: Room, ask: Ask) -> list[CutShot]:
     """The shots outside a unit, the nearest first."""
     shots = room.cut.shots
     outside = [n for n in range(len(shots)) if not ask.start <= n < ask.end]
+    if ask.photo_run:
+        outside = [n for n in outside if shots[n].asset_id in ask.photo_run]
     outside.sort(key=lambda n: ask.start - n if n < ask.start else n - ask.end + 1)
     return [shots[n] for n in outside]

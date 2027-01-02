@@ -797,6 +797,7 @@ features:
       - tests/integration/features/test_film_sound.py::test_your_own_track_plays_and_drops_under_the_clips_own_sound
       - tests/integration/features/test_film_sound.py::test_music_volume_sets_how_loud_your_track_plays
       - tests/integration/features/test_action_chain_in_a_film.py::test_three_video_clicks_land_two_beats_apart
+      - tests/integration/features/test_action_chain_in_a_film.py::test_a_starred_video_plays_with_its_sound_between_photos
       - tests/integration/features/test_film_sound.py::test_your_own_song_shorter_than_the_film_plays_on_in_step
       - tests/integration/features/test_film_sound.py::test_the_track_steps_aside_for_a_concert_and_plays_on_over_an_edited_export
   - id: music.mood

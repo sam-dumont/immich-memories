@@ -1,4 +1,4 @@
-"""Play the short sounds in their own pictures, one every two beats."""
+"""Play a single video at its own length, or a chain of sounds every two beats."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 def at_tempo(unit: Unit, period: float, planned: float) -> Unit:
     """Charge the chain's actual time to the same photos as any other passage."""
-    if unit.effect != CHAIN or not period:
+    if unit.effect != CHAIN or len(unit.pictures) == 1 or not period:
         return unit
     per_piece = CHAIN_BEATS * period / planned
     counts = [need.pictures for need in unit.needs]
@@ -41,8 +41,9 @@ def at_tempo(unit: Unit, period: float, planned: float) -> Unit:
 def draw_chain(asked: UnitToDraw, _clips: Sequence[AssemblyClip], studio: Studio) -> AssemblyClip:
     """Draw the extra videos as a single moving clip with its original sound."""
     settings = studio.settings
+    start = "begins" if len(asked.unit.pictures) == 1 else "peak"
     windows = [
-        (studio.pictures[row.asset_id].path, row.options["peak"], row.options["ends"])
+        (studio.pictures[row.asset_id].path, row.options[start], row.options["ends"])
         for row in asked.unit.pictures
     ]
     output = studio.directory / f"{asked.unit.key}.mp4"
@@ -59,6 +60,8 @@ def play_chain(
     """Use the film's video crop, colour and clock. Round the cuts, so errors don't add up."""
     fps = settings.frame_rate or FILM_WITHOUT_VIDEO_FPS
     seconds = CHAIN_BEATS * (settings.beat_period or PLANNED_BEAT_SECONDS)
+    if len(windows) == 1:
+        seconds = windows[0][2] - windows[0][1]
     clips = []
     start = 0
     for n, (path, peak, end) in enumerate(windows, 1):

@@ -157,6 +157,7 @@ class _Fit:
                 if group.unit.options.get("whole")
                 else 0.0,
                 about=float(group.unit.options.get(ABOUT_OUTING, 0.0)),
+                photo_run=frozenset(group.unit.options.get("photo_run", ())),
             )
             for key, group in self.groups.items()
         }

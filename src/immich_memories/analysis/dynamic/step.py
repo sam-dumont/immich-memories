@@ -19,6 +19,7 @@ from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.dynamic.action_chain import action_chain
+from immich_memories.analysis.dynamic.broken_run import broken_run
 from immich_memories.analysis.dynamic.burst_passage import burst_passage
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import (
@@ -180,7 +181,11 @@ class DynamicStep:
         lengths = film.lengths
         # A film about its outing keeps every shot at its own length (Room.can_give).
         if not any(unit.options.get(ABOUT_OUTING) for unit in units):
-            lengths = paced(replace(cut, taken=cut.taken | _taken_by(units)), lengths)
+            # Keep the seconds paid by one run inside it when the other photos share their time.
+            taken = cut.taken | _taken_by(units)
+            if not self.may_grow:
+                taken |= {key for unit in units for key in unit.options.get("photo_run", ())}
+            lengths = paced(replace(cut, taken=taken), lengths)
         return DynamicPlan(
             units,
             self.seed,
@@ -281,6 +286,13 @@ def _in_mind(maker: UnitMaker) -> Collection[str] | None:
         return None
 
 
+def _chain_videos(unit: Unit, material: GroupMaterial) -> bool:
+    """A single favourite can peak in movement. A chain of sounds needs a sound in each."""
+    if len(unit.extra) == 1:
+        return any(row.starred and row.asset_id == unit.extra[0] for row in material.videos)
+    return set(unit.extra) <= {row.asset_id for row in material.videos if row.sound}
+
+
 def _may_show(unit: Unit, material: GroupMaterial) -> bool:
     """Whether every extra picture of a unit passed the film's checks, with one picture of
     empty scenery at most in a film about a person."""
@@ -290,7 +302,7 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
     if unit.effect == FACE_RUN and material.of_the_faces(unit.extra):
         return True
     if unit.effect == CHAIN:
-        return set(unit.extra) <= {row.asset_id for row in material.videos if row.sound}
+        return _chain_videos(unit, material)
     if unit.effect == BURST:
         # Another frame of this burst may look too like the shot for a wall.
         return set(unit.extra) <= {row.asset_id for row in material.bursts.get(unit.key, ())}
@@ -312,6 +324,7 @@ _MAKERS: tuple[MakerBuilder, ...] = (
     day_run,
     many_pictures,
     action_chain,
+    broken_run,
     found_joins,
     shared_joins,
     shot_effects,

@@ -74,6 +74,8 @@ The starting point is 4 seconds per photo, or what you set as `photos.duration`.
 
 With effects on, the first photo and the last two can stay a bit longer. If you starred two shots in a row, the photos either side of the second one get a bit more time too. The longest run of 4 or more photos taken close together goes by faster. Say you took most of the day's photos an hour apart. Each gap in that run has to be under 30 minutes. Only photos on their own trade time this way. The film stays the same length.
 
+With effects on, even at `light`, a starred video can break up a run of 5 or more photos. Say you filmed it between photos 3 and 4 and it missed the cut. You can see up to 2.5 seconds of it right there, with its own sound. This happens at most once per run and once a minute. If you asked for a length, the photos in that run give up the time. If they can't, the video stays out.
+
 How lively a film is, the app reads from its own shots: people posing or an empty view are calm, a crowd or a race is lively. This runs on any processor, on every tier, and the pictures stay on your machine. Shots nobody could read count as ordinary. The app picks the shots of a lively film twice, the second time for the shorter photos, so its selection takes longer.
 
 ## Groups of pictures
