@@ -19,6 +19,7 @@ from functools import cache, partial
 from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
+from immich_memories.analysis.dynamic.burst_passage import burst_passage
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import Level, ceiling, is_4k, level_of, maps_can_follow
 from immich_memories.analysis.dynamic.cut import SettledCut
@@ -42,7 +43,7 @@ from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, U
 from immich_memories.analysis.dynamic.unready import is_ready
 from immich_memories.analysis.structure.group_material import SCENERY, THEMES, GroupMaterial
 from immich_memories.processing.face_run import FACE_RUN
-from immich_memories.processing.group_grids import ONE_PERSON
+from immich_memories.processing.group_grids import BURST, ONE_PERSON
 from immich_memories.processing.render_worker_abilities import draws_effects, say_it_draws_none
 from immich_memories.route_map.facts import surfaces_along
 
@@ -267,6 +268,9 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
         return True
     if unit.effect == FACE_RUN and material.of_the_faces(unit.extra):
         return True
+    if unit.effect == BURST:
+        # Another frame of this burst may look too like the shot for a wall.
+        return set(unit.extra) <= {row.asset_id for row in material.bursts.get(unit.key, ())}
     who = {extra.asset_id: extra.who for extra in material.extras}
     refused = [material.why_not(k) or "only in its theme" for k in unit.extra if k not in who]
     if not refused and sum(who[key] == SCENERY for key in unit.extra) <= 1:
@@ -281,6 +285,7 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
 _MAKERS: tuple[MakerBuilder, ...] = (
     face_passage,
     face_wall,
+    burst_passage,
     many_pictures,
     found_joins,
     shared_joins,

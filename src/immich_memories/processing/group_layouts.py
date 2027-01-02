@@ -11,9 +11,11 @@ from dataclasses import replace
 from typing import Any
 
 from immich_memories.photos.photo_looks import prepared_box
+from immich_memories.processing.group_burst import burst
 from immich_memories.processing.group_carousel import carousel
 from immich_memories.processing.group_cloud import cloud
 from immich_memories.processing.group_grids import (
+    BURST,
     CAROUSEL,
     CELLS,
     CLOUD,
@@ -51,10 +53,11 @@ _LAYOUTS: dict[str, Callable[..., Scene]] = {
     LARGE: large_and_small,
     ONE_PERSON: one_person,
     STILLS: quick_stills,
+    BURST: burst,
     INSET: inset_run,
 }
 # These show every picture on the whole screen, from the first one on.
-WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS})
+WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS, BURST})
 # These have places in even rows, of a shape the plan chose for its pictures.
 _IN_GRIDS = frozenset({WALL, MOSAIC})
 # The layouts count in the pixels of a screen whose short side is this long.

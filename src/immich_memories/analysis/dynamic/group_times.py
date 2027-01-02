@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from immich_memories.processing.group_grids import (
+    BURST,
     CAROUSEL,
     CLOUD,
     INSET,
@@ -84,6 +85,9 @@ def group_times(kind: str, count: int) -> GroupTimes:
         # The cut after them eats into the last one, which gets a beat more.
         comes = tuple(2.0 * (n + 1) for n in range(others))
         return GroupTimes(2.0 * count + 1, 2.0 * count + 1, comes)
+    if kind == BURST:
+        photo = others / 6
+        return GroupTimes(photo + 2, photo + 2, tuple(n / 6 for n in range(others)), photo)
     if kind == INSET:
         comes = tuple(2.0 + 3 * n for n in range(others))
         ends = 3.0 * others + 2

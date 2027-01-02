@@ -21,6 +21,7 @@ from immich_memories.processing.drawn_joins import (
 )
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import (
+    BURST,
     CAROUSEL,
     CLOUD,
     LARGE,
@@ -62,6 +63,7 @@ EXTRA_SECONDS = {
     WALL: (25.84, 3.38, 6.6),
     CAROUSEL: (49.48, 5.02, 11.4),
     STILLS: (24.86, 2.52, 6.6),
+    BURST: (24.86, 2.52, 6.6),  # provisional, not measured
     ROUTE_ABOVE: (13.27, 3.41, 15.0),
     ROUTE_TILTED: (17.97, 5.72, 15.0),
 }

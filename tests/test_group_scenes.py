@@ -12,6 +12,7 @@ import pytest
 
 from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.processing.group_grids import MOSAIC, WALL, Grid, grids, whole_grid
+from immich_memories.processing.group_layouts import lay_out
 from immich_memories.processing.group_mosaic import mosaic
 from immich_memories.processing.group_scene import (
     FacesCut,
@@ -46,6 +47,22 @@ def _corners(pose) -> np.ndarray:
 
 def _face(x: float, y: float, wide: float = 0.1) -> FaceBox:
     return FaceBox(x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2, named=False)
+
+
+@pytest.mark.parametrize(("seed", "seconds"), [(0, 0.1), (1, 0.12)])
+def test_a_burst_keeps_the_photos_crop_from_the_first_frame_to_the_last(seed, seconds):
+    pictures = [ScenePicture(1.0, (_face(0.25, 0.5),)), *[ScenePicture(1.0)] * 4]
+    canvas = (1080, 1920)
+    photo = full_screen(0, "chosen", pictures[0], canvas)
+    times = GroupMoments((0, 0.1, 0.2, 0.3), None, 1.6, 0.4)
+    scene = lay_out("burst", canvas, pictures, times, {"seed": seed}, photo)
+    for n, index in enumerate([1, 2, 3, 4, 0]):
+        (shown,) = scene.at(n * seconds).poses
+        assert shown.index == index
+        assert shown.crop == photo.whole.crop
+        assert scene.at(n * seconds) == scene.at((n + 0.8) * seconds)
+    assert scene.at(4 * seconds) == scene.at(times.seconds)
+    assert scene.alone[0] == pytest.approx(4 * seconds)
 
 
 @pytest.mark.parametrize("kind", [WALL, MOSAIC])

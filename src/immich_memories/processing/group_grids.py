@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 __all__ = [
+    "BURST",
     "CELLS",
     "CAROUSEL",
     "CLOUD",
@@ -39,6 +40,7 @@ CLOUD = "cloud"
 LARGE = "large_and_small"
 ONE_PERSON = "one_person"
 STILLS = "quick_stills"
+BURST = "burst"
 INSET = "inset_run"
 
 # The shapes of a film, and of the places of a grid.
@@ -88,6 +90,7 @@ _PLACES: dict[str, tuple[int, int]] = {
     LARGE: (3, 5),
     ONE_PERSON: (3, 7),
     STILLS: (3, 5),
+    BURST: (4, 6),
     INSET: (2, 5),
 }
 KINDS = (*_IN_GRIDS, *_PLACES)

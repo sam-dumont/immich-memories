@@ -78,9 +78,15 @@ _BESIDE_LONG_FILMS = _IN_LONG_FILMS | {"large_and_small"}
 # `test_stills_and_insets_in_a_film.py`, and the same in PQ and in HLG. A square film has none of them:
 # no picture has its shape, which quick stills need, and an inset run has no room beside faces there.
 _OVER_THE_SCREEN = {"quick_stills", "inset_run"}
-# Their films are about somebody, need a recording or have a video with a runner:
-# person_run_in_hdr.py, face_run_in_hdr.py, route_maps_in_hdr.py and runner_films.py measure them.
-_IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run", ROUTE_TILTED, ROUTE_ABOVE, "speed-ramp"}
+# These need a person, a recording, a video with a runner or a camera burst.
+_IN_FILMS_OF_THEIR_OWN = {
+    "one_person",
+    "face_run",
+    ROUTE_TILTED,
+    ROUTE_ABOVE,
+    "speed-ramp",
+    "burst",
+}
 
 
 # The library's one long journey, by the names of its pictures.
