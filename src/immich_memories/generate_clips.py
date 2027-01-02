@@ -525,6 +525,7 @@ def _prepare_in_workers(
     prepared_sources,
     scratch,
     *,
+    probe_cache: ProbeCache | None,
     counted: tuple[int, int],
 ):
     from immich_memories.generate_canvas import resolve_generation_canvas
@@ -545,20 +546,21 @@ def _prepare_in_workers(
         work_dir = preparation_dir(output_dir, clip.asset.id)
         work_dir.mkdir(parents=True, exist_ok=True)
         worker_params = replace(params, client=client, output_canvas=canvas, progress_callback=None)
+        worker_cache = ProbeCache()
         extraction = _Extraction(
             worker_params,
             video_cache,
             work_dir,
             directives,
             None,
-            ProbeCache(),
+            worker_cache,
             lambda *_args: None,
             prepared_sources,
             scratch,
         )
         name = clip.asset.original_file_name or clip.asset.id[:8]
         try:
-            return _rendered_clip(
+            rendered = _rendered_clip(
                 extraction,
                 clip,
                 0.0,
@@ -569,9 +571,11 @@ def _prepare_in_workers(
                 ),
             )
         except _PREPARATION_ERRORS as exc:
-            return _fallen_source(extraction, clip, name, exc)
+            rendered = _fallen_source(extraction, clip, name, exc)
+        entry = worker_cache.export_entry(rendered.path) if rendered and probe_cache else None
+        return rendered, entry
 
-    for completed, (index, rendered) in enumerate(
+    for completed, (index, (rendered, entry)) in enumerate(
         prepare_sources(
             jobs,
             client=coordinator.worker_client,
@@ -582,6 +586,8 @@ def _prepare_in_workers(
         1,
     ):
         if rendered is not None:
+            if entry is not None and probe_cache is not None:
+                probe_cache.import_entry(rendered.path, entry)
             ordered[index] = rendered
         done = counted[0] + completed
         report(
@@ -732,6 +738,7 @@ def _prepare_part(
             _report,
             prepared_sources,
             scratch,
+            probe_cache=probe_cache,
             counted=(before, total),
         )
     extraction = _Extraction(

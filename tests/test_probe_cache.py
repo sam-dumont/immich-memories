@@ -80,6 +80,51 @@ def test_one_probe_supplies_all_source_metadata(
     assert "json" in commands[0]
 
 
+def test_worker_probe_follows_only_the_unchanged_segment(tmp_path: Path, monkeypatch) -> None:
+    from immich_memories.processing.probe_cache import ProbeCache
+
+    source = tmp_path / "segment.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x36:d=1", str(source)],
+        check=True,
+    )
+    run = subprocess.run
+    probes = []
+
+    def counted(command, *args, **kwargs):
+        probes.append(command)
+        return run(command, *args, **kwargs)
+
+    # WHY: count real ffprobe launches across the worker and the caller-owned cache.
+    monkeypatch.setattr(subprocess, "run", counted)
+    worker, collector = ProbeCache(), ProbeCache()
+    assert worker.export_entry(source) is None
+    expected = worker.get(source)
+    entry = worker.export_entry(source)
+    assert entry is not None
+    collector.import_entry(source, entry)
+    assert collector.get(source) == expected
+    assert len(probes) == 1
+
+    stat = source.stat()
+    os.utime(source, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1))
+    assert worker.export_entry(source) is None
+    assert collector.get(source) == collector.get(source) == expected
+    assert len(probes) == 2
+    # A stale arrival must not evict the fresh entry the run has since measured.
+    collector.import_entry(source, entry)
+    assert collector.get(source) == expected
+    assert len(probes) == 2
+    collector.invalidate(source)
+    assert collector.get(source) == expected
+    assert len(probes) == 3
+
+    source.unlink()
+    collector.import_entry(source, entry)
+    assert worker.export_entry(source) is None
+    assert len(probes) == 3
+
+
 def test_changed_file_identity_is_reprobed(tmp_path: Path, monkeypatch) -> None:
     """A staged segment rewritten at the same path cannot retain stale metadata."""
     from immich_memories.processing.probe_cache import ProbeCache
