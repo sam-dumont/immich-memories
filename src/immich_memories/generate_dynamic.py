@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
-from immich_memories.analysis.dynamic.cost import allowed, draws_slowly, is_4k
+from immich_memories.analysis.dynamic.cost import LIVE_HOLD, allowed, draws_slowly, is_4k
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -45,6 +45,7 @@ from immich_memories.generate_extra_pictures import (
 from immich_memories.generate_face_run import draw_face_run
 from immich_memories.generate_film_effects import DrawnEffects, plan_of, standing_photos
 from immich_memories.generate_groups import draw_group
+from immich_memories.generate_live_hold import draw_live_hold
 from immich_memories.generate_moved_windows import can_meet, with_moved_windows
 from immich_memories.generate_route_map import draw_route_map, with_ground_for_all
 from immich_memories.generate_speed_ramp import draw_speed_ramp
@@ -135,6 +136,7 @@ _DRAWERS: Mapping[str, Drawer] = {
     ROUTE_TILTED: draw_route_map,
     ROUTE_ABOVE: draw_route_map,
     SPEED_RAMP: draw_speed_ramp,
+    LIVE_HOLD: draw_live_hold,
 }
 _JOINS: frozenset[str] = DRAWN_JOINS
 

@@ -5,7 +5,9 @@ from __future__ import annotations
 import math
 from datetime import datetime, time, timedelta
 
+from immich_memories.analysis.dynamic.cost import LIVE_HOLD
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.live_holds import MAX_HOLD, MIN_HOLD
 from immich_memories.analysis.dynamic.timing import (
     LEAST_EXTRA_SECONDS,
     LEAST_MEMBER_SECONDS,
@@ -43,13 +45,24 @@ def shot_seconds(unit: Unit, shot: CutShot, shortest_photo: float) -> tuple[floa
     shortest = min(shot.seconds, MIN_MOTION_SECONDS if shot.moving else shortest_photo)
     if not math.isfinite(seconds) or seconds < shortest - ROUNDING:
         raise ValueError("A shot must last long enough to see")
+    if unit.effect == LIVE_HOLD:
+        _check_live_hold(unit, shot, seconds, speed)
+        return seconds, seconds
     if seconds > shot.seconds + ROUNDING and unit.effect != SPEED_RAMP:
-        raise ValueError("Only a speed ramp may last longer than its shot")
+        raise ValueError("Only a speed ramp or Live Photo hold may last longer than its shot")
     if not math.isfinite(speed) or speed <= 0 or (speed != 1 and not shot.moving):
         raise ValueError("Only a moving shot has a speed")
     if seconds * speed > shot.seconds + ROUNDING:
         raise ValueError("A shot plays past the part of its source the cut chose")
     return seconds, shortest
+
+
+def _check_live_hold(unit: Unit, shot: CutShot, seconds: float, speed: float) -> None:
+    hold = float(unit.options.get("hold", 0.0))
+    if not (shot.moving and shot.can_stand and not shot.overlap_after and speed == 1):
+        raise ValueError("Only a playing Live Photo without speech may hold")
+    if not MIN_HOLD <= hold <= MAX_HOLD or abs(seconds - hold - shot.seconds) > ROUNDING:
+        raise ValueError("The Live Photo must play in full after its hold")
 
 
 def need_of(unit: Unit, beat_seconds: float) -> Need:

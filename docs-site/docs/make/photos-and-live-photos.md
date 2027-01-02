@@ -117,6 +117,8 @@ A Live Photo enters the cut as one photograph. Nearby Live Photos are stitched i
 
 The app verifies selected motion companions before sealing the cut: a malformed video keeps the photograph as a still, while unavailable sources or tools stop the check. When a burst cannot be stitched, the kept picture's own clip gets the same 2-second test, and the still otherwise. `runs story` and `runs why` say when a Live Photo was held as its still, and why. A Live Photo you add during review is stitched with its neighbours and decided the same way. If the motion still gives no frame when the film is assembled, the still takes its slot, so the timeline and music don't move.
 
+With [effects on](../get-started/choose-your-setup.md#effects-by-machine), a Live Photo can stand still for 1 to 1.4 seconds before it moves. The film holds the first frame of the clip so the framing and colour don't jump when it starts playing. You get the whole clip, sound included. This only happens when nobody speaks and the app chose the film's length. You get at most one per minute, with starred photos first in line.
+
 Album films use the same Live Photo handling as date, people and event films. Add the
 photographs to your album; the app reads their linked videos automatically. Those videos support
 the photographs and do not appear as separate clips. A companion that Immich reports as missing

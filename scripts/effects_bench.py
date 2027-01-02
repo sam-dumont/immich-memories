@@ -61,6 +61,7 @@ class Bench:
 
 PHOTO, VIDEO = "photo", "video"
 SPEED_RAMP = "speed-ramp"
+LIVE_HOLD = "live_hold"
 # The shots each join is made between, by its name: it never stands between two others.
 BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "whip": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
@@ -197,6 +198,17 @@ def _speed_ramp(bench: Bench) -> Path:
     keys = [(0.7, 1.0), (1.0, 1.0), (1.25, 2.4), (2.6, 2.4), (2.85, 0.38), (3.4, 0.38), (3.65, 1.0)]
     film = bench.folder / "film.mp4"
     draw_ramp(bench.folder / "shot-0.mp4", [*keys, (4.4, 1.0)], film, fps=30, fits=bench.canvas)
+    return film
+
+
+def _live_hold(bench: Bench) -> Path:
+    """A three-second Live Photo with a 1.2 second hold on its first frame."""
+    from immich_memories.generate_live_hold import hold_first_frame
+    from immich_memories.processing.assembly_config import AssemblyClip
+
+    film = bench.folder / "film.mp4"
+    clip = AssemblyClip(bench.folder / "shot-0.mp4", duration=3.0)
+    hold_first_frame(clip, film, 1.2, hardware=bench.hardware)
     return film
 
 
@@ -355,9 +367,10 @@ SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **{kind: _group(kind) for kind in GROUPS},
     **ROUTES,
     SPEED_RAMP: _speed_ramp,
+    LIVE_HOLD: _live_hold,
 }
 # What is drawn from one shot of its own, and the kind of shot.
-ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,)}
+ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,), LIVE_HOLD: (VIDEO,)}
 
 
 def _shape(canvas: tuple[int, int]) -> str:

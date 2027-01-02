@@ -39,6 +39,13 @@ def test_the_bench_plays_five_frames_and_holds_the_photo(tmp_path):
     assert measured("burst", bench)["film_seconds"] == pytest.approx(1.7, abs=0.05)
 
 
+def test_the_bench_holds_a_silent_live_photo_then_plays_its_three_seconds(tmp_path):
+    picture = next(effects_bench.PICTURES.glob("*.jpg"))
+    bench = Bench({"live": picture}, (320, 180), False, False, tmp_path, (effects_bench.VIDEO,))
+    effects_bench._two_shots(bench)
+    assert measured("live_hold", bench)["film_seconds"] == pytest.approx(4.2, abs=0.05)
+
+
 def test_the_bench_draws_a_stack_of_seven_prints_in_hdr(tmp_path):
     files = sorted(effects_bench.PICTURES.glob("*.jpg"))[:7]
     bench = Bench({path.stem: path for path in files}, (320, 180), True, False, tmp_path)

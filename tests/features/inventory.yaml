@@ -957,6 +957,7 @@ features:
       - tests/integration/features/test_detector_heads.py::test_a_live_photo_reads_its_people_off_its_still
       - tests/integration/features/test_live_photos.py::test_nearby_live_photos_stitch_into_one_clip_that_never_rewinds
       - tests/integration/features/test_live_photos.py::test_no_live_photos_keeps_every_live_photo_a_still
+      - tests/integration/features/test_live_hold_in_a_film.py::test_a_live_photo_holds_its_first_frame_then_plays_to_the_next_cut
   - id: hdr.end-to-end
     promise: "Gain-mapped HDR photos keep HDR in an HDR H.265 film and are tone-mapped in an SDR one."
     doc: make/photos-and-live-photos.md#hdr-end-to-end

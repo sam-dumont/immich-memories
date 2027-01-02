@@ -18,6 +18,7 @@ from statistics import median
 from typing import Any, get_args
 
 from immich_memories import __version__
+from immich_memories.analysis.dynamic.cost import LIVE_HOLD
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.analysis.stories.replies import WEIGHT_ROLE
 from immich_memories.audio.genre_roster import GENRES
@@ -58,6 +59,7 @@ _EFFECTS = frozenset(
         ROUTE_TILTED,
         ROUTE_ABOVE,
         SPEED_RAMP,
+        LIVE_HOLD,
         *PLAYED_JOINS,
     }
 )

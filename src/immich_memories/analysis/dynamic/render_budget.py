@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from typing import TYPE_CHECKING
 
+from immich_memories.analysis.dynamic.cost import LIVE_HOLD
 from immich_memories.analysis.dynamic.fit import FittedFilm, fit_units
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.title_motion import title_length
@@ -55,6 +56,7 @@ EXTRA_SECONDS = {
     CARRY_ON: (12.49, 0.47, None),
     OPENING: (33.94, 2.24, None),
     SPEED_RAMP: (28.19, 2.75, None),
+    LIVE_HOLD: (28.19, 2.75, None),  # provisional, not measured
     FACE_RUN: (47.23, 5.97, 10.2),
     CLOUD: (29.36, 3.81, 9.0),
     MOSAIC: (19.70, 2.68, 7.8),

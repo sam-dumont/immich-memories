@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 __all__ = [
     "LEVELS",
     "LIGHT_MEMORY_MB",
+    "LIVE_HOLD",
     "Level",
     "allowed",
     "ceiling",
@@ -46,6 +47,7 @@ __all__ = [
 # The most memory a light effect may take at full HD, FFmpeg's included: the app holds some of a
 # small NAS's 4 GB itself.
 LIGHT_MEMORY_MB = 1500
+LIVE_HOLD = "live_hold"
 _LARGEST_HD_SIDE = 2560
 
 
@@ -71,6 +73,7 @@ LEVELS: Mapping[str, tuple[Level, Level]] = {
     INSET: (Level.LIGHT, Level.LIGHT),
     CROSSING: (Level.LIGHT, Level.LIGHT),
     ROUTE_ABOVE: (Level.LIGHT, Level.LIGHT),
+    LIVE_HOLD: (Level.LIGHT, Level.LIGHT),
     **dict.fromkeys(KINDS, (Level.MEDIUM, Level.HEAVY)),
     SPEED_RAMP: (Level.MEDIUM, Level.HEAVY),
     # Looks for eyes on up to 450 photos.
