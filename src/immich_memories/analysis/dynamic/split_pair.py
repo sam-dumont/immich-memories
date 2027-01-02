@@ -6,6 +6,7 @@ import random
 from collections.abc import Iterator
 
 from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.cost import PARALLAX
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.group_looks import Looks
 from immich_memories.analysis.dynamic.group_places import without_a_place
@@ -50,11 +51,11 @@ class SplitPair:
         pairs = [(n, pair) for n, pair in enumerate(cut.screens()) if len(pair) == 2]
         random.Random(cut.seed).shuffle(pairs)
         looks = Looks(cut.seed)
+        # A depth move needs a plain shot on each side, even when the pair is planned last.
+        busy = cut.taken | cut.planned.near(PARALLAX)
         for n, (first, second) in pairs:
             if any(
-                shot.moving
-                or shot.asset_id in cut.taken
-                or shot.facts.get("kind", "still") != "still"
+                shot.moving or shot.asset_id in busy or shot.facts.get("kind", "still") != "still"
                 for shot in (first, second)
             ):
                 continue

@@ -27,6 +27,7 @@ from immich_memories.analysis.clips.budget import still_floor
 from immich_memories.analysis.dynamic.cost import (
     CHAIN,
     LIVE_HOLD,
+    PARALLAX,
     allowed,
     can_tilt_map,
     draws_slowly,
@@ -56,6 +57,7 @@ from immich_memories.generate_film_effects import DrawnEffects, plan_of, standin
 from immich_memories.generate_groups import draw_group
 from immich_memories.generate_live_hold import draw_live_hold
 from immich_memories.generate_moved_windows import can_meet, with_moved_windows
+from immich_memories.generate_parallax import draw_parallax
 from immich_memories.generate_route_map import draw_route_map, with_ground_for_all
 from immich_memories.generate_speed_ramp import draw_speed_ramp
 from immich_memories.operational_warnings import EFFECT_LEFT_OUT, render_warning
@@ -148,6 +150,7 @@ _DRAWERS: Mapping[str, Drawer] = {
     ROUTE_ABOVE: draw_route_map,
     SPEED_RAMP: draw_speed_ramp,
     LIVE_HOLD: draw_live_hold,
+    PARALLAX: draw_parallax,
     CHAIN: draw_chain,
 }
 _JOINS: frozenset[str] = DRAWN_JOINS

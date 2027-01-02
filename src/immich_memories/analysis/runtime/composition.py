@@ -745,6 +745,7 @@ def build_editorial_planner(
         bank_root=config.editorial.resolve_bank_root(config.cache.cache_path),
         ports=runtime_ports,
         fetch_preview=fetch_preview,
+        download_original=getattr(client, "download_asset", None),
         attached_sources=lambda: source_snapshot,
         episode_demand=demand,
         prepare_refinement=refinement.refine if refinement else None,

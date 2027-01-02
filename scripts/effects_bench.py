@@ -62,6 +62,7 @@ class Bench:
 PHOTO, VIDEO = "photo", "video"
 SPEED_RAMP = "speed-ramp"
 LIVE_HOLD = "live_hold"
+PARALLAX = "parallax"
 CHAIN = "chain"
 SPLIT = "split"
 # The shots each join is made between, by its name: it never stands between two others.
@@ -211,6 +212,47 @@ def _live_hold(bench: Bench) -> Path:
     film = bench.folder / "film.mp4"
     clip = AssemblyClip(bench.folder / "shot-0.mp4", duration=3.0)
     hold_first_frame(clip, film, 1.2, hardware=bench.hardware)
+    return film
+
+
+def _parallax(bench: Bench) -> Path:
+    """One photo with a synthetic depth ramp, tilted away from the camera."""
+    import numpy as np
+
+    from immich_memories.analysis.facts.framing_target import PictureFaces
+    from immich_memories.config.loader import Config
+    from immich_memories.generate_groups import Loaded
+    from immich_memories.generate_parallax import encode_parallax
+    from immich_memories.photos.photo_pipeline import film_still
+    from immich_memories.processing.encoding_plan import HdrTransfer
+    from immich_memories.processing.hardware import (
+        HWAccelCapabilities,
+        detect_hardware_acceleration,
+    )
+
+    path = next(iter(bench.pictures.values()))
+    still = film_still(
+        path,
+        bench.canvas,
+        bench.folder,
+        film_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
+        encoding_config=Config(hardware={"enabled": bench.hardware}, output={"codec": "h265"}),
+        capabilities=detect_hardware_acceleration() if bench.hardware else HWAccelCapabilities(),
+    )
+    if still is None:
+        raise RuntimeError("The parallax photo could not be read")
+    depth = np.tile(np.linspace(0, 1, 512, dtype=np.float32), (384, 1))
+    film = bench.folder / "film.mp4"
+    encode_parallax(
+        Loaded(path.stem, still, PictureFaces()),
+        depth,
+        film,
+        bench.canvas,
+        seconds=3.0,
+        fps=30,
+        seed=7,
+        hardware=bench.hardware,
+    )
     return film
 
 
@@ -393,10 +435,16 @@ SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **ROUTES,
     SPEED_RAMP: _speed_ramp,
     LIVE_HOLD: _live_hold,
+    PARALLAX: _parallax,
     CHAIN: _chain,
 }
 # What is drawn from one shot of its own, and the kind of shot.
-ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,), LIVE_HOLD: (VIDEO,), CHAIN: (VIDEO,)}
+ALONE: Mapping[str, tuple[str, ...]] = {
+    SPEED_RAMP: (VIDEO,),
+    LIVE_HOLD: (VIDEO,),
+    PARALLAX: (PHOTO,),
+    CHAIN: (VIDEO,),
+}
 
 
 def _shape(canvas: tuple[int, int]) -> str:

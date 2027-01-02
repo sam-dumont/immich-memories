@@ -119,6 +119,7 @@ class ProductionPostCardBackend:
         bank_root: Path,
         ports: EditorialRuntimePorts,
         fetch_preview: Callable[[str], bytes | None] | None = None,
+        download_original: Callable[[str, Path], Path] | None = None,
         attached_sources: Callable[[], Sequence[Asset | VideoClipInfo]] | None = None,
         episode_demand: DemandEpisodeReadings | None = None,
         prepare_refinement: Callable[
@@ -153,6 +154,7 @@ class ProductionPostCardBackend:
         self._annotations: Mapping[str, Any] = {}
         self._episode_demand = episode_demand
         self._fetch_preview = fetch_preview
+        self.download_original = download_original
         self._attached_sources = attached_sources
         self._config = config
         self._context = context

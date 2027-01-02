@@ -859,6 +859,11 @@ features:
       - tests/integration/features/test_film_render.py::test_a_still_moves_while_it_is_on_screen
       - tests/integration/features/test_film_render.py::test_a_still_moves_in_even_steps_at_the_films_own_rate
       - tests/integration/features/test_film_render.py::test_a_still_moves_between_the_whole_picture_and_what_the_film_is_about
+  - id: photos.parallax
+    promise: "With effects on, near and far details in a portrait-mode HEIC move at different speeds."
+    doc: make/photos-and-live-photos.md#ken-burns-and-where-the-pan-lands
+    tests:
+      - tests/integration/features/test_parallax_in_a_film.py::test_a_portrait_photo_moves_at_two_depths
   - id: photos.pace
     promise: "With effects on, lively films shorten the base photo time and keep their groups. Photos taken close together go by faster and the last two stay longer, with the same shots and the same total photo time."
     doc: make/photos-and-live-photos.md#how-long-a-photo-stays

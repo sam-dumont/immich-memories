@@ -50,6 +50,7 @@ __all__ = [
     "LEVELS",
     "LIGHT_MEMORY_MB",
     "LIVE_HOLD",
+    "PARALLAX",
     "Level",
     "allowed",
     "can_tilt_map",
@@ -65,6 +66,7 @@ __all__ = [
 # small NAS's 4 GB itself.
 LIGHT_MEMORY_MB = 1500
 LIVE_HOLD = "live_hold"
+PARALLAX = "parallax"
 CHAIN = "chain"
 CHAIN_BEATS = 2
 _LARGEST_HD_SIDE = 2560
@@ -92,6 +94,7 @@ EXTRA_SECONDS = {
     OPENING: (33.94, 2.24, None),
     SPEED_RAMP: (28.19, 2.75, None),
     LIVE_HOLD: (28.19, 2.75, None),  # provisional, not measured
+    PARALLAX: (28.19, 2.75, None),  # provisional, not measured
     CHAIN: (28.19, 2.75, None),  # provisional, not measured
     FACE_RUN: (47.23, 5.97, 10.2),
     CLOUD: (29.36, 3.81, 9.0),

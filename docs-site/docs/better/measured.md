@@ -90,6 +90,7 @@ The Celeron J4125 NAS had two cores and 4 GiB available. The M5 Max had 18 cores
 | Inset burst | | not measured | not measured | Medium | Heavy |
 | Split screen | | not measured | not measured | Light | Heavy |
 | Live Photo hold | | not measured | not measured | Light | Heavy |
+| Parallax | | not measured | not measured | Light | Heavy |
 | Chain of sounds | | not measured | not measured | Light | Heavy |
 
 The level goes by the full time one effect adds on the NAS. At 1080p, up to 30 seconds
@@ -99,7 +100,7 @@ search can take hundreds of photos. A tilted map always needs Heavy and a workin
 
 The unmeasured rows use provisional estimates. A stack counts as a carousel, a burst
 as quick stills, an inset burst as an inset run and a split screen as large and small.
-A Live Photo hold or a chain of sounds counts as a speed ramp.
+Parallax, a Live Photo hold and a chain of sounds each count as a speed ramp.
 
 Take a wall of nine photos, one already in the cut. That's eight extra photos.
 At the reference cost of 25.84 seconds for a wall, that works out to 3.23 seconds per

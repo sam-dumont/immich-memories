@@ -69,14 +69,17 @@ class PlannedEffects:
         after = [one for one in self.rows if one.first > row.first]
         return any(one.effect == row.effect for one in (*before[-1:], *after[:1]))
 
-    def near(self) -> frozenset[str]:
+    def near(self, effect: str | None = None) -> frozenset[str]:
         """The shots an effect works on, and the ones right before and after them.
 
-        Two effects on shots that follow each other leave no plain moment between them."""
+        Without a name, count every effect planned so far."""
+        rows = (
+            self.rows if effect is None else tuple(row for row in self.rows if row.effect == effect)
+        )
         return frozenset(
             asset_id
             for asset_id, place in self.shots.items()
-            if any(row.first - 1 <= place <= row.last + 1 for row in self.rows)
+            if any(row.first - 1 <= place <= row.last + 1 for row in rows)
         )
 
     def count(self, effect: str) -> int:

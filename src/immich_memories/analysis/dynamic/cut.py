@@ -131,6 +131,8 @@ class SettledCut:
     video: Callable[[str], MovingVideo | None] = field(default=_unseen, compare=False)
     # The pixels of a photo of the cut; None for a video, and without a preview.
     photo: Callable[[str], OpenedPhoto | None] = field(default=_unseen, compare=False)
+    # Only the original can say whether the photo has usable depth.
+    has_depth: Callable[[str], bool] = field(default=lambda _asset_id: False, compare=False)
     # Reads who walks through a video, for a maker that asks; None where nothing can.
     walks: WalkReadings | None = field(default=None, compare=False)
     # The part of its clip a video shows and the action in it, the same way; None without one.

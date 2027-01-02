@@ -20,6 +20,8 @@ A still with people in it moves between the whole picture and a close-up, so you
 
 The face boxes come from Immich. Rendering does not run another face detector.
 
+With [effects on](titles-maps-music.md#effect-levels), the person in a portrait can move a little against the background. The app reads the depth map your iPhone saved in the original HEIC. If it can't tell what's near and what's far, you get the usual pan or zoom. You get at most one such move every 40 seconds, with starred photos first in line. The photo stays on screen just as long.
+
 If you crop, rotate or mirror a photo in Immich's own editor, the film uses that edited version, not the untouched original. An edited HDR photo comes out in SDR: Immich's editor does not carry the gain map over. Selection judges the edited version too, so a crop that cut someone out is read without them. Videos and Live Photos always play from their original: Immich's editor doesn't touch them.
 
 ## Portrait shots share the screen

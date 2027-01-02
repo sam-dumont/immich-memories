@@ -66,6 +66,14 @@ def test_the_bench_draws_six_insets_in_one_window(tmp_path):
     assert measured("inset_burst", bench)["film_seconds"] == pytest.approx(6, abs=0.05)
 
 
+def test_the_bench_moves_one_photo_in_depth(tmp_path):
+    picture = next(effects_bench.PICTURES.glob("*.jpg"))
+    bench = Bench({"still": picture}, (320, 180), True, False, tmp_path)
+    assert effects_bench.what_to_measure(["parallax"], [2, 6])[1:] == [("parallax", ("photo",))]
+    assert measured("parallax", bench)["film_seconds"] == pytest.approx(3.0, abs=0.05)
+    assert level_of("parallax") is Level.LIGHT
+
+
 def test_the_bench_holds_a_silent_live_photo_then_plays_its_three_seconds(tmp_path):
     picture = next(effects_bench.PICTURES.glob("*.jpg"))
     bench = Bench({"live": picture}, (320, 180), False, False, tmp_path, (effects_bench.VIDEO,))
