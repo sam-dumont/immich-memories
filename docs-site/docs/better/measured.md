@@ -87,6 +87,7 @@ The Celeron J4125 NAS had two cores and 4 GiB available. The M5 Max had 18 cores
 | Tilted map | 39 | 17.97 | 5.72 | Heavy | Heavy |
 | Stack | | not measured | not measured | Medium | Heavy |
 | Burst | | not measured | not measured | Light | Heavy |
+| Inset burst | | not measured | not measured | Medium | Heavy |
 | Live Photo hold | | not measured | not measured | Light | Heavy |
 | Chain of sounds | | not measured | not measured | Light | Heavy |
 
@@ -95,8 +96,9 @@ is Light and anything over that is Medium. In 4K anything over 15 seconds is Hea
 Faces through time, one person through time and carry on start at Medium because the
 search can take hundreds of photos. A tilted map always needs Heavy and a working GPU.
 
-The four unmeasured rows use provisional estimates. A stack counts as a carousel,
-a burst as quick stills, and a Live Photo hold or a chain of sounds as a speed ramp.
+The unmeasured rows use provisional estimates. A stack counts as a carousel, a burst
+as quick stills and an inset burst as an inset run. A Live Photo hold or a chain of
+sounds counts as a speed ramp.
 
 Take a wall of nine photos, one already in the cut. That's eight extra photos.
 At the reference cost of 25.84 seconds for a wall, that works out to 3.23 seconds per

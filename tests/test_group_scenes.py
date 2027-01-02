@@ -18,6 +18,7 @@ from immich_memories.processing.group_scene import (
     FacesCut,
     Ground,
     GroupMoments,
+    NoPlace,
     Scene,
     ScenePicture,
     crop_to,
@@ -48,6 +49,52 @@ def _corners(pose) -> np.ndarray:
 
 def _face(x: float, y: float, wide: float = 0.1) -> FaceBox:
     return FaceBox(x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2, named=False)
+
+
+def _inset_burst(canvas, face, seed=7):
+    rows = [ScenePicture(canvas[0] / canvas[1], (face,))]
+    rows.extend(ScenePicture(shape) for shape in (0.75, 1.5, 0.75, 1.5))
+    photo = full_screen(0, "chosen", rows[0], canvas)
+    moments = GroupMoments(tuple(BEAT * n for n in range(2, 6)), 7 * BEAT, 8 * BEAT)
+    return lay_out("inset_burst", canvas, rows, moments, {"seed": seed, "lean": 0.7}, photo)
+
+
+@pytest.mark.parametrize("canvas", [(1080, 1920), (1920, 1080)])
+def test_one_window_stays_clear_of_the_face_and_changes_picture_on_each_beat(canvas):
+    face = _face(0.35, 0.4, 0.2)
+    scene = _inset_burst(canvas, face)
+    assert len(scene.at(0).poses) == len(scene.at(8 * BEAT).poses) == 1
+    places = set()
+    for beat in range(3, 6):
+        for offset, index in [(-0.001, beat - 2), (0, beat - 1)]:
+            photo, window = scene.at(beat * BEAT + offset).poses
+            assert (photo.index, window.index, window.presence) == (0, index, 1)
+            places.add((window.x, window.y, window.width, window.height, window.angle))
+    assert len(places) == 1
+    assert scene.places == _inset_burst(canvas, face).places
+    assert scene.places != _inset_burst(canvas, face, seed=2).places
+    axis = 0 if canvas[0] > canvas[1] else 1
+    for t in np.arange(0, 8 * BEAT, 1 / 30):
+        photo, *shown = scene.at(t).poses
+        visible = photo.crop.within(face)
+        edge = (visible.x2, visible.y2)[axis] * canvas[axis]
+        for window in shown:
+            assert _corners(window)[:, axis].min() > edge
+
+
+def test_the_inset_burst_refuses_a_photo_with_no_room_beside_the_faces():
+    with pytest.raises(NoPlace) as error:
+        _inset_burst((1080, 1920), _face(0.5, 0.5, 0.95))
+    assert error.value.indices == (0,)
+
+
+@pytest.mark.parametrize("count", [3, 8])
+def test_an_inset_burst_refuses_too_few_or_too_many_pictures(count):
+    rows = [ScenePicture(0.75)] * count
+    photo = full_screen(0, "chosen", rows[0], CANVAS)
+    moments = GroupMoments(tuple(BEAT * n for n in range(2, count + 1)), 6.0, 6.6)
+    with pytest.raises(ValueError, match="three to six"):
+        lay_out("inset_burst", CANVAS, rows, moments, {"seed": 1}, photo)
 
 
 def _stack(seed=1, count=7, canvas=(1080, 1920), *, at_edge=False):

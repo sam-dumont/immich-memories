@@ -87,6 +87,7 @@ _IN_FILMS_OF_THEIR_OWN = {
     "speed-ramp",
     "burst",
     "stack",
+    "inset_burst",
 }
 
 

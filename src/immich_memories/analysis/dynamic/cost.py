@@ -25,6 +25,7 @@ from immich_memories.processing.group_grids import (
     BURST,
     CAROUSEL,
     CLOUD,
+    INSET_BURST,
     LARGE,
     MOSAIC,
     ONE_PERSON,
@@ -95,6 +96,7 @@ EXTRA_SECONDS = {
     CLOUD: (29.36, 3.81, 9.0),
     MOSAIC: (19.70, 2.68, 7.8),
     INSET_RUN: (47.72, 3.73, 8.4),
+    INSET_BURST: (47.72, 3.73, 8.4),  # provisional, not measured
     LARGE: (18.17, 2.98, 7.8),
     ONE_PERSON: (12.68, 2.48, 5.4),
     WALL: (25.84, 3.38, 6.6),

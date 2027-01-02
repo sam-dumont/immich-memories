@@ -15,6 +15,7 @@ from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
     INSET,
+    INSET_BURST,
     LARGE,
     MOSAIC,
     ONE_PERSON,
@@ -97,4 +98,9 @@ def group_times(kind: str, count: int) -> GroupTimes:
         comes = tuple(2.0 + 3 * n for n in range(others))
         ends = 3.0 * others + 2
         return GroupTimes(ends, ends, comes, 0.0, ends)
+    if kind == INSET_BURST:
+        # Two beats on the main photo, a beat per picture, then room for the window to leave.
+        comes = tuple(2.0 + n for n in range(others))
+        ends = others + 4.0
+        return GroupTimes(ends, ends, comes, 0.0, ends - 1)
     raise ValueError("Nobody knows how long such a group lasts")

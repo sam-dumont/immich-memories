@@ -55,6 +55,7 @@ _EFFECTS = frozenset(
         group_grids.STILLS,
         group_grids.BURST,
         group_grids.INSET,
+        group_grids.INSET_BURST,
         FACE_RUN,
         ROUTE_TILTED,
         ROUTE_ABOVE,

@@ -23,10 +23,12 @@ from immich_memories.analysis.dynamic.many_pictures import ManyPictures
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, Passage, Unit
+from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.analysis.structure.group_material import (
     ExtraPicture,
     FilmPhoto,
     GroupMaterial,
+    GroupScreen,
 )
 from immich_memories.processing.group_grids import (
     CAROUSEL,
@@ -38,6 +40,7 @@ from immich_memories.processing.group_grids import (
     STILLS,
     WALL,
 )
+from immich_memories.processing.group_scene import ScenePicture
 
 _FIRST_DAY = datetime(2024, 3, 1, 12)
 
@@ -106,6 +109,55 @@ def _with_extras(cut: SettledCut, extras: tuple[ExtraPicture, ...]) -> SettledCu
 def _planned(cut: SettledCut, orientation: str = "portrait") -> tuple[Unit, ...]:
     step = DynamicStep(cut.seed, (ManyPictures(orientation),), cut.material)
     return step.plan(cut).units
+
+
+@pytest.mark.parametrize("orientation", ["landscape", "portrait"])
+def test_only_pictures_of_the_photos_own_moment_can_flip_in_one_window(orientation):
+    ordinary = _film(shots=32, extras_a_day=10)
+    extras = tuple(
+        replace(row, purpose="moment" if n % 10 < 7 else "period")
+        for n, row in enumerate(ordinary.material.extras)
+    )
+    cut = _with_extras(ordinary, extras)
+    by_id = {row.asset_id: row for row in extras}
+    seen = []
+    for seed in range(10):
+        plain = _planned(replace(ordinary, seed=seed), orientation)
+        assert all(unit.effect != "inset_burst" for unit in plain)
+        groups = _planned(replace(cut, seed=seed), orientation)
+        assert [unit.key for unit in groups] == [unit.key for unit in plain]
+        for unit in groups:
+            if unit.effect != "inset_burst":
+                continue
+            seen.append(unit)
+            assert all(
+                by_id[key].purpose == "moment" and by_id[key].beside == unit.key
+                for key in unit.extra
+            )
+            beats = [row.enters for row in unit.pictures[1:] if not row.options.get(SPARE)]
+            assert beats == list(range(2, 8))
+    assert seen
+    assert all(unit.effect != "inset_burst" for unit in _planned(cut, "square"))
+
+
+def test_an_inset_burst_needs_three_photos_of_its_moment_and_room_to_show_them(monkeypatch):
+    # WHY: where no burst fits, there should be no substitute hiding the plain shot.
+    monkeypatch.setattr(planner, "_turns", lambda *_, **__: [[("inset_burst",)]] * 2)
+    cut = _film(shots=16, extras_a_day=3)
+    extras = tuple(replace(row, purpose="moment") for row in cut.material.extras)
+    moment = replace(cut.material, extras=extras)
+    assert _planned(replace(cut, material=moment))
+    wrong = tuple(
+        replace(row, beside="another") if n % 3 == 0 else row for n, row in enumerate(extras)
+    )
+    assert not _planned(replace(cut, material=replace(moment, extras=wrong)))
+
+    face = FaceBox(0.01, 0.01, 0.99, 0.99, named=False)
+    screen = GroupScreen(
+        (1080, 1920),
+        lambda key, _box: ScenePicture(9 / 16, (face,) if key.startswith("shot") else ()),
+    )
+    assert not _planned(replace(cut, material=replace(moment, screen=screen)))
 
 
 def _start(cut: SettledCut, unit: Unit) -> float:

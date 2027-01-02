@@ -55,6 +55,7 @@ from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
     INSET,
+    INSET_BURST,
     KINDS,
     LARGE,
     MOSAIC,
@@ -111,16 +112,17 @@ _LOOK_BACK = frozenset({WALL, MOSAIC, CLOUD, CAROUSEL, STACK})
 # pictures there are. Those that look alike are in the same half, and each half has one that is
 # happy with few pictures.
 _HALVES = (
-    ((WALL, MOSAIC, LARGE, INSET), (CLOUD, CAROUSEL, STACK, STILLS)),
-    ((WALL, MOSAIC, CLOUD, STILLS), (CAROUSEL, LARGE, INSET)),
-    ((WALL, MOSAIC, CAROUSEL, STILLS), (CLOUD, LARGE, INSET)),
-    ((WALL, MOSAIC, CLOUD, CAROUSEL, STACK), (STILLS, LARGE, INSET)),
+    ((WALL, MOSAIC, LARGE, INSET, INSET_BURST), (CLOUD, CAROUSEL, STACK, STILLS)),
+    ((WALL, MOSAIC, CLOUD, STILLS), (CAROUSEL, LARGE, INSET, INSET_BURST)),
+    ((WALL, MOSAIC, CAROUSEL, STILLS), (CLOUD, LARGE, INSET, INSET_BURST)),
+    ((WALL, MOSAIC, CLOUD, CAROUSEL, STACK), (STILLS, LARGE, INSET, INSET_BURST)),
 )
 # Kinds that look alike: none follows another of its family either.
 _FAMILY = {
     WALL: "grid",
     MOSAIC: "grid",
     INSET: "large",
+    INSET_BURST: "large",
     LARGE: "large",
     STILLS: "turns",
 }
@@ -208,12 +210,26 @@ class ManyPictures:
             stand = {row.unit.key for row in fitted.effects}
             kept = {n: times[n] for n in groups if groups[n].key in stand}
             if len(kept) == len(groups):
-                return made
+                break
             if not thrifty and cut.material.one_event:
                 # Small groups take less of the film's time.
                 thrifty = True
                 continue
             times = kept
+
+        # Try the other inset on the same photos. A different draw mustn't cost the
+        # film a group, or move the groups that have nothing to do with this moment.
+        insets = {row.key for row in made if row.effect == INSET}
+        if not insets or not any(
+            e.purpose == "moment" and e.beside in insets for e in cut.material.extras
+        ):
+            return made
+        trial = self._groups(cut, places, times, thrifty=thrifty, bursts=True)
+        alternate = _choose_insets(made, trial.values())
+        if alternate == made:
+            return made
+        fitted = fit_units(cut, (), cut.beat_seconds, proposed=alternate)
+        return made if fitted.left_out else alternate
 
     def _groups(
         self,
@@ -222,6 +238,7 @@ class ManyPictures:
         times: dict[int, float],
         *,
         thrifty: bool,
+        bursts: bool = False,
     ) -> dict[int, Unit]:
         """The groups at these times, each as large as its pictures allow."""
         looks = Looks(cut.seed)
@@ -230,7 +247,7 @@ class ManyPictures:
             run = person_passage(cut, cut.material.person_runs, times)
         # Its pictures are its own, also before the film comes to it.
         used = set(run.unit.extra) if run else set[str]()
-        turns = _turns(cut.seed, grids_first=cut.material.one_event)
+        turns = _turns(cut.seed, grids_first=cut.material.one_event, bursts=bursts)
         groups: dict[int, Unit] = {}
         taken, last, stood = -1, None, -AROUND
         for number, at in times.items():
@@ -272,6 +289,22 @@ class ManyPictures:
                     taken, last, stood = place.shot, unit.effect, place.start
                     break
         return groups
+
+
+def _choose_insets(groups: list[Unit], trial: Collection[Unit]) -> list[Unit]:
+    """Keep the original photo and its time allowance. Both insets cost the same per second."""
+    bursts = {row.key: row for row in trial if row.effect == INSET_BURST}
+    chosen = []
+    for group in groups:
+        burst = bursts.get(group.key)
+        if (
+            group.effect == INSET
+            and burst
+            and burst.needs[0].comfortable <= group.needs[0].comfortable
+        ):
+            group = random.Random(group.options["seed"]).choice((group, burst))
+        chosen.append(group)
+    return chosen
 
 
 def _in_turn(
@@ -320,6 +353,18 @@ def _offered(cut: SettledCut, places: Sequence[_Place], kind: str, since: int) -
     """The places with the extra pictures this kind may show there. In a film of one event those
     are the ones taken after shot `since`, the last of the group before it, or for a kind that
     shows few, after the place's own first neighbour."""
+    if kind == INSET_BURST:
+        return [
+            replace(
+                place,
+                extras=tuple(
+                    e
+                    for e in place.extras
+                    if e.purpose == "moment" and e.beside == cut.shots[place.shot].asset_id
+                ),
+            )
+            for place in places
+        ]
     if not cut.material.one_event:
         return places
     offered = []
@@ -334,12 +379,16 @@ def family(kind: str) -> str:
     return _FAMILY.get(kind, kind)
 
 
-def _turns(seed: int, *, grids_first: bool = False) -> list[list[tuple[str, ...]]]:
+def _turns(
+    seed: int, *, grids_first: bool = False, bursts: bool = False
+) -> list[list[tuple[str, ...]]]:
     """For the even and the odd groups, the kinds each in turn would rather be, the first first.
     A film with two or three groups would often have no wall or mosaic: `grids_first` makes one of
     them the first of its half."""
     rng = random.Random(f"{seed}|kind")
-    halves = [list(half) for half in rng.choice(_HALVES)]
+    # One turn for both insets keeps the draw of the other kinds the same.
+    skip = INSET if bursts else INSET_BURST
+    halves = [[kind for kind in half if kind != skip] for half in rng.choice(_HALVES)]
     rng.shuffle(halves)
     for half in halves:
         rng.shuffle(half)

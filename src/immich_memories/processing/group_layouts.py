@@ -20,6 +20,7 @@ from immich_memories.processing.group_grids import (
     CELLS,
     CLOUD,
     INSET,
+    INSET_BURST,
     LARGE,
     MOSAIC,
     ONE_PERSON,
@@ -30,6 +31,7 @@ from immich_memories.processing.group_grids import (
 )
 from immich_memories.processing.group_in_turn import quick_stills
 from immich_memories.processing.group_inset import inset_run
+from immich_memories.processing.group_inset_burst import inset_burst
 from immich_memories.processing.group_large import large_and_small
 from immich_memories.processing.group_leans import LEAN, leaning
 from immich_memories.processing.group_mosaic import mosaic
@@ -58,6 +60,7 @@ _LAYOUTS: dict[str, Callable[..., Scene]] = {
     STILLS: quick_stills,
     BURST: burst,
     INSET: inset_run,
+    INSET_BURST: inset_burst,
 }
 # These show every picture on the whole screen, from the first one on.
 WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS, BURST})

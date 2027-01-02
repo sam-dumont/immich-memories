@@ -17,6 +17,7 @@ __all__ = [
     "CLOUD",
     "Grid",
     "INSET",
+    "INSET_BURST",
     "KINDS",
     "LARGE",
     "MOSAIC",
@@ -44,6 +45,7 @@ ONE_PERSON = "one_person"
 STILLS = "quick_stills"
 BURST = "burst"
 INSET = "inset_run"
+INSET_BURST = "inset_burst"
 
 # The shapes of a film, and of the places of a grid.
 UPRIGHT = "upright"
@@ -95,6 +97,7 @@ _PLACES: dict[str, tuple[int, int]] = {
     STILLS: (3, 6),  # Only a return to one place plans a sixth picture.
     BURST: (4, 6),
     INSET: (2, 5),
+    INSET_BURST: (4, 7),
 }
 KINDS = (*_IN_GRIDS, *_PLACES)
 

@@ -98,6 +98,7 @@ If your hand moved a bit, the app crops the edges to line up the background. If 
 - **Faces through time** is up to 60 photos of the same person's face, about eight a second, with the eyes always in the same place on the screen. The last faces stay longer. The last one belongs to a photo of the film, which opens to the whole picture and stands still.
 - **Quick stills** are 4 to 6 pictures full screen, about a second each, all of the same shape as the film. The film's photo usually comes first.
 - **An inset run** keeps the film's photo full screen and shows 2 to 4 others over it, one after another. The small pictures go above, below or beside the faces, wherever there's room through the whole move.
+- **An inset burst** shows 3 to 6 other photos you took at the same moment. One small window slides in over the full-screen photo, clear of the faces. It stays put while the picture changes on each beat, then slides out. The app skips it in square films or if it would cost you another group.
 
 If the film covers at least 14 days, it can show 5 days in quick stills near the middle. The app picks one photo from each of 4 earlier days, starting with days the film missed. You see them in date order, 2 beats each, then the photo the film picked. This happens at most once per film.
 

@@ -75,7 +75,7 @@ BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
 }
 GROUPS = (
     "wall", "mosaic", "carousel", "cloud", "large_and_small", "quick_stills", "inset_run",
-    "one_person", "face_run", "burst", "stack",
+    "inset_burst", "one_person", "face_run", "burst", "stack",
 )  # fmt: skip
 # What the same two shots take with nothing drawn between them.
 CUT = "plain cut"
