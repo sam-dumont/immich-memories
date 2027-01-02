@@ -19,9 +19,17 @@ from functools import cache, partial
 from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
+from immich_memories.analysis.dynamic.action_chain import action_chain
 from immich_memories.analysis.dynamic.burst_passage import burst_passage
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cost import Level, ceiling, is_4k, level_of, maps_can_follow
+from immich_memories.analysis.dynamic.cost import (
+    CHAIN,
+    Level,
+    ceiling,
+    is_4k,
+    level_of,
+    maps_can_follow,
+)
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.face_passage import face_passage
 from immich_memories.analysis.dynamic.face_wall import face_wall
@@ -268,6 +276,8 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
         return True
     if unit.effect == FACE_RUN and material.of_the_faces(unit.extra):
         return True
+    if unit.effect == CHAIN:
+        return set(unit.extra) <= {row.asset_id for row in material.videos if row.sound}
     if unit.effect == BURST:
         # Another frame of this burst may look too like the shot for a wall.
         return set(unit.extra) <= {row.asset_id for row in material.bursts.get(unit.key, ())}
@@ -287,6 +297,7 @@ _MAKERS: tuple[MakerBuilder, ...] = (
     face_wall,
     burst_passage,
     many_pictures,
+    action_chain,
     found_joins,
     shared_joins,
     shot_effects,

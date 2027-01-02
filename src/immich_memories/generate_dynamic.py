@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
-from immich_memories.analysis.dynamic.cost import LIVE_HOLD, allowed, draws_slowly, is_4k
+from immich_memories.analysis.dynamic.cost import CHAIN, LIVE_HOLD, allowed, draws_slowly, is_4k
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -37,6 +37,7 @@ from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, PASSAGE, RUN, DynamicPlan, Unit
 from immich_memories.generate_canvas import resolve_generation_canvas
+from immich_memories.generate_chain import at_tempo, draw_chain
 from immich_memories.generate_extra_pictures import (
     PictureFile,
     picture_files,
@@ -137,6 +138,7 @@ _DRAWERS: Mapping[str, Drawer] = {
     ROUTE_ABOVE: draw_route_map,
     SPEED_RAMP: draw_speed_ramp,
     LIVE_HOLD: draw_live_hold,
+    CHAIN: draw_chain,
 }
 _JOINS: frozenset[str] = DRAWN_JOINS
 
@@ -174,9 +176,11 @@ def usable_plan(params: GenerationParams) -> DynamicPlan | None:
             "the render worker" if render.enabled else "this version",
         )
     units = [unit for unit in units if unit.effect != CARRY_ON or can_meet(params, unit)]
-    # The kept lengths were settled for every unit; with fewer they are worked out again.
+    # Keep the cut's photo lengths when the song is faster. If it is slower, fit_units
+    # checks whether they still pay for the chain before settling them again.
+    timed = tuple(at_tempo(unit, params.beat_period, plan.beat_seconds) for unit in units)
     lengths = plan.lengths if len(units) == len(plan.units) else {}
-    return replace(plan, units=tuple(units), lengths=lengths) if units else None
+    return replace(plan, units=timed, lengths=lengths) if units else None
 
 
 def ready_for_its_joins(params: GenerationParams) -> GenerationParams:
@@ -477,7 +481,8 @@ def _row_of(
     if screen.unit.kind in {GROUP, RUN}:
         row |= {"members": [rows[key] for key in screen.shots]} | _STANDS_IN_THE_PLAN
     if not screen.shots:
-        row |= {"asset_id": screen.unit.key, "near": screen.near, "render_mode": "still"}
+        mode = "motion" if screen.unit.effect == CHAIN else "still"
+        row |= {"asset_id": screen.unit.key, "near": screen.near, "render_mode": mode}
     return row
 
 
@@ -582,7 +587,7 @@ class UnitLengths:
         near = source.near
         if unit.kind in {GROUP, RUN}:
             drawn, shots = _standing(drawn), tuple(_standing(shot) for shot in shots)
-        else:
+        elif unit.effect != CHAIN:
             # A video in slow motion needs less of its source for the same time on screen.
             tail = near.tail_reach / (unit.speed or 1.0)
             drawn = replace(drawn, tail_reach=tail, is_photo=near.is_photo)

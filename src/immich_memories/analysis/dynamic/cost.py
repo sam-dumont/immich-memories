@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from immich_memories.config.models.effects import EffectsConfig
 
 __all__ = [
+    "CHAIN",
+    "CHAIN_BEATS",
     "LEVELS",
     "LIGHT_MEMORY_MB",
     "LIVE_HOLD",
@@ -48,6 +50,8 @@ __all__ = [
 # small NAS's 4 GB itself.
 LIGHT_MEMORY_MB = 1500
 LIVE_HOLD = "live_hold"
+CHAIN = "chain"
+CHAIN_BEATS = 2
 _LARGEST_HD_SIDE = 2560
 
 
@@ -74,6 +78,7 @@ LEVELS: Mapping[str, tuple[Level, Level]] = {
     CROSSING: (Level.LIGHT, Level.LIGHT),
     ROUTE_ABOVE: (Level.LIGHT, Level.LIGHT),
     LIVE_HOLD: (Level.LIGHT, Level.LIGHT),
+    CHAIN: (Level.LIGHT, Level.LIGHT),
     **dict.fromkeys(KINDS, (Level.MEDIUM, Level.HEAVY)),
     SPEED_RAMP: (Level.MEDIUM, Level.HEAVY),
     # Looks for eyes on up to 450 photos.

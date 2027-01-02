@@ -62,6 +62,7 @@ class Bench:
 PHOTO, VIDEO = "photo", "video"
 SPEED_RAMP = "speed-ramp"
 LIVE_HOLD = "live_hold"
+CHAIN = "chain"
 # The shots each join is made between, by its name: it never stands between two others.
 BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "whip": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
@@ -209,6 +210,26 @@ def _live_hold(bench: Bench) -> Path:
     film = bench.folder / "film.mp4"
     clip = AssemblyClip(bench.folder / "shot-0.mp4", duration=3.0)
     hold_first_frame(clip, film, 1.2, hardware=bench.hardware)
+    return film
+
+
+def _chain(bench: Bench) -> Path:
+    """Three two-beat pieces taken from different windows of a moving video."""
+    from immich_memories.generate_chain import play_chain
+    from immich_memories.processing.assembly_config import (
+        AssemblySettings,
+        standalone_assembly_encoding_plan,
+    )
+    from immich_memories.processing.encoding_plan import HdrTransfer
+
+    plan = replace(
+        standalone_assembly_encoding_plan(),
+        target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
+        pixel_format="yuv420p10le" if bench.hdr else "yuv420p",
+    )
+    film = bench.folder / "film.mp4"
+    windows = [(bench.folder / "shot-0.mp4", at, at + 1.25) for at in (0.5, 2.5, 4.5)]
+    play_chain(windows, film, AssemblySettings(plan), bench.canvas)
     return film
 
 
@@ -368,9 +389,10 @@ SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **ROUTES,
     SPEED_RAMP: _speed_ramp,
     LIVE_HOLD: _live_hold,
+    CHAIN: _chain,
 }
 # What is drawn from one shot of its own, and the kind of shot.
-ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,), LIVE_HOLD: (VIDEO,)}
+ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,), LIVE_HOLD: (VIDEO,), CHAIN: (VIDEO,)}
 
 
 def _shape(canvas: tuple[int, int]) -> str:
